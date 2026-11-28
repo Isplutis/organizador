@@ -7,7 +7,7 @@ const ARQUIVOS = [
   './js/modulos/dashboard.js', './js/modulos/estoque.js', './js/modulos/compras.js', './js/modulos/config.js',
   './js/servicos/rotina-servico.js', './js/modulos/rotina.js', './js/modulos/rotina-semana.js', './js/modulos/rotina-historico.js',
   './js/modulos/rotina-falhas.js', './js/modulos/rotina-form.js', './js/modulos/agua.js',
-  './js/modulos/rotina-atividades.js', './js/modulos/rotina-viagem.js', './js/modulos/estoque-categorias.js', './js/modulos/estoque-itemform.js', './js/modulos/compras-ajustes.js', './js/modulos/compras-analise.js', './js/modulos/lua.js', './js/modulos/lua-abas.js', './js/modulos/lua-estado.js', './js/modulos/lua-flutuante.js', './js/servicos/lua-servico.js',
+  './js/modulos/rotina-atividades.js', './js/modulos/rotina-viagem.js', './js/modulos/estoque-categorias.js', './js/modulos/estoque-itemform.js', './js/modulos/compras-ajustes.js', './js/modulos/compras-analise.js', './js/modulos/lua.js', './js/modulos/lua-abas.js', './js/modulos/lua-estado.js', './js/modulos/lua-flutuante.js', './js/modulos/lua-ficha.js', './js/servicos/lua-servico.js',
   './js/servicos/estudos-servico.js', './js/modulos/estudos.js', './js/modulos/cron-flutuante.js', './js/modulos/estudos-curso.js', './js/modulos/estudos-disciplina.js',
   './js/modulos/estudos-cursos.js', './js/modulos/duolingo.js', './js/modulos/unidades.js',
   './js/servicos/fin-servico.js', './js/modulos/financas.js', './js/modulos/fin-resumo.js', './js/modulos/fin-listas.js', './js/modulos/fin-lancar.js', './js/modulos/fin-config.js',

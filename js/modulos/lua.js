@@ -1,5 +1,5 @@
 // Seção da Lua (pet), em preto e branco: Hoje | Saúde | Rotina | Vet + Ajustes (perfil, documentos e marcos, passeios e refeições).
-import { ref, reactive, computed, provide, watch, onMounted, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
+import { ref, reactive, computed, provide, watch, onMounted, onUnmounted, Teleport, nextTick } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo, fmtNum, lerNumero } from '../db.js';
 import { avisar, Modal, confirmar } from '../ui.js';
 import * as L from '../servicos/lua-servico.js';
@@ -7,13 +7,14 @@ import * as F from '../servicos/fin-servico.js';
 import { hojeStr, somaDias } from '../servicos/rotina-servico.js';
 import { passeio, iniciarPasseio, pararPasseio, pedirFim } from './lua-estado.js';
 import { LuaSaude, LuaRotina, LuaVet } from './lua-abas.js';
+import Ficha from './lua-ficha.js';
 
 const fd = (s) => s ? s.slice(8, 10) + '/' + s.slice(5, 7) : '';
 const hm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
 const Ajustes = {
   components: { Modal },
-  emits: ['sair'],
+  emits: ['sair', 'pdf'],
   setup(_, { emit }) {
     const { perfil, cfg } = inject2();
     const sec = ref(sessionStorage.getItem('luaAjSec') || '');
@@ -23,13 +24,23 @@ const Ajustes = {
     watch(perfil, (v) => Object.assign(p, { nome: 'Lua', especie: 'Cachorro', sexo: 'Fêmea', raca: '', pelagem: '', nascimento: '', adocao: '', castrada: false, microchip: '', alergias: '', sangue: '', plano: '', pesoMin: '', pesoMax: '', docs: [], ...JSON.parse(JSON.stringify(v || {})) }), { immediate: true });
     watch(cfg, (v) => Object.assign(c, { meta: v.passeios.meta, minutos: v.passeios.minutos, horarios: v.passeios.horarios.join(', '), refeicoes: v.refeicoes.horarios.join(', '), gDia: v.refeicoes.gDia || '', racao: v.refeicoes.racao || '', pessoas: (v.pessoas || []).join(', ') }), { immediate: true });
     const horas = (t) => t.split(/[,;\s]+/).map((x) => x.trim()).filter((x) => /^\d{1,2}:\d{2}$/.test(x)).map((x) => x.padStart(5, '0')).sort();
-    async function salvarPerfil() { await L.salvarPerfil({ ...p, pesoMin: p.pesoMin ? lerNumero(String(p.pesoMin)) : null, pesoMax: p.pesoMax ? lerNumero(String(p.pesoMax)) : null }); avisar('Perfil salvo'); }
+    async function salvarPerfil() { try { await L.salvarPerfil({ ...JSON.parse(JSON.stringify(p)), pesoMin: p.pesoMin ? lerNumero(String(p.pesoMin)) : null, pesoMax: p.pesoMax ? lerNumero(String(p.pesoMax)) : null }); avisar('Perfil salvo'); } catch (e) { avisar('Erro ao salvar: ' + e.message); } }
     async function salvarCfg() {
       const meta = Math.max(1, Math.min(6, parseInt(c.meta, 10) || 1)), hs = horas(c.horarios);
       while (hs.length < meta) hs.push('');
       await L.salvarCfg({ passeios: { meta, minutos: parseInt(c.minutos, 10) || 0, horarios: hs.slice(0, meta) }, refeicoes: { horarios: horas(c.refeicoes), gDia: c.gDia ? lerNumero(String(c.gDia)) : 0, racao: c.racao.trim() }, pessoas: c.pessoas.split(',').map((x) => x.trim()).filter(Boolean) });
       avisar('Salvo · a atividade “Passear com a Lua” da Rotina foi atualizada');
     }
+    async function escolherFoto(ev) {
+      const f = ev.target.files?.[0]; ev.target.value = ''; if (!f) return;
+      try {
+        const img = await new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = erro; i.src = URL.createObjectURL(f); });
+        const lado = 600, k = Math.min(1, lado / Math.max(img.width, img.height)), cv = document.createElement('canvas');
+        cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        p.foto = cv.toDataURL('image/jpeg', 0.82); URL.revokeObjectURL(img.src); await salvarPerfil();
+      } catch { avisar('Não foi possível ler a imagem'); }
+    }
+    async function tirarFoto() { if (await confirmar({ titulo: 'Remover foto', texto: 'Remover a foto da Lua?', ok: 'Remover', perigo: true })) { p.foto = null; await salvarPerfil(); } }
     const doc = reactive({ aberto: false, i: -1, nome: '', numero: '', validade: '', obs: '' });
     const abrirDoc = (d, i) => Object.assign(doc, { aberto: true, i, nome: d?.nome || '', numero: d?.numero || '', validade: d?.validade || '', obs: d?.obs || '' });
     async function salvarDoc() { if (!doc.nome.trim()) return avisar('Informe o nome'); const docs = [...(p.docs || [])]; const v = { nome: doc.nome.trim(), numero: doc.numero.trim(), validade: doc.validade, obs: doc.obs.trim() }; if (doc.i >= 0) docs[doc.i] = v; else docs.push(v); p.docs = docs; await salvarPerfil(); doc.aberto = false; }
@@ -43,16 +54,19 @@ const Ajustes = {
     const secoes = computed(() => [
       { k: 'perfil', n: 'Perfil', ic: '🐶', info: [p.raca, p.nascimento ? L.idadeTxt(p.nascimento) : '', p.castrada ? 'castrada' : ''].filter(Boolean).join(' · ') || 'complete o perfil', al: !p.nascimento },
       { k: 'docs', n: 'Documentos e marcos', ic: '📄', info: (p.docs || []).length + ' documento(s) · ' + marcos.value.length + ' marco(s)' },
+      { k: 'pdf', n: 'Exportar ficha em PDF', ic: '📄', info: 'tudo sobre ela, pronto para o veterinário' },
       { k: 'rotina', n: 'Passeios e refeições', ic: '🐾', info: `${c.meta} passeio(s)/dia · ${c.minutos} min · refeições ${c.refeicoes || '—'}` }]);
-    return { sec, irSec, voltar, p, c, salvarPerfil, salvarCfg, doc, abrirDoc, salvarDoc, excluirDoc, marcos, mc, abrirMarco, salvarMarco, excluirMarco, secoes, fd, idadeTxt: L.idadeTxt };
+    return { escolherFoto, tirarFoto, sec, irSec, voltar, p, c, salvarPerfil, salvarCfg, doc, abrirDoc, salvarDoc, excluirDoc, marcos, mc, abrirMarco, salvarMarco, excluirMarco, secoes, fd, idadeTxt: L.idadeTxt };
   },
   template: `
   <div class="lua-aj pilha">
     <button class="btn-voltar" @click="voltar">‹ {{ sec ? 'Ajustes' : 'Lua' }}</button>
     <div class="lua-cab"><b>{{ ({ perfil: 'Perfil', docs: 'Documentos e marcos', rotina: 'Passeios e refeições' })[sec] || 'Ajustes da Lua' }}</b></div>
-    <section v-if="!sec" class="lua-pag"><button v-for="x in secoes" :key="x.k" class="lua-it" @click="irSec(x.k)"><span class="lua-ic">{{ x.ic }}</span><span class="lua-t"><b>{{ x.n }}</b><small :class="{ 'lua-al': x.al }">{{ x.al ? '● ' : '' }}{{ x.info }}</small></span><span class="lua-s">›</span></button></section>
+    <section v-if="!sec" class="lua-pag"><button v-for="x in secoes" :key="x.k" class="lua-it" @click="x.k==='pdf' ? $emit('pdf') : irSec(x.k)"><span class="lua-ic">{{ x.ic }}</span><span class="lua-t"><b>{{ x.n }}</b><small :class="{ 'lua-al': x.al }">{{ x.al ? '● ' : '' }}{{ x.info }}</small></span><span class="lua-s">›</span></button></section>
 
     <section v-else-if="sec==='perfil'" class="lua-pag pilha">
+      <div class="lua-foto-ed"><span class="lua-foto g"><img v-if="p.foto" :src="p.foto" alt="Foto da Lua"><template v-else>🐾</template></span>
+        <div class="pilha-p"><label class="lua-btn-p">📷 {{ p.foto ? 'Trocar foto' : 'Adicionar foto' }}<input type="file" accept="image/*" hidden @change="escolherFoto"></label><button v-if="p.foto" class="lua-link" @click="tirarFoto">remover</button></div></div>
       <div class="grade-2"><label class="campo">Nome <input v-model="p.nome"></label><label class="campo">Espécie <input v-model="p.especie"></label>
         <label class="campo">Sexo <select v-model="p.sexo"><option>Fêmea</option><option>Macho</option></select></label><label class="campo">Raça <input v-model="p.raca"></label>
         <label class="campo">Nascimento <input type="date" v-model="p.nascimento"></label><label class="campo">Adoção <input type="date" v-model="p.adocao"></label>
@@ -121,7 +135,7 @@ const Hoje = {
   <div class="lua-hoje">
     <div class="lua-col lua-col-e">
     <section class="lua-hero">
-      <div class="lua-hero-t"><span class="lua-pata">🐾</span><div><b>{{ perfil.nome || 'Lua' }}</b><small>{{ [D.idade, D.pesoAtual != null ? fmtNum(D.pesoAtual) + ' kg' : ''].filter(Boolean).join(' · ') || 'complete o perfil nos ajustes' }}</small></div>
+      <div class="lua-hero-t"><span class="lua-pata"><img v-if="perfil.foto" :src="perfil.foto" alt="Foto da Lua"><template v-else>🐾</template></span><div><b>{{ perfil.nome || 'Lua' }}</b><small>{{ [D.idade, D.pesoAtual != null ? fmtNum(D.pesoAtual) + ' kg' : ''].filter(Boolean).join(' · ') || 'complete o perfil nos ajustes' }}</small></div>
         <span v-if="D.seq" class="lua-seq">🔥 {{ D.seq }} {{ D.seq === 1 ? 'dia' : 'dias' }}</span></div>
       <div class="lua-meta"><div class="lua-meta-n"><b class="num">{{ D.passHoje.length }}/{{ cfg.passeios.meta }}</b><small>passeios · {{ D.minHoje }}/{{ cfg.passeios.minutos }} min</small></div><span class="lua-barra"><i :style="{ width: pctMeta + '%' }"></i></span></div>
       <button v-if="!passeio" class="lua-btn-g" @click="iniciarPasseio">🐾 Saí com a {{ perfil.nome || 'Lua' }}</button>
@@ -151,7 +165,7 @@ const Hoje = {
 };
 
 export default {
-  components: { Modal, Ajustes, Hoje, LuaSaude, LuaRotina, LuaVet },
+  components: { Modal, Ajustes, Hoje, LuaSaude, LuaRotina, LuaVet, Ficha },
   setup() {
     const regs = vivo(() => db.luaReg.toArray(), []), planos = vivo(() => db.luaPlanos.toArray(), []), vets = vivo(() => db.luaVets.toArray(), []);
     const perfilV = vivo(() => L.lerPerfil(), { nome: 'Lua', docs: [] }), cfg = vivo(() => L.lerCfg(), L.CFG_PADRAO);
@@ -198,11 +212,13 @@ export default {
     const ctx = { D, regs, planos, vets, cfg, perfil: computed(() => perfilV.value || {}), irAba, novoPasseio, itensHoje, marcarItem, oferecerFinancas };
     ctxAtual = ctx; provide('lua', ctx);
     const fab = () => { if (aba.value === 'hoje' || aba.value === 'rotina') novoPasseio(!!passeio.value); else window.dispatchEvent(new CustomEvent('lua-fab', { detail: aba.value })); };
+    const ficha = ref(false);
     const alertaAj = computed(() => !perfilV.value?.nascimento);
-    return { aba, irAba, ajustes, abrirAjustes, ps, salvarPasseio, descartarPasseio, fin, lancarFin, fab, alertaAj, cfg, D };
+    return { ficha, aba, irAba, ajustes, abrirAjustes, ps, salvarPasseio, descartarPasseio, fin, lancarFin, fab, alertaAj, cfg, D };
   },
   template: `
-  <Ajustes v-if="ajustes" class="lua" @sair="abrirAjustes(false)"></Ajustes>
+  <Ficha v-if="ficha" @fechar="ficha=false"></Ficha>
+  <Ajustes v-if="ajustes" class="lua" @sair="abrirAjustes(false)" @pdf="ficha=true"></Ajustes>
   <section v-else class="pilha lua">
     <div class="lua-topo">
       <nav class="lua-abas" aria-label="Seções da Lua"><button v-for="[k, n] in [['hoje','Hoje'],['saude','Saúde'],['rotina','Rotina'],['vet','Vet']]" :key="k" :class="{ on: aba===k }" @click="irAba(k)">{{ n }}<b v-if="k==='saude' && D.alertas.length" class="lua-badge">{{ D.alertas.length }}</b></button></nav>
