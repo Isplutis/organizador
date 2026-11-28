@@ -1,58 +1,148 @@
-// Rotina > Atividades: todas as atividades num lugar só (criar, editar, desativar, excluir).
-import { computed, inject } from '../../lib/vue.esm-browser.prod.js';
-import { avisar } from '../ui.js';
+// Rotina › Ajustes: Atividades (grupos, busca, ordem, pausar/duplicar/excluir) e Contagem.
+import { ref, computed, inject, watch } from '../../lib/vue.esm-browser.prod.js';
+import { db, vivo, agora } from '../db.js';
+import { avisar, confirmar } from '../ui.js';
 import * as R from '../servicos/rotina-servico.js';
 
-const LETRAS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+const SIG = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+const norm = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const fmtD = (s) => s.split('-').reverse().join('/');
 
 export default {
   setup() {
     const r = inject('rot');
     const hoje = computed(() => r.hoje.value);
-    function resumo(a) {
-      if (a.agua) return 'Todos os dias · concluída automaticamente';
-      const v = R.versaoEm(a.versoes, hoje.value) || a.versoes[a.versoes.length - 1] || {};
-      if (a.tipo === 'semanal') return `${v.vezes}x por semana${v.aleatoria ? ' · aleatória (surpresa)' : ''}`;
-      const dias = [1, 2, 3, 4, 5, 6, 0].filter((d) => v.horarios?.[d]);
-      const txtDias = dias.length === 7 ? 'Todos os dias' : dias.map((d) => R.DIAS[d].slice(0, 3)).join(', ');
-      const hs = [...new Set(dias.flatMap((d) => v.horarios[d]))].filter(Boolean).sort();
-      return txtDias + (hs.length ? ' · ' + (a.modoHora === 'as' ? 'às ' : 'até ') + hs.join(', ') : '');
-    }
+    const sec = ref(sessionStorage.getItem('rotAjSec') || 'atv');
+    const irSec = (k) => { sec.value = k; sessionStorage.setItem('rotAjSec', k); };
+    const st = ref('ativas');
+    const busca = ref('');
+    const menu = ref(null);
+
     const vivas = computed(() => r.atividades.value.filter((a) => !a.excluido));
-    const ativas = computed(() => vivas.value.filter((a) => !a.desativadoEm || a.desativadoEm > hoje.value)
-      .sort((a, b) => (a.agua - b.agua) || a.tipo.localeCompare(b.tipo) || a.nome.localeCompare(b.nome, 'pt-BR'))
-      .map((a) => ({ a, resumo: resumo(a), outra: a.outraPessoa })));
-    const desativadas = computed(() => vivas.value.filter((a) => a.desativadoEm && a.desativadoEm <= hoje.value).map((a) => ({ a, resumo: resumo(a) })));
-    async function desativar(a) {
-      if (!confirm(`Desativar "${a.nome}"? Ela some da rotina a partir de hoje, mas o histórico fica guardado.`)) return;
-      await R.desativar(a.id); avisar('Atividade desativada');
+    const pausada = (a) => a.desativadoEm && a.desativadoEm <= hoje.value;
+    const ord = (a, b) => (a.ordem ?? 9999) - (b.ordem ?? 9999) || a.nome.localeCompare(b.nome, 'pt-BR');
+    function info(a) {
+      const v = R.versaoEm(a.versoes, hoje.value) || a.versoes[a.versoes.length - 1] || {};
+      const pills = [];
+      let dias = null;
+      if (a.agua) pills.push('meta na aba Saúde › Água');
+      else if (a.tipo === 'semanal') { pills.push(`${v.vezes}x por semana`); if (v.aleatoria) pills.push('🎲 surpresa'); }
+      else {
+        dias = SIG.map((s, i) => ({ s, on: !!v.horarios?.[i] }));
+        const hs = [...new Set(Object.values(v.horarios || {}).flat())].filter(Boolean).sort();
+        hs.forEach((h, i) => pills.push((i === 0 && a.modoHora === 'ate' ? 'até ' : '') + h));
+      }
+      if (a.outraPessoa) pills.push('👤 ' + a.outraPessoa);
+      if (a.aguaMl) pills.push('💧 ' + a.aguaMl + ' ml');
+      return { a, dias, pills };
     }
-    async function reativar(a) { await R.reativar(a.id); avisar(`${a.nome} reativada a partir de hoje`); }
+    const filtra = (l) => (busca.value.trim() ? l.filter((a) => norm(a.nome).includes(norm(busca.value.trim()))) : l);
+    const ativas = computed(() => vivas.value.filter((a) => !pausada(a)));
+    const pausadas = computed(() => filtra(vivas.value.filter(pausada)).sort(ord).map((a) => ({ ...info(a), desde: fmtD(a.desativadoEm) })));
+    const grupos = computed(() => {
+      const l = filtra(ativas.value);
+      return [['fixo', 'Dias fixos', l.filter((a) => !a.agua && a.tipo !== 'semanal')], ['semanal', 'Semanais', l.filter((a) => a.tipo === 'semanal')], ['auto', 'Automática', l.filter((a) => a.agua)]]
+        .filter(([, , x]) => x.length).map(([k, nome, x]) => ({ k, nome, itens: x.sort(ord).map(info) }));
+    });
+    const podeArrastar = computed(() => st.value === 'ativas' && !busca.value.trim());
+
+    // ----- arrastar para ordenar (dedo ou mouse, pela alça ⋮⋮) -----
+    const drag = ref(null); // { g, de, para }
+    function iniciar(e, g, i) {
+      if (!podeArrastar.value) return;
+      e.preventDefault();
+      drag.value = { g, de: i, para: i };
+      const mover = (ev) => {
+        const el = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('[data-ord]');
+        if (el && el.dataset.g === g) drag.value.para = +el.dataset.ord;
+      };
+      const soltar = async () => {
+        window.removeEventListener('pointermove', mover); window.removeEventListener('pointerup', soltar); window.removeEventListener('pointercancel', soltar);
+        const d = drag.value; drag.value = null;
+        if (!d || d.de === d.para) return;
+        const ids = grupos.value.find((x) => x.k === d.g).itens.map((x) => x.a.id);
+        const [m] = ids.splice(d.de, 1); ids.splice(d.para, 0, m);
+        await R.ordenarAtividades(ids);
+      };
+      window.addEventListener('pointermove', mover); window.addEventListener('pointerup', soltar); window.addEventListener('pointercancel', soltar);
+    }
+
+    async function pausar(a) {
+      menu.value = null;
+      if (!(await confirmar({ titulo: `Pausar “${a.nome}”?`, texto: 'Ela sai da rotina a partir de hoje. O histórico fica guardado e você pode reativar quando quiser (o período pausado não conta como falha).', ok: 'Pausar' }))) return;
+      await R.desativar(a.id); avisar('Atividade pausada');
+    }
+    async function reativar(a) { menu.value = null; await R.reativar(a.id); avisar(`${a.nome} reativada a partir de hoje`); }
+    async function duplicar(a) { menu.value = null; await R.duplicarAtividade(a); avisar('Cópia criada'); }
     async function excluir(a) {
-      if (!confirm(`EXCLUIR "${a.nome}" DE VEZ?\n\nO histórico dela será apagado de todos os dias, percentuais e falhas. Isso não pode ser desfeito.`)) return;
+      menu.value = null;
+      if (!(await confirmar({ titulo: `Excluir “${a.nome}” de vez?`, texto: 'O histórico dela será apagado de todos os dias, percentuais e da Constância. Isso não pode ser desfeito.', ok: 'Excluir de vez', perigo: true }))) return;
       await R.excluirDeVez(a.id); avisar('Atividade excluída');
     }
-    return { r, ativas, desativadas, desativar, reativar, excluir, LETRAS };
+    const editar = (a) => { menu.value = null; r.editar(a); };
+
+    // ----- Contagem -----
+    const inicioCont = vivo(() => db.meta.get('inicioContagem'), null);
+    const inicioData = ref('');
+    watch(inicioCont, (v) => { inicioData.value = v?.data || ''; }, { immediate: true });
+    async function salvarInicio() {
+      await db.meta.put({ chave: 'inicioContagem', data: inicioData.value || '', atualizadoEm: agora() });
+      avisar(inicioData.value ? 'Contagem começa em ' + fmtD(inicioData.value) : 'Contagem sem data de início');
+    }
+    const statusCont = computed(() => (!inicioData.value ? 'Contando desde a criação de cada atividade.' : inicioData.value > hoje.value ? `Em teste até ${fmtD(R.somaDias(inicioData.value, -1))}. A contagem começa em ${fmtD(inicioData.value)}.` : `Contando desde ${fmtD(inicioData.value)}.`));
+
+    return { sec, irSec, st, busca, menu, grupos, pausadas, ativas, podeArrastar, drag, iniciar, pausar, reativar, duplicar, excluir, editar, inicioData, salvarInicio, statusCont, nAtivas: computed(() => ativas.value.length), nPausadas: computed(() => vivas.value.filter(pausada).length) };
   },
   template: `
-  <div class="pilha">
-    <button class="btn primario largo" @click="r.editar()">+ Nova atividade</button>
-    <h2 class="rotulo">Ativas · {{ ativas.length }}</h2>
-    <div v-for="x in ativas" :key="x.a.id" class="linha">
-      <button class="linha-info" @click="r.editar(x.a)">
-        <strong>{{ x.a.nome }}</strong>
-        <span class="suave">{{ x.resumo }}{{ x.outra ? ' · ' + x.outra + ' pode fazer' : '' }}{{ x.a.aguaMl ? ' · soma ' + x.a.aguaMl + ' ml de água' : '' }}</span>
-      </button>
-      <button v-if="!x.a.agua" class="btn" @click="desativar(x.a)">Desativar</button>
-    </div>
-    <template v-if="desativadas.length">
-      <h2 class="rotulo">Desativadas (histórico guardado)</h2>
-      <div v-for="x in desativadas" :key="x.a.id" class="linha apagada">
-        <span class="linha-info"><strong>{{ x.a.nome }}</strong><span class="suave">desde {{ x.a.desativadoEm.split('-').reverse().join('/') }}</span></span>
-        <button class="btn primario" @click="reativar(x.a)">Reativar</button>
-        <button class="btn perigo" @click="excluir(x.a)">Excluir de vez</button>
+  <div class="pilha aj" @click="menu=null">
+    <div class="aj-cab"><span class="aj-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="7" cy="18" r="2"/></svg></span><div><h2>Ajustes da Rotina</h2><small class="suave">Cadastro das atividades e regras de contagem</small></div></div>
+    <div class="chips"><button class="chip" :class="{ ativo: sec==='atv' }" @click="irSec('atv')">Atividades</button><button class="chip" :class="{ ativo: sec==='cont' }" @click="irSec('cont')">Contagem</button></div>
+
+    <template v-if="sec==='atv'">
+      <input v-model="busca" class="aj-busca" type="search" placeholder="Buscar atividade" aria-label="Buscar atividade">
+      <div class="seg-visao"><button :class="{ ativo: st==='ativas' }" @click="st='ativas'">Ativas · {{ nAtivas }}</button><button :class="{ ativo: st==='pausadas' }" @click="st='pausadas'">Pausadas · {{ nPausadas }}</button></div>
+
+      <template v-if="st==='ativas'">
+        <p v-if="!grupos.length" class="vazio">{{ busca ? 'Nada encontrado.' : 'Nenhuma atividade. Toque em + para criar.' }}</p>
+        <section v-for="g in grupos" :key="g.k" class="pilha-p">
+          <h3 class="rotulo">{{ g.nome }} <span class="suave">· {{ g.itens.length }}</span></h3>
+          <div v-for="(x, i) in g.itens" :key="x.a.id" class="aj-linha" :data-ord="i" :data-g="g.k" :class="{ arrastando: drag && drag.g===g.k && drag.de===i, alvo: drag && drag.g===g.k && drag.para===i && drag.de!==i, auto: x.a.agua }">
+            <span v-if="podeArrastar && !x.a.agua" class="aj-alca" @pointerdown="iniciar($event, g.k, i)" aria-label="Arrastar para ordenar">⋮⋮</span>
+            <span v-else class="aj-alca vazia"></span>
+            <button class="aj-info" @click="!x.a.agua && editar(x.a)">
+              <b>{{ x.a.nome }}</b>
+              <span class="aj-meta"><span v-if="x.dias" class="aj-dias"><i v-for="(d, k) in x.dias" :key="k" :class="{ on: d.on }">{{ d.s }}</i></span><span v-for="p in x.pills" :key="p" class="aj-pill">{{ p }}</span></span>
+            </button>
+            <div v-if="!x.a.agua" class="aj-mais" @click.stop>
+              <button class="btn-icone" :aria-label="'Opções de ' + x.a.nome" @click="menu = menu===x.a.id ? null : x.a.id">⋯</button>
+              <div v-if="menu===x.a.id" class="aj-menu"><button @click="editar(x.a)">Editar</button><button @click="duplicar(x.a)">Duplicar</button><button class="perigo" @click="pausar(x.a)">Pausar</button></div>
+            </div>
+          </div>
+        </section>
+        <p v-if="podeArrastar" class="dica">Arraste pela alça ⋮⋮ para mudar a ordem (vale para as atividades sem horário no To-Do; as com horário seguem a hora).</p>
+      </template>
+
+      <template v-else>
+        <p v-if="!pausadas.length" class="vazio">Nenhuma atividade pausada.</p>
+        <div v-for="x in pausadas" :key="x.a.id" class="aj-linha pausada">
+          <span class="aj-alca vazia"></span>
+          <span class="aj-info"><b>{{ x.a.nome }}</b><span class="aj-meta"><span class="aj-pill">pausada desde {{ x.desde }}</span></span></span>
+          <div class="aj-mais" @click.stop>
+            <button class="btn-icone" :aria-label="'Opções de ' + x.a.nome" @click="menu = menu===x.a.id ? null : x.a.id">⋯</button>
+            <div v-if="menu===x.a.id" class="aj-menu"><button @click="reativar(x.a)">Reativar</button><button class="perigo" @click="excluir(x.a)">Excluir de vez</button></div>
+          </div>
+        </div>
+        <p class="dica">Pausar mantém o histórico. Reativar volta a contar a partir de hoje. “Excluir de vez” apaga o histórico.</p>
+      </template>
+    </template>
+
+    <template v-else>
+      <div class="caixa pilha aj-caixa">
+        <div class="linha-form"><label class="campo cresce">Início da contagem <input type="date" v-model="inicioData" @change="salvarInicio"></label>
+          <button v-if="inicioData" class="btn alinhar-base" @click="inicioData=''; salvarInicio()">Sem data</button></div>
+        <p class="aj-status">{{ statusCont }}</p>
+        <p class="dica">Antes dessa data as atividades aparecem e podem ser marcadas (teste), mas não contam em percentuais nem na Constância. Deixe vazio para contar desde a criação de cada atividade.</p>
       </div>
     </template>
-    <p class="dica">Desativar mantém o histórico. Reativar volta a contar a partir de hoje (o período desativado não conta como falha). “Excluir de vez” apaga o histórico.</p>
   </div>`
 };

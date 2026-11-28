@@ -59,7 +59,13 @@ export default {
       await A.salvarCompromisso({ ...v, anoNasc }); ed.aberto = false; avisar('Salvo na agenda');
     }
     async function excluir() { if (!confirm(`Excluir "${ed.v.titulo}"?`)) return; await A.excluirCompromisso(ed.v.id); ed.aberto = false; avisar('Excluído'); }
-    return { modo, irModo, mes, sel, grade, doDia, prox, mudarMes, titMes, titDia, SEM, hoje, tocarFeito, abrirItem, ed, novo, editar, salvar, excluir, REPETE: A.REPETE, semRotina, alternarRotina, filtrar };
+    const LEGENDA = [['comp', 'compromisso'], ['fin', 'conta/fatura'], ['compras', 'compras'], ['estudo', 'estudo'], ['aniv', 'aniversário'], ['viagem', 'viagem']];
+    const ICO = { comp: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', fin: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/>',
+      compras: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>', estudo: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',
+      aniv: '<path d="M4 21h16v-8H4zM4 16c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5M12 13V9M12 6a1.5 1.5 0 0 0 1.5-1.5C13.5 3 12 2 12 2s-1.5 1-1.5 2.5A1.5 1.5 0 0 0 12 6z"/>',
+      viagem: '<path d="M2 16l20-8-3-2-6 2-6-4-2 1 4 5-4 2-2-1-1 1z"/>', rotina: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', google: '<circle cx="12" cy="12" r="9"/>' };
+    const icoAg = (c) => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[c] || ICO.google}</svg>`;
+    return { LEGENDA, icoAg, modo, irModo, mes, sel, grade, doDia, prox, mudarMes, titMes, titDia, SEM, hoje, tocarFeito, abrirItem, ed, novo, editar, salvar, excluir, REPETE: A.REPETE, semRotina, alternarRotina, filtrar };
   },
   template: `
   <section class="pilha agenda">
@@ -73,11 +79,12 @@ export default {
           <b>{{ d.n }}</b><span class="ag-pts"><i v-for="c in d.cores" :key="c" :class="'ag-' + c"></i></span>
         </button>
       </div>
+      <div class="ag-legenda" aria-label="Legenda das cores"><span v-for="l in LEGENDA" :key="l[0]"><i :class="'ag-' + l[0]"></i>{{ l[1] }}</span></div>
       <h3 class="ag-tit">{{ titDia(sel) }}</h3>
       <p v-if="!filtrar(doDia).length" class="vazio">Nada neste dia.</p>
       <div v-for="it in filtrar(doDia)" :key="it.k" class="ag-item" :class="['ag-b-' + it.cor, { feito: it.feito }]">
         <button v-if="it.podeFeito" class="ag-check" :class="{ on: it.feito }" :aria-label="(it.feito ? 'Desmarcar ' : 'Marcar ') + it.titulo" @click="tocarFeito(it, sel)">{{ it.feito ? '✓' : '' }}</button>
-        <button class="ag-txt" @click="abrirItem(it, sel)"><span class="num ag-hora">{{ it.hora || '' }}</span><strong>{{ it.titulo }}</strong><small v-if="it.sub" class="suave">{{ it.sub }}</small></button>
+        <button class="ag-txt" @click="abrirItem(it, sel)"><span class="ag-ico" v-html="icoAg(it.cor)"></span><span class="num ag-hora">{{ it.hora || '' }}</span><strong>{{ it.titulo }}</strong><small v-if="it.sub" class="suave">{{ it.sub }}</small></button>
       </div>
     </template>
     <template v-else>
@@ -86,7 +93,7 @@ export default {
         <h3 class="ag-tit">{{ titDia(d.s) }}</h3>
         <div v-for="it in filtrar(d.itens)" :key="it.k" class="ag-item" :class="['ag-b-' + it.cor, { feito: it.feito }]">
           <button v-if="it.podeFeito" class="ag-check" :class="{ on: it.feito }" :aria-label="(it.feito ? 'Desmarcar ' : 'Marcar ') + it.titulo" @click="tocarFeito(it, d.s)">{{ it.feito ? '✓' : '' }}</button>
-          <button class="ag-txt" @click="abrirItem(it, d.s)"><span class="num ag-hora">{{ it.hora || '' }}</span><strong>{{ it.titulo }}</strong><small v-if="it.sub" class="suave">{{ it.sub }}</small></button>
+          <button class="ag-txt" @click="abrirItem(it, d.s)"><span class="ag-ico" v-html="icoAg(it.cor)"></span><span class="num ag-hora">{{ it.hora || '' }}</span><strong>{{ it.titulo }}</strong><small v-if="it.sub" class="suave">{{ it.sub }}</small></button>
         </div>
       </div>
     </template>

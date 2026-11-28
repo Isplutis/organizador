@@ -1,13 +1,12 @@
 // Cadastro/edição de atividade da Rotina.
 import { reactive, computed } from '../../lib/vue.esm-browser.prod.js';
-import { avisar, Modal } from '../ui.js';
+import { avisar, confirmar } from '../ui.js';
 import * as R from '../servicos/rotina-servico.js';
 
 const LETRAS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 
 export default {
-  components: { Modal },
-  props: { atividade: Object },
+  props: { atividade: Object, voltar: { type: String, default: 'Rotina' } },
   emits: ['fechar'],
   setup(props, { emit }) {
     const a = props.atividade?.id ? props.atividade : null;
@@ -30,6 +29,16 @@ export default {
       return n === 7 ? 'Todos os dias' : n === 0 ? 'Nenhum dia selecionado' : R.DIAS.filter((_, i) => f.dias[i]).join(', ');
     });
     const diasSel = computed(() => [1, 2, 3, 4, 5, 6, 0].filter((d) => f.dias[d]));
+    const lst = (arr) => (arr.length <= 1 ? arr.join('') : arr.slice(0, -1).join(', ') + ' e ' + arr[arr.length - 1]);
+    const previa = computed(() => {
+      if (ehAgua) return '';
+      if (f.tipo === 'semanal') { const n = parseInt(f.vezes, 10) || 0; return f.aleatoria ? `O app sorteia ${n} dia${n > 1 ? 's' : ''} por semana; você só descobre no próprio dia.` : `Aparece em “Nesta semana” com meta de ${n}x por semana.`; }
+      const ds = diasSel.value; if (!ds.length) return 'Escolha pelo menos um dia.';
+      const nomeDias = ds.length === 7 ? 'todos os dias' : lst(ds.map((d) => R.DIAS[d].slice(0, 3).toLowerCase()));
+      const pre = f.modoHora === 'ate' ? 'até' : 'às';
+      if (f.mesmo) { const hs = limpa(f.horarios); return hs.length ? `${nomeDias[0].toUpperCase() + nomeDias.slice(1)} ${pre} ${lst(hs)}` + (hs.length > 1 ? ` (${hs.length} marcações por dia).` : '.') : `${nomeDias[0].toUpperCase() + nomeDias.slice(1)}, sem horário (1 marcação por dia).`; }
+      return ds.map((d) => { const hs = limpa(f.porDia[d]); return R.DIAS[d].slice(0, 3) + ' ' + (hs.length ? pre + ' ' + lst(hs) : 'sem horário'); }).join(' · ') + '.';
+    });
     const add = (arr) => arr.push('');
     const rem = (arr, i) => arr.splice(i, 1);
     const limpa = (arr) => [...new Set(arr.filter(Boolean))].sort();
@@ -55,27 +64,40 @@ export default {
       emit('fechar');
     }
     async function desativar() {
-      if (!confirm(`Desativar "${a.nome}"? O histórico continua guardado.`)) return;
-      await R.desativar(a.id); avisar('Atividade desativada'); emit('fechar');
+      if (!(await confirmar({ titulo: `Pausar “${a.nome}”?`, texto: 'Ela sai da rotina a partir de hoje. O histórico fica guardado e você pode reativar nos Ajustes.', ok: 'Pausar' }))) return;
+      await R.desativar(a.id); avisar('Atividade pausada'); emit('fechar');
     }
-    return { a, f, ehAgua, resumo, diasSel, add, rem, salvar, desativar, LETRAS, DIAS: R.DIAS };
+    return { previa, a, f, ehAgua, resumo, diasSel, add, rem, salvar, desativar, LETRAS, DIAS: R.DIAS };
   },
   template: `
-  <Modal :titulo="a ? 'Editar atividade' : 'Nova atividade'" @fechar="$emit('fechar')">
-    <label class="campo">Nome <input v-model="f.nome" :autofocus="!a"></label>
-    <p v-if="ehAgua" class="dica">Água é diária e concluída automaticamente. Meta e recipientes ficam na aba Água.</p>
+  <div class="pilha aj aj-form">
+    <button class="btn-voltar" @click="$emit('fechar')">‹ {{ voltar }}</button>
+    <div class="aj-cab"><div><h2>{{ a ? a.nome : 'Nova atividade' }}</h2><small class="suave">{{ a ? 'Editar atividade' : 'Cadastro na Rotina' }}</small></div></div>
+    <label class="campo">Nome <input v-model="f.nome" :autofocus="!a" placeholder="Ex.: Ler 10 páginas"></label>
+    <p v-if="ehAgua" class="dica">Água é diária e concluída automaticamente. Meta e recipientes ficam em Saúde › Água.</p>
     <template v-else>
-      <div v-if="!a" class="abas-seg dois">
-        <button :class="{ ativo: f.tipo==='fixo' }" @click="f.tipo='fixo'">Dias fixos</button>
-        <button :class="{ ativo: f.tipo==='semanal' }" @click="f.tipo='semanal'">X vezes/semana</button>
-      </div>
-      <template v-if="f.tipo==='fixo'">
-        <span>{{ resumo }}</span>
-        <div class="dias-alarme">
-          <button v-for="(l, i) in LETRAS" :key="i" :class="{ on: f.dias[i] }" @click="f.dias[i]=!f.dias[i]" :aria-label="DIAS[i]" :aria-pressed="f.dias[i]">{{ l }}</button>
+      <section class="aj-card">
+        <h3>Quando</h3>
+        <div v-if="!a" class="abas-seg dois">
+          <button :class="{ ativo: f.tipo==='fixo' }" @click="f.tipo='fixo'">Dias fixos</button>
+          <button :class="{ ativo: f.tipo==='semanal' }" @click="f.tipo='semanal'">X vezes/semana</button>
         </div>
-        <div class="entre">
-          <span class="suave">Horário (opcional)</span>
+        <template v-if="f.tipo==='fixo'">
+          <div class="dias-alarme">
+            <button v-for="(l, i) in LETRAS" :key="i" :class="{ on: f.dias[i] }" @click="f.dias[i]=!f.dias[i]" :aria-label="DIAS[i]" :aria-pressed="f.dias[i]">{{ l }}</button>
+          </div>
+          <small class="suave">{{ resumo }}</small>
+        </template>
+        <template v-else>
+          <label class="entre"><span>Meta: vezes por semana</span><input v-model="f.vezes" inputmode="numeric" class="qtd"></label>
+          <label class="entre"><span>Aleatória (surpresa)</span><input type="checkbox" v-model="f.aleatoria" class="check-g"></label>
+          <p v-if="f.aleatoria" class="dica">Até 3x: nunca em dias seguidos e sem intervalo grande (ex.: 3x → seg, qui, sáb). 4x ou mais: dias seguidos são permitidos. Mudanças valem a partir da próxima semana.</p>
+          <p v-else class="dica">Pode fazer mais vezes; conta falha se a semana fechar (sábado) abaixo da meta.</p>
+        </template>
+      </section>
+
+      <section v-if="f.tipo==='fixo'" class="aj-card">
+        <div class="entre"><h3>Horários <small class="suave">(opcional)</small></h3>
           <div class="abas-seg dois curto"><button :class="{ ativo: f.modoHora==='as' }" @click="f.modoHora='as'">às</button><button :class="{ ativo: f.modoHora==='ate' }" @click="f.modoHora='ate'">até</button></div>
         </div>
         <label class="entre"><span>Mesmo horário em todos os dias</span><input type="checkbox" v-model="f.mesmo" class="check-g"></label>
@@ -92,27 +114,24 @@ export default {
             </div>
           </div>
         </template>
-        <p class="dica">Cada horário vira uma marcação separada. Sem horário = uma marcação no dia.</p>
-      </template>
-      <template v-else>
-        <label class="entre"><span>Meta: vezes por semana</span><input v-model="f.vezes" inputmode="numeric" class="qtd"></label>
-        <label class="entre"><span>Aleatória (surpresa)</span><input type="checkbox" v-model="f.aleatoria" class="check-g"></label>
-        <p v-if="f.aleatoria" class="dica">O app sorteia os dias da semana. Até 3x: nunca em dias seguidos e sem intervalo grande (ex.: 3x → seg, qui, sáb). 4x ou mais: dias seguidos são permitidos. Você só descobre no próprio dia. Aparece como atividade normal, com ✓/✕. Mudanças valem a partir da próxima semana.</p>
-        <p v-else class="dica">Aparece em “Nesta semana”. Pode fazer mais vezes; conta falha se a semana fechar (domingo) abaixo da meta.</p>
-      </template>
-      <label class="entre"><span>Outra pessoa pode fazer</span><input type="checkbox" v-model="f.temOutra" class="check-g"></label>
-      <label v-if="f.temOutra" class="campo">Nome da pessoa <input v-model="f.outraPessoa" placeholder="Ex.: Lavinia"></label>
-      <p v-if="f.temOutra" class="dica">Aparece um 3º botão com a inicial. Conta como feita.</p>
-      <label class="entre"><span>Ao concluir, somar água</span><input type="checkbox" v-model="f.temAgua" class="check-g"></label>
-      <label v-if="f.temAgua" class="entre"><span>Quantidade (ml)</span><input v-model="f.aguaMl" inputmode="numeric" class="qtd"></label>
-      <p v-if="f.temAgua" class="dica">Ao marcar ✓, a água do dia aumenta sozinha; desmarcar remove.</p>
-      <p v-if="a" class="dica">Alterações valem de hoje em diante; o histórico não muda.</p>
+      </section>
+
+      <section class="aj-card">
+        <h3>Extras</h3>
+        <label class="entre"><span>Outra pessoa pode fazer</span><input type="checkbox" v-model="f.temOutra" class="check-g"></label>
+        <label v-if="f.temOutra" class="campo">Nome da pessoa <input v-model="f.outraPessoa" placeholder="Ex.: Mãe"></label>
+        <p v-if="f.temOutra" class="dica">Aparece um 3º botão com a inicial. Conta como feita.</p>
+        <label class="entre"><span>Ao concluir, somar água</span><input type="checkbox" v-model="f.temAgua" class="check-g"></label>
+        <label v-if="f.temAgua" class="entre"><span>Quantidade (ml)</span><input v-model="f.aguaMl" inputmode="numeric" class="qtd"></label>
+      </section>
+
+      <div class="aj-previa"><b>Vai aparecer:</b> {{ previa }}<template v-if="a"> Vale de hoje em diante; o histórico não muda.</template></div>
     </template>
     <div class="acoes">
-      <button v-if="a && !ehAgua && !a.desativadoEm" class="btn perigo" @click="desativar">Desativar</button>
+      <button v-if="a && !ehAgua && !a.desativadoEm" class="btn perigo" @click="desativar">Pausar</button>
       <span class="espaco"></span>
       <button class="btn" @click="$emit('fechar')">Cancelar</button>
       <button class="btn primario" @click="salvar">Salvar</button>
     </div>
-  </Modal>`
+  </div>`
 };

@@ -1,9 +1,10 @@
 // Finanças > novo lançamento: Despesa | Receita | Transferência (contas, moedas, cartões, caixinhas).
 import { reactive, computed, inject, watch } from '../../lib/vue.esm-browser.prod.js';
 import { lerNumero } from '../db.js';
-import { avisar, Modal } from '../ui.js';
+import { avisar, Modal, confirmar } from '../ui.js';
 import { hojeStr } from '../servicos/rotina-servico.js';
 import * as F from '../servicos/fin-servico.js';
+import { emojiCat } from './fin-catpicker.js';
 
 export default {
   components: { Modal },
@@ -11,12 +12,20 @@ export default {
   emits: ['fechar'],
   setup(props, { emit }) {
     const { fin, cot, D } = inject('fin');
-    const i = props.inicial || {};
+    const ed = props.inicial?.editar || null;
+    const refStr = (r) => !r ? '' : r.contaId ? `c:${r.contaId}:${r.moeda || 'BRL'}` : r.caixinhaId ? 'x:' + r.caixinhaId : r.cartaoId ? `f:${r.cartaoId}:${r.fatura}` : '';
+    let i = props.inicial || {};
+    if (ed) {
+      let base = ed;
+      if (ed.parcela?.grupoId) { const g = D.lancs.value.filter((x) => !x.excluido && x.parcela?.grupoId === ed.parcela.grupoId); base = g.find((x) => x.parcela.n === 1) || ed; }
+      i = { tipo: ed.tipo, descricao: ed.descricao, data: base.data, categoriaId: ed.categoriaId, fixaId: ed.fixaId, contaId: ed.contaId, cartaoId: ed.cartaoId, moeda: ed.moeda,
+        valor: ed.tipo === 'transf' ? ed.valorDe : ed.parcela ? Math.round(ed.valor * ed.parcela.total * 100) / 100 : ed.valor };
+    }
     const origemInicial = i.cartaoId ? 'k:' + i.cartaoId : i.contaId ? `c:${i.contaId}:${i.moeda || 'BRL'}` : '';
     const f = reactive({
       tipo: i.tipo || 'desp', valor: i.valor != null ? String(i.valor).replace('.', ',') : '', descricao: i.descricao || '', data: i.data || hojeStr(),
-      cat: '', sub: '', origem: origemInicial, parcelas: '1', cotacao: String(cot.value.valor || '').replace('.', ','), fixaId: i.fixaId || null,
-      de: i.deConta ? `c:${i.deConta}:BRL` : '', para: i.paraCartao ? `f:${i.paraCartao}:${i.fatura}` : '', valorPara: ''
+      cat: '', sub: '', origem: origemInicial, parcelas: ed?.parcela ? String(ed.parcela.total) : '1', cotacao: String((ed?.cotacao) || cot.value.valor || '').replace('.', ','), fixaId: i.fixaId || null,
+      de: ed?.tipo === 'transf' ? refStr(ed.de) : i.deConta ? `c:${i.deConta}:BRL` : '', para: ed?.tipo === 'transf' ? refStr(ed.para) : i.paraCartao ? `f:${i.paraCartao}:${i.fatura}` : '', valorPara: ed?.tipo === 'transf' ? String(ed.valorPara).replace('.', ',') : ''
     });
     // categoria inicial (pode vir como subcategoria)
     if (i.categoriaId) { const c = fin.value.catPor[i.categoriaId]; if (c) { f.cat = c.paiId || c.id; f.sub = c.paiId ? c.id : ''; } }
@@ -48,12 +57,14 @@ export default {
       if (!(v > 0)) return avisar('Informe o valor');
       if (!f.data) return avisar('Informe a data');
       const ini = D.inicio.value?.data;
-      if (ini && f.data < ini && !confirm(`A data é anterior ao início dos registros (${ini.split('-').reverse().join('/')}). O lançamento será salvo, mas não aparece nos totais. Continuar?`)) return;
+      if (ini && f.data < ini && !(await confirmar({ titulo: 'Data antes do início', texto: `A data é anterior ao início dos registros (${ini.split('-').reverse().join('/')}). O lançamento será salvo, mas não aparece nos totais. Continuar?`, ok: 'Continuar' }))) return;
+      if (ed?.parcela && !(await confirmar({ titulo: 'Salvar alterações', texto: `As ${ed.parcela.total} parcelas serão refeitas com os novos dados.`, ok: 'Salvar' }))) return;
       if (f.tipo === 'transf') {
         if (!f.de || !f.para) return avisar('Escolha origem e destino');
         if (f.de === f.para) return avisar('Origem e destino iguais');
         const vp = cambio.value ? lerNumero(f.valorPara) : v;
         if (!(vp > 0)) return avisar('Informe o valor recebido no destino');
+        if (ed) await F.excluirLanc(ed);
         await F.transferir({ data: f.data, descricao: f.descricao, de: ref2(f.de), para: ref2(f.para), valorDe: v, valorPara: vp, fixaId: f.fixaId });
       } else {
         if (!f.origem) return avisar('Escolha a conta ou o cartão');
@@ -61,22 +72,31 @@ export default {
         const c = lerNumero(f.cotacao);
         if (moedaOrigem.value === 'USD' && !(c > 0)) return avisar('Informe a cotação do dólar');
         const [t, id] = f.origem.split(':');
+        if (ed) await F.excluirLanc(ed);
         await F.lancar({ tipo: f.tipo, data: f.data, descricao: f.descricao, valor: v, moeda: moedaOrigem.value, cotacao: c, categoriaId: f.sub || f.cat || null,
           contaId: t === 'c' ? id : null, cartaoId: t === 'k' ? id : null, parcelas: f.parcelas, fixaId: f.fixaId });
       }
-      avisar('Lançado'); emit('fechar');
+      avisar(ed ? 'Lançamento atualizado' : 'Lançado'); emit('fechar');
     }
-    return { f, fin, cats, subs, opcoesOrigem, opcoesConta, opcoesCx, opcoesFatura, ehCartao, moedaOrigem, cambio, moedaDe, moedaPara, emReais, usarFreq, salvar, tom: F.tom };
+    async function excluir() {
+      if (!(await confirmar({ titulo: 'Excluir lançamento', texto: ed.parcela ? `Excluir as ${ed.parcela.total} parcelas desta compra?` : 'Excluir este lançamento?', ok: 'Excluir', perigo: true }))) return;
+      await F.excluirLanc(ed); avisar('Lançamento excluído'); emit('fechar');
+    }
+    const emo = (c) => emojiCat(c, fin.value.categorias);
+    const simbolo = computed(() => (f.tipo === 'transf' ? moedaDe.value : moedaOrigem.value) === 'USD' ? 'US$' : 'R$');
+    return { emo, simbolo, ed, excluir, f, fin, cats, subs, opcoesOrigem, opcoesConta, opcoesCx, opcoesFatura, ehCartao, moedaOrigem, cambio, moedaDe, moedaPara, emReais, usarFreq, salvar, tom: F.tom };
   },
   template: `
-  <Modal titulo="Novo lançamento" @fechar="$emit('fechar')">
-    <div class="abas-seg"><button v-for="[k, n] in [['desp','Despesa'],['rec','Receita'],['transf','Transferência']]" :key="k" :class="{ ativo: f.tipo===k }" @click="f.tipo=k">{{ n }}</button></div>
-    <div v-if="f.tipo!=='transf' && fin.frequentes.length" class="chips"><button v-for="l in fin.frequentes" :key="l.id" class="chip" @click="usarFreq(l)">{{ l.descricao }}</button></div>
-    <label class="campo">Valor{{ f.tipo==='transf' ? ' (saindo)' : '' }} ({{ (f.tipo==='transf' ? moedaDe : moedaOrigem)==='USD' ? 'US$' : 'R$' }}) <input v-model="f.valor" inputmode="decimal" class="valor-g" autofocus></label>
-    <label class="campo">Descrição <input v-model="f.descricao" :placeholder="f.tipo==='transf' ? 'Ex.: Retirada, Conversão, Pagamento fatura' : ''"></label>
+  <Modal :titulo="ed ? 'Editar lançamento' : 'Novo lançamento'" @fechar="$emit('fechar')">
+    <div class="lv-form">
+    <div class="lv-tipos lv-f-tipos"><button v-for="[k, n] in [['desp','Despesa'],['rec','Receita'],['transf','Transferência']]" :key="k" :class="{ on: f.tipo===k, ['t-' + k]: true }" @click="f.tipo=k">{{ n }}</button></div>
+    <label class="lv-f-valor" :class="'t-' + f.tipo"><span>{{ simbolo }}</span><input v-model="f.valor" inputmode="decimal" placeholder="0,00" autofocus aria-label="Valor"><small v-if="f.tipo==='transf'">saindo</small></label>
+    <div v-if="!ed && f.tipo!=='transf' && fin.frequentes.length" class="lv-f-rec"><small>Recentes</small><div class="lv-f-chips"><button v-for="l in fin.frequentes" :key="l.id" class="lv-btn-p" @click="usarFreq(l)">{{ l.descricao }}</button></div></div>
+    <label class="campo">Descrição <input v-model="f.descricao" :placeholder="f.tipo==='transf' ? 'Ex.: Retirada, Conversão, Pagamento fatura' : 'Ex.: Mercado, Uber, Salário'"></label>
     <template v-if="f.tipo!=='transf'">
-      <div class="chips"><button v-for="c in cats" :key="c.id" class="chip-cat" :style="f.cat===c.id ? { background: tom(c.hue, 0), borderColor: tom(c.hue, 0), color: '#121413' } : {}" @click="f.cat=c.id; f.sub=''">{{ c.nome }}</button></div>
-      <div v-if="subs.length" class="chips"><button v-for="(s, i) in subs" :key="s.id" class="chip-cat" :style="f.sub===s.id ? { background: tom(s.hue, i + 1), borderColor: tom(s.hue, i + 1), color: '#121413' } : {}" @click="f.sub = f.sub===s.id ? '' : s.id">{{ s.nome }}</button></div>
+      <div class="lv-f-lbl">Categoria</div>
+      <div class="chips lv-f-cats"><button v-for="c in cats" :key="c.id" class="chip-cat" :style="f.cat===c.id ? { background: tom(c.hue, 0), borderColor: tom(c.hue, 0), color: '#121413' } : { borderColor: tom(c.hue, 0) }" @click="f.cat=c.id; f.sub=''">{{ emo(c) }} {{ c.nome }}</button></div>
+      <div v-if="subs.length" class="chips"><button v-for="(s, i) in subs" :key="s.id" class="chip-cat" :style="f.sub===s.id ? { background: tom(s.hue, i + 1), borderColor: tom(s.hue, i + 1), color: '#121413' } : {}" @click="f.sub = f.sub===s.id ? '' : s.id">{{ emo(s) }} {{ s.nome }}</button></div>
       <div class="grade-2">
         <label class="campo">Conta ou cartão <select v-model="f.origem"><option value="" disabled>Escolha…</option><option v-for="o in opcoesOrigem" :key="o.v" :value="o.v">{{ o.t }}</option></select></label>
         <label class="campo">Data <input type="date" v-model="f.data"></label>
@@ -94,6 +114,7 @@ export default {
       <label class="campo">Data <input type="date" v-model="f.data"></label>
       <p class="dica">Transferências não contam como gasto nem receita. PJ → PF aparece como retirada na visão Pessoal.</p>
     </template>
-    <div class="acoes"><button class="btn" @click="$emit('fechar')">Cancelar</button><button class="btn primario" @click="salvar">Salvar</button></div>
+    </div>
+    <div class="acoes"><button v-if="ed" class="btn perigo" @click="excluir">Excluir</button><span class="espaco"></span><button class="btn" @click="$emit('fechar')">Cancelar</button><button class="btn primario" @click="salvar">Salvar</button></div>
   </Modal>`
 };

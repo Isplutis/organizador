@@ -152,7 +152,7 @@ export function estat({ itens, unidades, dias, diario, cfg, hoje = hojeStr(), du
   const vivos = itens.filter((i) => !i.excluido);
   const pal = vivos.filter((i) => i.tipo === 'palavra'), fra = vivos.filter((i) => i.tipo === 'frase'), err = vivos.filter((i) => i.tipo === 'erro');
   const dom = vivos.filter(dominado);
-  const segunda = somaDias(hoje, -((new Date(hoje + 'T12:00').getDay() + 6) % 7));
+  const segunda = somaDias(hoje, -new Date(hoje + 'T12:00').getDay()); // início da semana: domingo (igual à Rotina)
   const novasSemana = vivos.filter((i) => (i.dataCriacao || '') >= segunda).length;
   const diaMap = Object.fromEntries(dias.filter((d) => !d.excluido).map((d) => [d.data, d]));
   const revHoje = diaMap[hoje]?.total || 0;
@@ -168,7 +168,7 @@ export function estat({ itens, unidades, dias, diario, cfg, hoje = hojeStr(), du
     const its = vivos.filter((i) => i.unidadeId === u.id); const d = its.filter(dominado).length;
     return { u, n: its.length, dom: d, pct: its.length ? Math.round(d / its.length * 100) : 0, nivel: its.length ? its.reduce((a, i) => a + nivel(i), 0) / its.length : 0 };
   });
-  // calendário: 18 semanas, de segunda a domingo
+  // calendário: 18 semanas, de domingo a sábado
   const inicio = somaDias(segunda, -7 * 17);
   const cal = Array.from({ length: 18 * 7 }, (_, i) => { const d = somaDias(inicio, i); const rev = diaMap[d]?.total || 0; const duo = duoFeitos.has(d); return { d, rev, duo, futuro: d > hoje, n: (duo ? 1 : 0) + (rev >= 1 ? 1 : 0) + (rev >= cfg.metaRevisoes ? 1 : 0) }; });
   const diarioN = diario.filter((e) => !e.excluido).length;

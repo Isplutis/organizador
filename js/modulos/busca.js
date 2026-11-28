@@ -6,12 +6,19 @@ import { capturaRapida } from '../servicos/idiomas-servico.js';
 import { avisar } from '../ui.js';
 
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+// seção de cada grupo (cor e ícone da aba)
+const SECAO = (nome) => /^Finan/.test(nome) ? 'financas' : /^Rotina/.test(nome) ? 'rotina' : /^(Desenvolvimento|Alemão|Metas)/.test(nome) ? 'estudos' : 'compras';
+const SEC = { rotina: { n: 'Rotina', ic: '📋', cor: '#7FB3FF' }, estudos: { n: 'Desenvolvimento', ic: '🎓', cor: '#A78BFA' }, financas: { n: 'Finanças', ic: '💳', cor: '#E3BF6A' }, compras: { n: 'Compras', ic: '🛒', cor: '#FFA94D' } };
+const LS_REC = 'buscasRecentes';
 const fd = (s) => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : '';
 
 export default {
   emits: ['fechar', 'ir'],
   setup(_, { emit }) {
-    const q = ref(''), dados = ref(null), campo = ref(null);
+    const q = ref(''), dados = ref(null), campo = ref(null), secF = ref('');
+    const recentes = ref((() => { try { return JSON.parse(localStorage.getItem(LS_REC) || '[]'); } catch { return []; } })());
+    const guardarRecente = () => { const t = q.value.trim(); if (t.length < 2) return; const l = [t, ...recentes.value.filter((x) => x !== t)].slice(0, 8); recentes.value = l; try { localStorage.setItem(LS_REC, JSON.stringify(l)); } catch { /* */ } };
+    const limparRecentes = () => { recentes.value = []; try { localStorage.removeItem(LS_REC); } catch { /* */ } };
     const fin = desbloqueadoRecente();
     onMounted(async () => {
       nextTick(() => campo.value?.focus());
@@ -47,7 +54,7 @@ export default {
       add('Lista de compras', semValor && !f.ano ? d.lista.filter((l) => !l.excluido && l.status === 'pendente' && casa(l.nome)).map((l) => ({ k: 'l' + l.id, t: l.nome, s: 'pendente', ir: () => ir('compras', { estoqueAba: 'compras' }) })) : []);
       add('Desejos online', d.desejos.filter((x) => !x.excluido && !x.compradoEm && casa(x.nome) && okData(x.criadoEm) && semValor).map((x) => ({ k: 'd' + x.id, t: x.nome, s: 'alvo ' + fmtR(x.alvo), ir: () => ir('compras', { estoqueAba: 'online', onlineSeg: 'desejos', onlineAbrir: JSON.stringify({ tipo: 'desejo', id: x.id }) }) })));
       add('Pedidos online', d.pedidos.filter((x) => !x.excluido && casa(x.nome) && okData(x.compra) && okValor(x.valor)).sort((a, b) => (b.compra || '').localeCompare(a.compra || '')).map((x) => ({ k: 'p' + x.id, t: x.nome, s: fd(x.compra) + ' · ' + fmtR(x.valor), ir: () => ir('compras', { estoqueAba: 'online', onlineSeg: 'pedidos', onlineAbrir: JSON.stringify({ tipo: 'pedido', id: x.id }) }) })));
-      add('Rotina', semValor && !f.ano ? d.atividades.filter((a) => !a.excluido && casa(a.nome)).map((a) => ({ k: 'a' + a.id, t: a.nome, s: a.desativadoEm ? 'desativada' : 'atividade', ir: () => ir('rotina', { rotinaAba: 'atividades' }) })) : []);
+      add('Rotina', semValor && !f.ano ? d.atividades.filter((a) => !a.excluido && casa(a.nome)).map((a) => ({ k: 'a' + a.id, t: a.nome, s: a.desativadoEm ? 'pausada' : 'atividade', ir: () => ir('rotina', { rotinaAjustes: '1' }) })) : []);
       add('Desenvolvimento', semValor && !f.ano ? [...d.cursos.filter((c) => casa(c.nome)).map((c) => ({ k: 'c' + c.id, t: c.nome, s: 'curso' })), ...d.disciplinas.filter((x) => casa(x.nome)).map((x) => ({ k: 'x' + x.id, t: x.nome, s: 'disciplina ' + (x.ordem || '') }))].map((r) => ({ ...r, ir: () => ir('estudos', { estudosAba: 'pos' }) })) : []);
       add('Desenvolvimento › Hobbies', semValor ? d.leit.filter((l) => !l.excluido && casa(l.titulo + ' ' + (l.detalhe || '')) && okData(l.fim || l.criadoEm)).map((l) => ({ k: 'r' + l.id, t: l.titulo, s: (l.detalhe ? l.detalhe + ' · ' : '') + ({ quero: 'quero', andamento: 'em andamento', concluido: 'concluído', abandonado: 'abandonado' })[l.status], ir: () => ir('estudos', { estudosAba: 'leit', leitStatus: l.status, leitTipo: '' }) })) : []);
       add('Alemão', semValor && !f.ano ? d.lItens.filter((i) => !i.excluido && casa([i.termo, i.traducao, i.plural, i.errado, i.certo].join(' '))).map((i) => ({ k: 'de' + i.id, t: (i.artigo ? i.artigo + ' ' : '') + (i.termo || i.certo), s: i.traducao || i.errado || '', ir: () => ir('estudos', { estudosAba: 'duo', duoAba: 'alemao', alemaoSub: 'palavras' }) })) : []);
@@ -58,11 +65,22 @@ export default {
         const soma = ls.filter((l) => l.tipo === 'desp').reduce((s, l) => s + (l.valorBRL ?? l.valor), 0);
         add('Finanças' + (ls.length ? ` · ${ls.length} lançamentos${soma ? ', despesas ' + fmtR(soma) : ''}` : ''), ls.map((l) => ({ k: 'f' + l.id, t: l.descricao || catPor[l.categoriaId]?.nome || 'Lançamento', s: fd(l.data) + ' · ' + (l.tipo === 'desp' ? '− ' : l.tipo === 'rec' ? '+ ' : '⇄ ') + fmtR(l.valorBRL ?? l.valor), ir: () => ir('financas', { finAba: 'lanc' }) })));
       }
-      return grupos;
+      return grupos.map((g) => ({ ...g, sec: SECAO(g.nome) }));
     });
-    function ir(modulo, sessao) { for (const [k, v] of Object.entries(sessao)) sessionStorage.setItem(k, v); emit('ir', modulo); emit('fechar'); }
+    const secoesRes = computed(() => [...new Set(resultados.value.map((g) => g.sec))]);
+    const visiveis = computed(() => resultados.value.filter((g) => !secF.value || g.sec === secF.value));
+    // destaca o termo: divide o texto em partes [texto, marcado]
+    const partes = (txt) => {
+      const ps = filtro.value.palavras.filter(Boolean); const t = String(txt || ''); if (!ps.length) return [[t, false]];
+      const n = norm(t); const marc = new Array(t.length).fill(false);
+      for (const p of ps) { let i = n.indexOf(p); while (i >= 0) { for (let k = i; k < i + p.length; k++) marc[k] = true; i = n.indexOf(p, i + p.length); } }
+      const out = []; let cur = '', m = marc[0];
+      for (let i = 0; i < t.length; i++) { if (marc[i] !== m) { out.push([cur, m]); cur = ''; m = marc[i]; } cur += t[i]; }
+      out.push([cur, m]); return out;
+    };
+    function ir(modulo, sessao) { guardarRecente(); for (const [k, v] of Object.entries(sessao)) sessionStorage.setItem(k, v); emit('ir', modulo); emit('fechar'); }
     async function anotarAlemao() { await capturaRapida({ termo: q.value.trim(), traducao: '' }); avisar('Anotado no alemão. Complete depois em Alemão › Palavras.'); }
-    return { q, campo, resultados, fin, anotarAlemao, carregando: computed(() => !dados.value) };
+    return { secF, recentes, limparRecentes, secoesRes, visiveis, partes, SEC, q, campo, resultados, fin, anotarAlemao, carregando: computed(() => !dados.value) };
   },
   template: `
   <div class="busca-fundo" @click.self="$emit('fechar')">
@@ -71,10 +89,14 @@ export default {
       <p v-if="!fin" class="dica">Finanças fica fora da busca: abra Finanças com a senha para incluir.</p>
       <p v-if="q.trim() && !resultados.length && !carregando" class="vazio">Nada encontrado.</p>
       <button v-if="q.trim() && !carregando && !/[<>]/.test(q)" class="btn largo" @click="anotarAlemao">⚡ Anotar “{{ q.trim() }}” no alemão</button>
-      <p v-if="!q.trim()" class="dica">Dicas: um ano (2026) filtra por data; &gt;200 ou &lt;50 filtra por valor (Finanças e pedidos).</p>
-      <div v-for="g in resultados" :key="g.nome" class="pilha busca-grupo">
-        <h2 class="rotulo">{{ g.nome }}</h2>
-        <button v-for="r in g.itens" :key="r.k" class="linha busca-item" @click="r.ir()"><strong>{{ r.t }}</strong><span class="suave">{{ r.s }}</span></button>
+      <template v-if="!q.trim()">
+        <div v-if="recentes.length" class="bu-rec"><div class="bu-rec-cab"><small>Buscas recentes</small><button class="btn-link" @click="limparRecentes">limpar</button></div><div class="bu-chips"><button v-for="r in recentes" :key="r" @click="q = r">🕘 {{ r }}</button></div></div>
+        <p class="dica">Dicas: um ano (2026) filtra por data; &gt;200 ou &lt;50 filtra por valor (Finanças e pedidos).</p>
+      </template>
+      <div v-if="secoesRes.length > 1" class="bu-chips bu-secs"><button :class="{ on: !secF }" @click="secF=''">Tudo</button><button v-for="k in secoesRes" :key="k" :class="{ on: secF===k }" :style="secF===k ? { borderColor: SEC[k].cor, color: SEC[k].cor } : {}" @click="secF = secF===k ? '' : k">{{ SEC[k].ic }} {{ SEC[k].n }}</button></div>
+      <div v-for="g in visiveis" :key="g.nome" class="pilha busca-grupo" :style="{ '--bu': SEC[g.sec].cor }">
+        <h2 class="bu-gcab"><span>{{ SEC[g.sec].ic }}</span>{{ g.nome }}</h2>
+        <button v-for="r in g.itens" :key="r.k" class="linha busca-item bu-item" @click="r.ir()"><strong><template v-for="(p, i) in partes(r.t)" :key="i"><mark v-if="p[1]">{{ p[0] }}</mark><template v-else>{{ p[0] }}</template></template></strong><span class="suave">{{ r.s }}</span></button>
         <p v-if="g.mais" class="dica">+ {{ g.mais }} resultados — refine a busca.</p>
       </div>
     </div>

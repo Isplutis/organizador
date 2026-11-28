@@ -31,6 +31,11 @@ export const excluirCochilo = (id) => db.sCochilos.update(id, { excluido: true, 
 const media = (v) => v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
 const desvio = (v) => { if (v.length < 2) return null; const m = media(v); return Math.sqrt(media(v.map((x) => (x - m) ** 2))); };
 
+// noite que se sobrepõe ao intervalo informado (ignora a própria)
+export function sobreposta(noites, v) {
+  if (!v.deitou || !v.levantou) return null;
+  return noites.find((n) => !n.excluido && n.id !== v.id && n.levantou && n.deitou < v.levantou && n.levantou > v.deitou) || null;
+}
 export function analisar(noites, cochilos, meta, hoje = hojeStr()) {
   const vivas = noites.filter((n) => !n.excluido);
   const aberta = vivas.filter((n) => !n.levantou).sort((a, b) => b.deitou.localeCompare(a.deitou))[0] || null;
@@ -61,7 +66,7 @@ export function analisar(noites, cochilos, meta, hoje = hojeStr()) {
     melhor: s30.slice().sort((a, b) => (b.qualidade || 0) - (a.qualidade || 0) || b.dur - a.dur)[0] || null,
     pior: s30.slice().sort((a, b) => a.dur - b.dur)[0] || null,
     cochilos: { n: coch.length, total: coch.reduce((a, c) => a + c.dur, 0), media: media(coch.map((c) => c.dur)) },
-    grafico: Array.from({ length: 14 }, (_, i) => somaDias(hoje, -13 + i)).map((d) => { const n = fechadas.find((x) => x.data === d); return { d, dur: n?.dur || 0, q: n?.qualidade || null }; }),
+    grafico: Array.from({ length: 14 }, (_, i) => somaDias(hoje, -13 + i)).map((d) => { const n = fechadas.find((x) => x.data === d); return { d, dur: n?.dur || 0, q: n?.qualidade || null, ini: n ? desdeMeioDia(n.deitou) : null, fim: n ? desdeMeioDia(n.levantou) : null, dow: pd(d).getDay() }; }),
     insights
   };
 }

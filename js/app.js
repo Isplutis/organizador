@@ -1,7 +1,7 @@
 // Estrutura do app: navegação, módulos e aviso rápido.
 import { createApp, ref, computed } from '../lib/vue.esm-browser.prod.js';
 import { instalarDicas } from './dica-grafico.js';
-import { ui } from './ui.js';
+import { ui, Confirmacao } from './ui.js';
 import { sync, iniciarSync, sincronizar } from './sync.js';
 import { iniciarCalendar } from './gcal.js';
 import Dashboard from './modulos/dashboard.js';
@@ -12,6 +12,7 @@ import Saude from './modulos/saude.js';
 import Config from './modulos/config.js';
 import Rotina from './modulos/rotina.js';
 import Estudos from './modulos/estudos.js';
+import CronFlutuante from './modulos/cron-flutuante.js';
 import { garantirAgua, migracoes } from './servicos/rotina-servico.js';
 import { garantirEstudos } from './servicos/estudos-servico.js';
 import { garantirFinancas } from './servicos/fin-servico.js';
@@ -41,7 +42,7 @@ const ICONES = {
 };
 
 const App = {
-  components: { Busca },
+  components: { Busca, Confirmacao, CronFlutuante },
   setup() {
     const inicial = location.hash.slice(1);
     const aba = ref(MODULOS[inicial] ? inicial : 'inicio');
@@ -70,7 +71,7 @@ const App = {
   <div class="casca">
     <nav class="menu" aria-label="Menu principal">
       <span class="marca"><svg class="marca-amp" viewBox="0 0 86 120" aria-hidden="true"><path d="M16 10h54c0 22-18 32-24 50 6 18 24 28 24 50H16c0-22 18-32 24-50-6-18-24-28-24-50z" fill="none" stroke="#D4AF37" stroke-width="7"/><path d="M22 108c2-14 13-20 21-26 8 6 19 12 21 26z" fill="#E8CF7A"/></svg> Organizador</span>
-      <button v-for="m in menu" :key="m.k" :class="{ ativo: aba===m.k }" @click="ir(m.k)" :aria-current="aba===m.k ? 'page' : null">
+      <button v-for="m in menu" :key="m.k" :data-k="m.k" :class="{ ativo: aba===m.k }" @click="ir(m.k)" :aria-current="aba===m.k ? 'page' : null">
         <svg viewBox="0 0 24 24" aria-hidden="true" v-html="m.icone"></svg><span class="m-curto">{{ m.nome }}</span><span class="m-longo">{{ m.longo }}</span>
       </button>
     </nav>
@@ -83,10 +84,12 @@ const App = {
           <button class="btn-engr" @click="ir('mais')" aria-label="Configurações"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
         </div>
       </header>
-      <main><component :is="atual.comp" :key="aba + recarga" @ir="ir"></component></main>
+      <main :class="'tela-' + aba"><component :is="atual.comp" :key="aba + recarga" @ir="ir"></component></main>
+      <CronFlutuante v-if="aba!=='estudos'" @abrir="ir('estudos')"></CronFlutuante>
     </div>
     <Busca v-if="buscaAberta" @fechar="buscaAberta=false" @ir="irBusca"></Busca>
     <div v-if="ui.toast" class="toast" role="status">{{ ui.toast }}</div>
+    <Confirmacao></Confirmacao>
   </div>`
 };
 

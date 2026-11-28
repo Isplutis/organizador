@@ -1,18 +1,19 @@
 // Duolingo › Xadrez: Aberturas | Mates e táticas | Partidas | Progresso
 import { ref, reactive, computed, onMounted } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
-import { avisar, Modal } from '../ui.js';
+import { avisar, confirmar, Modal } from '../ui.js';
 import { Chess } from '../../lib/chess.mjs';
 import * as X from '../servicos/xadrez-servico.js';
 import * as E from '../servicos/estudos-servico.js';
-import { hojeStr } from '../servicos/rotina-servico.js';
+import { hojeStr, inicioSemana, somaDias } from '../servicos/rotina-servico.js';
 import * as I from '../servicos/idiomas-servico.js';
 import { ABERTURAS_SUG } from '../dados/xadrez-aberturas.js';
 import { PADROES, TEMAS } from '../dados/xadrez-padroes.js';
 import Tabuleiro from './xadrez-tabuleiro.js';
 import { Visualizador, Gravador, TreinoAbertura, TreinoPadrao } from './xadrez-pecas.js';
 
-const SUBS = [['aberturas', '📖 Aberturas'], ['taticas', '⚔️ Mates e táticas'], ['partidas', '🗒️ Partidas'], ['progresso', '📈 Progresso']];
+const SUBS = [['aberturas', '📖', 'Aberturas'], ['taticas', '⚔️', 'Mates e táticas'], ['partidas', '🗒️', 'Partidas'], ['progresso', '📈', 'Progresso']];
+const pergunta = (titulo, texto = '') => confirmar({ titulo, texto, ok: 'Excluir', perigo: true });
 const fimDe = (lances, fen) => { const c = fen ? new Chess(fen) : new Chess(); let u = null; for (const m of lances || []) { try { u = c.move(m); } catch { break; } } return { fen: c.fen(), ult: u ? [u.from, u.to] : [] }; };
 const fd = (d) => d ? d.split('-').reverse().join('/') : '';
 
@@ -45,10 +46,14 @@ export default {
       const id = await X.salvarAbertura(v); avisar('Abertura salva');
       const a = await db.xAberturas.get(id); abrirAb(a); if (edAb.linha?.id) tela.l = a.linhas.find((l) => l.id === edAb.linha.id) || a.linhas[0]; else tela.l = a.linhas[a.linhas.length - 1];
     }
-    async function excluirLinha(a, l) { if (!confirm('Excluir esta linha?')) return; await X.salvarAbertura({ ...a, linhas: a.linhas.filter((x) => x.id !== l.id) }); const n = await db.xAberturas.get(a.id); abrirAb(n); }
-    async function excluirAb(a) { if (!confirm('Excluir a abertura "' + a.nome + '"?')) return; await X.excluirAbertura(a.id); tela.tipo = ''; }
+    async function excluirLinha(a, l) { if (!(await pergunta('Excluir esta linha?', 'O treino dela também é apagado.'))) return; await X.salvarAbertura({ ...a, linhas: a.linhas.filter((x) => x.id !== l.id) }); const n = await db.xAberturas.get(a.id); abrirAb(n); }
+    async function excluirAb(a) { if (!(await pergunta('Excluir a abertura “' + a.nome + '”?', 'Linhas e treinos dela saem do repertório.'))) return; await X.excluirAbertura(a.id); tela.tipo = ''; }
     async function marcarDominada(a) { await X.salvarAbertura({ ...a, status: a.status === 'dominada' ? 'aprendendo' : 'dominada' }); tela.a = await db.xAberturas.get(a.id); }
     const sugAberta = ref('');
+    // repertório: linhas dominadas (caixa 5) e próxima revisão
+    const infoAb = (a) => { const ls = a.linhas || []; const dom = ls.filter((l) => (l.srs?.caixa || 1) >= 5).length; const prox = ls.map((l) => l.srs?.proxima || hoje).sort()[0]; return { n: ls.length, dom, prox, pend: pendDe(a) }; };
+    const verMaisSug = reactive({ w: false, b: false });
+    const sugPorCor = computed(() => ({ w: sugestoes.value.filter((x) => x.cor === 'w'), b: sugestoes.value.filter((x) => x.cor === 'b') }));
     async function addSug(s) { await X.adicionarSugestao(s); avisar(s.nome + ' entrou no seu repertório'); sugAberta.value = ''; }
     function treinarAb(lista, volta = 'aberturas') { if (!lista.length) return avisar('Nada para revisar agora 🎉'); Object.assign(tela, { tipo: 'treinoAb', fila: lista.slice(0, 15), volta }); }
     // ---------- padrões ----------
@@ -71,8 +76,12 @@ export default {
       if (v.tipo === 'mate' && !c.isCheckmate()) return avisar('A solução não termina em mate');
       await X.salvarProprio({ ...v, fen: v.fen.trim() }); avisar('Posição salva'); tela.tipo = '';
     }
-    async function excluirProprio(p) { if (!confirm('Excluir esta posição?')) return; await X.excluirProprio(p.id); tela.tipo = ''; }
+    async function excluirProprio(p) { if (!(await pergunta('Excluir esta posição?'))) return; await X.excluirProprio(p.id); tela.tipo = ''; }
     const temaErro = ref('');
+    const verErros = ref(false);
+    const padLib = computed(() => todos.value.filter((p) => !p.proprio && lib.value.has(p.id)).sort((a, b) => a.tipo.localeCompare(b.tipo) || a.nivel - b.nivel));
+    const padBlq = computed(() => [['mate', 'Padrões de mate'], ['tatica', 'Táticas']].map(([t, nome]) => ({ t, nome, itens: grupo(t).filter((p) => !lib.value.has(p.id)) })).filter((g) => g.itens.length));
+    const totPad = computed(() => todos.value.filter((p) => !p.proprio).length);
     async function erroManual(t) { await X.registrarErroManual(t); avisar('Anotado: errei ' + t.toLowerCase()); }
     // ---------- partidas ----------
     const est = computed(() => X.estatPartidas(partidas.value));
@@ -82,7 +91,7 @@ export default {
     const novaPartida = () => Object.assign(edP, { aberto: true, v: { data: hoje, cor: 'w', resultado: 'v', adversario: '', ratingAdv: '', abertura: '', link: '', pgn: '', licao: '' } });
     const editarPartida = (p) => Object.assign(edP, { aberto: true, v: { ...p } });
     async function salvarPartida() { if (edP.v.pgn) { const r = X.lerTextoLances(edP.v.pgn); if (!r.ok) return avisar('PGN inválido: ' + r.erro); } await X.salvarPartida(edP.v); edP.aberto = false; avisar('Partida salva'); if (tela.tipo === 'partida') tela.p = await db.xPartidas.get(edP.v.id) || tela.p; }
-    async function excluirPartida() { if (!confirm('Excluir esta partida?')) return; await X.excluirPartida(edP.v.id); edP.aberto = false; tela.tipo = ''; }
+    async function excluirPartida() { if (!(await pergunta('Excluir esta partida?'))) return; await X.excluirPartida(edP.v.id); edP.aberto = false; tela.tipo = ''; }
     const lancesPartida = (p) => p?.pgn ? X.lerTextoLances(p.pgn).lances : [];
     const ccEst = reactive({ ocupado: false });
     async function atualizarCC() { ccEst.ocupado = true; try { const r = await X.atualizarChesscom(); avisar(r.novas ? r.novas + ' partida(s) nova(s) do Chess.com' : 'Chess.com atualizado (nada novo)'); } catch (e) { avisar(e.message); } ccEst.ocupado = false; }
@@ -98,17 +107,33 @@ export default {
     const edR = reactive({ aberto: false, v: '' });
     async function salvarRating() { const n = parseInt(edR.v, 10); if (!(n >= 0)) return avisar('Número inválido'); await E.salvarRating(n); edR.aberto = false; }
     function treinarTema(t) { const ps = todos.value.filter((p) => p.tema === t); const lib2 = ps.filter((p) => lib.value.has(p.id)); if (!ps.length) return avisar('Ainda não há posições desse tema. Crie uma em Mates e táticas.'); if (!lib2.length) { irSub('taticas'); return avisar('Libere as posições de "' + t + '" para treinar'); } treinarPad(lib2); }
+    // gráfico do rating: Duolingo (ratings) e Chess.com (meuRating das partidas)
+    const serie = (pts) => {
+      if (pts.length < 1) return null;
+      const W = 320, H = 90, ds = pts.map((x) => x.d), d0 = new Date(ds[0]).getTime(), d1 = Math.max(new Date(ds[ds.length - 1]).getTime(), d0 + 864e5);
+      const vs = pts.map((x) => x.v), v0 = Math.min(...vs) - 15, v1 = Math.max(...vs) + 15;
+      const px = (d) => (pts.length === 1 ? W / 2 : 8 + (new Date(d).getTime() - d0) / (d1 - d0) * (W - 16)), py = (v) => H - 8 - (v - v0) / (v1 - v0) * (H - 16);
+      const ult = pts[pts.length - 1], prim = pts[0];
+      return { W, H, d: pts.length > 1 ? pts.map((x, i) => (i ? 'L' : 'M') + px(x.d).toFixed(1) + ' ' + py(x.v).toFixed(1)).join(' ') : '', pts: pts.map((x) => ({ x: px(x.d), y: py(x.v), tip: fd(x.d) + ': ' + x.v })), ult: ult.v, dif: ult.v - prim.v, n: pts.length };
+    };
+    // gráficos do rating: Duolingo e Chess.com em escalas próprias (os números não são comparáveis)
+    const grafico = computed(() => ({
+      duo: serie(ratings.value.map((r) => ({ d: r.data, v: r.valor }))),
+      cc: serie(partidas.value.filter((p) => !p.excluido && p.meuRating).map((p) => ({ d: p.data, v: p.meuRating })).sort((a, b) => a.d.localeCompare(b.d)))
+    }));
+    // treinos por semana (8 semanas, domingo a sábado)
+    const semanas = computed(() => { const ini0 = inicioSemana(hoje); const arr = Array.from({ length: 8 }, (_, i) => { const a = somaDias(ini0, -7 * (7 - i)), b = somaDias(a, 6); const l = treinos.value.filter((t) => !t.excluido && t.tipo !== 'manual' && t.data >= a && t.data <= b); return { a, n: l.length, ok: l.filter((t) => t.ok).length }; }); const mx = Math.max(1, ...arr.map((x) => x.n)); return arr.map((x) => ({ ...x, h: Math.round(x.n / mx * 100), tip: 'semana de ' + fd(x.a).slice(0, 5) + ': ' + x.n + ' treino(s)' })); });
     function fimTreino(r) { Object.assign(tela, { tipo: 'fimTreino', res: r }); }
     // atalho vindo da aba Hoje
     onMounted(() => { const k = sessionStorage.getItem('xadrezIniciar'); if (!k) return; sessionStorage.removeItem('xadrezIniciar'); setTimeout(() => { if (k === 'aberturas') treinarAb(pendAb.value); else treinarPad(pendPad.value); }, 300); });
-    return { SUBS, sub, irSub, tela, minhas, pendAb, pendDe, sugestoes, abrirAb, edAb, novaAb, editarAb, novaLinha, editarLinha, salvarAb, excluirLinha, excluirAb, marcarDominada, sugAberta, addSug, treinarAb,
+    return { infoAb, verMaisSug, sugPorCor, verErros, padLib, padBlq, totPad, grafico, semanas, SUBS, sub, irSub, tela, minhas, pendAb, pendDe, sugestoes, abrirAb, edAb, novaAb, editarAb, novaLinha, editarLinha, salvarAb, excluirLinha, excluirAb, marcarDominada, sugAberta, addSug, treinarAb,
       todos, lib, pendPad, grupo, proprios, abrirPad, notaPad, liberar, salvarNota, treinarPad, novoP, novoPadrao, fenValida, salvarPadrao, excluirProprio, temaErro, erroManual, TEMAS,
       est, fP, listaP, edP, novaPartida, editarPartida, salvarPartida, excluirPartida, lancesPartida, ccEst, atualizarCC, userCC, salvarUserCC, cc, cfg,
       fracos, maxFraco, t30, rating, evol, maxR, minR, edR, salvarRating, treinarTema, fimTreino, fimDe, fd, pad, X };
   },
   template: `
   <div class="pilha xadrez">
-    <div class="sub-abas"><button v-for="s in SUBS" :key="s[0]" class="chip" :class="{ ativo: sub===s[0] && !tela.tipo.startsWith('treino') }" @click="irSub(s[0])">{{ s[1] }}</button></div>
+    <div class="x-menu"><button v-for="s in SUBS" :key="s[0]" :class="{ ativo: sub===s[0] && !tela.tipo.startsWith('treino') }" @click="irSub(s[0])"><span>{{ s[1] }}</span>{{ s[2] }}</button></div>
 
     <!-- TREINOS E RESULTADO -->
     <TreinoAbertura v-if="tela.tipo==='treinoAb'" :fila="tela.fila" @fim="fimTreino"></TreinoAbertura>
@@ -142,13 +167,29 @@ export default {
       </template>
       <template v-else>
         <div class="caixa entre"><div class="pilha-p"><b class="grande-3">{{ pendAb.length }}</b><small class="suave">linhas para revisar hoje</small></div><button class="btn" :class="pendAb.length ? 'primario' : ''" @click="treinarAb(pendAb.length ? pendAb : X.linhasPendentes(minhas, '', true))">{{ pendAb.length ? 'Revisar' : 'Treinar todas' }}</button></div>
-        <div class="entre"><h3 class="rotulo">Meu repertório</h3><button class="btn mini primario" @click="tela.a=null; novaAb()">+ Abertura</button></div>
-        <button v-for="a in minhas" :key="a.id" class="linha bx-item" @click="abrirAb(a)"><span class="bx-emo">{{ a.cor==='w' ? '⚪' : '⚫' }}</span><div class="linha-info"><strong>{{ a.nome }}</strong><span class="suave">{{ a.linhas.length }} linha(s){{ a.status==='dominada' ? ' · dominada ✓' : '' }}{{ pendDe(a) ? ' · ' + pendDe(a) + ' para revisar' : '' }}</span></div></button>
-        <p v-if="!minhas.length" class="vazio">Escolha nas sugestões abaixo ou grave a sua jogando no tabuleiro.</p>
-        <h3 class="rotulo">Sugestões</h3>
-        <div v-for="s in sugestoes" :key="s.id" class="caixa pilha-p">
-          <button class="entre btn-sem" @click="sugAberta = sugAberta===s.id ? '' : s.id"><span>{{ s.cor==='w' ? '⚪' : '⚫' }} <b>{{ s.nome }}</b></span><small class="suave">{{ sugAberta===s.id ? 'fechar' : 'ver' }}</small></button>
-          <template v-if="sugAberta===s.id"><Visualizador :lances="s.lances" :orientacao="s.cor"></Visualizador><p class="dica">💡 {{ s.ideia }}</p><button class="btn primario" @click="addSug(s)">Adicionar ao repertório</button></template>
+        <div class="x-duas">
+          <div class="pilha">
+            <div class="entre"><h3 class="rotulo">Meu repertório</h3><button class="btn mini primario" @click="tela.a=null; novaAb()">+ Abertura</button></div>
+            <button v-for="a in minhas" :key="a.id" class="x-ab-card" :class="{ dom: a.status==='dominada' }" @click="abrirAb(a)">
+              <span class="x-cor" :class="a.cor">{{ a.cor==='w' ? '♔' : '♚' }}</span>
+              <span class="cresce pilha-p"><b>{{ a.nome }}</b>
+                <small class="suave">{{ infoAb(a).n }} {{ infoAb(a).n === 1 ? 'linha' : 'linhas' }} · {{ infoAb(a).dom }} dominada{{ infoAb(a).dom === 1 ? '' : 's' }}{{ a.status==='dominada' ? ' · abertura dominada ✓' : '' }}</small>
+                <span class="x-dom"><i :style="{ width: (infoAb(a).n ? infoAb(a).dom / infoAb(a).n * 100 : 0) + '%' }"></i></span></span>
+              <span class="x-prox" :class="{ hoje: infoAb(a).pend }">{{ infoAb(a).pend ? infoAb(a).pend + ' hoje' : 'próx. ' + fd(infoAb(a).prox).slice(0, 5) }}</span>
+            </button>
+            <p v-if="!minhas.length" class="vazio">Escolha nas sugestões ou grave a sua jogando no tabuleiro.</p>
+          </div>
+          <div class="pilha">
+            <h3 class="rotulo">Sugestões</h3>
+            <template v-for="c in ['w','b']" :key="c">
+              <small class="x-sub-rot">{{ c==='w' ? '♔ Para jogar de brancas' : '♚ Para jogar de pretas' }} · {{ sugPorCor[c].length }}</small>
+              <div v-for="s in (verMaisSug[c] ? sugPorCor[c] : sugPorCor[c].slice(0, 3))" :key="s.id" class="caixa pilha-p x-sug">
+                <button class="entre btn-sem" @click="sugAberta = sugAberta===s.id ? '' : s.id"><b>{{ s.nome }}</b><small class="suave">{{ sugAberta===s.id ? 'fechar' : 'ver' }}</small></button>
+                <template v-if="sugAberta===s.id"><Visualizador :lances="s.lances" :orientacao="s.cor"></Visualizador><p class="dica">💡 {{ s.ideia }}</p><button class="btn primario" @click="addSug(s)">Adicionar ao repertório</button></template>
+              </div>
+              <button v-if="sugPorCor[c].length > 3" class="btn-link" @click="verMaisSug[c] = !verMaisSug[c]">{{ verMaisSug[c] ? 'ver menos' : 'ver mais ' + (sugPorCor[c].length - 3) }}</button>
+            </template>
+          </div>
         </div>
       </template>
     </template>
@@ -175,14 +216,17 @@ export default {
       </template>
       <template v-else>
         <div class="caixa entre"><div class="pilha-p"><b class="grande-3">{{ pendPad.length }}</b><small class="suave">posições para revisar hoje</small></div><button class="btn" :class="pendPad.length ? 'primario' : ''" @click="treinarPad(pendPad.length ? pendPad : X.padroesPendentes(pad, '', { todos: true }))">{{ pendPad.length ? 'Revisar' : 'Treinar liberadas' }}</button></div>
-        <p class="dica">As posições ficam escondidas: libere quando quiser estudar cada padrão.</p>
-        <h3 class="rotulo">Padrões de mate</h3>
-        <div v-for="p in grupo('mate')" :key="p.id" class="linha bx-item"><span class="bx-emo">{{ lib.has(p.id) ? '♚' : '🔒' }}</span><button class="linha-info btn-sem" @click="lib.has(p.id) ? abrirPad(p) : null"><strong>{{ p.nome }}</strong><span class="suave">{{ '★'.repeat(p.nivel) }} · {{ p.solucao.length > 1 ? 'mate em ' + Math.ceil(p.solucao.length/2) : 'mate em 1' }}</span></button><button v-if="!lib.has(p.id)" class="btn mini" @click="liberar(p)">Liberar</button></div>
-        <h3 class="rotulo">Táticas</h3>
-        <div v-for="p in grupo('tatica')" :key="p.id" class="linha bx-item"><span class="bx-emo">{{ lib.has(p.id) ? '⚔️' : '🔒' }}</span><button class="linha-info btn-sem" @click="lib.has(p.id) ? abrirPad(p) : null"><strong>{{ p.nome }}</strong><span class="suave">{{ '★'.repeat(p.nivel) }} · {{ p.tema }}</span></button><button v-if="!lib.has(p.id)" class="btn mini" @click="liberar(p)">Liberar</button></div>
+        <div class="entre"><span class="dica">Libere cada posição quando quiser estudar o padrão.</span><b class="num x-cont">{{ padLib.length }} de {{ totPad }}</b></div>
+        <template v-if="padLib.length"><h3 class="rotulo">Liberados</h3>
+          <button v-for="p in padLib" :key="p.id" class="linha bx-item" @click="abrirPad(p)"><span class="bx-emo">{{ p.tipo==='mate' ? '♚' : '⚔️' }}</span><div class="linha-info"><strong>{{ p.nome }}</strong><span class="suave">{{ '★'.repeat(p.nivel) }} · {{ p.tipo==='mate' ? (p.solucao.length > 1 ? 'mate em ' + Math.ceil(p.solucao.length/2) : 'mate em 1') : p.tema }}</span></div></button></template>
+        <section v-for="g in padBlq" :key="g.t" class="pilha-p">
+          <h3 class="rotulo">🔒 {{ g.nome }} <span class="suave">· {{ g.itens.length }}</span></h3>
+          <div class="gram-blq"><div v-for="p in g.itens" :key="p.id" class="gram-linha"><span class="cresce">{{ p.nome }} <small class="suave">{{ '★'.repeat(p.nivel) }}</small></span><button class="btn mini" @click="liberar(p)">Liberar</button></div></div>
+        </section>
         <div class="entre"><h3 class="rotulo">Minhas posições</h3><button class="btn mini" @click="novoPadrao">+ Posição</button></div>
         <button v-for="p in proprios" :key="p.id" class="linha bx-item" @click="abrirPad(p)"><span class="bx-emo">✏️</span><div class="linha-info"><strong>{{ p.nome }}</strong><span class="suave">{{ p.tema }}</span></div></button>
-        <div class="caixa pilha-p"><b>Errei um problema no Duolingo</b><small class="suave">Toque no tema para anotar. Vira estatística em Progresso › Pontos fracos.</small>
+        <button class="x-erro-btn" @click="verErros=!verErros"><span>✍️ Errei um problema no Duolingo</span><span class="suave">{{ verErros ? '▴' : '▾' }}</span></button>
+        <div v-if="verErros" class="caixa pilha-p"><small class="suave">Toque no tema para anotar. Vira estatística em Progresso › Pontos fracos.</small>
           <div class="chips"><button v-for="t in TEMAS" :key="t" class="chip" @click="erroManual(t)">{{ t }}</button></div></div>
       </template>
     </template>
@@ -198,17 +242,24 @@ export default {
         <a v-if="tela.p.link" :href="tela.p.link" target="_blank" rel="noopener" class="btn-link">Abrir no Chess.com ↗</a>
       </template>
       <template v-else>
-        <div class="bx-resumo">
-          <div class="mini-cartao"><small>Partidas</small><b class="num">{{ est.total.n }}</b><small class="suave">{{ est.total.v }}V {{ est.total.e }}E {{ est.total.d }}D</small></div>
-          <div class="mini-cartao"><small>Aproveitamento</small><b class="num">{{ est.total.pct != null ? est.total.pct + '%' : '—' }}</b><small class="suave">⚪ {{ est.brancas.pct ?? '—' }}% · ⚫ {{ est.pretas.pct ?? '—' }}%</small></div>
+        <div class="x-placar">
+          <div class="x-pl v"><b class="num">{{ est.total.v }}</b><small>{{ est.total.v === 1 ? 'vitória' : 'vitórias' }}</small></div>
+          <div class="x-pl e"><b class="num">{{ est.total.e }}</b><small>{{ est.total.e === 1 ? 'empate' : 'empates' }}</small></div>
+          <div class="x-pl d"><b class="num">{{ est.total.d }}</b><small>{{ est.total.d === 1 ? 'derrota' : 'derrotas' }}</small></div>
+          <div class="x-pl t"><b class="num">{{ est.total.pct != null ? est.total.pct + '%' : '—' }}</b><small>aproveitamento</small></div>
         </div>
-        <template v-if="est.aberturas.length"><h3 class="rotulo">Aberturas mais jogadas</h3>
-          <div v-for="a in est.aberturas" :key="a.nome" class="meta-l" :data-tip="a.nome + ': ' + a.v + 'V ' + a.e + 'E ' + a.d + 'D'"><span class="x-ab">{{ a.nome }}</span><div class="barra-prog"><i :style="{ width: a.pct + '%' }"></i></div><b class="num">{{ a.pct }}%</b></div></template>
+        <div class="caixa pilha-p">
+          <div class="meta-l"><span>♔ De brancas</span><div class="barra-prog"><i :style="{ width: (est.brancas.pct || 0) + '%' }"></i></div><b class="num">{{ est.brancas.pct ?? '—' }}{{ est.brancas.pct != null ? '%' : '' }}</b></div>
+          <div class="meta-l"><span>♚ De pretas</span><div class="barra-prog"><i :style="{ width: (est.pretas.pct || 0) + '%' }"></i></div><b class="num">{{ est.pretas.pct ?? '—' }}{{ est.pretas.pct != null ? '%' : '' }}</b></div>
+          <small class="suave">Aproveitamento = vitórias + metade dos empates.</small>
+        </div>
+        <template v-if="est.aberturas.length"><h3 class="rotulo">Aberturas · aproveitamento</h3>
+          <div v-for="a in est.aberturas" :key="a.nome" class="meta-l x-ab-l" :data-tip="a.nome + ': ' + a.v + 'V ' + a.e + 'E ' + a.d + 'D'"><span class="x-ab">{{ a.nome }} <small class="suave">· {{ a.n }}</small></span><div class="barra-prog"><i :style="{ width: a.pct + '%' }"></i></div><b class="num">{{ a.pct }}%</b></div></template>
         <div class="caixa pilha-p"><div class="entre"><div class="pilha-p"><small class="suave">Chess.com</small><b>{{ cfg.chesscom || 'não informado' }}</b></div><button class="btn mini" @click="userCC.v = cfg.chesscom || ''; userCC.aberto = true">{{ cfg.chesscom ? 'Alterar' : 'Informar' }}</button></div>
           <button class="btn" :disabled="ccEst.ocupado || !cfg.chesscom" @click="atualizarCC">{{ ccEst.ocupado ? 'Buscando…' : '↻ Buscar partidas (últimos 3 meses)' }}</button></div>
-        <div class="entre"><div class="sub-abas"><button v-for="f in [['todas','Todas'],['v','Vitórias'],['d','Derrotas'],['e','Empates'],['cc','Chess.com'],['manual','Manuais']]" :key="f[0]" class="chip" :class="{ ativo: fP===f[0] }" @click="fP=f[0]">{{ f[1] }}</button></div></div>
+        <div class="entre"><div class="sub-abas x-filtros"><button v-for="f in [['todas','Todas'],['v','Vitórias'],['d','Derrotas'],['e','Empates'],['cc','Chess.com'],['manual','Manuais']]" :key="f[0]" class="chip" :class="{ ativo: fP===f[0] }" @click="fP=f[0]">{{ f[1] }}</button></div></div>
         <button class="btn" @click="novaPartida">+ Anotar partida</button>
-        <button v-for="p in listaP" :key="p.id" class="linha bx-item" @click="Object.assign(tela, { tipo: 'partida', p })"><span class="bx-emo">{{ p.resultado==='v' ? '🟢' : p.resultado==='d' ? '🔴' : '⚪' }}</span><div class="linha-info"><strong>{{ p.adversario || 'partida' }}{{ p.ratingAdv ? ' (' + p.ratingAdv + ')' : '' }}</strong><span class="suave">{{ fd(p.data) }} · {{ p.cor==='w' ? 'brancas' : 'pretas' }}{{ p.abertura ? ' · ' + p.abertura : '' }}{{ p.licao ? ' · 📝' : '' }}</span></div></button>
+        <button v-for="p in listaP" :key="p.id" class="linha bx-item" @click="Object.assign(tela, { tipo: 'partida', p })"><span class="x-res" :class="p.resultado">{{ p.resultado.toUpperCase() }}</span><div class="linha-info"><strong>{{ p.adversario || 'partida' }}{{ p.ratingAdv ? ' (' + p.ratingAdv + ')' : '' }}</strong><span class="suave">{{ fd(p.data) }} · {{ p.cor==='w' ? '♔ brancas' : '♚ pretas' }}{{ p.abertura ? ' · ' + p.abertura : '' }}{{ p.licao ? ' · 📝' : '' }}</span></div></button>
         <p v-if="!listaP.length" class="vazio">Nenhuma partida ainda. Quando voltar a jogar no Chess.com, toque em “Buscar partidas”.</p>
       </template>
     </template>
@@ -216,14 +267,23 @@ export default {
     <!-- PROGRESSO -->
     <template v-else-if="sub==='progresso'">
       <div class="caixa entre"><div class="pilha-p"><small class="suave">Rating do Xadrez (Duolingo)</small><b class="grande-3">{{ rating ? rating.valor : '—' }}</b><small class="suave" v-if="rating">em {{ fd(rating.data) }}</small></div><button class="btn" @click="edR.v = rating ? String(rating.valor) : ''; edR.aberto = true">Atualizar</button></div>
-      <div v-if="evol.length > 1" class="grafico-rating"><i v-for="r in evol" :key="r.id" :style="{ height: (20 + 80 * (r.valor - minR) / Math.max(1, maxR - minR)) + '%' }" :data-tip="fd(r.data) + ': ' + r.valor"></i></div>
+      <div v-for="g in [['cc', 'Chess.com (pelas suas partidas)', 'l-cc', 'p-cc'], ['duo', 'Duolingo', 'l-duo', 'p-duo']].filter((x) => grafico[x[0]] && grafico[x[0]].n > 1)" :key="g[0]" class="caixa pilha-p x-graf">
+        <div class="entre"><b>Rating · {{ g[1] }}</b><span class="num" :class="grafico[g[0]].dif >= 0 ? 'x-sobe' : 'x-desce'">{{ grafico[g[0]].ult }} <small>{{ grafico[g[0]].dif >= 0 ? '▲' : '▼' }} {{ Math.abs(grafico[g[0]].dif) }}</small></span></div>
+        <svg :viewBox="'0 0 ' + grafico[g[0]].W + ' ' + grafico[g[0]].H" class="x-svg" role="img" :aria-label="'Gráfico do rating ' + g[1]">
+          <path :d="grafico[g[0]].d" :class="g[2]"></path>
+          <circle v-for="(p, i) in grafico[g[0]].pts" :key="i" :cx="p.x" :cy="p.y" r="3" :class="g[3]" :data-tip="p.tip"></circle>
+        </svg>
+      </div>
       <div v-if="cc && cc.quando" class="bx-resumo">
         <div v-for="k in [['rapida','Rápida'],['blitz','Blitz'],['bullet','Bullet'],['diaria','Diária'],['problemas','Problemas']].filter(k => cc[k[0]])" :key="k[0]" class="mini-cartao"><small>Chess.com · {{ k[1] }}</small><b class="num">{{ cc[k[0]] }}</b></div>
       </div>
       <div class="bx-resumo"><div class="mini-cartao"><small>Treinos (30 dias)</small><b class="num">{{ t30.n }}</b><small class="suave">{{ t30.n ? Math.round(t30.ok / t30.n * 100) + '% sem ajuda' : '' }}</small></div>
-        <div class="mini-cartao"><small>Repertório</small><b class="num">{{ minhas.length }}</b><small class="suave">{{ minhas.filter(a => a.status==='dominada').length }} dominada(s)</small></div></div>
+        <div class="mini-cartao"><small>Repertório</small><b class="num">{{ minhas.length }}</b><small class="suave">{{ minhas.filter(a => a.status==='dominada').length }} {{ minhas.filter(a => a.status==='dominada').length === 1 ? 'dominada' : 'dominadas' }}</small></div></div>
+      <div class="caixa pilha-p"><b>Treinos por semana</b>
+        <div class="x-sem"><div v-for="w in semanas" :key="w.a" class="x-sem-c" :data-tip="w.tip"><span><i :style="{ height: w.h + '%' }"></i></span><small>{{ w.n }}</small></div></div>
+        <small class="suave">Últimas 8 semanas (domingo a sábado), sem contar erros anotados.</small></div>
       <h3 class="rotulo">Pontos fracos (30 dias)</h3>
-      <div v-for="f in fracos" :key="f.tema" class="fraco"><div class="meta-l" :data-tip="f.tema + ': ' + f.er + ' erro(s), ' + f.ac + ' acerto(s)'"><span>{{ f.tema }}</span><div class="barra-prog verm"><i :style="{ width: (f.er / maxFraco * 100) + '%' }"></i></div><b class="num">{{ f.er }}</b></div><button class="btn-link" @click="treinarTema(f.tema)">treinar</button></div>
+      <div v-for="f in fracos" :key="f.tema" class="fraco"><div class="meta-l" :data-tip="f.tema + ': ' + f.er + ' erro(s), ' + f.ac + ' acerto(s)'"><span>{{ f.tema }}</span><div class="barra-prog verm"><i :style="{ width: (f.er / maxFraco * 100) + '%' }"></i></div><b class="num">{{ f.er }}</b></div><button class="btn mini" @click="treinarTema(f.tema)">Treinar</button></div>
       <p v-if="!fracos.length" class="vazio">Sem erros registrados. Eles aparecem aqui quando você erra um treino ou anota um erro do Duolingo.</p>
     </template>
 

@@ -42,6 +42,7 @@ export default {
     const aba = ref(sessionStorage.getItem('estudosAba') || 'pos');
     const irAba = (k) => { aba.value = k; sessionStorage.setItem('estudosAba', k); tela.value = null; };
     const tela = ref(null); // { cursoId, disciplinaId } ou { cursoId } (curso livre)
+    { const cid = sessionStorage.getItem('estudosAbrirCurso'); if (cid) { sessionStorage.removeItem('estudosAbrirCurso'); tela.value = { cursoId: cid }; } }
     provide('est', { dados, cron, cronSeg, calcDe, hoje, abrir: (x) => { tela.value = x; window.scrollTo(0, 0); }, voltar: () => { tela.value = tela.value?.disciplinaId && tela.value.cursoId !== 'pos-puc' ? { cursoId: tela.value.cursoId } : null; } });
     return { aba, irAba, tela };
   },

@@ -1,11 +1,12 @@
 // Módulo Lista de compras: itens automáticos + manuais, comprar, exportar texto.
-import { computed, reactive } from '../../lib/vue.esm-browser.prod.js';
+import { computed, reactive, ref } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo, fmtNum, lerNumero } from '../db.js';
-import { avisar, Modal } from '../ui.js';
+import { avisar, Modal, confirmar } from '../ui.js';
 import * as S from '../servicos/estoque-servico.js';
 import { UNIDADES, SeletorUnidade } from './unidades.js';
 import * as PR from '../servicos/precos-servico.js';
 import { hojeStr } from '../servicos/rotina-servico.js';
+import { corCat, emoCat } from './estoque-itemform.js';
 
 export default {
   components: { Modal, SeletorUnidade },
@@ -38,6 +39,24 @@ export default {
       const h = hist(l), b = PR.base(l.unidade), preco = l.precoEst ?? h?.ult ?? null;
       return { ...l, h, b, preco, sub: preco != null ? l.qtd / b.fator * preco : null };
     }));
+    // corredores: agrupa por categoria › sub do item do estoque
+    const corredores = computed(() => {
+      const porId = Object.fromEntries(cats.value.map((c) => [c.id, c])), itPor = Object.fromEntries(itensEst.value.map((i) => [i.id, i]));
+      const g = {};
+      for (const l of linhas.value) {
+        const it = l.itemId ? itPor[l.itemId] : null, c = it && porId[it.categoriaId] && !porId[it.categoriaId].paiId ? porId[it.categoriaId] : null;
+        const k = c?.id || (it ? '_sem' : '_man');
+        const x = (g[k] ||= { c: c || { id: k, nome: it ? 'Sem categoria' : 'Adicionados à mão', emoji: it ? '❔' : '✍️' }, itens: [], sub: 0 });
+        const sb = it?.subId && porId[it.subId] ? porId[it.subId].nome : '';
+        x.itens.push({ ...l, subNome: sb }); x.sub += l.sub || 0;
+      }
+      return Object.values(g).sort((a, b) => a.c.id.startsWith('_') ? 1 : b.c.id.startsWith('_') ? -1 : a.c.nome.localeCompare(b.c.nome, 'pt-BR'))
+        .map((x) => ({ ...x, cor: corCat(x.c), itens: x.itens.sort((a, b) => (a.subNome || '~').localeCompare(b.subNome || '~', 'pt-BR') || a.nome.localeCompare(b.nome, 'pt-BR')) }));
+    });
+    const compradosHoje = vivo(() => db.lista.where('status').equals('comprado').filter((l) => !l.excluido && l.atualizadoEm && new Date(l.atualizadoEm).toLocaleDateString('sv-SE') === hojeStr()).toArray(), []);
+    const tops = computed(() => cats.value.filter((c) => !c.paiId).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')));
+    const campoNovo = ref(null);
+    const focarNovo = () => { window.scrollTo({ top: 0, behavior: 'smooth' }); setTimeout(() => campoNovo.value?.focus(), 250); };
     const total = computed(() => ({ v: linhas.value.reduce((s, l) => s + (l.sub || 0), 0), sem: linhas.value.filter((l) => l.sub == null).length }));
 
     const novo = reactive({ nome: '', qtd: '1', unidade: 'un', preco: '' });
@@ -124,14 +143,14 @@ export default {
       if (p != null && !(p > 0)) return avisar('Preço inválido');
       await S.editarEntrada(ph.l.id, { precoEst: p }); ph.aberto = false; avisar('Preço previsto salvo');
     }
-    async function apagarReg(r) { if (confirm('Apagar este registro de preço?')) await PR.excluir(r.id); }
+    async function apagarReg(r) { if (await confirmar({ titulo: 'Apagar preço', texto: 'Apagar este registro de preço?', ok: 'Apagar', perigo: true })) await PR.excluir(r.id); }
     const fd = (s) => s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(2, 4);
-    return { acabando, adicionarAcabando, linhas, total, novoBase, novoHist, pc, pcSub, confirmarCompra, gastoHoje, ph, abrirHist, phH, grafico, salvarPrev, apagarReg, fd, fmtR: PR.fmtR, lancarGasto, lista, cats, novo, adicionar, mudarQtd, remover, comprar, perg, responder, compartilhar, fmtNum, UNIDADES };
+    return { corredores, compradosHoje, tops, campoNovo, focarNovo, corCat, emoCat, acabando, adicionarAcabando, linhas, total, novoBase, novoHist, pc, pcSub, confirmarCompra, gastoHoje, ph, abrirHist, phH, grafico, salvarPrev, apagarReg, fd, fmtR: PR.fmtR, lancarGasto, lista, cats, novo, adicionar, mudarQtd, remover, comprar, perg, responder, compartilhar, fmtNum, UNIDADES };
   },
   template: `
   <section class="pilha">
     <form class="linha-form" @submit.prevent="adicionar">
-      <input v-model="novo.nome" placeholder="Adicionar item" aria-label="Nome do item" class="cresce">
+      <input ref="campoNovo" v-model="novo.nome" placeholder="Adicionar item" aria-label="Nome do item" class="cresce">
       <input v-model="novo.qtd" inputmode="decimal" aria-label="Quantidade" class="curto">
       <span class="curto-un"><SeletorUnidade v-model="novo.unidade"></SeletorUnidade></span>
       <input v-model="novo.preco" inputmode="decimal" :placeholder="'Preço R$/' + novoBase + (novoHist ? ' (último ' : ' (opcional)') + (novoHist ? '' + novoHist.ult.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) + ')' : '')" :aria-label="'Preço previsto por ' + novoBase" class="cresce">
@@ -142,19 +161,26 @@ export default {
       <span class="rotulo">Vão acabar em breve</span>
       <div v-for="i in acabando" :key="i.id" class="entre"><span>{{ i.nome }} <small class="suave">· {{ i.txt }}</small></span><button class="btn mini" @click="adicionarAcabando(i)">+ Lista</button></div>
     </div>
-    <div v-if="linhas.length" class="total-lista"><span>Total estimado<small v-if="total.sem"> · {{ total.sem }} sem preço</small></span><b class="num">{{ fmtR(total.v) }}</b></div>
-    <p v-if="!lista.length" class="vazio">Lista vazia.</p>
-    <div v-for="l in linhas" :key="l.id" class="linha">
-      <button class="check" @click="comprar(l)" :aria-label="'Marcar ' + l.nome + ' como comprado'"></button>
-      <button class="linha-info" @click="abrirHist(l)" :aria-label="'Preços de ' + l.nome">
-        <strong>{{ l.nome }}</strong>
-        <span class="suave preco-linha"><template v-if="l.preco != null"><b class="num">{{ fmtR(l.preco) }}/{{ l.b.base }}</b>{{ l.precoEst != null ? ' previsto' : '' }}<template v-if="l.h"> · média {{ fmtR(l.h.media) }} · mín {{ fmtR(l.h.min) }}</template></template><template v-else>{{ l.itemId ? 'Do estoque' : 'Manual' }} · sem preço</template></span>
-      </button>
-      <input class="qtd" :value="fmtNum(l.qtd)" inputmode="decimal" :aria-label="'Quantidade de ' + l.nome"
-        @change="mudarQtd(l, $event.target.value)">
-      <span class="suave un">{{ l.unidade }}</span>
-      <button class="btn-x" @click="remover(l)" :aria-label="'Remover ' + l.nome">×</button>
+    <div v-if="linhas.length" class="cm-tot"><span>{{ linhas.length }} {{ linhas.length === 1 ? 'item' : 'itens' }} · total estimado<small v-if="total.sem"> ({{ total.sem }} sem preço)</small></span><b class="num">{{ fmtR(total.v) }}</b></div>
+    <p v-if="!lista.length" class="vazio">Lista vazia. Itens zerados no estoque entram sozinhos; use o campo acima para acrescentar.</p>
+    <div v-for="g in corredores" :key="g.c.id" class="cm-grupo">
+      <h2 class="cm-gcab"><i class="cm-pt" :style="{ background: g.cor }"></i>{{ emoCat(g.c) }} {{ g.c.nome }}<small>{{ g.itens.length }} · {{ g.sub ? fmtR(g.sub) : 'sem preço' }}</small></h2>
+      <div v-for="l in g.itens" :key="l.id" class="linha cm-li">
+        <button class="check" @click="comprar(l)" :aria-label="'Marcar ' + l.nome + ' como comprado'"></button>
+        <button class="linha-info" @click="abrirHist(l)" :aria-label="'Preços de ' + l.nome">
+          <strong>{{ l.nome }}<small v-if="l.subNome" class="cm-subtag">{{ l.subNome }}</small></strong>
+          <span class="suave preco-linha"><template v-if="l.preco != null"><b class="num">{{ fmtR(l.preco) }}/{{ l.b.base }}</b>{{ l.precoEst != null ? ' previsto' : '' }}<template v-if="l.sub != null"> · <b class="num">{{ fmtR(l.sub) }}</b></template><template v-if="l.h"> · mín {{ fmtR(l.h.min) }}</template></template><template v-else>{{ l.itemId ? 'do estoque' : 'manual' }} · sem preço</template></span>
+        </button>
+        <input class="qtd" :value="fmtNum(l.qtd)" inputmode="decimal" :aria-label="'Quantidade de ' + l.nome" @change="mudarQtd(l, $event.target.value)">
+        <span class="suave un">{{ l.unidade }}</span>
+        <button class="btn-x" @click="remover(l)" :aria-label="'Remover ' + l.nome">×</button>
+      </div>
     </div>
+    <div v-if="compradosHoje.length" class="cm-grupo cm-comprados">
+      <h2 class="cm-gcab">✓ Comprados hoje<small>{{ compradosHoje.length }}</small></h2>
+      <div v-for="l in compradosHoje" :key="l.id" class="cm-comp"><s>{{ l.nome }}</s><small class="suave">{{ fmtNum(l.qtd) }} {{ l.unidade }}</small></div>
+    </div>
+    <button class="fab cm-fab" aria-label="Adicionar à lista" @click="focarNovo">+</button>
 
     <button class="btn primario largo" @click="compartilhar">Compartilhar no WhatsApp</button>
     <button class="btn largo" @click="lancarGasto">Lançar gasto da compra em Finanças{{ gastoHoje > 0 ? ' (' + fmtR(gastoHoje) + ' hoje)' : '' }}</button>
@@ -187,7 +213,7 @@ export default {
         <label class="campo">Categoria
           <select v-model="perg.categoriaId">
             <option value="">Sem categoria</option>
-            <option v-for="c in cats" :key="c.id" :value="c.id">{{ c.nome }}</option>
+            <option v-for="c in tops" :key="c.id" :value="c.id">{{ emoCat(c) }} {{ c.nome }}</option>
           </select>
         </label>
         <label class="campo">Unidade <SeletorUnidade v-model="perg.unidade"></SeletorUnidade></label>

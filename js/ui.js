@@ -1,7 +1,7 @@
 // Estado de interface compartilhado (aviso rápido / toast).
 import { reactive } from '../lib/vue.esm-browser.prod.js';
 
-export const ui = reactive({ toast: '' });
+export const ui = reactive({ toast: '', conf: null });
 let t;
 export function avisar(msg) {
   ui.toast = msg;
@@ -28,6 +28,22 @@ export const Modal = {
     <div class="modal" role="dialog" aria-modal="true" :aria-label="titulo">
       <h2>{{ titulo }}</h2>
       <slot></slot>
+    </div>
+  </div>`
+};
+
+// Confirmação no visual do app (substitui o confirm() do navegador). Uso: if (!(await confirmar({ titulo, texto, ok, perigo }))) return;
+export function confirmar({ titulo = 'Confirmar', texto = '', ok = 'Confirmar', perigo = false } = {}) {
+  return new Promise((res) => { ui.conf = { titulo, texto, ok, perigo, res: (v) => { ui.conf = null; res(v); } }; });
+}
+export const Confirmacao = {
+  setup() { return { ui }; },
+  template: `
+  <div v-if="ui.conf" class="modal-fundo conf-fundo" @click.self="ui.conf.res(false)">
+    <div class="modal conf" role="alertdialog" aria-modal="true" :aria-label="ui.conf.titulo">
+      <h2>{{ ui.conf.titulo }}</h2>
+      <p v-if="ui.conf.texto" class="conf-txt">{{ ui.conf.texto }}</p>
+      <div class="acoes"><span class="espaco"></span><button class="btn" @click="ui.conf.res(false)">Cancelar</button><button class="btn" :class="ui.conf.perigo ? 'perigo-cheio' : 'primario'" @click="ui.conf.res(true)">{{ ui.conf.ok }}</button></div>
     </div>
   </div>`
 };

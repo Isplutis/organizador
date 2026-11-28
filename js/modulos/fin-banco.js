@@ -1,7 +1,7 @@
 // Finanças › Banco: caixa de entrada do Open Finance (Pluggy), histórico de 6 meses (só leitura), alertas e contas conectadas.
 import { ref, reactive, computed, inject, onMounted } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo, lerNumero } from '../db.js';
-import { avisar, Modal } from '../ui.js';
+import { avisar, Modal, confirmar as confirmarUi } from '../ui.js';
 import * as F from '../servicos/fin-servico.js';
 import * as P from '../servicos/pluggy-servico.js';
 import { hojeStr } from '../servicos/rotina-servico.js';
@@ -14,7 +14,7 @@ export default {
     const { fin, D, cot, irAba } = inject('fin');
     const imports = vivo(() => db.fImport.toArray(), []);
     const cfgP = vivo(() => P.lerCfgPluggy(), { mapa: {}, regras: [], contas: [] });
-    const seg = ref(sessionStorage.getItem('bancoSeg') || 'entrada');
+    const seg = ref(sessionStorage.getItem('bancoSeg') === 'hist' ? 'hist' : 'entrada');
     const irSeg = (k) => { seg.value = k; sessionStorage.setItem('bancoSeg', k); };
     const est = reactive({ ocupado: false, erro: P.estadoPluggy.erro, ultima: P.estadoPluggy.ultima });
     async function atualizar() {
@@ -64,6 +64,22 @@ export default {
         ed.aberto = false; await P.absorverParcelas(); avisar(v.usarJuntar ? 'Juntado ao lançamento existente' : 'Lançamento confirmado');
       } catch (e) { avisar('Erro: ' + e.message); }
     }
+    // confirmação rápida: aceita a sugestão sem abrir a janela (só quando ela está completa)
+    const valoresDe = (x) => { const s2 = x.s, de = s2.transf?.de || (x.saida ? (s2.origem.startsWith('c:') ? s2.origem + ':BRL' : '') : ''), para = s2.transf?.para || (!x.saida && s2.origem.startsWith('c:') ? s2.origem + ':BRL' : '');
+      return { tipo: s2.tipo, nome: s2.nome, valor: x.valor, valorTotal: s2.valorTotal || x.valor, data: x.data, origem: s2.origem, de, para, categoriaId: s2.categoriaId || '', parcelas: s2.parcelas || 1, juntar: s2.juntar || null, parId: s2.parId || null, criarRegra: false, padrao: '' }; };
+    const pronto = (x) => { if (x.s.ignorar) return false; if (x.s.juntar) return true; const v = valoresDe(x); return v.tipo === 'transf' ? !!(v.de && v.para) : !!(v.origem && v.categoriaId && v.nome); };
+    async function rapido(x) {
+      try { await P.confirmar(x, valoresDe(x)); await P.absorverParcelas(); avisar(x.s.juntar ? 'Juntado ao lançamento existente' : 'Confirmado: ' + x.s.nome); } catch (e) { avisar('Erro: ' + e.message); }
+    }
+    async function ignorarRapido(x) { await P.ignorar(x); avisar('Ignorado'); }
+    const prontos = computed(() => pendentes.value.filter(pronto));
+    async function confirmarTodos() {
+      const l = prontos.value; if (!l.length) return;
+      if (!(await confirmarUi({ titulo: 'Confirmar sugestões', texto: `Lançar ${l.length} movimentação(ões) com a sugestão do app? Os itens sem sugestão completa continuam na caixa de entrada.`, ok: 'Confirmar todos' }))) return;
+      let n = 0; for (const x of l) { try { await P.confirmar(x, valoresDe(x)); n++; } catch { /* segue */ } }
+      await P.absorverParcelas(); avisar(`${n} lançamento(s) confirmados`);
+    }
+    const nomeOrigem = (ref) => { const [t, id] = String(ref || '').split(':'); return t === 'k' ? (fin.value.todosCartoes.find((k) => k.id === id)?.nome || '') : t === 'c' ? (fin.value.todasContas.find((c) => c.id === id)?.nome || '') : ''; };
     async function ignorar() { await P.ignorar(ed.x); ed.aberto = false; avisar('Ignorado'); }
     const ignorados = computed(() => imports.value.filter((x) => x.status === 'ignorado').sort((a, b) => b.data.localeCompare(a.data)).slice(0, 30));
     const verIgnorados = ref(false);
@@ -148,6 +164,15 @@ export default {
     }
     function cadastrarAssinatura(a) { sessionStorage.setItem('assinNova', JSON.stringify({ nome: a.nome, valor: Math.round(a.valor * 100) / 100, dia: a.dia || 1 })); det.aberto = false; irAba('assin'); }
     const stTxt = { historico: 'histórico', pendente: 'na caixa de entrada', confirmado: 'confirmado', ignorado: 'ignorado', lancado: 'lançamento' };
+    const verAlertas = ref(false);
+    // saldo do banco linha a linha (contas, não cartões), andando para trás a partir do saldo no fim do mês
+    const saldoLinha = computed(() => {
+      if (!saldosFim.value.lista.length) return {};
+      let s2 = saldosFim.value.total; const m = {};
+      for (const x of histTodos.value) { if (x.tipoConta === 'CREDIT') continue; m[x.id] = s2; s2 -= x.saida ? -x.valor : x.valor; }
+      return m;
+    });
+    const fv2 = (v) => (v < 0 ? '−' : '') + Math.abs(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     function dispensar(a) { const s = new Set(vistosA.value); s.add(a.chave); vistosA.value = s; try { localStorage.setItem('alertasVistos', JSON.stringify([...s].slice(-400))); } catch { /* */ } }
 
     // contas conectadas: vínculo e conferência de saldo
@@ -163,85 +188,85 @@ export default {
     async function excluirRegra(r) { if (confirm(`Excluir a regra "${r.padrao}"?`)) await P.excluirRegra(r.padrao); }
     const abrirMeuPluggy = () => window.open('https://meu.pluggy.ai', '_blank', 'noopener');
     const ultTxt = computed(() => est.ultima ? new Date(est.ultima).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'nunca');
-    return { filtroValor, marcarMinha, marcarTerc, pedeTransf, alternarSoma, optFiltro, emo, tipoLote, det, detItens, abrirAlerta, abrirItemAlerta, cadastrarAssinatura, stTxt, filtroH, histTodos, catsTopo, saldosFim, lote, alternarSel, selTodos, aplicarLote, optCatsDesp, seg, irSeg, est, atualizar, pendentes, contaInfo, ed, abrir, ehCartao, lancJuntar, confirmar, ignorar, ignorados, verIgnorados, restaurar, optOrigem, optConta, optPara, optCats, nomeCat, nomeRef,
+    return { verAlertas, saldoLinha, fv2, pronto, rapido, ignorarRapido, prontos, confirmarTodos, nomeOrigem, filtroValor, marcarMinha, marcarTerc, pedeTransf, alternarSoma, optFiltro, emo, tipoLote, det, detItens, abrirAlerta, abrirItemAlerta, cadastrarAssinatura, stTxt, filtroH, histTodos, catsTopo, saldosFim, lote, alternarSel, selTodos, aplicarLote, optCatsDesp, seg, irSeg, est, atualizar, pendentes, contaInfo, ed, abrir, ehCartao, lancJuntar, confirmar, ignorar, ignorados, verIgnorados, restaurar, optOrigem, optConta, optPara, optCats, nomeCat, nomeRef,
       mesH, histMes, resumoH, hc, abrirHist, salvarHist, listaAlertas, dispensar, cfgP, saldoApp, vincular, regras, excluirRegra, abrirMeuPluggy, ultTxt, fd, fmtR: F.fmtR, addMes: F.addMes, nomeMes: F.nomeMes };
   },
   template: `
-  <div class="pilha banco">
-    <div class="entre"><span class="suave">Atualizado: {{ ultTxt }}</span><button class="btn mini" :disabled="est.ocupado" @click="atualizar">{{ est.ocupado ? 'Buscando…' : 'Atualizar' }}</button></div>
-    <p v-if="est.erro" class="alerta">{{ est.erro }}</p>
-    <div class="seg-visao leit-status">
-      <button :class="{ ativo: seg==='entrada' }" @click="irSeg('entrada')">Entrada <small>{{ pendentes.length }}</small></button>
-      <button :class="{ ativo: seg==='hist' }" @click="irSeg('hist')">Histórico</button>
-      <button :class="{ ativo: seg==='alertas' }" @click="irSeg('alertas')">Alertas <small>{{ listaAlertas.length }}</small></button>
-      <button :class="{ ativo: seg==='contas' }" @click="irSeg('contas')">Contas</button>
+  <div class="lv-banco">
+    <div class="lv-bx-topo"><span class="suave">Banco atualizado: {{ ultTxt }}</span><button class="lv-btn-p" :disabled="est.ocupado" @click="atualizar">{{ est.ocupado ? 'Buscando…' : '↻ Atualizar' }}</button></div>
+    <p v-if="est.erro" class="lv-alerta">{{ est.erro }}</p>
+
+    <div v-if="listaAlertas.length" class="lv-alertas">
+      <div v-for="a in (verAlertas ? listaAlertas : listaAlertas.slice(0, 2))" :key="a.chave" class="lv-al" :class="a.nivel">
+        <button class="lv-al-t" @click="abrirAlerta(a)"><span>{{ a.nivel==='alto' ? '⚠' : a.nivel==='medio' ? '!' : 'ℹ' }}</span>{{ a.texto }}</button>
+        <button class="lv-al-x" aria-label="Dispensar alerta" @click="dispensar(a)">×</button>
+      </div>
+      <button v-if="listaAlertas.length > 2" class="lv-link" @click="verAlertas=!verAlertas">{{ verAlertas ? 'mostrar menos' : 'ver mais ' + (listaAlertas.length - 2) + ' alerta(s)' }}</button>
     </div>
 
+    <div class="lv-tipos"><button :class="{ on: seg==='entrada' }" @click="irSeg('entrada')">Caixa de entrada <b v-if="pendentes.length" class="lv-badge">{{ pendentes.length }}</b></button><button :class="{ on: seg==='hist' }" @click="irSeg('hist')">Histórico do banco</button></div>
+
     <template v-if="seg==='entrada'">
-      <p v-if="!pendentes.length" class="vazio">Caixa de entrada vazia. Toque em “Atualizar” para buscar no banco (a Pluggy atualiza os dados 1x por dia).</p>
-      <button v-for="x in pendentes" :key="x.id" class="linha bx-item" @click="abrir(x)">
-        <div class="linha-info"><strong>{{ x.s.nome }}</strong><span class="suave">{{ fd(x.data) }} · {{ x.banco }} {{ x.tipoConta==='CREDIT' ? 'cartão' : 'conta' }}{{ x.parcela ? ' · parcela ' + x.parcela.n + '/' + x.parcela.total : '' }}</span>
-          <span v-if="x.s.motivo" class="bx-motivo">{{ x.s.motivo }}</span></div>
-        <b class="num" :class="x.saida ? 'neg' : 'pos'">{{ x.saida ? '−' : '+' }} {{ fmtR(x.valor) }}</b>
-      </button>
-      <button v-if="ignorados.length" class="btn-link" @click="verIgnorados=!verIgnorados">{{ verIgnorados ? 'Esconder ignorados' : 'Ver ignorados (' + ignorados.length + ')' }}</button>
-      <div v-if="verIgnorados" class="pilha"><div v-for="x in ignorados" :key="x.id" class="entre bx-ign"><span class="suave">{{ fd(x.data) }} · {{ x.descricao }} · {{ fmtR(x.valor) }}</span><button class="btn mini" @click="restaurar(x)">Voltar</button></div></div>
-    </template>
-
-    <template v-else-if="seg==='hist'">
-      <p class="dica">Histórico do banco só para consulta e análise (não mexe nos saldos). Você pode corrigir a categoria.</p>
-      <div class="cab-mes"><button class="btn-mini" @click="mesH=addMes(mesH,-1)" aria-label="Mês anterior">‹</button><b class="cresce centro">{{ nomeMes(mesH) }}</b><button class="btn-mini" @click="mesH=addMes(mesH,1)" aria-label="Próximo mês">›</button></div>
-      <div v-if="histTodos.length" class="bx-resumo">
-        <div class="mini-cartao"><small>Entradas</small><b class="num pos">{{ fmtR(resumoH.e) }}</b></div>
-        <div class="mini-cartao"><small>Saídas</small><b class="num neg">{{ fmtR(resumoH.s) }}</b></div>
-        <div class="mini-cartao"><small>Resultado</small><b class="num" :class="resumoH.e - resumoH.s >= 0 ? 'pos' : 'neg'">{{ fmtR(resumoH.e - resumoH.s) }}</b></div>
-        <div class="mini-cartao"><small>{{ saldosFim.atual ? 'Saldo atual' : 'Saldo no fim do mês' }}</small><b class="num">{{ saldosFim.lista.length ? fmtR(saldosFim.total) : '—' }}</b><small v-if="saldosFim.lista.length" class="suave">{{ saldosFim.lista.map(s => s.nome + ' ' + fmtR(s.saldo) + (s.res ? ' (incl. ' + fmtR(s.res) + ' reservado)' : '')).join(' · ') }}</small></div>
-      </div>
-      <p v-if="resumoH.cats.length" class="dica">{{ resumoH.cats.slice(0, 5).map(([n, v]) => n + ' ' + fmtR(v)).join(' · ') }}<template v-if="resumoH.i"> · {{ resumoH.i }} movimento(s) de caixinha fora dos totais</template></p>
-      <div v-if="histTodos.length" class="grade-2">
-        <input v-model="filtroH.texto" placeholder="Buscar descrição" aria-label="Buscar no histórico">
-        <select v-model="filtroH.cat" aria-label="Filtrar categoria ou subcategoria"><option value="">Todas as categorias</option><optgroup v-for="g in optFiltro" :key="g.rot" :label="g.rot"><option v-for="c in g.itens" :key="c.id" :value="c.id">{{ c.t }}</option></optgroup><optgroup label="Outros"><option value="__sem">❔ Sem categoria</option><option value="__interno">↔ Minhas contas e caixinhas (fora dos totais)</option></optgroup></select>
-      </div>
-      <div v-if="histTodos.length" class="grade-2">
-        <select v-model="filtroH.ordem" aria-label="Ordenar"><option value="data">Mais recentes</option><option value="maior">Maior valor</option><option value="menor">Menor valor</option></select>
-        <input v-model="filtroH.valor" inputmode="decimal" placeholder="Valor: 49,90 · >100 · 50-200" aria-label="Filtrar por valor" :class="{ 'campo-erro': filtroH.valor && !filtroValor }">
-      </div>
-      <div v-if="histMes.length" class="entre"><button class="btn mini" @click="lote.ativo = !lote.ativo; lote.sel = new Set()">{{ lote.ativo ? 'Cancelar seleção' : 'Selecionar vários' }}</button>
-        <span v-if="lote.ativo" class="acoes"><button class="btn mini" @click="selTodos">Todos</button><button class="btn mini primario" :disabled="!lote.sel.size" @click="lote.aberto = true">Mudar categoria ({{ lote.sel.size }})</button></span></div>
-      <p v-if="!histMes.length" class="vazio">{{ histTodos.length ? 'Nada com esse filtro.' : 'Sem histórico neste mês.' }}</p>
-      <button v-for="x in histMes" :key="x.id" class="linha bx-item" :class="{ 'bx-sel': lote.sel.has(x.id), 'bx-int': x.interno }" @click="lote.ativo ? alternarSel(x) : abrirHist(x)">
-        <span v-if="lote.ativo" class="bx-check">{{ lote.sel.has(x.id) ? '✓' : '' }}</span>
-        <span class="bx-emo">{{ x.interno ? '↔' : emo(x.cat) }}</span><div class="linha-info"><strong>{{ x.descricao }}</strong><span class="suave">{{ fd(x.data) }} · {{ x.banco }} · {{ x.interno ? 'entre suas contas — não conta como entrada/saída' : nomeCat(x.cat) + (x.categoriaManual ? ' ✓' : '') }}</span></div>
-        <b class="num" :class="x.interno ? 'suave' : x.saida ? 'neg' : 'pos'">{{ x.saida ? '−' : '+' }} {{ fmtR(x.valor) }}</b>
-        <span v-if="!lote.ativo && pedeTransf(x)" class="pergunta-transf" @click.stop><small>{{ x.saida ? 'Foi para' : 'Veio de' }}:</small><button class="chip" @click.stop="marcarMinha(x)">uma conta minha</button><button class="chip" @click.stop="marcarTerc(x)">outra pessoa</button></span>
-      </button>
-    </template>
-
-    <template v-else-if="seg==='alertas'">
-      <p v-if="!listaAlertas.length" class="vazio">Nenhum alerta. Eles aparecem aqui quando algo foge do seu padrão.</p>
-      <div v-for="a in listaAlertas" :key="a.chave" class="on-aviso" :class="a.nivel==='alto' ? 'neg' : a.nivel==='medio' ? 'alerta' : 'roxo'"><button class="on-aviso-txt" @click="abrirAlerta(a)">{{ a.texto }} ›</button><button class="btn-x" aria-label="Dispensar" @click="dispensar(a)">×</button></div>
+      <section class="lv-pag lv-pag-t">
+        <div class="lv-tit-l"><h3 class="lv-tit">A confirmar</h3><button v-if="prontos.length > 1" class="lv-btn-p" @click="confirmarTodos">✓ Confirmar {{ prontos.length }} sugeridos</button></div>
+        <p v-if="!pendentes.length" class="suave pequeno lv-vazio">Caixa de entrada vazia. Toque em “Atualizar” para buscar no banco (a Pluggy atualiza os dados 1x por dia).</p>
+        <table v-else class="lv-tab lv-bxtab">
+          <thead><tr><th>Data</th><th>Banco → sugestão</th><th class="d">Valor</th><th></th></tr></thead>
+          <tbody><tr v-for="x in pendentes" :key="x.id" @click="abrir(x)">
+            <td class="num">{{ fd(x.data).slice(0, 5) }}</td>
+            <td><small class="lv-bx-orig">{{ x.descricao }} · {{ x.banco }} {{ x.tipoConta==='CREDIT' ? 'cartão' : 'conta' }}{{ x.parcela ? ' · ' + x.parcela.n + '/' + x.parcela.total : '' }}</small>
+              <span class="lv-h">→ <template v-if="x.s.ignorar">ignorar</template><template v-else-if="x.s.tipo==='transf'">⇄ {{ x.s.nome }}</template><template v-else>{{ x.s.categoriaId ? emo(x.s.categoriaId) + ' ' : '' }}{{ x.s.nome }}</template></span>
+              <small>{{ x.s.tipo==='transf' || x.s.ignorar ? '' : (x.s.categoriaId ? nomeCat(x.s.categoriaId) : 'sem categoria') + (nomeOrigem(x.s.origem) ? ' · ' + nomeOrigem(x.s.origem) : '') }}</small>
+              <small v-if="x.s.motivo" class="lv-med">{{ x.s.motivo }}</small></td>
+            <td class="d num" :class="x.saida ? 'lv-sai' : 'lv-ent'">{{ x.saida ? '−' : '+' }}{{ fv2(x.valor) }}</td>
+            <td class="lv-bx-ac" @click.stop><button v-if="pronto(x)" class="lv-ok-bt" :aria-label="'Confirmar ' + x.s.nome" @click="rapido(x)">✓</button><button v-else-if="x.s.ignorar" class="lv-ok-bt ign" aria-label="Ignorar" @click="ignorarRapido(x)">✕</button><button v-else class="lv-btn-p" @click="abrir(x)">ajustar</button></td>
+          </tr></tbody>
+        </table>
+        <small v-if="pendentes.length" class="suave">✓ lança com a sugestão · toque na linha para conferir e editar antes.</small>
+      </section>
+      <button v-if="ignorados.length" class="lv-link" @click="verIgnorados=!verIgnorados">{{ verIgnorados ? 'esconder ignorados' : 'ver ignorados (' + ignorados.length + ')' }}</button>
+      <section v-if="verIgnorados" class="lv-pag"><div v-for="x in ignorados" :key="x.id" class="lv-l"><span class="suave">{{ fd(x.data) }} · {{ x.descricao }}</span><i></i><b class="num lv-fraco">{{ fmtR(x.valor) }}</b><button class="lv-btn-p" @click="restaurar(x)">voltar</button></div></section>
     </template>
 
     <template v-else>
-      <p class="dica">Bancos conectados pelo Meu Pluggy. Vincule cada conta do banco à conta ou ao cartão do app.</p>
-      <div v-for="it in cfgP.contas || []" :key="it.itemId" class="caixa pilha">
-        <div class="entre"><b>{{ it.banco || it.itemId }}</b><span class="suave">{{ it.erro ? 'erro' : (it.status === 'UPDATED' ? 'conectado ✓' : it.status) }}</span></div>
-        <p v-if="it.erro" class="alerta">{{ it.erro }}</p>
-        <p v-if="it.consentimentoAte" class="dica">Autorização válida até {{ fd(it.consentimentoAte.slice(0,10)) }} · dados do banco de {{ it.atualizadoEm ? new Date(it.atualizadoEm).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—' }}</p>
-        <div v-for="c in it.contas || []" :key="c.id" class="pilha bx-conta">
-          <div class="entre"><span>{{ c.tipo === 'CREDIT' ? 'Cartão' : 'Conta' }} {{ c.apelido || c.nome }} <small class="suave">{{ c.numero }}</small></span>
-            <b class="num">{{ c.tipo === 'CREDIT' ? 'fatura ' + fmtR(c.saldo) : fmtR(c.saldo) }}</b></div>
-          <template v-if="c.reservado > 0"><span class="dica">O banco informa {{ fmtR(c.reservado) }} rendendo/reservado{{ cfgP.somaReservado?.[c.id] ? ' · somado: total ' + fmtR(c.saldo + c.reservado) : ' (já incluído no saldo)' }}</span>
-            <label class="caixa-linha"><input type="checkbox" :checked="!!cfgP.somaReservado?.[c.id]" @change="alternarSoma(c, $event)"> Somar ao saldo (marque só se o app do banco mostra esse valor separado do saldo)</label></template>
-          <label class="campo">Vincular a <select :value="(cfgP.mapa || {})[c.id] || ''" @change="vincular(c, $event.target.value)"><option value="">— não importar —</option><option v-for="o in optOrigem" :key="o.v" :value="o.v">{{ o.t }}</option></select></label>
-          <span v-if="saldoApp((cfgP.mapa || {})[c.id]) != null" class="dica">No app: {{ c.tipo === 'CREDIT' ? 'usado ' : 'saldo ' }}{{ fmtR(saldoApp((cfgP.mapa || {})[c.id])) }}<template v-if="c.tipo==='CREDIT' && c.limite"> · limite no banco {{ fmtR(c.limite) }}, disponível {{ fmtR(c.disponivel) }}</template></span>
+      <div class="lv-folha-cab"><button class="lv-seta" @click="mesH=addMes(mesH,-1)" aria-label="Mês anterior">‹</button><div class="lv-mes"><b>{{ nomeMes(mesH) }}</b><small>extrato do banco · só consulta</small></div><button class="lv-seta" @click="mesH=addMes(mesH,1)" aria-label="Próximo mês">›</button></div>
+      <div class="lv-bx-cols">
+      <section class="lv-pag">
+        <h3 class="lv-tit">Balancete do banco</h3>
+        <div class="lv-l"><span>Entradas</span><i></i><b class="num lv-ent">{{ fmtR(resumoH.e) }}</b></div>
+        <div class="lv-l"><span>Saídas</span><i></i><b class="num lv-sai">− {{ fmtR(resumoH.s) }}</b></div>
+        <div class="lv-l"><span>Resultado</span><i></i><b class="num" :class="resumoH.e - resumoH.s >= 0 ? 'lv-ent' : 'lv-sai'">{{ fmtR(resumoH.e - resumoH.s) }}</b></div>
+        <div class="lv-l lv-total"><span>{{ saldosFim.atual ? 'Saldo atual' : 'Saldo no fim do mês' }}</span><i></i><b class="num">{{ saldosFim.lista.length ? fmtR(saldosFim.total) : '—' }}</b></div>
+        <template v-if="resumoH.cats.length"><h3 class="lv-tit lv-tit2">Maiores saídas</h3><div v-for="[n, v] in resumoH.cats.slice(0, 5)" :key="n" class="lv-l lv-sub"><span>{{ n }}</span><i></i><b class="num">{{ fmtR(v) }}</b></div></template>
+        <small v-if="resumoH.i" class="suave">{{ resumoH.i }} movimento(s) entre suas contas/caixinhas fora dos totais.</small>
+      </section>
+      <section class="lv-pag lv-pag-t">
+        <div class="lv-filtros">
+          <input v-model="filtroH.texto" class="campo-busca lv-busca" type="search" placeholder="Buscar descrição…" aria-label="Buscar no histórico">
+          <div class="lv-sels">
+            <select v-model="filtroH.cat" aria-label="Filtrar categoria"><option value="">Todas as categorias</option><optgroup v-for="g in optFiltro" :key="g.rot" :label="g.rot"><option v-for="c in g.itens" :key="c.id" :value="c.id">{{ c.t }}</option></optgroup><optgroup label="Outros"><option value="__sem">❔ Sem categoria</option><option value="__interno">↔ Minhas contas e caixinhas</option></optgroup></select>
+            <select v-model="filtroH.ordem" aria-label="Ordenar"><option value="data">Mais recentes</option><option value="maior">Maior valor</option><option value="menor">Menor valor</option></select>
+          </div>
+          <div class="lv-sels"><input v-model="filtroH.valor" inputmode="decimal" placeholder="Valor: 49,90 · >100 · 50-200" aria-label="Filtrar por valor" :class="{ 'campo-erro': filtroH.valor && !filtroValor }">
+            <span class="lv-lote"><button v-if="histMes.length" class="lv-btn-p" @click="lote.ativo = !lote.ativo; lote.sel = new Set()">{{ lote.ativo ? 'cancelar' : 'selecionar vários' }}</button><template v-if="lote.ativo"><button class="lv-btn-p" @click="selTodos">todos</button><button class="lv-btn-p" :disabled="!lote.sel.size" @click="lote.aberto = true">categoria ({{ lote.sel.size }})</button></template></span></div>
         </div>
+        <p v-if="!histMes.length" class="suave pequeno lv-vazio">{{ histTodos.length ? 'Nada com esse filtro.' : 'Sem histórico neste mês.' }}</p>
+        <table v-else class="lv-tab lv-razao lv-hbx">
+          <thead><tr><th>Data</th><th>Descrição <small class="lv-moeda">em R$</small></th><th class="d c-ent">Entrada</th><th class="d c-sai">Saída</th><th class="d c-val">Valor</th><th class="d">Saldo</th></tr></thead>
+          <tbody><template v-for="x in histMes" :key="x.id">
+            <tr :class="{ sel: lote.sel.has(x.id), int: x.interno }" @click="lote.ativo ? alternarSel(x) : abrirHist(x)">
+              <td class="num"><span v-if="lote.ativo" class="lv-chk">{{ lote.sel.has(x.id) ? '☑' : '☐' }}</span>{{ fd(x.data).slice(0, 5) }}</td>
+              <td><span class="lv-h">{{ x.interno ? '↔' : emo(x.cat) }} {{ x.descricao }}</span><small>{{ x.banco }}{{ x.tipoConta==='CREDIT' ? ' cartão' : '' }} · {{ x.interno ? 'entre suas contas (fora dos totais)' : nomeCat(x.cat) + (x.categoriaManual ? ' ✓' : '') }}</small>
+                <span v-if="!lote.ativo && pedeTransf(x)" class="lv-pt-tr" @click.stop><small>{{ x.saida ? 'Foi para' : 'Veio de' }}:</small><button class="lv-btn-p" @click.stop="marcarMinha(x)">conta minha</button><button class="lv-btn-p" @click.stop="marcarTerc(x)">outra pessoa</button></span></td>
+              <td class="d num c-ent" :class="x.interno ? 'lv-fraco' : 'lv-ent'">{{ !x.saida ? fv2(x.valor) : '' }}</td>
+              <td class="d num c-sai" :class="x.interno ? 'lv-fraco' : 'lv-sai'">{{ x.saida ? fv2(x.valor) : '' }}</td>
+              <td class="d num c-val" :class="x.interno ? 'lv-fraco' : x.saida ? 'lv-sai' : 'lv-ent'">{{ x.saida ? '−' : '+' }}{{ fv2(x.valor) }}</td>
+              <td class="d num lv-sc">{{ saldoLinha[x.id] != null ? fv2(saldoLinha[x.id]) : (x.tipoConta==='CREDIT' ? 'cartão' : '') }}</td>
+            </tr></template></tbody>
+        </table>
+        <small class="suave">Saldo = soma das contas conectadas depois de cada movimento (compras no cartão não mexem no saldo). Toque para corrigir a categoria.</small>
+      </section>
       </div>
-      <p v-if="!(cfgP.contas || []).length" class="vazio">Nenhuma conta ainda. Toque em “Atualizar”.</p>
-      <button class="btn" @click="abrirMeuPluggy">Abrir meu.pluggy.ai (reconectar ou forçar atualização)</button>
-      <h3 class="rotulo">Regras de categoria</h3>
-      <p v-if="!regras.length" class="dica">Nenhuma regra. Crie ao confirmar ou ao corrigir uma categoria.</p>
-      <div v-for="r in regras" :key="r.padrao" class="entre bx-ign"><span>“{{ r.padrao }}” → {{ nomeCat(r.categoriaId) }}{{ r.nome ? ' · nome: ' + r.nome : '' }}</span><button class="btn-x" aria-label="Excluir regra" @click="excluirRegra(r)">×</button></div>
     </template>
 
     <Modal v-if="ed.aberto" titulo="Confirmar movimentação" @fechar="ed.aberto=false">
@@ -300,5 +325,44 @@ export default {
       <label v-if="hc.regra" class="campo">Quando a descrição contiver <input v-model="hc.padrao"></label>
       <div class="acoes"><button class="btn" @click="hc.aberto=false">Cancelar</button><button class="btn primario" @click="salvarHist">Salvar</button></div>
     </Modal>
+  </div>`
+};
+
+// Ajustes › Banco: contas conectadas (vínculo, saldo) e regras de categoria
+export const BancoConexoes = {
+  setup() {
+    const { fin, D, cot } = inject('fin');
+    const cfgP = vivo(() => P.lerCfgPluggy(), { mapa: {}, regras: [], contas: [] });
+    const optOrigem = computed(() => [...fin.value.todasContas.filter((c) => !c.excluido).map((c) => ({ v: 'c:' + c.id, t: c.nome })), ...fin.value.todosCartoes.filter((k) => !k.excluido).map((k) => ({ v: 'k:' + k.id, t: k.nome + ' (crédito)' }))]);
+    const finTudo = computed(() => F.criarFin({ contas: D.contas.value, cartoes: D.cartoes.value, categorias: D.categorias.value, caixinhas: D.caixinhas.value, fixas: D.fixas.value, lancs: D.lancs.value, cotacao: cot.value.valor, hoje: hojeStr(), inicio: D.inicio.value?.data || '' }, 'tudo'));
+    function saldoApp(refV) { const [t, id] = String(refV || '').split(':'); if (t === 'c') { const c = finTudo.value.contas.find((x) => x.id === id); return c ? c.brl : null; } if (t === 'k') { const k = finTudo.value.cartoes.find((x) => x.id === id); return k ? k.usado : null; } return null; }
+    async function vincular(c, v) { await P.salvarVinculo(c.id, v); avisar('Vínculo salvo'); }
+    async function alternarSoma(c, ev) { await P.somarReservado(c.id, ev.target.checked); }
+    const regras = computed(() => cfgP.value?.regras || []);
+    const nomeCat = (id) => { if (id === '__interno') return '↔ entre suas contas'; const c = D.categorias.value.find((x) => x.id === id); if (!c) return '—'; const p = c.paiId && D.categorias.value.find((x) => x.id === c.paiId); return p ? p.nome + ' › ' + c.nome : c.nome; };
+    async function excluirRegra(r) { if (await confirmarUi({ titulo: 'Excluir regra', texto: `Excluir a regra “${r.padrao}”?`, ok: 'Excluir', perigo: true })) await P.excluirRegra(r.padrao); }
+    const abrirMeuPluggy = () => window.open('https://meu.pluggy.ai', '_blank', 'noopener');
+    return { cfgP, optOrigem, saldoApp, vincular, alternarSoma, regras, nomeCat, excluirRegra, abrirMeuPluggy, fd, fmtR: F.fmtR };
+  },
+  template: `
+  <div class="pilha">
+    <p class="dica">Bancos conectados pelo Meu Pluggy. Vincule cada conta do banco à conta ou ao cartão do app.</p>
+    <div v-for="it in cfgP.contas || []" :key="it.itemId" class="caixa pilha">
+      <div class="entre"><b>{{ it.banco || it.itemId }}</b><span class="suave">{{ it.erro ? 'erro' : (it.status === 'UPDATED' ? 'conectado ✓' : it.status) }}</span></div>
+      <p v-if="it.erro" class="alerta">{{ it.erro }}</p>
+      <p v-if="it.consentimentoAte" class="dica">Autorização válida até {{ fd(it.consentimentoAte.slice(0,10)) }} · dados do banco de {{ it.atualizadoEm ? new Date(it.atualizadoEm).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—' }}</p>
+      <div v-for="c in it.contas || []" :key="c.id" class="pilha bx-conta">
+        <div class="entre"><span>{{ c.tipo === 'CREDIT' ? 'Cartão' : 'Conta' }} {{ c.apelido || c.nome }} <small class="suave">{{ c.numero }}</small></span><b class="num">{{ c.tipo === 'CREDIT' ? 'fatura ' + fmtR(c.saldo) : fmtR(c.saldo) }}</b></div>
+        <template v-if="c.reservado > 0"><span class="dica">O banco informa {{ fmtR(c.reservado) }} rendendo/reservado{{ cfgP.somaReservado?.[c.id] ? ' · somado: total ' + fmtR(c.saldo + c.reservado) : ' (já incluído no saldo)' }}</span>
+          <label class="caixa-linha"><input type="checkbox" :checked="!!cfgP.somaReservado?.[c.id]" @change="alternarSoma(c, $event)"> Somar ao saldo (marque só se o app do banco mostra esse valor separado do saldo)</label></template>
+        <label class="campo">Vincular a <select :value="(cfgP.mapa || {})[c.id] || ''" @change="vincular(c, $event.target.value)"><option value="">— não importar —</option><option v-for="o in optOrigem" :key="o.v" :value="o.v">{{ o.t }}</option></select></label>
+        <span v-if="saldoApp((cfgP.mapa || {})[c.id]) != null" class="dica">No app: {{ c.tipo === 'CREDIT' ? 'usado ' : 'saldo ' }}{{ fmtR(saldoApp((cfgP.mapa || {})[c.id])) }}<template v-if="c.tipo==='CREDIT' && c.limite"> · limite no banco {{ fmtR(c.limite) }}, disponível {{ fmtR(c.disponivel) }}</template></span>
+      </div>
+    </div>
+    <p v-if="!(cfgP.contas || []).length" class="vazio">Nenhuma conta ainda. Toque em “Atualizar” na aba Banco.</p>
+    <button class="btn" @click="abrirMeuPluggy">Abrir meu.pluggy.ai (reconectar ou forçar atualização)</button>
+    <h3 class="rotulo">Regras de categoria</h3>
+    <p v-if="!regras.length" class="dica">Nenhuma regra. Crie ao confirmar ou ao corrigir uma categoria no Banco.</p>
+    <div v-for="r in regras" :key="r.padrao" class="entre bx-ign"><span>“{{ r.padrao }}” → {{ nomeCat(r.categoriaId) }}{{ r.nome ? ' · nome: ' + r.nome : '' }}</span><button class="btn-x" aria-label="Excluir regra" @click="excluirRegra(r)">×</button></div>
   </div>`
 };

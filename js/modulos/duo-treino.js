@@ -96,16 +96,26 @@ export default {
     function pararAudio() { parar = true; try { speechSynthesis.cancel(); } catch { /* */ } }
     onUnmounted(pararAudio);
     if (props.inicial) setTimeout(() => iniciar(props.inicial), 0);
-    return { ouvir, idi, filtroU, contagem, s, carta, iniciar, alemao, lac, esperado, conferir, registrar, escolherArtigo, proxima, sair, audio, pararAudio, tocarAudio, NOMES, SESSOES, nomeU: I.nomeUnidade, temVoz: I.temVoz() };
+    const temVozV = I.temVoz();
+    const usavel = (t) => !!contagem.value[t.id] && !((t.id === 'ditado' || t.id === 'audio') && !temVozV);
+    const disponiveis = computed(() => SESSOES.filter((t) => t.id !== 'revisao' && usavel(t)));
+    const indisponiveis = computed(() => SESSOES.filter((t) => t.id !== 'revisao' && !usavel(t)));
+    return { disponiveis, indisponiveis, ouvir, idi, filtroU, contagem, s, carta, iniciar, alemao, lac, esperado, conferir, registrar, escolherArtigo, proxima, sair, audio, pararAudio, tocarAudio, NOMES, SESSOES, nomeU: I.nomeUnidade, temVoz: I.temVoz() };
   },
   template: `
   <div class="pilha treino">
     <template v-if="!s.ativa">
       <label class="campo">Treinar só a unidade <select v-model="filtroU"><option value="">Todas as unidades</option><option v-for="u in idi.unidadesOrd.value" :key="u.id" :value="u.id">{{ nomeU(u) }}</option></select></label>
+      <button v-if="SESSOES[0]" class="treino-hero" :class="{ vazio: !contagem.revisao }" @click="iniciar('revisao')">
+        <span class="t-emo">{{ SESSOES.find((t) => t.id==='revisao').emoji }}</span>
+        <span class="cresce"><b>Revisão do dia</b><small>{{ contagem.revisao ? contagem.revisao + (contagem.revisao === 1 ? ' carta vencida hoje' : ' cartas vencidas hoje') + ', todos os modos' : 'Nada vencido hoje' }}</small></span>
+        <span class="t-n">{{ contagem.revisao || 0 }}</span>
+      </button>
       <div class="treino-grade">
-        <button v-for="t in SESSOES" :key="t.id" class="treino-op" :class="{ destaque: t.id==='revisao' && contagem.revisao, vazio: !contagem[t.id] || ((t.id==='ditado'||t.id==='audio') && !temVoz) }" @click="iniciar(t.id)">
+        <button v-for="t in disponiveis" :key="t.id" class="treino-op" @click="iniciar(t.id)">
           <span class="t-emo">{{ t.emoji }}</span><b>{{ t.nome }}</b><small>{{ t.desc }}</small><span class="t-n">{{ contagem[t.id] || 0 }}</span></button>
       </div>
+      <p v-if="indisponiveis.length" class="treino-indisp">Indisponíveis: {{ indisponiveis.map((t) => t.nome).join(', ') }} <span class="suave">· aparecem quando houver cartas</span></p>
       <p class="dica">Os exercícios usam só o que você cadastrou. Acertou: a carta volta em 1, 2, 4, 8 e 16 dias. Errou: volta para o começo.</p>
     </template>
 

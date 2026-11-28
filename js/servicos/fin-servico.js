@@ -122,7 +122,7 @@ export async function lancar(d) {
 export async function transferir(d) {
   const id = uid();
   await db.fLanc.add({ id, tipo: 'transf', data: d.data, descricao: (d.descricao || '').trim() || 'Transferência', de: d.de, para: d.para,
-    valorDe: r2(d.valorDe), valorPara: r2(d.valorPara ?? d.valorDe), fixaId: d.fixaId || null, ...toque(), excluido: false });
+    valorDe: r2(d.valorDe), valorPara: r2(d.valorPara ?? d.valorDe), fixaId: d.fixaId || null, ...(d.rend ? { rend: true } : {}), ...toque(), excluido: false });
   return id;
 }
 export async function excluirLanc(l) {
@@ -224,7 +224,7 @@ export function criarFin(D, visao = 'pf', mes = mesDe(D.hoje)) {
   if (porCat.sem) categoriasV.push({ id: 'sem', nome: 'Sem categoria', hue: 220, total: r2(porCat.sem.total), subs: [], pct: null });
 
   // Contas fixas do mês (a pagar / a receber)
-  const fixas = D.fixas.filter(vivo).filter((f) => noMes(f, mes)).filter((f) => naVisao(f.cartaoId ? (contaPor[cartaoPor[f.cartaoId]?.contaId]?.pessoa || 'PF') : contaPor[f.contaId]?.pessoa)).map((f) => {
+  const fixas = D.fixas.filter(vivo).filter(ativaFixa).filter((f) => noMes(f, mes)).filter((f) => naVisao(f.cartaoId ? (contaPor[cartaoPor[f.cartaoId]?.contaId]?.pessoa || 'PF') : contaPor[f.contaId]?.pessoa)).map((f) => {
     const venc = diaSeguro(mes, f.dia || 1);
     const pago = L.some((l) => l.fixaId === f.id && mesDe(l.data) === mes);
     return { ...f, venc, pago, atrasada: !pago && venc < D.hoje, hoje: !pago && venc === D.hoje };
@@ -282,8 +282,12 @@ export const noMes = (f, mes) => f.periodo !== 'anual' || +mes.slice(5, 7) === +
 // Valor em R$ de uma conta fixa (US$ convertido pela cotação do dia)
 export const valorBRLFixa = (f, cot) => f.moeda === 'USD' ? f.valor * (cot || 0) : f.valor;
 // Assinaturas: próxima renovação, dias até lá, custo mensal equivalente e anual
+// assinatura pausada/cancelada sai dos vencimentos, lembretes e totais
+export const ativaFixa = (f) => f.status !== 'pausada' && f.status !== 'cancelada';
 export function assinaturas(fixas, lancs, cot, hoje = hojeStr()) {
-  const lista = fixas.filter((f) => !f.excluido && f.assinatura).map((f) => {
+  const pagos = (f) => lancs.filter((l) => !l.excluido && l.fixaId === f.id).sort((a, b) => b.data.localeCompare(a.data));
+  const inativas = fixas.filter((f) => !f.excluido && f.assinatura && !ativaFixa(f)).map((f) => ({ ...f, brl: valorBRLFixa(f, cot), ultimo: pagos(f)[0]?.data || null })).sort((a, b) => (b.statusEm || '').localeCompare(a.statusEm || ''));
+  const lista = fixas.filter((f) => !f.excluido && f.assinatura && ativaFixa(f)).map((f) => {
     let prox;
     if (f.periodo === 'anual') {
       const mm = String(f.mesAnual || 1).padStart(2, '0');
@@ -296,14 +300,17 @@ export function assinaturas(fixas, lancs, cot, hoje = hojeStr()) {
     }
     const brl = valorBRLFixa(f, cot), mensal = f.periodo === 'anual' ? brl / 12 : brl;
     const dias = Math.round((pd(prox) - pd(hoje)) / 864e5);
-    return { ...f, prox, dias, brl, mensal, anual: f.periodo === 'anual' ? brl : brl * 12, aviso: dias <= (f.periodo === 'anual' ? 30 : 7) };
+    const ult = pagos(f)[0]?.data || null;
+    const pagoPeriodo = !!ult && (f.periodo === 'anual' ? ult.slice(0, 4) === hoje.slice(0, 4) && +ult.slice(5, 7) === +(f.mesAnual || 1) : mesDe(ult) === mesDe(hoje));
+    const reaj = (f.precos || []).length ? f.precos[f.precos.length - 1] : null;
+    return { ...f, prox, dias, brl, mensal, anual: f.periodo === 'anual' ? brl : brl * 12, aviso: dias <= (f.periodo === 'anual' ? 30 : 7), ultimo: ult, pagoPeriodo, reaj };
   }).sort((a, b) => a.prox.localeCompare(b.prox));
-  return { lista, mensal: lista.reduce((s, a) => s + a.mensal, 0), anual: lista.reduce((s, a) => s + a.anual, 0) };
+  return { inativas, lista, mensal: lista.reduce((s, a) => s + a.mensal, 0), anual: lista.reduce((s, a) => s + a.anual, 0) };
 }
 
 // Contas fixas não pagas que vencem hoje (lembrete na Rotina; não entra nos percentuais)
 export function fixasDeHoje(fixas, lancs, hoje = hojeStr()) {
   const m = mesDe(hoje);
-  return fixas.filter((f) => !f.excluido && f.tipo !== 'rec' && noMes(f, m) && diaSeguro(m, f.dia || 1) === hoje && !lancs.some((l) => !l.excluido && l.fixaId === f.id && mesDe(l.data) === m));
+  return fixas.filter((f) => !f.excluido && ativaFixa(f) && f.tipo !== 'rec' && noMes(f, m) && diaSeguro(m, f.dia || 1) === hoje && !lancs.some((l) => !l.excluido && l.fixaId === f.id && mesDe(l.data) === m));
 }
 export { pd, ds };

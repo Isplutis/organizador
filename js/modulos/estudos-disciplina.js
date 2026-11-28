@@ -1,7 +1,7 @@
 // Estudos > disciplina: unidades, seções e aulas (com %), notas e edição da estrutura.
-import { reactive, computed, inject } from '../../lib/vue.esm-browser.prod.js';
+import { reactive, ref, computed, inject } from '../../lib/vue.esm-browser.prod.js';
 import { lerNumero, fmtNum } from '../db.js';
-import { avisar, Modal } from '../ui.js';
+import { avisar, confirmar, Modal } from '../ui.js';
 import * as E from '../servicos/estudos-servico.js';
 
 export default {
@@ -12,6 +12,10 @@ export default {
     const c = computed(() => est.calcDe(props.cursoId));
     const d = computed(() => c.value?.discs.find((x) => x.id === props.disciplinaId));
     const abertas = reactive({});
+    { const u = sessionStorage.getItem('discAbrirUni'); if (u) { abertas[u] = true; sessionStorage.removeItem('discAbrirUni'); } }
+    const menu = ref(false);
+    const proxima = computed(() => { if (!d.value) return null; for (const u of d.value.unidades) { const l = [...u.secoes.flatMap((x) => x.aulas), ...u.aulasSoltas]; const a = l.find((x) => !x.concluida); if (a) return { a, u }; } return null; });
+    const irProxima = () => { const p = proxima.value; if (!p) return; abertas[p.u.id] = true; clicarAula(p.a); };
     const nomeAula = (a) => a.nome || `Aula ${a.ordem}`;
     const notaTxt = (x) => (x && x.maximo ? `${x.obtido != null ? fmtNum(x.obtido) : '—'}/${fmtNum(x.maximo)}` : '—');
 
@@ -59,22 +63,33 @@ export default {
       } catch (e) { avisar('Erro: ' + e.message); }
     }
     async function desmarcar() { await E.desmarcarAula(ed.alvo.id); fechar(); }
-    async function excluirAula() { if (confirm('Excluir esta aula?')) { await E.excluirAula(ed.alvo.id); fechar(); } }
-    async function excluirUni() { if (confirm(`Excluir "${ed.alvo.nome}" e suas aulas da contagem?`)) { await E.excluirUnidade(ed.alvo.id); fechar(); } }
-    async function excluirSec(s) { if (confirm(`Excluir "${s.nome}" e suas aulas?`)) await E.excluirSecao(s.id); }
-    async function excluirDisc() { if (confirm(`Excluir a disciplina "${d.value.nome}"?`)) { await E.excluirDisciplina(props.disciplinaId); est.voltar(); } }
-    return { est, c, d, abertas, nomeAula, notaTxt, ed, abrir, fechar, titulos, clicarAula, salvar, desmarcar, excluirAula, excluirUni, excluirSec, excluirDisc, hm: E.hm, fmtNum };
+    const pergunta = (titulo, texto) => confirmar({ titulo, texto, ok: 'Excluir', perigo: true });
+    async function excluirAula() { if (await pergunta('Excluir esta aula?', 'Ela sai da contagem da unidade.')) { await E.excluirAula(ed.alvo.id); fechar(); } }
+    async function excluirUni() { if (await pergunta(`Excluir “${ed.alvo.nome}”?`, 'A unidade e as aulas dela saem da contagem.')) { await E.excluirUnidade(ed.alvo.id); fechar(); } }
+    async function excluirSec(s) { if (await pergunta(`Excluir “${s.nome}”?`, 'A seção e as aulas dela saem da contagem.')) await E.excluirSecao(s.id); }
+    async function excluirDisc() { menu.value = false; if (await pergunta(`Excluir a disciplina “${d.value.nome}”?`, 'Unidades, aulas e notas dela saem do plano. As sessões de estudo continuam no histórico.')) { await E.excluirDisciplina(props.disciplinaId); est.voltar(); } }
+    return { menu, proxima, irProxima, est, c, d, abertas, nomeAula, notaTxt, ed, abrir, fechar, titulos, clicarAula, salvar, desmarcar, excluirAula, excluirUni, excluirSec, excluirDisc, hm: E.hm, fmtNum };
   },
   template: `
-  <div v-if="d" class="pilha">
-    <button class="btn-voltar" @click="est.voltar()">‹ Voltar</button>
-    <button class="titulo-ed" @click="abrir('renDisc', null, d.nome)"><h2>{{ d.ordem }}. {{ d.nome }}</h2></button>
-    <div class="trio">
-      <div class="mini-cartao"><small>Conteúdo</small><b>{{ d.pct }}%</b></div>
-      <div class="mini-cartao"><small>Nota</small><b>{{ d.nota.maximo ? d.nota.pct + '%' : '—' }}</b></div>
-      <div class="mini-cartao"><small>Aulas × real</small><b class="menor">{{ hm(d.dur) }} × {{ hm(d.realMin) }}</b></div>
+  <div v-if="d" class="pilha disc" @click="menu=false">
+    <button class="btn-voltar" @click="est.voltar()">‹ {{ cursoId==='pos-puc' ? 'Pós' : 'Voltar' }}</button>
+    <div class="disc-cab">
+      <div class="anel" :style="{ '--p': d.pct }"><div><b class="num">{{ d.pct }}%</b><small>conteúdo</small></div></div>
+      <div class="cresce"><h2>{{ d.ordem }}. {{ d.nome }}</h2><small class="suave" :class="{ okt: d.situacao==='Aprovado', alerta: d.situacao.startsWith('Abaixo') }">{{ d.situacao }} · {{ d.feitas }}/{{ d.total }} aulas</small></div>
+      <div class="aj-mais" @click.stop>
+        <button class="btn-icone" aria-label="Opções da disciplina" @click="menu=!menu">⋯</button>
+        <div v-if="menu" class="aj-menu"><button @click="menu=false; abrir('renDisc', null, d.nome)">Renomear</button><button class="perigo" @click="excluirDisc">Excluir disciplina</button></div>
+      </div>
     </div>
-    <p class="dica" :class="{ okt: d.situacao==='Aprovado', alerta: d.situacao.startsWith('Abaixo') }">{{ d.situacao }} · pontos lançados {{ fmtNum(d.nota.obtido) }}/{{ fmtNum(d.nota.maximo) }} · mínimo {{ c.curso.notaMin || 60 }}%</p>
+    <div class="trio">
+      <div class="mini-cartao"><small>Nota</small><b>{{ d.nota.maximo ? d.nota.pct + '%' : '—' }}</b><small class="suave">{{ fmtNum(d.nota.obtido) }} de {{ fmtNum(d.nota.maximo) }} pts · mín. {{ c.curso.notaMin || 60 }}%</small></div>
+      <div class="mini-cartao"><small>Duração das aulas</small><b>{{ hm(d.dur) }}</b><small class="suave">das concluídas</small></div>
+      <div class="mini-cartao"><small>Seu tempo real</small><b>{{ hm(d.realMin) }}</b><small class="suave">pelo cronômetro</small></div>
+    </div>
+    <button v-if="proxima" class="pos-continuar" @click="irProxima">
+      <span class="pos-cont-ico">✓</span>
+      <span class="cresce"><small>Próxima aula</small><b>{{ proxima.u.nome }} · {{ nomeAula(proxima.a) }}</b><small class="suave">toque para concluir</small></span><span class="suave">›</span>
+    </button>
 
     <div v-for="u in d.unidades" :key="u.id" class="caixa-uni">
       <button class="cab-uni" @click="abertas[u.id] = !abertas[u.id]">
@@ -85,10 +100,11 @@ export default {
       <div v-if="abertas[u.id]" class="corpo-uni">
         <template v-for="s in u.secoes" :key="s.id">
           <div class="entre cab-sec"><span>{{ s.nome }} · {{ s.pct }}% ({{ s.feitas }}/{{ s.total }})</span><span><button class="btn-link" @click="abrir('addAulas', { unidadeId: u.id, secaoId: s.id })">+ aulas</button> <button class="btn-link perigo" @click="excluirSec(s)">excluir</button></span></div>
-          <button v-for="a in s.aulas" :key="a.id" class="aula" @click="clicarAula(a)"><span class="caixa-check" :class="{ on: a.concluida }">{{ a.concluida ? '✓' : '' }}</span><span class="cresce">{{ nomeAula(a) }}</span><small class="suave">{{ a.concluida ? hm(a.duracaoMin) : '' }}</small></button>
+          <div class="aulas-grade"><button v-for="a in s.aulas" :key="a.id" class="aula-q" :class="{ on: a.concluida, prox: proxima && proxima.a.id===a.id }" @click="clicarAula(a)" :data-tip="nomeAula(a) + (a.concluida ? ' · ' + hm(a.duracaoMin) : '')">{{ a.concluida ? '✓' : a.ordem }}</button></div>
         </template>
         <div v-if="u.secoes.length && u.aulasSoltas.length" class="cab-sec"><span>Sem seção</span></div>
-        <button v-for="a in u.aulasSoltas" :key="a.id" class="aula" @click="clicarAula(a)"><span class="caixa-check" :class="{ on: a.concluida }">{{ a.concluida ? '✓' : '' }}</span><span class="cresce">{{ nomeAula(a) }}</span><small class="suave">{{ a.concluida ? hm(a.duracaoMin) : '' }}</small></button>
+        <div v-if="u.aulasSoltas.length" class="aulas-grade"><button v-for="a in u.aulasSoltas" :key="a.id" class="aula-q" :class="{ on: a.concluida, prox: proxima && proxima.a.id===a.id }" @click="clicarAula(a)" :data-tip="nomeAula(a) + (a.concluida ? ' · ' + hm(a.duracaoMin) : '')">{{ a.concluida ? '✓' : a.ordem }}</button></div>
+        <small v-if="u.total" class="suave">Toque num quadrado para concluir ou editar a aula.</small>
         <div class="acoes-uni">
           <button class="btn" @click="abrir('ativ', u, u.atividade?.obtido ?? '', u.atividade?.maximo ?? '')">Atividade {{ notaTxt(u.atividade) }}</button>
           <button class="btn" @click="abrir('addAulas', { unidadeId: u.id, secaoId: null })">+ Aulas</button>
@@ -97,9 +113,8 @@ export default {
         </div>
       </div>
     </div>
-    <button class="btn-tracejado" @click="abrir('prova', d, d.prova?.obtido ?? '', d.prova?.maximo ?? '', d.dataProva || '')">Prova final: {{ notaTxt(d.prova) }}{{ d.dataProva ? ' · ' + d.dataProva.split('-').reverse().join('/') : '' }} — data e nota</button>
+    <button class="btn-tracejado" @click="abrir('prova', d, d.prova?.obtido ?? '', d.prova?.maximo ?? '', d.dataProva || '')">{{ d.prova && d.prova.maximo ? 'Prova final: ' + notaTxt(d.prova) : 'Prova final: definir data e nota' }}{{ d.dataProva ? ' · ' + d.dataProva.split('-').reverse().join('/') : '' }}</button>
     <button class="btn-tracejado" @click="abrir('unidade', null, '', '')">+ Unidade</button>
-    <button class="btn perigo" @click="excluirDisc">Excluir disciplina</button>
 
     <Modal v-if="ed.tipo" :titulo="titulos[ed.tipo]" @fechar="fechar">
       <template v-if="ed.tipo==='aula' || ed.tipo==='feita'">

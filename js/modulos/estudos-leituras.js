@@ -1,8 +1,11 @@
 // Estudos › Atividades (antes “Leituras”): lista pessoal (livros, filmes, séries, cursos, lugares, outros) com status, progresso e nota.
 import { reactive, ref, computed } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
-import { avisar, Modal } from '../ui.js';
+import { avisar, confirmar, Modal } from '../ui.js';
 import * as P from '../servicos/pessoal-servico.js';
+
+const ICO = { livro: '📚', filme: '🎬', serie: '📺', curso: '🎓', lugar: '📍', outro: '✨' };
+const CURTO = { quero: 'Quero', andamento: 'Agora', concluido: 'Feitos', abandonado: 'Parei' };
 
 export default {
   components: { Modal },
@@ -25,7 +28,7 @@ export default {
       if (v.tipo === 'livro' && paginas && paginaAtual > paginas) return avisar('Página atual maior que o total');
       await P.salvarLeitura({ ...v, paginas, paginaAtual }); ed.aberto = false; avisar('Salvo');
     }
-    async function excluir() { if (!confirm(`Excluir "${ed.v.titulo}"?`)) return; await P.excluirLeitura(ed.v.id); ed.aberto = false; avisar('Excluído'); }
+    async function excluir() { if (!(await confirmar({ titulo: `Excluir “${ed.v.titulo}”?`, ok: 'Excluir', perigo: true }))) return; await P.excluirLeitura(ed.v.id); ed.aberto = false; avisar('Excluído'); }
     const pg = reactive({ aberto: false, l: null, valor: '' });
     const abrirPag = (l) => Object.assign(pg, { aberto: true, l, valor: String(l.paginaAtual || 0) });
     async function salvarPag() {
@@ -34,28 +37,60 @@ export default {
       const fim = await P.avancarPaginas(pg.l, n - (pg.l.paginaAtual || 0)); pg.aberto = false;
       if (fim) { avisar('Última página! Marque como concluído e dê sua nota.'); editar({ ...pg.l, paginaAtual: n, status: 'concluido' }); ed.v.status = 'concluido'; }
     }
+    // resumo do ano e ações rápidas
+    const ano = new Date().getFullYear().toString();
+    const resumo = computed(() => { const c = vivos.value.filter((l) => l.status === 'concluido' && (l.fim || '').startsWith(ano)); const notas = c.filter((l) => l.nota).map((l) => l.nota); const pags = vivos.value.filter((l) => l.tipo === 'livro').reduce((a, l) => a + ((l.status === 'concluido' && (l.fim || '').startsWith(ano)) ? (l.paginas || 0) : (l.status === 'andamento' ? (l.paginaAtual || 0) : 0)), 0); return { n: c.length, livros: c.filter((l) => l.tipo === 'livro').length, pags, media: notas.length ? (notas.reduce((a, b) => a + b, 0) / notas.length).toFixed(1).replace('.', ',') : '—' }; });
+    const porAno = computed(() => { if (status.value !== 'concluido') return null; const g = {}; for (const l of lista.value) (g[(l.fim || '????').slice(0, 4)] ||= []).push(l); return Object.entries(g).sort((a, b) => b[0].localeCompare(a[0])); });
+    async function mais10(l) { const fim = await P.avancarPaginas(l, 10); if (fim) { avisar('Última página! Dê sua nota.'); editar({ ...l, paginaAtual: l.paginas, status: 'concluido' }); ed.v.status = 'concluido'; } }
+    async function comecar(l) { await P.salvarLeitura({ ...l, status: 'andamento' }); avisar('Começou: ' + l.titulo); }
     const fd = (s) => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : '';
     const abrirLink = (u) => window.open(u, '_blank', 'noopener');
-    return { tipo, status, irTipo, irStatus, contagem, lista, ed, novo, editar, salvar, excluir, pg, abrirPag, salvarPag, fd, abrirLink, TIPOS: P.TIPOS_LEIT, STATUS: P.STATUS_LEIT };
+    return { ICO, CURTO, resumo, porAno, mais10, comecar, ano, tipo, status, irTipo, irStatus, contagem, lista, ed, novo, editar, salvar, excluir, pg, abrirPag, salvarPag, fd, abrirLink, TIPOS: P.TIPOS_LEIT, STATUS: P.STATUS_LEIT };
   },
   template: `
-  <div class="pilha">
-    <div class="chips on-filtros"><button class="chip" :class="{ ativo: !tipo }" @click="irTipo('')">Todos</button><button v-for="(n,k) in TIPOS" :key="k" class="chip" :class="{ ativo: tipo===k }" @click="irTipo(k)">{{ n }}</button></div>
-    <div class="seg-visao leit-status"><button v-for="(n,k) in STATUS" :key="k" :class="{ ativo: status===k }" @click="irStatus(k)">{{ n }} <small>{{ contagem[k] }}</small></button></div>
-    <p v-if="!lista.length" class="vazio">Nada aqui. Toque em “+ Adicionar”.</p>
-    <div v-for="l in lista" :key="l.id" class="caixa pilha leit">
-      <div class="entre"><button class="linha-info" @click="editar(l)"><strong>{{ l.titulo }}</strong><span class="suave">{{ TIPOS[l.tipo] }}{{ l.detalhe ? ' · ' + l.detalhe : '' }}</span></button>
-        <span v-if="l.nota" class="estrelas" :aria-label="l.nota + ' de 5'">{{ '★'.repeat(l.nota) }}<i>{{ '★'.repeat(5 - l.nota) }}</i></span></div>
-      <template v-if="l.tipo==='livro' && l.paginas && l.status!=='concluido'">
-        <span class="barra"><i :style="{ width: Math.round((l.paginaAtual||0) / l.paginas * 100) + '%' }"></i></span>
-        <div class="entre"><span class="dica">pág. {{ l.paginaAtual || 0 }} de {{ l.paginas }} · {{ Math.round((l.paginaAtual||0) / l.paginas * 100) }}%</span><button class="btn mini" @click="abrirPag(l)">Atualizar página</button></div>
-      </template>
-      <p v-if="l.comentario" class="leit-coment">“{{ l.comentario }}”</p>
-      <span v-if="l.status==='concluido' && l.fim" class="dica">Concluído em {{ fd(l.fim) }}{{ l.inicio ? ' · começou ' + fd(l.inicio) : '' }}</span>
-      <button v-if="l.link" class="btn mini esq" @click="abrirLink(l.link)">Abrir link</button>
+  <div class="pilha hobbies">
+    <div class="hob-resumo">
+      <div><b class="num">{{ resumo.n }}</b><small>concluídos em {{ ano }}</small></div>
+      <div><b class="num">{{ resumo.pags.toLocaleString('pt-BR') }}</b><small>páginas lidas</small></div>
+      <div><b class="num">{{ resumo.media }}</b><small>nota média ★</small></div>
     </div>
-    <button class="btn-tracejado" @click="novo">+ Adicionar</button>
-
+    <div class="hob-tipos"><button :class="{ ativo: !tipo }" @click="irTipo('')"><span>✦</span>Todos</button><button v-for="(n,k) in TIPOS" :key="k" :class="{ ativo: tipo===k }" @click="irTipo(k)" :aria-label="n"><span>{{ ICO[k] }}</span>{{ n }}</button></div>
+    <div class="seg-visao hob-status"><button v-for="(n,k) in STATUS" :key="k" :class="{ ativo: status===k }" @click="irStatus(k)">{{ CURTO[k] }} <small>{{ contagem[k] }}</small></button></div>
+    <div v-if="!lista.length" class="caixa pilha cur-vazio"><span class="cur-vazio-ico">{{ tipo ? ICO[tipo] : '✨' }}</span><b>Nada aqui ainda</b><p class="suave">Livros, filmes, séries, cursos e lugares que você quer, está fazendo ou já fez.</p><button class="btn primario" @click="novo">+ Adicionar</button></div>
+    <template v-if="porAno">
+      <section v-for="[a, itens] in porAno" :key="a" class="pilha-p"><h3 class="rotulo">{{ a }} <span class="suave">· {{ itens.length }}</span></h3>
+        <div class="met-grade"><template v-for="l in itens" :key="l.id"><div class="hob-card" :class="'t-' + l.tipo">
+          <div class="hob-topo">
+            <span class="hob-ico">{{ ICO[l.tipo] }}</span>
+            <button class="cresce pilha-p btn-sem hob-info" @click="editar(l)"><b>{{ l.titulo }}</b><small class="suave">{{ TIPOS[l.tipo] }}{{ l.detalhe ? ' · ' + l.detalhe : '' }}</small></button>
+            <span v-if="l.nota" class="estrelas hob-est" :aria-label="l.nota + ' de 5'">{{ '★'.repeat(l.nota) }}<i>{{ '★'.repeat(5 - l.nota) }}</i></span>
+          </div>
+          <template v-if="l.tipo==='livro' && l.paginas && l.status==='andamento'">
+            <span class="met-barra"><i :style="{ width: Math.round((l.paginaAtual||0) / l.paginas * 100) + '%' }"></i></span>
+            <div class="entre"><button class="btn-link" @click="abrirPag(l)">pág. {{ l.paginaAtual || 0 }} de {{ l.paginas }} · {{ Math.round((l.paginaAtual||0) / l.paginas * 100) }}%</button><button class="btn mini primario" @click="mais10(l)">+10 pág.</button></div>
+          </template>
+          <div v-if="l.status==='quero'" class="entre"><small class="suave">{{ l.tipo==='livro' && l.paginas ? l.paginas + ' páginas' : 'Na sua lista' }}</small><button class="btn mini primario" @click="comecar(l)">▶ Começar</button></div>
+          <p v-if="l.comentario" class="leit-coment">“{{ l.comentario }}”</p>
+          <span v-if="l.status==='concluido' && l.fim" class="dica">Concluído em {{ fd(l.fim) }}{{ l.inicio ? ' · começou ' + fd(l.inicio) : '' }}</span>
+          <button v-if="l.link" class="btn-link esq" @click="abrirLink(l.link)">Abrir link ↗</button>
+        </div></template></div></section>
+    </template>
+    <div v-else class="met-grade"><template v-for="l in lista" :key="l.id"><div class="hob-card" :class="'t-' + l.tipo">
+          <div class="hob-topo">
+            <span class="hob-ico">{{ ICO[l.tipo] }}</span>
+            <button class="cresce pilha-p btn-sem hob-info" @click="editar(l)"><b>{{ l.titulo }}</b><small class="suave">{{ TIPOS[l.tipo] }}{{ l.detalhe ? ' · ' + l.detalhe : '' }}</small></button>
+            <span v-if="l.nota" class="estrelas hob-est" :aria-label="l.nota + ' de 5'">{{ '★'.repeat(l.nota) }}<i>{{ '★'.repeat(5 - l.nota) }}</i></span>
+          </div>
+          <template v-if="l.tipo==='livro' && l.paginas && l.status==='andamento'">
+            <span class="met-barra"><i :style="{ width: Math.round((l.paginaAtual||0) / l.paginas * 100) + '%' }"></i></span>
+            <div class="entre"><button class="btn-link" @click="abrirPag(l)">pág. {{ l.paginaAtual || 0 }} de {{ l.paginas }} · {{ Math.round((l.paginaAtual||0) / l.paginas * 100) }}%</button><button class="btn mini primario" @click="mais10(l)">+10 pág.</button></div>
+          </template>
+          <div v-if="l.status==='quero'" class="entre"><small class="suave">{{ l.tipo==='livro' && l.paginas ? l.paginas + ' páginas' : 'Na sua lista' }}</small><button class="btn mini primario" @click="comecar(l)">▶ Começar</button></div>
+          <p v-if="l.comentario" class="leit-coment">“{{ l.comentario }}”</p>
+          <span v-if="l.status==='concluido' && l.fim" class="dica">Concluído em {{ fd(l.fim) }}{{ l.inicio ? ' · começou ' + fd(l.inicio) : '' }}</span>
+          <button v-if="l.link" class="btn-link esq" @click="abrirLink(l.link)">Abrir link ↗</button>
+        </div></template></div>
+    <button class="fab" @click="novo" aria-label="Adicionar">+</button>
     <Modal v-if="ed.aberto" :titulo="ed.v.id ? 'Editar' : 'Adicionar'" @fechar="ed.aberto=false">
       <label class="campo">Título <input v-model="ed.v.titulo"></label>
       <div class="grade-2">

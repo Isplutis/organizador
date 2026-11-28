@@ -1,22 +1,58 @@
-// Rotina > Semana: faixa de dias, % e checklist do dia escolhido.
-import { ref, computed, inject } from '../../lib/vue.esm-browser.prod.js';
+// Rotina > Semana: faixa da semana (dom–sáb) com anéis, cabeçalho do dia, sem horário, linha do tempo e Nesta semana.
+import { ref, computed, inject, provide, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo, fmtNum } from '../db.js';
 import * as A from '../servicos/agenda-servico.js';
 import { avisar } from '../ui.js';
 import * as R from '../servicos/rotina-servico.js';
 import { duoIdioma, hm } from '../servicos/estudos-servico.js';
 
-const SIGLAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+const SIGLAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+
+
+// Uma linha de atividade/compromisso (usada em Sem horário, Com horário e Resolvidas)
+const Item = {
+  props: { it: Object },
+  setup() { return inject('rsCtx'); },
+  template: `
+  <div v-if="it.comp" class="linha rs-linha lembrete-comp cresce" :class="{ ok: it.comp.feito }">
+    <span class="linha-info"><strong>{{ it.comp.titulo }}</strong><small class="suave">compromisso{{ it.comp.sub ? ' · ' + it.comp.sub : '' }}</small></span>
+    <button v-if="it.comp.podeFeito" class="btn-st f" :class="{ on: it.comp.feito }" @click="feitoComp(it.comp)" aria-label="Feito">✓</button>
+  </div>
+  <div v-else class="linha rs-linha cresce" :class="{ ok: it.o.st==='f' || it.o.st==='o', falhou: it.o.st==='n' }">
+    <button class="linha-info" @click="r.editar(it.o.a)" :aria-label="'Editar ' + it.o.a.nome">
+      <strong>{{ it.o.a.nome }}</strong>
+      <span v-if="it.o.a.agua" class="suave">{{ fmtNum(litros) }} / {{ fmtNum(cfgDia.meta) }} L · conclui com {{ fmtNum(cfgDia.limiar) }} L</span>
+      <span v-else-if="it.o.a.duo" class="suave">Hoje: {{ duoIdioma(sel) }}{{ it.o.marca==='o' ? ' · ' + it.o.a.outraPessoa + ' fez' : '' }}</span>
+      <span v-else-if="it.h && it.h!=='—'" class="suave" :class="{ 'tl-atraso': it.atrasada }">{{ it.atrasada ? it.atrasoTxt : (it.o.a.modoHora === 'ate' ? 'até ' + it.h : 'às ' + it.h) }}{{ it.o.marca==='o' ? ' · ' + it.o.a.outraPessoa + ' fez' : '' }}</span>
+      <span v-else-if="it.o.surpresa || it.o.marca==='o'" class="suave">{{ it.o.surpresa ? 'Surpresa do dia' : '' }}{{ it.o.marca==='o' ? it.o.a.outraPessoa + ' fez' : '' }}</span>
+      <span v-if="it.o.a.agua" class="barra barra-saude"><i :style="{ width: Math.min(100, litros / cfgDia.meta * 100) + '%' }"></i></span>
+    </button>
+    <template v-if="it.o.a.agua">
+      <button v-if="sel===r.hoje.value" class="btn rs-agua" @click="irAgua">{{ it.o.st==='f' ? '✓' : '+' }}</button>
+      <span v-else class="selo-st" :class="it.o.st">{{ it.o.st==='f' ? 'Feita' : 'Falha' }}</span>
+    </template>
+    <template v-else-if="editavel">
+      <button class="btn-st f" :class="{ on: it.o.marca==='f' }" @click="marcar(it.o,'f')" aria-label="Feita">✓</button>
+      <button v-if="it.o.a.outraPessoa" class="btn-st o" :class="{ on: it.o.marca==='o' }" @click="marcar(it.o,'o')" :aria-label="it.o.a.outraPessoa + ' fez'">{{ it.o.a.outraPessoa[0] }}</button>
+      <button class="btn-st n" :class="{ on: it.o.marca==='n' }" @click="marcar(it.o,'n')" aria-label="Não feita">✕</button>
+    </template>
+    <span v-else class="selo-st" :class="it.o.st">{{ it.o.st==='o' ? it.o.a.outraPessoa + ' fez' : { f: 'Feita', n: 'Falha', p: 'Pendente', x: 'Futuro' }[it.o.st] }}</span>
+  </div>`
+};
 
 export default {
+  components: { Item },
   setup() {
     const r = inject('rot');
-    const sel = ref(r.hoje.value);
+    const sel = ref(sessionStorage.getItem('rotinaDia') || r.hoje.value); sessionStorage.removeItem('rotinaDia');
     const c = computed(() => r.calc.value);
-    const seg = computed(() => R.segundaDe(sel.value));
+    const seg = computed(() => R.inicioSemana(sel.value));
+    // progresso "bruto" do dia (também no período de teste): feitas / total, sem contar dias futuros
+    const bruto = (s) => { if (s > r.hoje.value) return { f: 0, t: c.value.ocorrencias(s).length }; const o = c.value.ocorrencias(s); return { f: o.filter((x) => c.value.feito(c.value.status(x, s))).length, t: o.length }; };
     const dias = computed(() => SIGLAS.map((sg, i) => {
       const s = R.somaDias(seg.value, i), d = c.value.dia(s), fut = s > r.hoje.value;
-      return { s, sg, num: R.pd(s).getDate(), viagem: !!c.value.viagemEm(s), pct: d.viagem ? '✈' : d.antes ? '–' : fut ? '·' : d.t ? Math.round(d.f / d.t * 100) + '%' : '–', fut, hoje: s === r.hoje.value };
+      const b = bruto(s);
+      return { s, sg, num: R.pd(s).getDate(), viagem: !!d.viagem, p: fut || !b.t ? 0 : Math.round(b.f / b.t * 100), vazio: !b.t, fut, hoje: s === r.hoje.value, teste: !!d.antes };
     }));
     // Semanas futuras: só visualização (para planejar viagens), até 1 ano à frente
     const limite = computed(() => R.somaDias(r.hoje.value, 364));
@@ -25,13 +61,16 @@ export default {
 
     const pct = (x) => (x == null ? '–' : x + '%');
     const pDia = computed(() => { const d = c.value.dia(sel.value); return d.t ? Math.round(d.f / d.t * 100) + '%' : '–'; });
-    const pSemana = computed(() => pct(c.value.periodo(seg.value, R.somaDias(seg.value, 6))));
-    const pMes = computed(() => { const i = sel.value.slice(0, 8) + '01'; return pct(c.value.periodo(i, R.somaDias(R.ds(new Date(R.pd(i).getFullYear(), R.pd(i).getMonth() + 1, 1)), -1))); });
+    // Semana e Mês só com dias completos (até ontem): o dia de hoje aparece no anel, sem misturar pendentes
+    const ontem = computed(() => R.somaDias(r.hoje.value, -1));
+    const ate = (fim) => (fim > ontem.value ? ontem.value : fim);
+    const pSemana = computed(() => { const f = ate(R.somaDias(seg.value, 6)); return f < seg.value ? '–' : pct(c.value.periodo(seg.value, f)); });
+    const pMes = computed(() => { const i = sel.value.slice(0, 8) + '01'; const f = ate(R.somaDias(R.ds(new Date(R.pd(i).getFullYear(), R.pd(i).getMonth() + 1, 1)), -1)); return f < i ? '–' : pct(c.value.periodo(i, f)); });
 
     const editavel = computed(() => R.podeEditar(sel.value, r.hoje.value));
     const fmtIni = computed(() => c.value.inicio ? c.value.inicio.split('-').reverse().join('/') : '');
     const aviso = computed(() => {
-      if (c.value.antesDoInicio(sel.value)) return `Período de teste: não conta nos percentuais nem nas falhas (contagem começa em ${fmtIni.value}).` + (R.difDias(sel.value, r.hoje.value) < -1 ? ' Bloqueado para alteração.' : '');
+      if (c.value.antesDoInicio(sel.value)) return `Período de teste: não conta nos percentuais nem na Constância (contagem começa em ${fmtIni.value}).` + (R.difDias(sel.value, r.hoje.value) < -1 ? ' Bloqueado para alteração.' : '');
       const d = R.difDias(sel.value, r.hoje.value);
       return d > 0 ? 'Dia futuro — não é possível marcar.' : d === 0 ? '' : d === -1 ? 'Ontem — último dia editável. Sem marcação conta como falha.' : 'Bloqueado — só hoje e ontem podem ser alterados.';
     });
@@ -40,8 +79,16 @@ export default {
     const compromissos = vivo(() => db.aCompromissos.toArray(), []);
     const compsDia = computed(() => A.itensDoDia(sel.value, { hoje: r.hoje.value, compromissos: compromissos.value, fixas: [], lancs: [], cartoes: [], pedidos: [], viagens: [], cursos: [], disciplinas: [], google: [] }));
     // sem horário primeiro (para lembrar cedo); depois por horário, com os compromissos intercalados
-    const semHora = computed(() => [...ocs.value.filter((o) => !o.hora).map((o) => ({ k: o.id, o })), ...compsDia.value.filter((x) => !x.hora).map((x) => ({ k: x.k, comp: x }))]);
-    const comHora = computed(() => [...ocs.value.filter((o) => o.hora).map((o) => ({ k: o.id, o, h: o.hora })), ...compsDia.value.filter((x) => x.hora).map((x) => ({ k: x.k, comp: x, h: x.hora }))].sort((a, b) => a.h.localeCompare(b.h)));
+    // Resolvidas (feitas, falhas e compromissos feitos) saem das listas e vão para o bloco no fim — só em dias editáveis
+    const resolvido = (x) => (x.comp ? !!x.comp.feito : x.o.a.agua ? x.o.st === 'f' : !!x.o.marca);
+    const separar = computed(() => R.podeEditar(sel.value, r.hoje.value));
+    const ordA = (a, b) => ((a.o?.a.ordem ?? 9999) - (b.o?.a.ordem ?? 9999));
+    const semHoraTodos = computed(() => [...ocs.value.filter((o) => !o.hora).map((o) => ({ k: o.id, o })), ...compsDia.value.filter((x) => !x.hora).map((x) => ({ k: x.k, comp: x }))].sort(ordA));
+    const comHoraTodos = computed(() => [...ocs.value.filter((o) => o.hora).map((o) => ({ k: o.id, o, h: o.hora })), ...compsDia.value.filter((x) => x.hora).map((x) => ({ k: x.k, comp: x, h: x.hora }))].sort((a, b) => a.h.localeCompare(b.h)));
+    const semHora = computed(() => (separar.value ? semHoraTodos.value.filter((x) => !resolvido(x)) : semHoraTodos.value));
+    const comHora = computed(() => (separar.value ? comHoraTodos.value.filter((x) => !resolvido(x)) : comHoraTodos.value));
+    const resolvidas = computed(() => (separar.value ? [...semHoraTodos.value.filter(resolvido).map((x) => ({ ...x, h: '—' })), ...comHoraTodos.value.filter(resolvido)] : []));
+    const resAberto = ref(false);
     async function feitoComp(x) { if (x.comp && x.podeFeito) await A.marcarFeito(x.comp, sel.value, !x.feito); }
     const irAgua = () => { sessionStorage.setItem('saudeAba', 'agua'); location.hash = 'saude'; };
     const cfgDia = computed(() => c.value.cfgEm(sel.value));
@@ -49,6 +96,32 @@ export default {
     const semanais = computed(() => c.value.semanaisAtivas(sel.value).map((a) => ({ a, ...c.value.semanaAtual(a, sel.value) })));
     const soAgua = computed(() => !r.atividades.value.some((a) => !a.agua && !a.excluido));
 
+    // ----- cabeçalho do dia -----
+    const prog = computed(() => bruto(sel.value));
+    const pProg = computed(() => prog.value.t ? Math.round(prog.value.f / prog.value.t * 100) : 0);
+    const emTeste = computed(() => c.value.antesDoInicio(sel.value));
+    const tituloDia = computed(() => { const d = R.difDias(sel.value, r.hoje.value); const t = R.pd(sel.value).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'short' }).replace('.', ''); return d === 0 ? 'Hoje · ' + t : d === -1 ? 'Ontem · ' + t : t.charAt(0).toUpperCase() + t.slice(1); });
+    // ----- linha do tempo: marca "agora" e atrasadas -----
+    const agoraMin = ref(new Date().getHours() * 60 + new Date().getMinutes());
+    const tm = setInterval(() => { const d = new Date(); agoraMin.value = d.getHours() * 60 + d.getMinutes(); }, 60000); onUnmounted(() => clearInterval(tm));
+    const mins = (h) => +h.slice(0, 2) * 60 + +h.slice(3, 5);
+    const ehHoje = computed(() => sel.value === r.hoje.value);
+    const linhaTempo = computed(() => {
+      const l = comHora.value.map((it) => {
+        const atraso = ehHoje.value && it.o && it.o.st === 'p' ? agoraMin.value - mins(it.h) : 0;
+        return { ...it, passou: ehHoje.value && mins(it.h) <= agoraMin.value, atrasada: atraso > 0, atrasoTxt: atraso >= 60 ? `atrasada há ${Math.floor(atraso / 60)}h${atraso % 60 ? String(atraso % 60).padStart(2, '0') : ''}` : `atrasada há ${atraso} min` };
+      });
+      const i = ehHoje.value ? l.findIndex((x) => mins(x.h) > agoraMin.value) : -1;
+      return { l, agora: ehHoje.value ? (i < 0 ? l.length : i) : -1 };
+    });
+    const agoraTxt = computed(() => `${String(Math.floor(agoraMin.value / 60)).padStart(2, '0')}:${String(agoraMin.value % 60).padStart(2, '0')}`);
+    const menu = ref(false);
+    const vazioTxt = computed(() => {
+      if (ocs.value.length || compsDia.value.length) return '';
+      if (soAgua.value) return '';
+      const criadas = r.atividades.value.filter((a) => !a.agua && !a.excluido).map((a) => a.criadoEm).sort()[0];
+      return criadas && sel.value < criadas ? 'Antes de você criar as atividades: nada para marcar neste dia.' : sel.value > r.hoje.value ? 'Nenhuma atividade prevista para este dia.' : 'Nenhuma atividade neste dia.';
+    });
     async function marcar(o, v) {
       if (!editavel.value) return avisar('Bloqueado para alteração');
       await R.marcar(sel.value, o.a.id, o.hora, o.marca === v ? null : v);
@@ -58,86 +131,100 @@ export default {
     const podeViagem = computed(() => sel.value >= R.somaDias(r.hoje.value, -1));
     const fmtData = (x) => R.pd(x).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 
-    return { semHora, comHora, feitoComp, irAgua, r, sel, dias, mudarSemana, ehSemanaAtual, pDia, pSemana, pMes, editavel, aviso, ocs, cfgDia, litros, semanais, soAgua,
+    provide('rsCtx', { r, sel, editavel, marcar, feitoComp, irAgua, litros, cfgDia, duoIdioma, fmtNum });
+    return { resolvidas, resAberto, prog, pProg, emTeste, tituloDia, linhaTempo, agoraTxt, ehHoje, menu, vazioTxt, semHora, comHora, feitoComp, irAgua, r, sel, dias, mudarSemana, ehSemanaAtual, pDia, pSemana, pMes, editavel, aviso, ocs, cfgDia, litros, semanais, soAgua,
       irEstudos: () => { sessionStorage.setItem('estudosAba', 'pos'); location.hash = 'estudos'; }, duoIdioma, hm, marcar, sugerir, viagem, podeViagem, fmtData, fmtHora: R.fmtHora, fmtNum, R };
   },
   template: `
-  <div class="pilha">
-    <div class="nav-semana">
-      <button class="btn-mini" @click="mudarSemana(-1)" aria-label="Semana anterior">‹</button>
-      <div class="faixa-dias">
-        <button v-for="d in dias" :key="d.s" class="dia" :class="{ sel: d.s===sel, fut: d.fut, hoje: d.hoje, viagem: d.viagem }" @click="sel=d.s">
-          <small>{{ d.sg }}</small><b>{{ d.num }}</b><small>{{ d.pct }}</small>
-        </button>
-      </div>
-      <button class="btn-mini" @click="mudarSemana(1)" :disabled="ehSemanaAtual" aria-label="Próxima semana">›</button>
-    </div>
-    <div class="trio">
-      <div class="mini-cartao"><small>Dia</small><b>{{ pDia }}</b></div>
-      <div class="mini-cartao"><small>Semana</small><b>{{ pSemana }}</b></div>
-      <div class="mini-cartao"><small>Mês</small><b>{{ pMes }}</b></div>
-    </div>
-    <p v-if="aviso" class="dica" :class="{ alerta: !editavel }">{{ aviso }}</p>
-    <div v-if="viagem" class="faixa-viagem">
-      <span>✈ Viagem {{ fmtData(viagem.inicio) }}–{{ fmtData(viagem.fim) }} · não conta nos percentuais</span>
-      <button v-if="podeViagem" class="btn" @click="r.abrirViagem(viagem)">Editar</button>
-    </div>
-    <button v-else-if="podeViagem" class="btn btn-viagem" @click="r.abrirViagem({ inicio: sel })">✈ Marcar viagem</button>
-
-    <div v-if="soAgua && editavel" class="cartao-vazio">
-      <p>Nenhuma atividade cadastrada ainda.</p>
-      <button class="btn" @click="r.editar()">+ Criar do zero</button>
-    </div>
-
-    <template v-for="(grupo, gi) in [{ t: 'Sem horário — faça quando puder', l: semHora }, { t: 'Com horário', l: comHora }]" :key="gi">
-      <h2 v-if="grupo.l.length" class="rotulo">{{ grupo.t }}</h2>
-      <template v-for="it in grupo.l" :key="it.k">
-        <div v-if="it.comp" class="linha lembrete-comp" :class="{ ok: it.comp.feito }">
-          <span class="linha-info"><strong>{{ it.comp.titulo }}</strong><small class="suave">{{ it.comp.hora ? 'às ' + it.comp.hora + ' · ' : '' }}compromisso{{ it.comp.sub ? ' · ' + it.comp.sub : '' }} · não conta no percentual</small></span>
-          <button v-if="it.comp.podeFeito" class="btn-st f" :class="{ on: it.comp.feito }" @click="feitoComp(it.comp)" aria-label="Feito">✓</button>
+  <div class="rs">
+    <div class="rs-topo">
+      <div class="nav-semana">
+        <button class="btn-mini" @click="mudarSemana(-1)" aria-label="Semana anterior">‹</button>
+        <div class="faixa-dias rs-faixa">
+          <button v-for="d in dias" :key="d.s" class="dia rs-dia" :class="{ sel: d.s===sel, fut: d.fut, hoje: d.hoje }" @click="sel=d.s" :aria-label="d.sg + ' ' + d.num">
+            <small>{{ d.sg }}</small>
+            <span class="mini-anel" :class="{ vazio: d.fut || d.vazio, teste: d.teste }" :style="{ '--p': d.p }"><b>{{ d.viagem ? '✈' : d.num }}</b></span>
+          </button>
         </div>
-        <template v-else>
-    <div class="linha" :class="{ ok: it.o.st==='f' || it.o.st==='o' }">
-            <button class="linha-info" @click="r.editar(it.o.a)" :aria-label="'Editar ' + it.o.a.nome">
-              <strong>{{ it.o.a.nome }}</strong>
-              <span v-if="it.o.a.agua" class="suave">{{ fmtNum(litros) }} / {{ fmtNum(cfgDia.meta) }} L · conclui com {{ fmtNum(cfgDia.limiar) }} L</span>
-              <span v-else-if="it.o.a.duo" class="suave">Hoje: {{ duoIdioma(sel) }}{{ it.o.marca==='o' ? ' · ' + it.o.a.outraPessoa + ' fez' : '' }}</span>
-              <span v-else class="suave">{{ it.o.surpresa ? 'Surpresa do dia' : fmtHora(it.o.a, it.o.hora) }}{{ it.o.marca==='o' ? ' · ' + it.o.a.outraPessoa + ' fez' : '' }}</span>
-              <span v-if="it.o.a.agua" class="barra"><i :style="{ width: Math.min(100, litros / cfgDia.meta * 100) + '%' }"></i></span>
-            </button>
-            <template v-if="it.o.a.agua">
-              <button v-if="sel===r.hoje.value" class="btn" @click="irAgua">{{ it.o.st==='f' ? '✓' : '+' }}</button>
-              <span v-else class="selo-st" :class="it.o.st">{{ it.o.st==='f' ? 'Feita' : 'Falha' }}</span>
-            </template>
-            <template v-else-if="editavel">
-              <button class="btn-st f" :class="{ on: it.o.marca==='f' }" @click="marcar(it.o,'f')" aria-label="Feita">✓</button>
-              <button v-if="it.o.a.outraPessoa" class="btn-st o" :class="{ on: it.o.marca==='o' }" @click="marcar(it.o,'o')" :aria-label="it.o.a.outraPessoa + ' fez'">{{ it.o.a.outraPessoa[0] }}</button>
-              <button class="btn-st n" :class="{ on: it.o.marca==='n' }" @click="marcar(it.o,'n')" aria-label="Não feita">✕</button>
-            </template>
-            <span v-else class="selo-st" :class="it.o.st">{{ it.o.st==='o' ? it.o.a.outraPessoa + ' fez' : { f: 'Feita', n: 'Falha', p: 'Pendente', x: 'Futuro' }[it.o.st] }}</span>
-          </div>
-
-        </template>
-      </template>
-    </template>
-    <template v-if="sel===r.hoje.value && r.contasHoje.value.length">
-      <h2 class="rotulo">Contas que vencem hoje</h2>
-      <a v-for="x in r.contasHoje.value" :key="x.id" href="#financas" class="linha lembrete-conta"><span class="linha-info"><strong>{{ x.nome }}</strong><small class="suave">lembrete · não conta no percentual · toque para pagar em Finanças</small></span><b class="num">{{ x.valorTxt }}</b></a>
-    </template>
-    <template v-if="semanais.length">
-      <h2 class="rotulo">Nesta semana</h2>
-      <div v-for="w in semanais" :key="w.a.id" class="linha" :class="{ ok: w.feitos >= w.meta }">
-        <button class="linha-info" @click="r.editar(w.a)">
-          <strong>{{ w.a.nome }}</strong>
-          <span class="suave">{{ w.feitos }} de {{ w.meta }} {{ w.a.estudo ? 'dias' : '' }} nesta semana{{ w.feitos > w.meta ? ' (bônus!)' : '' }}{{ w.a.estudo ? ' · completa sozinha pelo cronômetro' : '' }}</span>
-        </button>
-        <button v-if="w.a.estudo" class="btn" @click="irEstudos">Estudar</button>
-        <template v-else-if="editavel">
-          <button v-if="w.noDia" class="btn" @click="R.semanalDesfazer(sel, w.a.id)">Desfazer</button>
-          <button class="btn primario" @click="R.semanalFeito(sel, w.a.id)">+ Fiz</button>
-        </template>
+        <button class="btn-mini" @click="mudarSemana(1)" :disabled="ehSemanaAtual" aria-label="Próxima semana">›</button>
       </div>
-    </template>
-    <button v-if="editavel" class="btn-tracejado" @click="r.editar()">+ Atividade</button>
+
+      <div class="rs-cab">
+        <div class="anel rs-anel" :style="{ '--p': pProg }"><div><b class="num">{{ prog.t ? pProg + '%' : '–' }}</b><small>do dia</small></div></div>
+        <div class="pilha-p cresce">
+          <b class="rs-titdia">{{ tituloDia }}</b>
+          <span class="suave">{{ prog.t ? prog.f + ' de ' + prog.t + ' feitas' : 'sem atividades' }}</span>
+          <span class="rs-per"><span>Semana <b class="num">{{ emTeste ? '—' : pSemana }}</b></span><span>Mês <b class="num">{{ emTeste ? '—' : pMes }}</b></span><small class="suave">{{ sel >= r.hoje.value ? 'até ontem' : '' }}</small></span>
+        </div>
+        <div v-if="podeViagem" class="rs-menu">
+          <button class="btn-icone" aria-label="Mais opções" :aria-expanded="menu" @click="menu=!menu">⋯</button>
+          <div v-if="menu" class="rs-menu-lista" @click="menu=false">
+            <button v-if="viagem && podeViagem" @click="r.abrirViagem(viagem)">✈ Editar viagem</button>
+            <button v-else-if="podeViagem" @click="r.abrirViagem({ inicio: sel })">✈ Marcar viagem</button>
+          </div>
+        </div>
+      </div>
+      <p v-if="aviso" class="dica" :class="{ alerta: !editavel && !emTeste }">{{ aviso }}</p>
+      <div v-if="viagem" class="faixa-viagem"><span>✈ Viagem {{ fmtData(viagem.inicio) }}–{{ fmtData(viagem.fim) }} · não conta nos percentuais</span></div>
+
+    </div>
+    <div class="rs-esq">
+      <div v-if="soAgua && editavel" class="cartao-vazio"><p>Nenhuma atividade cadastrada ainda.</p><button class="btn" @click="r.editar()">+ Criar do zero</button></div>
+      <p v-if="vazioTxt" class="vazio">{{ vazioTxt }}</p>
+
+      <template v-if="semHora.length">
+        <h2 class="rotulo">Sem horário — faça quando puder</h2>
+        <Item v-for="it in semHora" :key="it.k" :it="it"></Item>
+      </template>
+
+      <template v-if="linhaTempo.l.length">
+        <h2 class="rotulo">Com horário</h2>
+        <div class="tl">
+          <template v-for="(it, i) in linhaTempo.l" :key="it.k">
+            <div v-if="i===linhaTempo.agora" class="tl-agora"><span class="num">{{ agoraTxt }}</span><i></i><small>agora</small></div>
+            <div class="tl-item" :class="{ passou: it.passou, atrasada: it.atrasada, ok: it.o ? (it.o.st==='f' || it.o.st==='o') : it.comp.feito, comp: !!it.comp }">
+              <span class="tl-hora num">{{ it.h }}</span>
+              <span class="tl-ponto"></span>
+              <Item :it="it"></Item>
+            </div>
+          </template>
+          <div v-if="linhaTempo.agora===linhaTempo.l.length" class="tl-agora"><span class="num">{{ agoraTxt }}</span><i></i><small>agora</small></div>
+        </div>
+      </template>
+
+      <p v-if="resolvidas.length && !semHora.length && !linhaTempo.l.length" class="rs-tudo">Tudo resolvido neste dia ✓</p>
+      <template v-if="resolvidas.length">
+        <button class="rs-res-cab" :class="{ aberto: resAberto }" @click="resAberto=!resAberto" :aria-expanded="resAberto">
+          <span class="rs-res-ico">✓</span><b class="cresce">Resolvidas · {{ resolvidas.length }}</b>
+          <small class="suave">{{ resolvidas.filter((x) => x.o && x.o.st==='n').length ? resolvidas.filter((x) => x.o && x.o.st==='n').length + ' falha(s)' : '' }}</small>
+          <span class="rs-seta">{{ resAberto ? '▴' : '▾' }}</span>
+        </button>
+        <div v-if="resAberto" class="tl tl-res">
+          <div v-for="it in resolvidas" :key="it.k" class="tl-item passou" :class="{ ok: it.o ? (it.o.st==='f' || it.o.st==='o') : true, falha: it.o && it.o.st==='n', comp: !!it.comp }">
+            <span class="tl-hora num">{{ it.h }}</span>
+            <span class="tl-ponto"></span>
+            <Item :it="it"></Item>
+          </div>
+        </div>
+      </template>
+    </div>
+
+    <div class="rs-dir">
+      <template v-if="semanais.length">
+        <h2 class="rotulo">Nesta semana</h2>
+        <div v-for="w in semanais" :key="w.a.id" class="linha rs-linha" :class="{ ok: w.feitos >= w.meta }">
+          <button class="linha-info" @click="r.editar(w.a)">
+            <strong>{{ w.a.nome }}</strong>
+            <span class="rs-pontos" :aria-label="w.feitos + ' de ' + w.meta"><i v-for="n in Math.max(w.meta, w.feitos)" :key="n" :class="{ on: n <= w.feitos, bonus: n > w.meta }"></i></span>
+            <span class="suave">{{ w.feitos }} de {{ w.meta }} {{ w.a.estudo ? 'dias' : '' }}{{ w.feitos > w.meta ? ' (bônus!)' : '' }}{{ w.a.estudo ? ' · completa pelo cronômetro' : '' }}</span>
+          </button>
+          <button v-if="w.a.estudo" class="btn" @click="irEstudos">Estudar</button>
+          <template v-else-if="editavel">
+            <button v-if="w.noDia" class="btn" @click="R.semanalDesfazer(sel, w.a.id)">Desfazer</button>
+            <button class="btn primario rs-fiz" @click="R.semanalFeito(sel, w.a.id)">+ Fiz</button>
+          </template>
+        </div>
+      </template>
+    </div>
   </div>`
 };

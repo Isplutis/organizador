@@ -1,13 +1,15 @@
 // Estudos › Metas: metas pessoais automáticas (dados do app) ou manuais, com prazo anual, trimestral, mensal ou livre.
-import { reactive, ref, computed } from '../../lib/vue.esm-browser.prod.js';
+import { reactive, ref, computed, watch } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo, lerNumero, fmtNum } from '../db.js';
-import { avisar, Modal } from '../ui.js';
+import { avisar, confirmar, Modal } from '../ui.js';
 import { criarCalc, hojeStr, lerCfgAgua } from '../servicos/rotina-servico.js';
 import { diasDeEstudo } from '../servicos/estudos-servico.js';
 import * as F from '../servicos/fin-servico.js';
 import * as P from '../servicos/pessoal-servico.js';
 
 const PERIODOS = { ano: 'Ano', trimestre: 'Trimestre', mes: 'Mês', livre: 'Livre' };
+const ICONES = { estudo: '⏱', duo: '🔥', agua: '💧', rotina: '✅', leituras: '📚', caixinha: '💰', manual: '✍️' };
+const GRUPOS = [['mes', 'Este mês'], ['trimestre', 'Este trimestre'], ['ano', 'Este ano'], ['livre', 'Livres']];
 export default {
   components: { Modal },
   setup() {
@@ -34,8 +36,26 @@ export default {
         rotinaDia: (s) => { const d = c?.dia(s); return d && !d.viagem && !d.antes ? d : null; } });
     });
     const filtro = ref('ativas');
-    const visiveis = computed(() => lista.value.filter((m) => filtro.value === 'todas' ? true : filtro.value === 'concluidas' ? m.estado === 'concluida' : m.estado !== 'concluida' && m.estado !== 'encerrada')
-      .sort((a, b) => a.fim.localeCompare(b.fim)));
+    const ativas = computed(() => lista.value.filter((m) => m.estado !== 'concluida' && m.estado !== 'encerrada').sort((a, b) => a.fim.localeCompare(b.fim)));
+    const concluidas = computed(() => lista.value.filter((m) => m.estado === 'concluida').sort((a, b) => (b.concluidaEm || b.fim).localeCompare(a.concluidaEm || a.fim)));
+    const encerradas = computed(() => lista.value.filter((m) => m.estado === 'encerrada').sort((a, b) => b.fim.localeCompare(a.fim)));
+    const grupos = computed(() => GRUPOS.map(([k, nome]) => ({ k, nome, itens: ativas.value.filter((m) => m.periodo === k) })).filter((g) => g.itens.length));
+    const visiveis = computed(() => (filtro.value === 'concluidas' ? concluidas.value : encerradas.value));
+    // guarda o dia em que a meta foi batida (uma vez)
+    watch(lista, (l) => { for (const m of l) if (m.estado === 'concluida' && !m.concluidaEm) db.pMetas.update(m.id, { concluidaEm: hoje, atualizadoEm: new Date().toISOString() }); });
+    const icone = (m) => (m.tipo === 'manual' ? ICONES.manual : ICONES[m.fonte] || '🎯');
+    // quanto falta e em que ritmo para bater no prazo
+    function ritmo(m) {
+      if (m.estado === 'concluida' || m.estado === 'encerrada' || m.estado === 'aguardando' || m.bloqueado) return '';
+      if (m.fonte === 'rotina') return m.atual >= m.alvo ? 'acima do alvo' : `faltam ${m.alvo - m.atual} pts na média`;
+      const falta = Math.max(0, m.alvo - m.atual), dias = Math.max(1, m.restamDias + 1);
+      if (m.unidade === 'dias') return falta > dias ? `faltam ${fmtNum(falta)} dias e restam ${dias} no prazo: não dá mais para bater` : `faltam ${fmtNum(falta)} ${falta === 1 ? 'dia' : 'dias'} · restam ${dias} até ${fd(m.fim).slice(0, 5)}`;
+      const [div, nome] = dias > 60 ? [dias / 30, 'mês'] : dias > 14 ? [dias / 7, 'semana'] : [dias, 'dia'];
+      const porX = falta / div;
+      const txt = m.unidade === 'h' ? hmH(porX) : fmtV(m, porX);
+      return `faltam ${fmtV(m, falta)} · ≈ ${txt} por ${nome}`;
+    }
+    const hmH = (h) => { const min = Math.round(h * 60); return min >= 60 ? `${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}` : `${min} min`; };
 
     const ed = reactive({ aberto: false, v: {} });
     const anoAtual = hoje.slice(0, 4), triAtual = String(Math.floor((+hoje.slice(5, 7) - 1) / 3) + 1);
@@ -49,7 +69,7 @@ export default {
       if (v.periodo === 'livre' && (!v.inicio || !v.fim || v.fim < v.inicio)) return avisar('Datas inválidas');
       await P.salvarMeta({ ...v, alvo }); ed.aberto = false; avisar('Meta salva');
     }
-    async function excluir() { if (!confirm(`Excluir a meta "${ed.v.nome}"?`)) return; await P.excluirMeta(ed.v.id); ed.aberto = false; avisar('Meta excluída'); }
+    async function excluir() { if (!(await confirmar({ titulo: `Excluir a meta “${ed.v.nome}”?`, ok: 'Excluir', perigo: true }))) return; await P.excluirMeta(ed.v.id); ed.aberto = false; avisar('Meta excluída'); }
     const pm = reactive({ aberto: false, m: null, valor: '' });
     const abrirProgresso = (m) => Object.assign(pm, { aberto: true, m, valor: String(m.atual).replace('.', ',') });
     async function somar(n) { await P.progressoManual(pm.m.id, (pm.m.atual || 0) + n); pm.aberto = false; avisar('Progresso atualizado'); }
@@ -58,32 +78,55 @@ export default {
     const fmtV = (m, x) => m.unidade === 'R$' ? F.fmtR(x) : fmtNum(Math.round(x * 10) / 10) + (m.unidade ? ' ' + m.unidade : '');
     const fd = (s) => s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(2, 4);
     const perTxt = (m) => m.periodo === 'ano' ? 'Ano ' + m.inicio.slice(0, 4) : m.periodo === 'trimestre' ? `${Math.floor((+m.inicio.slice(5, 7) - 1) / 3) + 1}º tri ${m.inicio.slice(0, 4)}` : m.periodo === 'mes' ? new Date(m.inicio + 'T12:00').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }) : `${fd(m.inicio)} a ${fd(m.fim)}`;
-    const estTxt = { concluida: 'Concluída ✓', encerrada: 'Prazo encerrado', futura: 'Ainda não começou', ritmo: 'No ritmo', atrasada: 'Abaixo do ritmo' };
+    const estTxt = { concluida: 'Concluída 🏆', encerrada: 'Prazo encerrado', futura: 'Ainda não começou', ritmo: 'No ritmo', atrasada: 'Abaixo do ritmo', aguardando: 'Aguardando dados' };
     const caixasOpc = computed(() => caixas.value ? Object.entries(caixas.value).map(([id, x]) => ({ id, nome: x.nome })) : []);
-    return { visiveis, filtro, ed, nova, editar, salvar, excluir, pm, abrirProgresso, somar, definir, fmtV, perTxt, estTxt, FONTES: P.FONTES, TIPOS: P.TIPOS_LEIT, PERIODOS, caixasOpc, finLiberado };
+    return { fd, grupos, ativas, concluidas, encerradas, icone, ritmo, visiveis, filtro, ed, nova, editar, salvar, excluir, pm, abrirProgresso, somar, definir, fmtV, perTxt, estTxt, FONTES: P.FONTES, TIPOS: P.TIPOS_LEIT, PERIODOS, caixasOpc, finLiberado };
   },
   template: `
-  <div class="pilha">
-    <div class="chips"><button v-for="f in [['ativas','Ativas'],['concluidas','Concluídas'],['todas','Todas']]" :key="f[0]" class="chip" :class="{ ativo: filtro===f[0] }" @click="filtro=f[0]">{{ f[1] }}</button></div>
-    <p v-if="!visiveis.length" class="vazio">{{ filtro==='ativas' ? 'Nenhuma meta ativa. Toque em “+ Meta”.' : 'Nada aqui ainda.' }}</p>
-    <div v-for="m in visiveis" :key="m.id" class="caixa pilha meta-p" :class="m.estado">
-      <div class="entre"><button class="linha-info" @click="editar(m)"><strong>{{ m.nome }}</strong><span class="suave">{{ perTxt(m) }} · {{ m.tipo==='auto' ? 'automática' : 'manual' }}</span></button>
-        <button v-if="m.tipo==='manual'" class="btn mini" @click="abrirProgresso(m)">Atualizar</button></div>
-      <template v-if="m.bloqueado"><span class="suave">🔒 Abra Finanças com a senha para ver esta meta.</span></template>
-      <template v-else>
-        <div class="entre"><b class="num">{{ fmtV(m, m.atual) }} <small class="suave">de {{ fmtV(m, m.alvo) }}</small></b><span class="meta-est">{{ estTxt[m.estado] }}</span></div>
-        <span class="barra"><i :style="{ width: m.pct + '%' }"></i></span>
-        <span class="dica">{{ m.pct }}% feito · {{ m.passadosPct }}% do prazo<template v-if="m.estado==='atrasada' && m.fonte!=='rotina'"> · esperado hoje: {{ fmtV(m, m.esperado) }}</template><template v-if="m.estado!=='concluida' && m.estado!=='encerrada'"> · faltam {{ m.restamDias }} dias</template></span>
-      </template>
-    </div>
-    <button class="btn-tracejado" @click="nova">+ Meta</button>
-
+  <div class="pilha metas">
+    <div class="seg-visao"><button :class="{ ativo: filtro==='ativas' }" @click="filtro='ativas'">Ativas · {{ ativas.length }}</button><button :class="{ ativo: filtro==='concluidas' }" @click="filtro='concluidas'">Concluídas · {{ concluidas.length }}</button><button :class="{ ativo: filtro==='encerradas' }" @click="filtro='encerradas'">Encerradas · {{ encerradas.length }}</button></div>
+    <template v-if="filtro==='ativas'">
+      <div v-if="!ativas.length" class="caixa pilha cur-vazio"><span class="cur-vazio-ico">🎯</span><b>Nenhuma meta ativa</b><p class="suave">Metas automáticas contam sozinhas com os dados do app (estudo, Duolingo, água, rotina, leituras, caixinhas). As manuais você atualiza.</p><button class="btn primario" @click="nova">+ Nova meta</button></div>
+      <section v-for="g in grupos" :key="g.k" class="pilha-p">
+        <h3 class="rotulo">{{ g.nome }} <span class="suave">· {{ g.itens.length }}</span></h3>
+        <div class="met-grade"><template v-for="m in g.itens" :key="m.id"><div class="met-card" :class="m.estado" role="button" tabindex="0" @click="editar(m)" @keyup.enter="editar(m)">
+          <div class="met-topo">
+            <span class="anel cur-anel met-anel" :style="{ '--p': m.bloqueado ? 0 : m.pct }"><b>{{ icone(m) }}</b></span>
+            <span class="cresce pilha-p"><b>{{ m.nome }}</b><small class="suave">{{ perTxt(m) }} · {{ m.tipo==='auto' ? 'automática' : 'manual' }}{{ m.tipo==='manual' && m.ini > m.inicio ? ' · desde ' + fd(m.ini).slice(0, 5) : '' }}</small></span>
+            <button v-if="m.tipo==='manual' && m.estado!=='concluida'" class="btn mini" @click.stop="abrirProgresso(m)">Atualizar</button>
+          </div>
+          <template v-if="m.bloqueado"><span class="suave">🔒 Abra Finanças com a senha para ver esta meta.</span></template>
+          <template v-else>
+            <div class="entre"><b class="num">{{ fmtV(m, m.atual) }} <small class="suave">de {{ fmtV(m, m.alvo) }}</small></b><span class="met-est" :class="m.estado">{{ estTxt[m.estado] }}</span></div>
+            <span class="met-barra"><i :style="{ width: m.pct + '%' }"></i><em v-if="m.estado==='ritmo' || m.estado==='atrasada'" :style="{ left: m.espPct + '%' }" :data-tip="'Esperado hoje: ' + fmtV(m, m.esperado)"></em></span>
+            <small class="suave">{{ m.estado==='concluida' ? (m.concluidaEm ? 'Batida em ' + fd(m.concluidaEm) : 'Meta batida') : m.estado==='aguardando' ? 'A contagem ainda não começou (período de teste).' : m.estado==='encerrada' ? m.pct + '% feito até ' + fd(m.fim) : m.pct + '% feito · ' + ritmo(m) }}</small>
+          </template>
+        </div></template></div>
+      </section>
+    </template>
+    <template v-else>
+      <p v-if="!visiveis.length" class="vazio">{{ filtro==='concluidas' ? 'Nenhuma meta concluída ainda.' : 'Nenhuma meta encerrada sem bater.' }}</p>
+      <div class="met-grade"><template v-for="m in visiveis" :key="m.id"><div class="met-card" :class="m.estado" role="button" tabindex="0" @click="editar(m)" @keyup.enter="editar(m)">
+          <div class="met-topo">
+            <span class="anel cur-anel met-anel" :style="{ '--p': m.bloqueado ? 0 : m.pct }"><b>{{ icone(m) }}</b></span>
+            <span class="cresce pilha-p"><b>{{ m.nome }}</b><small class="suave">{{ perTxt(m) }} · {{ m.tipo==='auto' ? 'automática' : 'manual' }}{{ m.tipo==='manual' && m.ini > m.inicio ? ' · desde ' + fd(m.ini).slice(0, 5) : '' }}</small></span>
+            <button v-if="m.tipo==='manual' && m.estado!=='concluida'" class="btn mini" @click.stop="abrirProgresso(m)">Atualizar</button>
+          </div>
+          <template v-if="m.bloqueado"><span class="suave">🔒 Abra Finanças com a senha para ver esta meta.</span></template>
+          <template v-else>
+            <div class="entre"><b class="num">{{ fmtV(m, m.atual) }} <small class="suave">de {{ fmtV(m, m.alvo) }}</small></b><span class="met-est" :class="m.estado">{{ estTxt[m.estado] }}</span></div>
+            <span class="met-barra"><i :style="{ width: m.pct + '%' }"></i><em v-if="m.estado==='ritmo' || m.estado==='atrasada'" :style="{ left: m.espPct + '%' }" :data-tip="'Esperado hoje: ' + fmtV(m, m.esperado)"></em></span>
+            <small class="suave">{{ m.estado==='concluida' ? (m.concluidaEm ? 'Batida em ' + fd(m.concluidaEm) : 'Meta batida') : m.estado==='aguardando' ? 'A contagem ainda não começou (período de teste).' : m.estado==='encerrada' ? m.pct + '% feito até ' + fd(m.fim) : m.pct + '% feito · ' + ritmo(m) }}</small>
+          </template>
+        </div></template></div>
+    </template>
+    <button class="fab" @click="nova" aria-label="Nova meta">+</button>
     <Modal v-if="ed.aberto" :titulo="ed.v.id ? 'Editar meta' : 'Nova meta'" @fechar="ed.aberto=false">
       <label class="campo">Nome <input v-model="ed.v.nome" placeholder="Ex.: Estudar 200 h, Ler 12 livros"></label>
       <div class="abas-seg"><button :class="{ ativo: ed.v.tipo==='auto' }" @click="ed.v.tipo='auto'">Automática</button><button :class="{ ativo: ed.v.tipo==='manual' }" @click="ed.v.tipo='manual'">Manual</button></div>
       <template v-if="ed.v.tipo==='auto'">
         <label class="campo">Medir por <select v-model="ed.v.fonte"><option v-for="(f,k) in FONTES" :key="k" :value="k">{{ f.nome }}</option></select></label>
-        <label v-if="ed.v.fonte==='caixinha'" class="campo">Caixinha <select v-model="ed.v.caixinhaId" :disabled="!finLiberado"><option value="">{{ finLiberado ? 'Escolha…' : '🔒 abra Finanças (PIN)' }}</option><option v-for="c in caixasOpc" :key="c.id" :value="c.id">{{ c.nome }}</option></select></label>
+        <label v-if="ed.v.fonte==='caixinha'" class="campo">Caixinha <select v-model="ed.v.caixinhaId" :disabled="!finLiberado"><option value="">{{ finLiberado ? 'Escolha…' : '🔒 abra Finanças (senha)' }}</option><option v-for="c in caixasOpc" :key="c.id" :value="c.id">{{ c.nome }}</option></select></label>
         <label v-if="ed.v.fonte==='leituras'" class="campo">Tipo <select v-model="ed.v.filtroTipo"><option value="">Todos</option><option v-for="(n,k) in TIPOS" :key="k" :value="k">{{ n }}</option></select></label>
       </template>
       <div class="grade-2">

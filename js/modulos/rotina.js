@@ -9,11 +9,11 @@ import Historico from './rotina-historico.js';
 import Falhas from './rotina-falhas.js';
 import Agua from './agua.js';
 import Form from './rotina-form.js';
-import Atividades from './rotina-atividades.js';
+import Ajustes from './rotina-atividades.js';
 import Viagem from './rotina-viagem.js';
 
 export default {
-  components: { Semana, Historico, Falhas, Agua, Form, Atividades, Viagem },
+  components: { Semana, Historico, Falhas, Agua, Form, Ajustes, Viagem },
   setup() {
     const atividades = vivo(() => db.atividades.toArray(), []);
     const marcacoes = vivo(() => db.marcacoes.toArray(), []);
@@ -30,23 +30,37 @@ export default {
     onUnmounted(() => clearInterval(t));
     const calc = computed(() => cfg.value && criarCalc({ atividades: atividades.value, marcacoes: marcacoes.value, agua: agua.value, cfg: cfg.value, hoje: hoje.value, viagens: viagens.value, estudoDias: diasDeEstudo(sessoes.value, metasEstudo.value), inicio: inicioCont.value?.data || '' }));
 
-    const aba = ref(((a) => a === 'agua' ? 'semana' : a)(sessionStorage.getItem('rotinaAba') || 'semana'));
+    const aba = ref(((a) => (a === 'agua' || a === 'atividades') ? 'semana' : a)(sessionStorage.getItem('rotinaAba') || 'semana'));
+    const ajustes = ref(sessionStorage.getItem('rotinaAjustes') === '1');
+    const abrirAjustes = (v) => { ajustes.value = v; sessionStorage.setItem('rotinaAjustes', v ? '1' : '0'); window.scrollTo(0, 0); };
     const irAba = (k) => { aba.value = k; sessionStorage.setItem('rotinaAba', k); };
     const form = ref(null); // null = fechado; {} = nova; atividade = editar
     const viagem = ref(null); // null = fechado; { inicio } = nova; viagem = editar
-    provide('rot', { contasHoje, calc, atividades, agua, cfg, hoje, editar: (a) => { form.value = a || {}; }, abrirViagem: (v) => { viagem.value = v; }, irAba });
+    provide('rot', { contasHoje, calc, atividades, agua, cfg, hoje, editar: (a) => { form.value = a || {}; window.scrollTo(0, 0); }, abrirViagem: (v) => { viagem.value = v; }, irAba });
 
-    const abas = [['semana', 'Semana'], ['historico', 'Histórico'], ['falhas', 'Falhas'], ['atividades', 'Atividades']]; // Água foi para Saúde
-    const comp = { semana: 'Semana', historico: 'Historico', falhas: 'Falhas', agua: 'Agua', atividades: 'Atividades' };
-    return { calc, aba, irAba, abas, comp, form, viagem };
+    const abas = [['semana', 'To-Do'], ['historico', 'Histórico'], ['falhas', 'Constância']]; // Atividades foi para Ajustes; Água para Saúde
+    const comp = { semana: 'Semana', historico: 'Historico', falhas: 'Falhas', agua: 'Agua' };
+    const alerta = computed(() => false); // bolinha no ícone de ajustes quando algo precisar de atenção
+    return { calc, aba, irAba, abas, comp, form, viagem, ajustes, abrirAjustes, alerta, editar: (a) => { form.value = a || {}; window.scrollTo(0, 0); } };
   },
   template: `
-  <section class="pilha">
-    <div class="abas-seg">
-      <button v-for="[k, n] in abas" :key="k" :class="{ ativo: aba===k }" @click="irAba(k)">{{ n }}</button>
+  <section v-if="form" class="pilha rot-pag">
+    <Form :atividade="form" :voltar="ajustes ? 'Ajustes' : 'Rotina'" @fechar="form=null"></Form>
+  </section>
+  <section v-if="ajustes" v-show="!form" class="pilha rot-pag">
+    <button class="btn-voltar" @click="abrirAjustes(false)">‹ Rotina</button>
+    <Ajustes v-if="calc"></Ajustes>
+    <button class="fab" @click="editar()" aria-label="Nova atividade">+</button>
+  </section>
+  <section v-show="!form && !ajustes" class="pilha">
+    <div class="rot-topo">
+      <div class="abas-seg cresce">
+        <button v-for="[k, n] in abas" :key="k" :class="{ ativo: aba===k }" @click="irAba(k)">{{ n }}</button>
+      </div>
+      <button class="btn-engr rot-aj-btn" @click="abrirAjustes(true)" aria-label="Ajustes da Rotina"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="7" cy="18" r="2"/></svg><span v-if="alerta" class="dot-aviso"></span></button>
     </div>
     <component v-if="calc" :is="comp[aba]"></component>
-    <Form v-if="form" :atividade="form" @fechar="form=null"></Form>
+    <button class="fab" @click="editar()" aria-label="Nova atividade">+</button>
     <Viagem v-if="viagem" :viagem="viagem" @fechar="viagem=null"></Viagem>
   </section>`
 };

@@ -9,6 +9,8 @@ export const hojeStr = () => ds(new Date());
 export const somaDias = (s, n) => { const d = pd(s); d.setDate(d.getDate() + n); return ds(d); };
 export const difDias = (a, b) => Math.round((pd(a) - pd(b)) / 864e5);
 export const segundaDe = (s) => somaDias(s, -((pd(s).getDay() + 6) % 7));
+// a semana da Rotina começa no domingo (igual à Agenda); Estudos continua de segunda a domingo
+export const inicioSemana = (s) => somaDias(s, -pd(s).getDay());
 export const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
 // Versão válida numa data (edições valem de "desde" em diante)
@@ -51,7 +53,7 @@ export function criarCalc({ atividades, marcacoes, agua, cfg, hoje, viagens = []
   function diasAleatorios(a, seg) {
     const k = a.id + seg;
     if (memo.has(k)) return memo.get(k);
-    const segIni = segundaDe(a.criadoEm);
+    const segIni = inicioSemana(a.criadoEm);
     let X = Math.min(7, vSem(a, seg).vezes || 1);
     const G = X === 1 ? 13 : Math.ceil(7 / X);
     const ant = seg > segIni ? diasAleatorios(a, somaDias(seg, -7)) : [];
@@ -84,7 +86,7 @@ export function criarCalc({ atividades, marcacoes, agua, cfg, hoje, viagens = []
     }
     for (const a of semanais) {
       if (!ativaEm(a, s) || !ehAleatoria(a, s) || s > hoje) continue; // futuro fica em segredo
-      if (diasAleatorios(a, segundaDe(s)).includes(s)) r.push({ a, hora: '', id: `${s}|${a.id}|`, surpresa: true });
+      if (diasAleatorios(a, inicioSemana(s)).includes(s)) r.push({ a, hora: '', id: `${s}|${a.id}|`, surpresa: true });
     }
     const lista = trip ? r.filter((o) => trip.atividades.includes(o.a.id)) : r;
     return lista.sort((x, y) => (x.hora || '99').localeCompare(y.hora || '99') || x.a.nome.localeCompare(y.a.nome, 'pt-BR'));
@@ -114,7 +116,7 @@ export function criarCalc({ atividades, marcacoes, agua, cfg, hoje, viagens = []
   function semanasFechadas(ini, fim) {
     const r = [];
     for (const a of semanais) {
-      for (let seg = segundaDe(a.criadoEm < ini ? ini : a.criadoEm); ; seg = somaDias(seg, 7)) {
+      for (let seg = inicioSemana(a.criadoEm < ini ? ini : a.criadoEm); ; seg = somaDias(seg, 7)) {
         const dom = somaDias(seg, 6);
         if (dom > fim || dom >= hoje) break;
         if (dom < ini || seg < a.criadoEm || antesDoInicio(seg) || (a.desativadoEm && a.desativadoEm <= dom) || emPausa(a, seg, dom) || ehAleatoria(a, seg)) continue;
@@ -137,7 +139,7 @@ export function criarCalc({ atividades, marcacoes, agua, cfg, hoje, viagens = []
     return t ? Math.round((f / t) * 100) : null;
   }
   function semanaAtual(a, s) {
-    const seg = segundaDe(s), dom = somaDias(seg, 6);
+    const seg = inicioSemana(s), dom = somaDias(seg, 6);
     const datas = a.estudo ? [...estudoDias].filter((d) => d >= seg && d <= dom) : (sem[a.id] || []).filter((d) => d >= seg && d <= dom);
     return { feitos: datas.length, noDia: datas.filter((d) => d === s).length, meta: vSem(a, s).vezes || 1 };
   }
@@ -165,6 +167,37 @@ export function criarCalc({ atividades, marcacoes, agua, cfg, hoje, viagens = []
       sub: x.horas.size > 1 ? Object.entries(x.sub).sort().map(([h, v]) => ({ hora: h, p: Math.round((v.n / v.t) * 100), n: v.n, t: v.t })) : []
     })).sort((a, b) => b.p - a.p || b.n - a.n);
   }
+  // Constância: % cumprido por atividade, dia da semana, sequências e marcas por dia (até ontem)
+  function constancia(ini, fim = somaDias(hoje, -1)) {
+    const g = {};
+    const novo = (a, semanal) => ({ id: a.id, nome: a.nome, semanal, t: 0, f: 0, sub: {}, horas: new Set(), dow: Array.from({ length: 7 }, () => ({ t: 0, n: 0 })), seq: [], dias: {} });
+    for (let s = ini; s <= fim; s = somaDias(s, 1)) {
+      if (viagemEm(s) || antesDoInicio(s)) continue;
+      const dw = pd(s).getDay();
+      for (const o of ocorrencias(s)) {
+        const x = (g[o.a.id] ||= novo(o.a, false));
+        const st = status(o, s), ok = st === 'f' || st === 'o';
+        x.t++; if (ok) x.f++;
+        x.dow[dw].t++; if (!ok) x.dow[dw].n++;
+        x.horas.add(o.hora); const sb = (x.sub[o.hora] ||= { t: 0, f: 0 }); sb.t++; if (ok) sb.f++;
+        x.seq.push(ok); const d = (x.dias[s] ||= { t: 0, f: 0 }); d.t++; if (ok) d.f++;
+      }
+    }
+    for (const w of semanasFechadas(ini, fim).sort((a, b) => a.seg.localeCompare(b.seg))) {
+      const x = (g[w.a.id] ||= novo(w.a, true)); x.semanal = true;
+      x.t++; if (w.ok) x.f++; x.seq.push(w.ok); x.dias[w.seg] = { t: 1, f: w.ok ? 1 : 0, semana: true };
+    }
+    return Object.values(g).map((x) => {
+      let atual = 0, melhor = 0, run = 0;
+      for (const ok of x.seq) { run = ok ? run + 1 : 0; melhor = Math.max(melhor, run); }
+      for (let i = x.seq.length - 1; i >= 0 && x.seq[i]; i--) atual++;
+      const piorDow = x.semanal ? null : x.dow.map((d, i) => ({ i, p: d.t >= 2 ? d.n / d.t : -1 })).sort((a, b) => b.p - a.p)[0];
+      return { id: x.id, nome: x.nome, semanal: x.semanal, t: x.t, f: x.f, n: x.t - x.f, p: x.t ? Math.round(x.f / x.t * 100) : 0,
+        dow: x.dow.map((d) => (d.t ? Math.round((d.t - d.n) / d.t * 100) : null)), piorDow: piorDow && piorDow.p > 0 ? piorDow.i : null,
+        atual, melhor, dias: x.dias,
+        sub: x.horas.size > 1 ? Object.entries(x.sub).sort().map(([h, v]) => ({ hora: h, p: Math.round(v.f / v.t * 100), f: v.f, t: v.t })) : [] };
+    });
+  }
   const inicioDados = () => { const m = vivas.reduce((x, a) => (a.criadoEm < x ? a.criadoEm : x), hoje); return inicio && inicio > m ? (inicio > hoje ? hoje : inicio) : m; };
   const marcaDe = (id) => marc.get(id);
   // Atividades que podem acontecer num dia (para escolher na viagem), ignorando a viagem
@@ -172,7 +205,7 @@ export function criarCalc({ atividades, marcacoes, agua, cfg, hoje, viagens = []
     const dow = pd(s).getDay();
     return vivas.filter((a) => ativaEm(a, s) && (a.tipo === 'semanal' ? ehAleatoria(a, s) : !!versaoEm(a.versoes, s)?.horarios?.[dow]));
   }
-  return { marcaDe, ocorrencias, status, dia, periodo, semanaAtual, semanaisAtivas, falhas, litros, cfgEm, inicioDados, antesDoInicio, inicio, viagemEm, feito, candidatasViagem, trips, hoje };
+  return { marcaDe, ocorrencias, status, dia, periodo, semanaAtual, semanaisAtivas, falhas, constancia, litros, cfgEm, inicioDados, antesDoInicio, inicio, viagemEm, feito, candidatasViagem, trips, hoje };
 }
 
 // Número 0–1 estável a partir de um texto (sorteio reproduzível)
@@ -223,6 +256,15 @@ export async function salvarAtividade(dados) {
       versoes: [versao], criadoEm: hoje, desativadoEm: null, atualizadoEm: agora(), excluido: false
     });
   }
+}
+// Ordem manual (Ajustes da Rotina): grava a posição sem criar nova versão
+export async function ordenarAtividades(ids) {
+  await db.transaction('rw', db.atividades, async () => { for (let i = 0; i < ids.length; i++) await db.atividades.update(ids[i], { ordem: i, atualizadoEm: agora() }); });
+}
+// Duplica com a configuração vigente hoje (nova atividade, sem histórico)
+export async function duplicarAtividade(a) {
+  const v = versaoEm(a.versoes, hojeStr()) || a.versoes[a.versoes.length - 1] || {};
+  await salvarAtividade({ nome: a.nome + ' (cópia)', tipo: a.tipo, modoHora: a.modoHora, outraPessoa: a.outraPessoa, aguaMl: a.aguaMl, vezes: v.vezes, aleatoria: v.aleatoria, horarios: v.horarios });
 }
 // Desativa a partir de hoje (histórico continua)
 // Reativa a partir de hoje: o período desativado vira "pausa" (sem falhas nesses dias)

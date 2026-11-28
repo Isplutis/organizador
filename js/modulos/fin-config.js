@@ -1,23 +1,29 @@
 // Finanças > configurações: contas, cartões, categorias, contas fixas, início e segurança.
 import { ref, reactive, computed, inject } from '../../lib/vue.esm-browser.prod.js';
 import { db, lerNumero, agora } from '../db.js';
-import { avisar, Modal } from '../ui.js';
+import { avisar, Modal, confirmar } from '../ui.js';
+import * as P from '../servicos/pluggy-servico.js';
+import { vivo } from '../db.js';
 import * as F from '../servicos/fin-servico.js';
 import { emojiCat } from './fin-catpicker.js';
 import Seguranca from './fin-seguranca.js';
+import { BancoConexoes } from './fin-banco.js';
 
 const HUES = [0, 20, 35, 45, 55, 75, 95, 120, 150, 160, 175, 190, 210, 220, 240, 265, 280, 300, 330];
 
 export default {
-  components: { Modal, Seguranca },
-  setup() {
+  components: { Modal, Seguranca, BancoConexoes },
+  emits: ['sair'],
+  setup(props, { emit }) {
     const { fin, D } = inject('fin');
-    const sec = ref('contas');
+    const sec = ref(sessionStorage.getItem('finAjSec') || '');
+    const irSec = (k) => { sec.value = k; sessionStorage.setItem('finAjSec', k); window.scrollTo(0, 0); };
+    const voltar = () => { if (sec.value) irSec(''); else emit('sair'); };
     const contas = computed(() => fin.value.todasContas);
     const cartoes = computed(() => fin.value.todosCartoes);
     const catsTopo = computed(() => fin.value.categorias.filter((c) => !c.paiId).sort((a, b) => (a.tipo > b.tipo ? 1 : a.tipo < b.tipo ? -1 : a.ordem - b.ordem)));
     const subsDe = (id) => fin.value.categorias.filter((c) => c.paiId === id).sort((a, b) => a.ordem - b.ordem);
-    const fixas = computed(() => D.fixas.value.filter((f) => !f.excluido).sort((a, b) => (a.dia || 0) - (b.dia || 0)));
+    const fixas = computed(() => D.fixas.value.filter((f) => !f.excluido && !f.assinatura).sort((a, b) => (a.dia || 0) - (b.dia || 0)));
     const nomeConta = (id) => contas.value.find((c) => c.id === id)?.nome || cartoes.value.find((k) => k.id === id)?.nome || '—';
 
     // editor genérico
@@ -51,7 +57,7 @@ export default {
     }
     async function excluir() {
       const mapa = { conta: 'fContas', cartao: 'fCartoes', categoria: 'fCategorias', sub: 'fCategorias', fixa: 'fFixas' };
-      if (!confirm('Excluir? Lançamentos já feitos continuam no histórico.')) return;
+      if (!(await confirmar({ titulo: 'Excluir', texto: `Excluir “${ed.v.nome}”? Lançamentos já feitos continuam no histórico.`, ok: 'Excluir', perigo: true }))) return;
       await F.excluir(mapa[ed.tipo], ed.v.id); ed.tipo = null;
     }
     const novaConta = () => abrir('conta', { nome: '', pessoa: 'PF', usd: false, estilo: 'marinho', sBRL: '0', sUSD: '0' });
@@ -69,39 +75,61 @@ export default {
 
     const inicio = ref(D.inicio.value?.data || F.INICIO_PADRAO);
     async function salvarInicio() { await db.meta.put({ chave: 'finInicio', data: inicio.value || '', atualizadoEm: agora() }); avisar('Início salvo'); }
+    const cfgP = vivo(() => P.lerCfgPluggy(), { mapa: {}, contas: [] });
+    const bancoInfo = computed(() => { const its = cfgP.value?.contas || []; const cs = its.flatMap((it) => it.contas || []); return { n: cs.length, erro: its.some((it) => it.erro), semVinculo: cs.filter((c) => !(cfgP.value?.mapa || {})[c.id]).length }; });
+    const secoes = computed(() => [
+      { k: 'contas', n: 'Contas', ic: '🏦', info: contas.value.length + ' conta(s)', alerta: '' },
+      { k: 'cartoes', n: 'Cartões de crédito', ic: '💳', info: cartoes.value.length + ' cartão(ões)', alerta: cartoes.value.some((k) => !k.fechamento || !k.vencimento) ? 'datas a configurar' : '' },
+      { k: 'cats', n: 'Categorias', ic: '🏷️', info: catsTopo.value.length + ' categorias', alerta: '' },
+      { k: 'fixas', n: 'Contas fixas', ic: '📅', info: fixas.value.length + ' fixa(s)', alerta: '' },
+      { k: 'banco', n: 'Banco conectado', ic: '🔗', info: bancoInfo.value.n ? bancoInfo.value.n + ' conta(s) do banco' : 'nenhuma conexão', alerta: bancoInfo.value.erro ? 'erro na conexão' : bancoInfo.value.semVinculo ? bancoInfo.value.semVinculo + ' sem vínculo' : '' },
+      { k: 'geral', n: 'Geral e segurança', ic: '🔒', info: 'início dos registros, senha', alerta: '' }]);
+    const tituloSec = computed(() => secoes.value.find((x) => x.k === sec.value)?.n || 'Ajustes de Finanças');
+    function novoDaSec() { ({ contas: novaConta, cartoes: novoCartao, cats: () => novaCat('desp'), fixas: novaFixa })[sec.value]?.(); }
+    const temNovo = computed(() => ['contas', 'cartoes', 'cats', 'fixas'].includes(sec.value));
     const emo = (c) => emojiCat({ ...c, emoji: c.emoji || null }, D.categorias.value);
-    return { emo, sec, contas, cartoes, catsTopo, subsDe, fixas, nomeConta, ed, abrir, salvar, excluir, novaConta, editarConta, novoCartao, editarCartao, novaCat, editarCat, novaSub, editarSub,
+    return { irSec, voltar, secoes, tituloSec, novoDaSec, temNovo, emo, sec, contas, cartoes, catsTopo, subsDe, fixas, nomeConta, ed, abrir, salvar, excluir, novaConta, editarConta, novoCartao, editarCartao, novaCat, editarCat, novaSub, editarSub,
       opcoesOrigem, catsOpc, novaFixa, editarFixa, inicio, salvarInicio, ESTILOS: Object.keys(F.ESTILOS_CONTA), GRAD: F.ESTILOS_CONTA, HUES, tom: F.tom, fmtR: F.fmtR, fmtU: F.fmtU };
   },
   template: `
-  <div class="pilha">
-    <div class="chips"><button v-for="[k, n] in [['contas','Contas'],['cartoes','Cartões'],['cats','Categorias'],['fixas','Contas fixas'],['geral','Geral e segurança']]" :key="k" class="chip" :class="{ ativo: sec===k }" @click="sec=k">{{ n }}</button></div>
+  <div class="lv-aj">
+    <button class="btn-voltar" @click="voltar">‹ {{ sec ? 'Ajustes' : 'Finanças' }}</button>
+    <div class="lv-folha-cab"><div class="lv-mes"><b>{{ tituloSec }}</b><small>{{ sec ? 'ajustes de finanças' : 'cadastros e configurações' }}</small></div></div>
 
-    <template v-if="sec==='contas'">
-      <button v-for="c in contas" :key="c.id" class="linha" @click="editarConta(c)"><span class="mini-cartao-cor" :style="{ background: GRAD[c.estilo] }"></span><span class="linha-info"><strong>{{ c.nome }}</strong><small class="suave">{{ c.pessoa }} · {{ c.moedas.join(' + ') }} · saldo inicial {{ fmtR(c.saldoInicial?.BRL || 0) }}{{ c.moedas.includes('USD') ? ' / ' + fmtU(c.saldoInicial?.USD || 0) : '' }}</small></span></button>
-      <button class="btn-tracejado" @click="novaConta">+ Conta</button>
-    </template>
-    <template v-else-if="sec==='cartoes'">
-      <button v-for="k in cartoes" :key="k.id" class="linha" @click="editarCartao(k)"><span class="mini-cartao-cor" :style="{ background: GRAD[k.estilo] }"></span><span class="linha-info"><strong>{{ k.nome }}</strong><small class="suave">{{ k.fechamento ? 'fecha dia ' + k.fechamento + ' · vence dia ' + k.vencimento : 'datas não configuradas' }} · limite {{ k.limite ? fmtR(k.limite, 0) : '—' }} · paga com {{ nomeConta(k.contaId) }}</small></span></button>
-      <button class="btn-tracejado" @click="novoCartao">+ Cartão de crédito</button>
-    </template>
+    <section v-if="!sec" class="lv-pag lv-aj-ind">
+      <button v-for="x in secoes" :key="x.k" class="lv-aj-it" @click="irSec(x.k)">
+        <span class="lv-aj-ic">{{ x.ic }}</span><span class="lv-aj-t"><b>{{ x.n }}</b><small>{{ x.info }}</small><small v-if="x.alerta" class="lv-med">● {{ x.alerta }}</small></span><span class="lv-aj-s">›</span>
+      </button>
+    </section>
+
+    <section v-else-if="sec==='contas'" class="lv-pag">
+      <button v-for="c in contas" :key="c.id" class="lv-aj-row" @click="editarConta(c)"><i class="lv-pt" :style="{ background: GRAD[c.estilo] }"></i><span class="lv-aj-t"><b>{{ c.nome }} <em class="lv-etq">{{ c.pessoa }}</em></b><small>{{ c.moedas.join(' + ') }} · saldo inicial {{ fmtR(c.saldoInicial?.BRL || 0) }}{{ c.moedas.includes('USD') ? ' / ' + fmtU(c.saldoInicial?.USD || 0) : '' }}</small></span><span class="lv-aj-s">›</span></button>
+      <p v-if="!contas.length" class="suave pequeno">Nenhuma conta. Toque em +.</p>
+    </section>
+    <section v-else-if="sec==='cartoes'" class="lv-pag">
+      <button v-for="k in cartoes" :key="k.id" class="lv-aj-row" @click="editarCartao(k)"><i class="lv-pt" :style="{ background: GRAD[k.estilo] }"></i><span class="lv-aj-t"><b>{{ k.nome }}</b><small :class="{ 'lv-med': !k.fechamento }">{{ k.fechamento ? 'fecha dia ' + k.fechamento + ' · vence dia ' + k.vencimento : '● datas não configuradas' }}</small><small>limite {{ k.limite ? fmtR(k.limite, 0) : '—' }} · paga com {{ nomeConta(k.contaId) }}</small></span><span class="lv-aj-s">›</span></button>
+      <p v-if="!cartoes.length" class="suave pequeno">Nenhum cartão. Toque em +.</p>
+    </section>
     <template v-else-if="sec==='cats'">
-      <div v-for="c in catsTopo" :key="c.id" class="caixa pilha-p">
-        <div class="entre"><button class="cat-nome btn-sem" @click="editarCat(c)"><i :style="{ background: tom(c.hue, 0) }"></i><b>{{ emo(c) }} {{ c.nome }}</b><small class="suave">{{ c.tipo==='rec' ? 'receita' : 'despesa' }}{{ c.pj ? ' · PJ' : '' }}{{ c.orcamento ? ' · orçamento ' + fmtR(c.orcamento, 0) : '' }}</small></button><button class="btn-link" @click="novaSub(c)">+ sub</button></div>
-        <div class="chips"><button v-for="(s, i) in subsDe(c.id)" :key="s.id" class="chip-cat" :style="{ borderColor: tom(c.hue, i + 1), color: tom(c.hue, i + 1) }" @click="editarSub(s)">{{ emo(s) }} {{ s.nome }}</button></div>
-      </div>
-      <div class="grade-2"><button class="btn-tracejado" @click="novaCat('desp')">+ Categoria de despesa</button><button class="btn-tracejado" @click="novaCat('rec')">+ Categoria de receita</button></div>
+      <section v-for="[tp, rot] in [['desp','Despesas'],['rec','Receitas']]" :key="tp" class="lv-pag">
+        <div class="lv-tit-l"><h3 class="lv-tit">{{ rot }}</h3><button class="lv-link" @click="novaCat(tp)">+ categoria</button></div>
+        <div v-for="c in catsTopo.filter((x) => x.tipo===tp)" :key="c.id" class="lv-aj-cat">
+          <button class="lv-aj-row" @click="editarCat(c)"><i class="lv-pt" :style="{ background: tom(c.hue, 0) }"></i><span class="lv-aj-t"><b>{{ emo(c) }} {{ c.nome }}</b><small>{{ c.pj ? 'PJ · ' : '' }}{{ c.orcamento ? 'orçamento ' + fmtR(c.orcamento, 0) : 'sem orçamento' }} · {{ subsDe(c.id).length }} sub</small></span><span class="lv-aj-s">›</span></button>
+          <div class="lv-aj-subs"><button v-for="(s2, i) in subsDe(c.id)" :key="s2.id" class="lv-aj-sub" :style="{ borderColor: tom(c.hue, i + 1) }" @click="editarSub(s2)">{{ emo(s2) }} {{ s2.nome }}</button><button class="lv-aj-sub novo" @click="novaSub(c)">+ sub</button></div>
+        </div>
+      </section>
     </template>
-    <template v-else-if="sec==='fixas'">
-      <p v-if="!fixas.length" class="vazio">Nenhuma conta fixa. Ex.: aluguel, internet, salário.</p>
-      <button v-for="x in fixas" :key="x.id" class="linha" @click="editarFixa(x)"><span class="num dia-r">{{ String(x.dia).padStart(2, '0') }}</span><span class="linha-info"><strong>{{ x.nome }}</strong><small class="suave">{{ x.tipo==='rec' ? 'a receber' : 'a pagar' }} · {{ nomeConta(x.cartaoId || x.contaId) }}</small></span><b class="num" :class="{ pos: x.tipo==='rec' }">{{ x.moeda==='USD' ? fmtU(x.valor) : fmtR(x.valor, 0) }}</b></button>
-      <button class="btn-tracejado" @click="novaFixa">+ Conta fixa</button>
-      <p class="dica">Contas a pagar aparecem como lembrete na Rotina no dia do vencimento, se ainda não pagas (não contam nos percentuais).</p>
-    </template>
+    <section v-else-if="sec==='fixas'" class="lv-pag">
+      <p v-if="!fixas.length" class="suave pequeno">Nenhuma conta fixa. Ex.: aluguel, internet, salário. (Assinaturas ficam na aba Assinaturas.)</p>
+      <button v-for="x in fixas" :key="x.id" class="lv-l lv-venc lv-aj-fx" @click="editarFixa(x)"><small class="num lv-dia">{{ String(x.dia).padStart(2, '0') }}</small><span>{{ x.nome }} <em class="lv-etq">{{ x.tipo==='rec' ? 'receber' : 'pagar' }}</em></span><i></i><b class="num" :class="{ 'lv-ent': x.tipo==='rec' }">{{ x.moeda==='USD' ? fmtU(x.valor) : fmtR(x.valor, 0) }}</b></button>
+      <small class="suave">Contas a pagar aparecem nos Vencimentos do Resumo e como lembrete na Rotina no dia, se ainda não pagas.</small>
+    </section>
+    <section v-else-if="sec==='banco'" class="lv-pag"><BancoConexoes></BancoConexoes></section>
     <template v-else>
-      <div class="caixa pilha"><label class="campo">Início dos registros <input type="date" v-model="inicio" @change="salvarInicio"></label><p class="dica">Lançamentos antes dessa data são ignorados. Informe o saldo inicial de cada conta nessa data (aba Contas).</p></div>
-      <Seguranca></Seguranca>
+      <section class="lv-pag pilha"><label class="campo">Início dos registros <input type="date" v-model="inicio" @change="salvarInicio"></label><p class="dica">Lançamentos antes dessa data são ignorados. Informe o saldo inicial de cada conta nessa data (seção Contas).</p></section>
+      <section class="lv-pag"><Seguranca></Seguranca></section>
     </template>
+    <button v-if="temNovo" class="fab" aria-label="Novo item" @click="novoDaSec">+</button>
 
     <Modal v-if="ed.tipo" :titulo="({ conta: 'Conta', cartao: 'Cartão de crédito', categoria: 'Categoria', sub: 'Subcategoria', fixa: 'Conta fixa' })[ed.tipo]" @fechar="ed.tipo=null">
       <label class="campo">Nome <input v-model="ed.v.nome" autofocus></label>

@@ -37,7 +37,7 @@ export function calcularMetas(metas, ctx) {
   const hoje = ctx.hoje || hojeStr();
   return metas.filter((m) => !m.excluido).map((m) => {
     const fimC = m.fim < hoje ? m.fim : hoje;
-    let atual = m.progresso || 0, bloqueado = false;
+    let atual = m.progresso || 0, bloqueado = false, semDados = false;
     if (m.tipo === 'auto') {
       if (m.fonte === 'estudo') atual = ctx.sessoes.filter((s) => !s.excluido && s.data >= m.inicio && s.data <= m.fim).reduce((a, s) => a + s.minutos, 0) / 60;
       else if (m.fonte === 'leituras') atual = ctx.leituras.filter((l) => !l.excluido && l.status === 'concluido' && (l.fim || '') >= m.inicio && (l.fim || '') <= m.fim && (!m.filtroTipo || l.tipo === m.filtroTipo)).length;
@@ -49,6 +49,7 @@ export function calcularMetas(metas, ctx) {
           if (m.fonte === 'rotina') { const d = ctx.rotinaDia(s); if (d && d.t) { f += d.f; t += d.t; } }
         }
         atual = m.fonte === 'rotina' ? (t ? Math.round(f / t * 100) : 0) : n;
+        if (m.fonte === 'rotina' && !t) semDados = true;
       } else if (m.fonte === 'caixinha') { if (!ctx.caixinhas) bloqueado = true; else atual = ctx.caixinhas[m.caixinhaId]?.saldo || 0; }
     }
     const pct = m.alvo > 0 ? Math.min(100, Math.round(atual / m.alvo * 100)) : 0;
@@ -57,9 +58,9 @@ export function calcularMetas(metas, ctx) {
     const total = Math.max(1, difDias(m.fim, ini) + 1), passados = Math.min(total, Math.max(0, difDias(fimC, ini) + 1));
     const esperado = m.fonte === 'rotina' ? m.alvo : m.alvo * passados / total;
     const concluida = atual >= m.alvo;
-    const estado = concluida ? 'concluida' : m.fim < hoje ? 'encerrada' : hoje < m.inicio ? 'futura' : m.fonte === 'rotina' ? (atual >= m.alvo ? 'ritmo' : 'atrasada') : atual >= esperado * 0.97 ? 'ritmo' : 'atrasada';
+    const estado = concluida ? 'concluida' : semDados && m.fim >= hoje ? 'aguardando' : m.fim < hoje ? 'encerrada' : hoje < m.inicio ? 'futura' : m.fonte === 'rotina' ? (atual >= m.alvo ? 'ritmo' : 'atrasada') : atual >= esperado * 0.97 ? 'ritmo' : 'atrasada';
     const restamDias = Math.max(0, difDias(m.fim, hoje));
-    return { ...m, atual, pct, esperado, estado, bloqueado, restamDias, passadosPct: Math.round(passados / total * 100) };
+    return { ...m, atual, pct, esperado, estado, bloqueado, restamDias, ini, passadosPct: Math.round(passados / total * 100), espPct: m.alvo > 0 ? Math.min(100, Math.round(esperado / m.alvo * 100)) : 0 };
   });
 }
 

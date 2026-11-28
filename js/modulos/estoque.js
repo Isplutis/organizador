@@ -3,7 +3,9 @@ import { ref, computed, reactive } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo, fmtNum, lerNumero } from '../db.js';
 import { avisar, Modal } from '../ui.js';
 import * as S from '../servicos/estoque-servico.js';
-import Categorias from './estoque-categorias.js';
+import Ajustes from './compras-ajustes.js';
+import Analise from './compras-analise.js';
+import ItemForm, { corCat, emoCat } from './estoque-itemform.js';
 import Compras from './compras.js';
 import Online from './online.js';
 
@@ -11,7 +13,7 @@ import { UNIDADES, SeletorUnidade } from './unidades.js';
 export { UNIDADES, SeletorUnidade };
 
 export default {
-  components: { Modal, Categorias, SeletorUnidade, Compras, Online },
+  components: { Modal, Ajustes, Analise, ItemForm, SeletorUnidade, Compras, Online },
   setup() {
     const itens = vivo(() => db.itens.filter((i) => !i.excluido).toArray(), []);
     const cats = vivo(() => db.categorias.filter((c) => !c.excluido).toArray(), []);
@@ -19,21 +21,35 @@ export default {
     const movs = vivo(() => db.movimentos.toArray(), []);
     const prev = computed(() => S.previsoes(movs.value, saldos.value));
 
-    // Agrupa por categoria (A–Z); dentro dela, zerados primeiro e depois A–Z.
+    // Agrupa por categoria (A–Z) e, dentro, por subcategoria; zerados primeiro e depois A–Z.
     const grupos = computed(() => {
-      const nomes = Object.fromEntries(cats.value.map((c) => [c.id, c.nome]));
+      const porId = Object.fromEntries(cats.value.map((c) => [c.id, c]));
       const mapa = {};
       for (const it of itens.value) {
-        const cat = nomes[it.categoriaId] || 'Sem categoria';
-        const saldo = saldos.value[it.id] || 0;
-        const p = prev.value[it.id];
-        (mapa[cat] ||= []).push({ ...it, saldo, zerado: saldo <= 0, prev: saldo > 0 ? p : null, prevTxt: saldo > 0 ? S.textoPrevisao(p) : '' });
+        const c = porId[it.categoriaId] && !porId[it.categoriaId].paiId ? porId[it.categoriaId] : null;
+        const k = c?.id || '_sem';
+        const g = (mapa[k] ||= { c: c || { id: '_sem', nome: 'Sem categoria', emoji: '❔' }, subs: {} });
+        const sb = it.subId && porId[it.subId]?.paiId === c?.id ? porId[it.subId] : null;
+        const saldo = saldos.value[it.id] || 0, p = prev.value[it.id];
+        (g.subs[sb?.id || '_'] ||= { s: sb, itens: [] }).itens.push({ ...it, saldo, zerado: saldo <= 0, prev: saldo > 0 ? p : null, prevTxt: saldo > 0 ? S.textoPrevisao(p) : '' });
       }
-      return Object.keys(mapa).sort((a, b) => a.localeCompare(b, 'pt-BR')).map((cat) => ({
-        cat,
-        itens: mapa[cat].sort((a, b) => (b.zerado - a.zerado) || a.nome.localeCompare(b.nome, 'pt-BR'))
-      }));
+      const ord = (a, b) => (b.zerado - a.zerado) || a.nome.localeCompare(b.nome, 'pt-BR');
+      return Object.values(mapa).sort((a, b) => a.c.id === '_sem' ? 1 : b.c.id === '_sem' ? -1 : a.c.nome.localeCompare(b.c.nome, 'pt-BR')).map((g) => {
+        const subs = Object.values(g.subs).sort((a, b) => !a.s ? 1 : !b.s ? -1 : a.s.nome.localeCompare(b.s.nome, 'pt-BR')).map((x) => ({ ...x, itens: x.itens.sort(ord) }));
+        const todos = subs.flatMap((x) => x.itens);
+        return { ...g, cor: corCat(g.c), subs, n: todos.length, zerados: todos.filter((i) => i.zerado).length };
+      });
     });
+    // topo: resumo, busca e filtro por categoria
+    const busca = ref(''), filtroCat = ref(sessionStorage.getItem('estFiltroCat') || '');
+    const setFiltro = (k) => { filtroCat.value = filtroCat.value === k ? '' : k; sessionStorage.setItem('estFiltroCat', filtroCat.value); };
+    const nk = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const gruposV = computed(() => { const q = nk(busca.value); return grupos.value.filter((g) => !filtroCat.value || g.c.id === filtroCat.value).map((g) => ({ ...g, subs: g.subs.map((x) => ({ ...x, itens: x.itens.filter((i) => !q || nk(i.nome).includes(q)) })).filter((x) => x.itens.length) })).filter((g) => g.subs.length); });
+    const resumo = computed(() => { const t = grupos.value.flatMap((g) => g.subs.flatMap((x) => x.itens)); return { n: t.length, zer: t.filter((i) => i.zerado).length, acab: t.filter((i) => !i.zerado && i.prev && i.prev.dias <= 3).length }; });
+    const nivel = (it) => { const r = it.qtdReposicaoPadrao || 1; const f = Math.min(1, it.saldo / (r * 1.5)); return { w: Math.round(f * 100), c: it.zerado ? 'z' : (it.prev && it.prev.dias <= 3) || it.saldo < r * 0.5 ? 'b' : it.saldo < r ? 'm' : 'a' }; };
+    const semCat = computed(() => itens.value.filter((i) => !i.categoriaId).length);
+    const ajustes = ref(sessionStorage.getItem('compAjAberto') === '1');
+    const abrirAjustes = (v) => { ajustes.value = v; sessionStorage.setItem('compAjAberto', v ? '1' : ''); if (!v) sessionStorage.removeItem('compAjSec'); window.scrollTo(0, 0); };
 
     // Toque curto = passo de baixa; toque longo (0,5 s) = digitar quantidade.
     let timer = null, longo = false;
@@ -70,71 +86,48 @@ export default {
       await executar(dq.it, dq.acao, v);
     }
 
-    // Formulário de item
-    const form = reactive({ aberto: false, id: null, nome: '', categoriaId: '', novaCat: '', unidade: 'un', saldo: '0', repo: '1', passo: '1' });
-    function novo() {
-      Object.assign(form, { aberto: true, id: null, nome: '', categoriaId: '', novaCat: '', unidade: 'un', saldo: '0', repo: '1', passo: '1' });
-    }
-    function editar(it) {
-      Object.assign(form, {
-        aberto: true, id: it.id, nome: it.nome, categoriaId: it.categoriaId || '', novaCat: '', unidade: it.unidade,
-        saldo: fmtNum(it.saldo), repo: fmtNum(it.qtdReposicaoPadrao || 1), passo: fmtNum(it.passoBaixa || 1)
-      });
-    }
-    async function salvar() {
-      const saldo = lerNumero(form.saldo), repo = lerNumero(form.repo), passo = lerNumero(form.passo);
-      if (!form.nome.trim()) return avisar('Informe o nome');
-      if (!form.unidade.trim()) return avisar('Informe a unidade');
-      if (!(saldo >= 0)) return avisar('Saldo inválido');
-      if (!(repo > 0) || !(passo > 0)) return avisar('Reposição e passo devem ser maiores que zero');
-      const duplicado = itens.value.some((i) => i.id !== form.id && i.nome.toLowerCase() === form.nome.trim().toLowerCase());
-      if (duplicado) return avisar('Já existe um item com esse nome');
-      let categoriaId = form.categoriaId || null;
-      if (form.categoriaId === '__nova') {
-        if (!form.novaCat.trim()) return avisar('Informe o nome da nova categoria');
-        await S.salvarCategoria(null, form.novaCat);
-        categoriaId = (await db.categorias.filter((c) => !c.excluido && c.nome === form.novaCat.trim()).first())?.id || null;
-      }
-      await S.salvarItem({ id: form.id, nome: form.nome, categoriaId, unidade: form.unidade, saldo, qtdReposicaoPadrao: repo, passoBaixa: passo });
-      form.aberto = false;
-      avisar('Item salvo');
-    }
-    async function excluir() {
-      if (!confirm(`Excluir "${form.nome}" do estoque?`)) return;
-      await S.excluirItem(form.id);
-      form.aberto = false;
-      avisar('Item excluído');
-    }
+    // Formulário de item (componente compartilhado com os Ajustes)
+    const itemEd = ref(null);
+    const novo = () => { itemEd.value = {}; };
+    const editar = (it) => { itemEd.value = it; };
 
-    const aba = ref(sessionStorage.getItem('estoqueAba') || 'itens');
+    const aba = ref(({ categorias: 'itens' })[sessionStorage.getItem('estoqueAba')] || sessionStorage.getItem('estoqueAba') || 'itens');
     const irAba = (k) => { aba.value = k; sessionStorage.setItem('estoqueAba', k); };
-    return { aba, irAba, grupos, cats, fmtNum, iniciar, cancelar, clique, dq, confirmarQtd, form, novo, editar, salvar, excluir, UNIDADES };
+    return { busca, filtroCat, setFiltro, gruposV, resumo, nivel, aba, irAba, grupos, cats, fmtNum, iniciar, cancelar, clique, dq, confirmarQtd, itemEd, novo, editar, saldos, semCat, ajustes, abrirAjustes, emoCat, UNIDADES };
   },
   template: `
-  <section class="pilha">
-    <div class="abas-seg"><button :class="{ ativo: aba==='itens' }" @click="irAba('itens')">Estoque</button><button :class="{ ativo: aba==='compras' }" @click="irAba('compras')">Lista</button><button :class="{ ativo: aba==='online' }" @click="irAba('online')">Online</button><button :class="{ ativo: aba==='categorias' }" @click="irAba('categorias')">Categorias</button></div>
-    <Categorias v-if="aba==='categorias'"></Categorias>
-    <Compras v-else-if="aba==='compras'"></Compras>
-    <Online v-else-if="aba==='online'"></Online>
-    <template v-else>
-    <p v-if="!grupos.length" class="vazio">Nenhum item cadastrado. Toque em “+ Novo item”.</p>
-    <div v-for="g in grupos" :key="g.cat" class="pilha">
-      <h2 class="rotulo">{{ g.cat }}</h2>
-      <div v-for="it in g.itens" :key="it.id" class="linha" :class="{ zerado: it.zerado }">
-        <button class="linha-info" @click="editar(it)" :aria-label="'Editar ' + it.nome">
-          <strong>{{ it.nome }}</strong>
-          <span :class="it.zerado ? 'alerta' : 'suave'">{{ it.zerado ? 'Zerado' : fmtNum(it.saldo) + ' ' + it.unidade }}<template v-if="it.prevTxt"> · <span :class="it.prev.dias <= 3 ? 'prev-curta' : ''">{{ it.prevTxt }}</span></template></span>
-        </button>
-        <button class="btn-qtd" aria-label="Dar baixa (segure para digitar)"
-          @pointerdown="iniciar(it,'baixa')" @pointerleave="cancelar" @pointercancel="cancelar"
-          @click="clique(it,'baixa')" @contextmenu.prevent>−</button>
-        <button class="btn-qtd" aria-label="Repor (segure para digitar)"
-          @pointerdown="iniciar(it,'repor')" @pointerleave="cancelar" @pointercancel="cancelar"
-          @click="clique(it,'repor')" @contextmenu.prevent>+</button>
-      </div>
+  <Ajustes v-if="ajustes" class="compras" @sair="abrirAjustes(false)"></Ajustes>
+  <section v-else class="pilha compras">
+    <div class="cm-topo">
+      <nav class="cm-abas" aria-label="Seções de Compras"><button v-for="[k, n] in [['itens','Estoque'],['compras','Lista'],['online','Online'],['analise','Análise']]" :key="k" :class="{ on: aba===k }" @click="irAba(k)">{{ n }}</button></nav>
+      <button class="btn-engr cm-aj-btn" aria-label="Ajustes de Compras" @click="abrirAjustes(true)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="7" cy="18" r="2"/></svg><i v-if="semCat || !cats.length" class="dot-aviso"></i></button>
     </div>
-    <button class="btn-tracejado" @click="novo">+ Novo item</button>
-    <p class="dica">Toque no − / + para mover o passo do item. Segure para digitar a quantidade.</p>
+    <Compras v-if="aba==='compras'"></Compras>
+    <Online v-else-if="aba==='online'"></Online>
+    <Analise v-else-if="aba==='analise'"></Analise>
+    <template v-else>
+    <div v-if="resumo.n" class="cm-res"><button :class="{ on: busca==='' && !filtroCat }" @click="busca=''; filtroCat && setFiltro(filtroCat)"><b class="num">{{ resumo.n }}</b><small>itens</small></button><div class="cm-res-i z"><b class="num">{{ resumo.zer }}</b><small>zerados</small></div><div class="cm-res-i b"><b class="num">{{ resumo.acab }}</b><small>acabando em 3 dias</small></div></div>
+    <input v-if="resumo.n" v-model="busca" class="campo-busca cm-busca" type="search" placeholder="Buscar item…" aria-label="Buscar item">
+    <div v-if="grupos.length > 1" class="cm-chips"><button v-for="g in grupos" :key="g.c.id" :class="{ on: filtroCat===g.c.id }" :style="filtroCat===g.c.id ? { borderColor: g.cor, color: g.cor } : {}" @click="setFiltro(g.c.id)">{{ emoCat(g.c) }} {{ g.c.nome }}<small v-if="g.zerados" class="cm-zer"> {{ g.zerados }}</small></button></div>
+    <p v-if="!grupos.length" class="vazio">Nenhum item cadastrado. Toque em + para cadastrar.</p>
+    <p v-else-if="!gruposV.length" class="vazio">Nada encontrado.</p>
+    <div v-for="g in gruposV" :key="g.c.id" class="cm-grupo">
+      <h2 class="cm-gcab"><i class="cm-pt" :style="{ background: g.cor }"></i>{{ emoCat(g.c) }} {{ g.c.nome }}<small>{{ g.n }} {{ g.n === 1 ? 'item' : 'itens' }}<template v-if="g.zerados"> · <b class="cm-zer">{{ g.zerados }} zerado(s)</b></template></small></h2>
+      <template v-for="x in g.subs" :key="x.s ? x.s.id : '_'">
+        <h3 v-if="x.s || g.subs.length > 1" class="cm-gsub">{{ x.s ? x.s.nome : 'outros' }}</h3>
+        <div v-for="it in x.itens" :key="it.id" class="cm-row" :class="{ zerado: it.zerado }">
+          <button class="cm-row-i" @click="editar(it)" :aria-label="'Editar ' + it.nome">
+            <span class="cm-row-l"><strong>{{ it.nome }}</strong><span class="num" :class="it.zerado ? 'cm-zer' : ''">{{ it.zerado ? 'zerado' : fmtNum(it.saldo) + ' ' + it.unidade }}</span></span>
+            <span class="cm-nivel"><i :class="nivel(it).c" :style="{ width: (it.zerado ? 100 : nivel(it).w) + '%' }"></i></span>
+            <small v-if="it.prevTxt" :class="it.prev.dias <= 3 ? 'cm-acab' : 'suave'">{{ it.prevTxt }}</small>
+          </button>
+          <button class="cm-q" aria-label="Dar baixa (segure para digitar)" @pointerdown="iniciar(it,'baixa')" @pointerleave="cancelar" @pointercancel="cancelar" @click="clique(it,'baixa')" @contextmenu.prevent>−</button>
+          <button class="cm-q mais" aria-label="Repor (segure para digitar)" @pointerdown="iniciar(it,'repor')" @pointerleave="cancelar" @pointercancel="cancelar" @click="clique(it,'repor')" @contextmenu.prevent>+</button>
+        </div>
+      </template>
+    </div>
+    <p class="dica">Toque no − / + para mover o passo do item. Segure para digitar a quantidade. Categorias e itens: ícone de ajustes no topo.</p>
+    <button class="fab cm-fab" aria-label="Novo item" @click="novo">+</button>
     </template>
 
     <Modal v-if="dq.aberto" :titulo="(dq.acao === 'baixa' ? 'Baixa de ' : 'Repor ') + dq.it.nome" @fechar="dq.aberto=false">
@@ -144,28 +137,6 @@ export default {
       <div class="acoes"><button class="btn" @click="dq.aberto=false">Cancelar</button><button class="btn primario" @click="confirmarQtd">Confirmar</button></div>
     </Modal>
 
-    <Modal v-if="form.aberto" :titulo="form.id ? 'Editar item' : 'Novo item'" @fechar="form.aberto=false">
-      <label class="campo">Nome <input v-model="form.nome" autofocus></label>
-      <label class="campo">Categoria
-        <select v-model="form.categoriaId">
-          <option value="">Sem categoria</option>
-          <option v-for="c in cats" :key="c.id" :value="c.id">{{ c.nome }}</option>
-          <option value="__nova">+ Nova categoria…</option>
-        </select>
-      </label>
-      <label v-if="form.categoriaId==='__nova'" class="campo">Nome da nova categoria <input v-model="form.novaCat"></label>
-      <div class="grade-2">
-        <label class="campo">Unidade <SeletorUnidade v-model="form.unidade"></SeletorUnidade></label>
-        <label class="campo">Saldo atual <input v-model="form.saldo" inputmode="decimal"></label>
-        <label class="campo">Reposição padrão <input v-model="form.repo" inputmode="decimal"></label>
-        <label class="campo">Passo de baixa <input v-model="form.passo" inputmode="decimal"></label>
-      </div>
-      <div class="acoes">
-        <button v-if="form.id" class="btn perigo" @click="excluir">Excluir</button>
-        <span class="espaco"></span>
-        <button class="btn" @click="form.aberto=false">Cancelar</button>
-        <button class="btn primario" @click="salvar">Salvar</button>
-      </div>
-    </Modal>
+    <ItemForm v-if="itemEd" :item="itemEd" :saldo="saldos[itemEd.id] || 0" @fechar="itemEd = null"></ItemForm>
   </section>`
 };

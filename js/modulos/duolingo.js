@@ -57,49 +57,63 @@ export default {
       if (!feitoHoje.value) avisar('Duolingo feito! Ofensiva atualizada.');
     }
     const ed = reactive({ tipo: null, v: '' });
+    // recorde: maior entre a ofensiva atual e a maior sequência de dias feitos no histórico
+    const recorde = computed(() => { const d = [...feitos.value].sort(); let m = 0, run = 0, ant = null; for (const x of d) { run = ant && R.somaDias(ant, 1) === x ? run + 1 : 1; m = Math.max(m, run); ant = x; } return Math.max(m, ofen.value); });
+    const hora = ref(new Date().getHours()); setInterval(() => { hora.value = new Date().getHours(); }, 60000);
+    const avisoNoite = computed(() => !feitoHoje.value && hora.value >= 18);
+    const menu = ref(false);
+    const irPalavras = () => { idiSub('palavras'); };
+    function idiSub(k) { subAlemao.value = k; sessionStorage.setItem('alemaoSub', k); irAba('alemao'); }
+    const xTotal = computed(() => xPend.value.ab + xPend.value.pad);
+    const anelRev = computed(() => Math.min(100, Math.round(estI.value.revHoje / (cfg.value.metaRevisoes || 1) * 100)));
     async function salvar() {
       const n = parseInt(ed.v, 10);
       if (!(n >= 0)) return avisar('Número inválido');
       if (ed.tipo === 'rating') await E.salvarRating(n); else await E.corrigirOfensiva(n, feitoHoje.value);
       ed.tipo = null; avisar('Atualizado');
     }
-    return { xPend, irXadrez, aba, irAba, estI, pend, pdd, cfg, cap, chess, salvarChess, irTreino, ofen, idioma, feitoHoje, hist, rating, evol, maxR, minR, concluir, ed, salvar };
+    return { recorde, avisoNoite, menu, irPalavras, xTotal, anelRev, xPend, irXadrez, aba, irAba, estI, pend, pdd, cfg, cap, chess, salvarChess, irTreino, ofen, idioma, feitoHoje, hist, rating, evol, maxR, minR, concluir, ed, salvar };
   },
   template: `
-  <div class="pilha">
+  <div class="pilha duo">
     <div class="seg-visao duo-abas"><button :class="{ ativo: aba==='hoje' }" @click="irAba('hoje')">Hoje</button><button :class="{ ativo: aba==='alemao' }" @click="irAba('alemao')">🇩🇪 Alemão</button><button :class="{ ativo: aba==='xadrez' }" @click="irAba('xadrez')">♟️ Xadrez</button></div>
     <template v-if="aba==='hoje'">
-      <div class="caixa pilha duo-hoje-al">
-        <div class="entre"><b>🇩🇪 Alemão</b><button class="btn mini" @click="cap = true">⚡ Anotar</button></div>
-        <div class="entre"><div class="pilha-p"><b class="grande-3">{{ pend }}</b><small class="suave">{{ pend ? 'cartas para revisar hoje' : 'nada vencido hoje' }}</small></div>
-          <button class="btn" :class="pend ? 'primario' : ''" @click="irTreino(pend ? 'revisao' : '')">{{ pend ? 'Revisar agora' : 'Treinar' }}</button></div>
-        <div v-if="pdd" class="pdd"><small class="suave">Palavra do dia</small><b><Artigo :a="pdd.artigo"></Artigo> {{ pdd.termo }} <Falar :texto="(pdd.artigo ? pdd.artigo + ' ' : '') + pdd.termo"></Falar></b><small>{{ pdd.traducao }}{{ pdd.exemplo ? ' · ' + pdd.exemplo : '' }}</small></div>
-        <div class="meta-l"><span>Novas na semana</span><div class="barra-prog"><i :style="{ width: Math.min(100, estI.novasSemana / cfg.metaNovas * 100) + '%' }"></i></div><b class="num">{{ estI.novasSemana }}/{{ cfg.metaNovas }}</b></div>
-        <div class="meta-l"><span>Revisões hoje</span><div class="barra-prog"><i :style="{ width: Math.min(100, estI.revHoje / cfg.metaRevisoes * 100) + '%' }"></i></div><b class="num">{{ estI.revHoje }}/{{ cfg.metaRevisoes }}</b></div>
-        <small v-if="estI.aCompletar" class="suave">✏️ {{ estI.aCompletar }} anotação(ões) para completar em Alemão › Palavras</small>
-      </div>
-      <div class="caixa pilha duo-hoje-x">
-        <b>♟️ Xadrez</b>
-        <template v-if="xPend.tem">
-          <div class="entre"><span><b class="num">{{ xPend.ab }}</b> <small class="suave">linhas de abertura</small></span><button class="btn mini" :class="xPend.ab ? 'primario' : ''" :disabled="!xPend.ab" @click="irXadrez('ab')">Revisar</button></div>
-          <div class="entre"><span><b class="num">{{ xPend.pad }}</b> <small class="suave">mates e táticas</small></span><button class="btn mini" :class="xPend.pad ? 'primario' : ''" :disabled="!xPend.pad" @click="irXadrez('pad')">Revisar</button></div>
-        </template>
-        <small v-else class="suave">Monte seu repertório e libere os padrões na aba Xadrez.</small>
+      <div class="duo-hero" :class="{ feito: feitoHoje, x: idioma==='Xadrez' }" @click="menu=false">
+        <div class="duo-hero-top">
+          <div class="cresce"><small>Hoje o app escolheu</small><h2>{{ idioma==='Xadrez' ? '♟️' : '🇩🇪' }} {{ idioma }}</h2></div>
+          <div class="duo-fogo" :data-tip="'Recorde: ' + recorde + ' dias'"><span>🔥</span><b class="num">{{ ofen }}</b><small>recorde {{ recorde }}</small></div>
+          <div class="aj-mais" @click.stop>
+            <button class="btn-icone" aria-label="Opções do Duolingo" @click="menu=!menu">⋯</button>
+            <div v-if="menu" class="aj-menu"><button @click="menu=false; ed.tipo='ofensiva'; ed.v=String(ofen)">Corrigir ofensiva</button></div>
+          </div>
+        </div>
+        <p v-if="avisoNoite" class="duo-noite">Ainda não marcado hoje: conclua para não perder os {{ ofen }} dias.</p>
+        <button class="btn duo-concluir" :class="feitoHoje ? 'feito' : 'primario'" @click="concluir">{{ feitoHoje ? 'Feito hoje ✓' : 'Concluir o dia' }}</button>
+        <div class="duo-hist"><span v-for="h in hist" :key="h.s" :class="{ feito: h.feito, x: h.xadrez, hoje: h.hoje }" :data-tip="h.tit">{{ h.l }}</span></div>
+        <small class="duo-leg"><span><i class="la"></i> Alemão</span><span><i class="lx"></i> Xadrez</span><span>apagado = não feito · também marca pela Rotina</span></small>
       </div>
 
-    <div class="caixa centro-col">
-      <small class="suave">Ofensiva</small>
-      <span class="ofensiva grande-2">{{ ofen }}</span>
-      <small class="suave">dias seguidos · zera se um dia passar sem marcar</small>
-    </div>
-    <div class="caixa entre">
-      <div class="pilha-p"><small class="suave">Hoje o app escolheu</small><b class="grande-3">{{ idioma }}</b><small class="suave">Sorteio sem repetir 3 dias o mesmo idioma</small></div>
-      <button class="btn" :class="feitoHoje ? 'feito' : 'primario'" @click="concluir">{{ feitoHoje ? 'Feito ✓' : 'Concluir' }}</button>
-    </div>
-    <small class="suave">Últimos 14 dias</small>
-    <div class="duo-hist"><span v-for="h in hist" :key="h.s" :class="{ feito: h.feito, x: h.xadrez, hoje: h.hoje }" :data-tip="h.tit">{{ h.l }}</span></div>
-    <small class="suave">A = Alemão · X = Xadrez · apagado = não feito. Também marca pela Rotina.</small>
-    <button class="btn-link" @click="ed.tipo='ofensiva'; ed.v=String(ofen)">Corrigir ofensiva manualmente</button>
+      <div class="duo-cards">
+        <div class="caixa pilha duo-hoje-al">
+          <div class="entre"><b>🇩🇪 Alemão</b><button class="btn mini" @click="cap = true">⚡ Anotar</button></div>
+          <div class="duo-al-top">
+            <div class="anel duo-anel" :style="{ '--p': anelRev }"><div><b class="num">{{ estI.revHoje }}</b><small>de {{ cfg.metaRevisoes }}</small></div></div>
+            <div class="cresce pilha-p"><b class="grande-3">{{ pend }}</b><small class="suave">{{ pend ? (pend === 1 ? 'carta para revisar hoje' : 'cartas para revisar hoje') : 'nada vencido hoje' }}</small>
+              <button class="btn" :class="pend ? 'primario' : ''" @click="irTreino(pend ? 'revisao' : '')">{{ pend ? 'Revisar agora' : 'Treinar' }}</button></div>
+          </div>
+          <div v-if="pdd" class="pdd"><small class="suave">Palavra do dia</small><b><Artigo :a="pdd.artigo"></Artigo> {{ pdd.termo }} <Falar :texto="(pdd.artigo ? pdd.artigo + ' ' : '') + pdd.termo"></Falar></b><small>{{ pdd.traducao }}{{ pdd.exemplo ? ' · ' + pdd.exemplo : '' }}</small></div>
+          <div class="meta-l"><span>Novas na semana</span><div class="barra-prog"><i :style="{ width: Math.min(100, estI.novasSemana / cfg.metaNovas * 100) + '%' }"></i></div><b class="num">{{ estI.novasSemana }}/{{ cfg.metaNovas }}</b></div>
+          <button v-if="estI.aCompletar" class="duo-anot" @click="irPalavras">✏️ {{ estI.aCompletar }} {{ estI.aCompletar === 1 ? 'anotação para completar' : 'anotações para completar' }} <span>›</span></button>
+        </div>
+        <div class="caixa pilha duo-hoje-x">
+          <b>♟️ Xadrez</b>
+          <template v-if="xPend.tem">
+            <div class="duo-x-nums"><span><b class="num">{{ xPend.ab }}</b><small>linhas de abertura</small></span><span><b class="num">{{ xPend.pad }}</b><small>mates e táticas</small></span></div>
+            <button class="btn" :class="xTotal ? 'primario' : ''" @click="irXadrez(xPend.ab ? 'ab' : 'pad')">{{ xTotal ? 'Treinar · ' + xTotal : 'Nada pendente · abrir' }}</button>
+          </template>
+          <small v-else class="suave">Monte seu repertório e libere os padrões na aba Xadrez.</small>
+        </div>
+      </div>
     </template>
     <Alemao v-else-if="aba==='alemao'"></Alemao>
     <Xadrez v-else></Xadrez>

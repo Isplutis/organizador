@@ -1,6 +1,6 @@
 // Regras do módulo Estudos (Pós, Cursos, Duolingo) — sem interface.
 import { db, uid, agora, r3 } from '../db.js';
-import { ds, pd, hojeStr, somaDias, difDias, segundaDe } from './rotina-servico.js';
+import { ds, pd, hojeStr, somaDias, difDias, segundaDe, inicioSemana } from './rotina-servico.js';
 
 // Registros criados automaticamente usam data antiga: qualquer edição real sempre vence na sincronização.
 const SEMENTE = '2026-11-25T00:00:00.000Z';
@@ -91,7 +91,7 @@ export async function lancarTempo({ cursoId, disciplinaId, data, minutos }) {
 // ---------- Edição da estrutura ----------
 const toque = () => ({ atualizadoEm: agora() });
 export async function salvarCurso(c) {
-  if (c.id) await db.cursos.update(c.id, { nome: c.nome.trim(), prazoConteudo: c.prazoConteudo || null, totalDisciplinas: c.totalDisciplinas || null, ...toque() });
+  if (c.id) await db.cursos.update(c.id, { nome: c.nome.trim(), prazoConteudo: c.prazoConteudo || null, totalDisciplinas: c.totalDisciplinas ? +c.totalDisciplinas : null, ...(c.certificado !== undefined ? { certificado: (c.certificado || '').trim() } : {}), ...toque() });
   else await db.cursos.add({ id: uid(), tipo: 'curso', nome: c.nome.trim(), inicio: hojeStr(), prazoConteudo: c.prazoConteudo || null, prazoFinal: null, totalDisciplinas: c.totalDisciplinas || null, notaMin: 60, ...toque(), excluido: false });
 }
 export async function excluirCurso(id) { await db.cursos.update(id, { excluido: true, ...toque() }); }
@@ -132,6 +132,8 @@ export async function concluirAula(id, duracaoMin, nome) {
 }
 export async function editarAula(id, campos) { await db.aulas.update(id, { ...campos, ...toque() }); }
 export async function desmarcarAula(id) { await db.aulas.update(id, { concluida: false, concluidaEm: null, ...toque() }); }
+export async function editarSessao(id, campos) { await db.sessoes.update(id, { ...campos, ...toque() }); }
+export async function excluirSessao(id) { await db.sessoes.update(id, { excluido: true, ...toque() }); }
 export async function excluirAula(id) { await db.aulas.update(id, { excluido: true, ...toque() }); }
 
 // ---------- Cálculos ----------
@@ -142,7 +144,8 @@ export function diasDeEstudo(sessoes, metas, cursoId = 'pos-puc') {
   for (const s of sessoes) if (!s.excluido && s.cursoId === cursoId) porDia[s.data] = (porDia[s.data] || 0) + s.minutos;
   const ok = new Set();
   for (const [d, min] of Object.entries(porDia)) {
-    const metaSem = metas['estudoMeta-' + segundaDe(d)] ?? META_INICIAL_MIN;
+    // semana domingo–sábado (desde v0.22); semanas antigas guardadas com a chave da segunda continuam valendo
+    const metaSem = metas['estudoMeta-' + inicioSemana(d)] ?? metas['estudoMeta-' + segundaDe(d)] ?? META_INICIAL_MIN;
     if (min >= metaSem / DIAS_ESTUDO) ok.add(d);
   }
   return ok;
@@ -193,7 +196,7 @@ export function calcCurso({ curso, disciplinas, unidades, secoes, aulas, sessoes
   const atual = discs.find((d) => !d.completa) || discs[discs.length - 1] || null;
 
   // Semana atual
-  const seg = segundaDe(hoje), dom = somaDias(seg, 6);
+  const seg = inicioSemana(hoje), dom = somaDias(seg, 6); // seg = início da semana (domingo)
   const minPorDia = {};
   for (const s of SES) if (s.data >= seg && s.data <= dom) minPorDia[s.data] = (minPorDia[s.data] || 0) + s.minutos;
   if (cronDisc) minPorDia[hoje] = (minPorDia[hoje] || 0) + cronSeg / 60;
@@ -207,7 +210,8 @@ export function calcCurso({ curso, disciplinas, unidades, secoes, aulas, sessoes
     const restantes = Math.max(0, totalEst - tot.feitas);
     const horasRestMin = restantes * durMedia * fator;
     const necessario = horasRestMin / semanasRest;
-    const metaSem = Math.max(META_INICIAL_MIN, Math.round(necessario));
+    // a Pós tem mínimo de 5h/semana; cursos livres usam só o necessário para o prazo
+    const metaSem = Math.max(curso.id === 'pos-puc' ? META_INICIAL_MIN : 0, Math.round(necessario));
     const esperado = Math.round(totalEst * pctTempo / 100);
     const atraso = esperado - tot.feitas;
     // datas-alvo: proporcionais ao nº de aulas (média para as não cadastradas)
@@ -220,9 +224,16 @@ export function calcCurso({ curso, disciplinas, unidades, secoes, aulas, sessoes
       status: atraso <= 0 ? 'em-dia' : atraso <= Math.max(5, totalEst * 0.03) ? 'pouco' : 'atrasado'
     };
   }
-  const metaDia = plano ? plano.metaDia : META_INICIAL_MIN / DIAS_ESTUDO;
-  const diasSem = Object.values(minPorDia).filter((m) => m >= metaDia).length;
-  return { confiavel, curso, discs, tot, totalDisc, faltamCadastrar, realMin, fator, durMedia, atual, plano, semMin, diasSem, hojeMin: minPorDia[hoje] || 0, metaDia, seg };
+  const metaDia = plano ? plano.metaDia : curso.id === 'pos-puc' ? META_INICIAL_MIN / DIAS_ESTUDO : 0; // curso sem prazo: sem meta
+  const diasSem = metaDia > 0 ? Object.values(minPorDia).filter((m) => m >= metaDia).length : 0;
+  const semana = Array.from({ length: 7 }, (_, i) => { const d = somaDias(seg, i); return { d, min: Math.round(minPorDia[d] || 0), hoje: d === hoje, fut: d > hoje }; });
+  // próxima aula: primeira não concluída da disciplina atual (na ordem unidade → seção → aula)
+  let proxima = null;
+  if (atual) for (const u of atual.unidades) { const l = [...u.secoes.flatMap((x) => x.aulas), ...u.aulasSoltas]; const a = l.find((x) => !x.concluida); if (a) { proxima = { aula: a, unidade: u, idx: l.indexOf(a) + 1 }; break; } }
+  const sessoesLista = [...SES].sort((a, b) => b.data.localeCompare(a.data) || (b.atualizadoEm || '').localeCompare(a.atualizadoEm || '')).map((x) => ({ ...x, disc: D.find((d) => d.id === x.disciplinaId) }));
+  const semanasAtraso = plano && plano.atraso > 0 && plano.ritmo ? Math.round(plano.atraso / Math.max(1, totalEst / Math.max(1, difDias(curso.prazoConteudo, curso.inicio) / 7))) : 0;
+  const concluido = tot.total > 0 && discs.length > 0 && discs.every((d) => d.completa || (d.pct === 100 && !d.prova?.maximo));
+  return { concluido, semana, proxima, sessoesLista, semanasAtraso, confiavel, curso, discs, tot, totalDisc, faltamCadastrar, realMin, fator, durMedia, atual, plano, semMin, diasSem, hojeMin: minPorDia[hoje] || 0, metaDia, seg };
 }
 
 // Guarda a meta da semana (para a rotina "Estudar a Pós" usar o mesmo valor depois)

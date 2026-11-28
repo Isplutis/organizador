@@ -35,7 +35,35 @@ export default {
       }
       return out;
     });
-    const linhaLimiar = computed(() => (cfgH.value.limiar / 4) * 100);
+    const escala = computed(() => Math.max(4, cfgH.value.meta * 1.2, ...hist.value.map((b) => b.l)));
+    const histG = computed(() => hist.value.map((b, i) => ({ ...b, h: Math.min(100, b.l / escala.value * 100), rot: i % 7 === 2 ? b.s.slice(8, 10) + '/' + b.s.slice(5, 7) : '', hoje: b.s === hoje.value })));
+    const linhaLimiar = computed(() => cfgH.value.limiar / escala.value * 100);
+    const media30 = computed(() => { const l = hist.value.filter((b) => b.l > 0); return l.length ? l.reduce((a, b) => a + b.l, 0) / l.length : 0; });
+    const linhaMedia = computed(() => media30.value / escala.value * 100);
+    // anel principal (SVG)
+    const R0 = 52, CIRC = 2 * Math.PI * R0;
+    const anel = computed(() => { const f = Math.min(1, total.value / cfgH.value.meta); const lim = cfgH.value.limiar / cfgH.value.meta; const ang = lim * 2 * Math.PI - Math.PI / 2; return { dash: (f * CIRC).toFixed(1) + ' ' + CIRC.toFixed(1), pct: Math.round(total.value / cfgH.value.meta * 100), mx: 60 + Math.cos(ang) * R0, my: 60 + Math.sin(ang) * R0 }; });
+    // projeção realista: o que já bebeu + a média dos seus dias proporcional ao que falta do dia acordado
+    const projecao = computed(() => {
+      const cfg = r.cfg.value, d = new Date(), agora = d.getHours() * 60 + d.getMinutes();
+      const [ah, am] = (cfg.acorda || '06:00').split(':').map(Number), [dh, dm] = (cfg.dorme || '22:00').split(':').map(Number);
+      const ini = ah * 60 + am, fim = dh * 60 + dm, frac = Math.max(0, Math.min(1, (fim - agora) / Math.max(1, fim - ini)));
+      const base = est.value.media7 > 0 ? est.value.media7 : cfgH.value.meta;
+      return Math.round((total.value + base * frac) * 10) / 10;
+    });
+    const iconeRec = (n) => { const t = (n || '').toLowerCase(); return t.includes('garraf') ? '🧴' : t.includes('copo') ? '🥛' : t.includes('caneca') || t.includes('xíc') ? '☕' : t.includes('squeeze') ? '🥤' : '💧'; };
+    // detalhe de um dia do gráfico (somente leitura)
+    const dia = reactive({ s: null });
+    const diaDet = computed(() => {
+      if (!dia.s) return null;
+      const regs = r.agua.value.filter((x) => x.data === dia.s && !x.excluido).sort((a, b) => (a.hora || '').localeCompare(b.hora || ''));
+      const cfg = c.value.cfgEm(dia.s), l = c.value.litros(dia.s);
+      const faixas = Array.from({ length: 6 }, (_, i) => ({ rot: (i * 4) + '–' + (i * 4 + 4) + 'h', ml: 0 }));
+      for (const x of regs) { const h = parseInt((x.hora || '0').slice(0, 2), 10) || 0; faixas[Math.min(5, Math.floor(h / 4))].ml += x.ml || 0; }
+      const mx = Math.max(1, ...faixas.map((f) => f.ml));
+      return { titulo: R.pd(dia.s).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' }), regs, l, cfg, ok: l >= cfg.limiar, faixas: faixas.map((f) => ({ ...f, h: f.ml / mx * 100 })) };
+    });
+    const regAsc = computed(() => [...registros.value].reverse());
 
     async function beber(ml, nome) { await R.beber(ml); avisar(`+${ml} ml${nome ? ' (' + nome + ')' : ''}`); }
     async function desfazer() { const u = await R.desfazerAgua(); avisar(u ? `Removido: ${u.ml} ml` : 'Nada para desfazer hoje'); }
@@ -72,49 +100,80 @@ export default {
       if (!cf.acorda || !cf.dorme || cf.dorme <= cf.acorda) return avisar('Horário de dormir deve ser depois do de acordar');
       await R.salvarCfgAgua({ meta, limiar, acorda: cf.acorda, dorme: cf.dorme }); cf.aberto = false; avisar('Vale a partir de hoje');
     }
-    return { est, rit, recP, fmtIntervalo: R.fmtIntervalo, r, cfgH, total, status, registros, hist, linhaLimiar, beber, desfazer, p, ed, editar, salvarRec, removerRec, outro, confirmarOutro, cf, abrirCfg, salvarCfg, fmtNum };
+    return { dia, diaDet, R0, CIRC, anel, projecao, iconeRec, regAsc, histG, media30, linhaMedia, est, rit, recP, fmtIntervalo: R.fmtIntervalo, r, cfgH, total, status, registros, hist, linhaLimiar, beber, desfazer, p, ed, editar, salvarRec, removerRec, outro, confirmarOutro, cf, abrirCfg, salvarCfg, fmtNum };
   },
   template: `
-  <div class="pilha">
-    <div class="caixa pilha">
-      <div class="entre"><span><b class="grande">{{ fmtNum(total) }} L</b> <span class="suave">de {{ fmtNum(cfgH.meta) }} L</span></span><button class="btn-mini" @click="abrirCfg" aria-label="Configurar meta">⚙</button></div>
-      <span class="barra grossa marcador"><i :style="{ width: Math.min(100, total / cfgH.meta * 100) + '%' }"></i><em :style="{ left: (cfgH.limiar / cfgH.meta * 100) + '%' }"></em></span>
-      <span class="dica" :class="{ okt: total >= cfgH.limiar }">{{ status }}</span>
+  <div class="pilha agua-s">
+    <div class="ag-topo">
+      <div class="ag-anel">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <defs><linearGradient id="agGrad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#5AA9FF"/><stop offset="1" stop-color="#3FD0A0"/></linearGradient></defs>
+          <circle cx="60" cy="60" :r="R0" class="ag-trilha"></circle>
+          <circle cx="60" cy="60" :r="R0" class="ag-prog" :stroke-dasharray="anel.dash" transform="rotate(-90 60 60)"></circle>
+          <circle :cx="anel.mx" :cy="anel.my" r="4" class="ag-marca"></circle>
+        </svg>
+        <div class="ag-centro"><b class="num">{{ fmtNum(total) }} L</b><small>de {{ fmtNum(cfgH.meta) }} L · {{ anel.pct }}%</small></div>
+      </div>
+      <div class="ag-lado pilha-p">
+        <span class="ag-status" :class="{ ok: total >= cfgH.limiar }">{{ status }}</span>
+        <div class="ag-pilulas"><span>🔥 {{ est.seq }} {{ est.seq === 1 ? 'dia' : 'dias' }}</span><span v-if="est.recorde">🏆 {{ fmtNum(est.recorde) }} L</span></div>
+        <small class="suave">Marcador = mínimo para concluir ({{ fmtNum(cfgH.limiar) }} L)</small>
+        <button class="btn mini ag-cfg" @click="abrirCfg">Meta e horários</button>
+      </div>
     </div>
-    <div v-if="rit.estado === 'meta'" class="ritmo-agua meta">
-      <b>Meta batida ✓<template v-if="rit.excedente > 0.04"> · +{{ Math.round(rit.excedente * 1000) }} ml acima</template></b>
-      <span v-if="est.recorde && total > est.recorde" class="destaque-agua">🏆 Novo recorde! Antes: {{ fmtNum(est.recorde) }} L</span>
-      <span v-if="!rit.fim">Bônus: chegar a <b>{{ fmtNum(rit.bonus) }} L</b> — 1 {{ recP.nome.toLowerCase() }} ({{ recP.ml }} ml) a cada <b>{{ fmtIntervalo(rit.intervalo) }}</b> · próxima <b>{{ rit.proxima }}</b></span>
-      <span>🔥 Sequência: <b>{{ est.seq }} {{ est.seq === 1 ? 'dia' : 'dias' }}</b> batendo a meta<template v-if="est.recorde"> · recorde {{ fmtNum(est.recorde) }} L{{ est.recData ? ' (' + est.recData.slice(8,10) + '/' + est.recData.slice(5,7) + ')' : '' }}</template></span>
-      <span class="suave">Média dos últimos 7 dias: {{ fmtNum(est.media7) }} L · no seu ritmo, você termina o dia com ~{{ fmtNum(rit.projecao) }} L.</span>
-    </div>
-    <div v-else class="ritmo-agua" :class="rit.estado">
-      <template v-if="rit.estado==='antes'"><span>{{ rit.texto }}</span></template>
-      <template v-else>
-        <b>{{ rit.estado==='acima' ? 'Acima do ritmo' : rit.estado==='abaixo' ? 'Abaixo do ritmo' : rit.estado==='fim' ? 'Dia encerrado' : 'No ritmo' }}<template v-if="rit.estado==='acima' || rit.estado==='abaixo'"> · {{ rit.dif > 0 ? '+' : '−' }}{{ Math.round(Math.abs(rit.dif) * 1000) }} ml</template></b>
-        <span v-if="rit.estado!=='fim'">Para fechar {{ fmtNum(cfgH.meta) }} L até {{ r.cfg.value.dorme || '22:00' }}: <b>1 {{ recP.nome.toLowerCase() }} ({{ recP.ml }} ml) a cada {{ fmtIntervalo(rit.intervalo) }}</b> · faltam {{ rit.doses }}.</span>
-        <span v-if="rit.estado!=='fim'">Próxima: <b>{{ rit.estado==='abaixo' ? 'agora' : rit.proxima }}</b></span>
-        <span class="suave">No seu ritmo de hoje, você termina o dia com ~{{ fmtNum(rit.projecao) }} L.</span>
-        <span v-if="est.seq" class="suave">🔥 Sequência de {{ est.seq }} {{ est.seq === 1 ? 'dia' : 'dias' }} batendo a meta — bata hoje para manter.</span>
-      </template>
-    </div>
-    <div class="recipientes">
-      <button v-for="x in r.cfg.value.recipientes" :key="x.id" class="recip"
-        @pointerdown="p.iniciar(() => editar(x))" @pointerleave="p.cancelar()" @pointercancel="p.cancelar()"
-        @click="p.clique(() => beber(x.ml, x.nome))" @contextmenu.prevent><b>{{ x.nome }}</b><small>{{ x.ml }} ml</small></button>
-      <button class="recip tracejado" @click="outro.aberto=true; outro.ml=''"><b>Outro</b><small>digitar</small></button>
-    </div>
-    <p class="dica">Segure um recipiente para alterar a capacidade. <a href="#" @click.prevent="editar(null)">+ novo recipiente</a></p>
-    <div class="entre"><h2 class="rotulo">Hoje</h2><button class="btn" @click="desfazer">Desfazer último</button></div>
-    <p v-if="!registros.length" class="suave">Nenhum registro hoje.</p>
-    <div v-for="x in registros" :key="x.id" class="entre item-agua"><span class="suave">{{ x.hora }}</span><span>+{{ x.ml }} ml<small v-if="x.origem" class="suave"> · automático</small></span></div>
-    <h2 class="rotulo">Últimos 30 dias</h2>
-    <div class="grafico-agua">
-      <em :style="{ bottom: linhaLimiar + '%' }"></em>
-      <i v-for="b in hist" :key="b.s" :class="{ ok: b.ok }" :style="{ height: b.h + '%' }" :data-tip="b.tit"></i>
-    </div>
-    <p class="dica">Linha = mínimo para concluir ({{ fmtNum(cfgH.limiar) }} L). Registros só no próprio dia.</p>
 
+    <div class="ag-ritmo" :class="rit.estado">
+      <template v-if="rit.estado==='antes'"><span>{{ rit.texto }}</span></template>
+      <template v-else-if="rit.estado==='meta'">
+        <b>Meta batida ✓<template v-if="rit.excedente > 0.04"> · +{{ Math.round(rit.excedente * 1000) }} ml</template></b>
+        <span v-if="est.recorde && total > est.recorde" class="destaque-agua">🏆 Novo recorde! Antes: {{ fmtNum(est.recorde) }} L</span>
+        <span v-if="!rit.fim">Bônus até {{ fmtNum(rit.bonus) }} L · 1 {{ recP.nome.toLowerCase() }} a cada {{ fmtIntervalo(rit.intervalo) }}</span>
+        <span v-if="!rit.fim" class="ag-prox">Próxima <b>{{ rit.proxima }}</b></span>
+      </template>
+      <template v-else>
+        <div class="entre"><b>{{ rit.estado==='acima' ? 'Acima do ritmo' : rit.estado==='abaixo' ? 'Abaixo do ritmo' : rit.estado==='fim' ? 'Dia encerrado' : 'No ritmo' }}</b><span v-if="rit.estado==='acima' || rit.estado==='abaixo'" class="ag-dif">{{ rit.dif > 0 ? '+' : '−' }}{{ Math.round(Math.abs(rit.dif) * 1000) }} ml</span></div>
+        <span v-if="rit.estado!=='fim'">1 {{ recP.nome.toLowerCase() }} ({{ recP.ml }} ml) a cada {{ fmtIntervalo(rit.intervalo) }} · faltam {{ rit.doses }} até {{ r.cfg.value.dorme || '22:00' }}</span>
+        <span v-if="rit.estado!=='fim'" class="ag-prox">Próxima <b>{{ rit.estado==='abaixo' ? 'agora' : rit.proxima }}</b></span>
+      </template>
+      <small class="suave">Pela sua média, você deve terminar o dia com ~{{ fmtNum(projecao) }} L.</small>
+    </div>
+
+    <div class="ag-cols">
+      <div class="pilha">
+        <div class="recipientes ag-recs">
+          <div v-for="x in r.cfg.value.recipientes" :key="x.id" class="ag-rec">
+            <button class="recip" @click="beber(x.ml, x.nome)"><span class="ag-rec-ico">{{ iconeRec(x.nome) }}</span><b>{{ x.nome }}</b><small>{{ x.ml }} ml</small></button>
+            <button class="ag-rec-ed" :aria-label="'Editar ' + x.nome" @click="editar(x)">✎</button>
+          </div>
+          <button class="recip tracejado" @click="outro.aberto=true; outro.ml=''"><span class="ag-rec-ico">✍️</span><b>Outro</b><small>digitar</small></button>
+        </div>
+        <button class="btn-link" @click="editar(null)">+ novo recipiente</button>
+        <h2 class="rotulo">Hoje</h2>
+        <p v-if="!regAsc.length" class="suave">Nenhum registro hoje.</p>
+        <div v-else class="ag-linha">
+          <span v-for="(x, i) in regAsc" :key="x.id" class="ag-reg" :class="{ auto: x.origem }"><i></i><small>{{ x.hora }}</small><b>{{ x.ml }} ml</b><button v-if="i === regAsc.length - 1" class="ag-desf" @click="desfazer" aria-label="Desfazer último">↶</button></span>
+        </div>
+      </div>
+      <div class="pilha">
+        <div class="entre"><h2 class="rotulo">Últimos 30 dias</h2><small class="suave">média {{ fmtNum(Math.round(media30 * 10) / 10) }} L</small></div>
+        <div class="ag-graf">
+          <em class="ag-lim" :style="{ bottom: linhaLimiar + '%' }"><span>mín. {{ fmtNum(cfgH.limiar) }} L</span></em>
+          <em v-if="media30" class="ag-med" :style="{ bottom: linhaMedia + '%' }"></em>
+          <div v-for="b in histG" :key="b.s" class="ag-col" :class="{ ok: b.ok, hoje: b.hoje }" :data-tip="b.tit" role="button" tabindex="0" @click="dia.s = b.s" @keydown.enter="dia.s = b.s"><i :style="{ height: b.h + '%' }"></i><small>{{ b.rot }}</small></div>
+        </div>
+        <p class="dica">Verde-água = concluiu o dia · tracejado claro = mínimo · tracejado escuro = média. Toque numa barra para ver o dia.</p>
+      </div>
+    </div>
+
+    <Modal v-if="diaDet" :titulo="diaDet.titulo" @fechar="dia.s = null">
+      <div class="ag-dia-res"><b class="num">{{ fmtNum(diaDet.l) }} L</b><span :class="diaDet.ok ? 'ag-ok' : 'suave'">{{ diaDet.ok ? '✓ concluiu' : 'não concluiu' }} · mín. {{ fmtNum(diaDet.cfg.limiar) }} L · meta {{ fmtNum(diaDet.cfg.meta) }} L</span></div>
+      <template v-if="diaDet.regs.length">
+        <div class="ag-dist"><div v-for="f in diaDet.faixas" :key="f.rot" class="ag-dist-c"><small v-if="f.ml">{{ f.ml }}</small><i :style="{ height: f.h + '%' }"></i><span>{{ f.rot }}</span></div></div>
+        <div class="ag-linha"><span v-for="x in diaDet.regs" :key="x.id" class="ag-reg" :class="{ auto: x.origem }"><i></i><small>{{ x.hora }}</small><b>{{ x.ml }} ml</b></span></div>
+      </template>
+      <p v-else class="suave">Nenhum registro neste dia.</p>
+      <p class="dica">Somente visualização: registros só podem ser alterados no próprio dia.</p>
+    </Modal>
     <Modal v-if="ed.aberto" :titulo="ed.id ? 'Editar recipiente' : 'Novo recipiente'" @fechar="ed.aberto=false">
       <div class="grade-2">
         <label class="campo">Nome <input v-model="ed.nome"></label>

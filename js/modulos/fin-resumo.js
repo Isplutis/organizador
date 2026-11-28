@@ -6,7 +6,7 @@ import * as F from '../servicos/fin-servico.js';
 
 export default {
   setup() {
-    const { fin, visao, abrirLanc, abrirConfig } = inject('fin');
+    const { fin, visao, abrirLanc, abrirConfig, irAba } = inject('fin');
     const f = computed(() => fin.value);
     const n = (x) => x.toFixed(1);
     // areia: em cima = o que ainda resta do que entrou no mês
@@ -33,86 +33,94 @@ export default {
       const fat = k.anteriorPendente > 0 ? F.addMes(k.aberta, -1) : k.aberta;
       abrirLanc({ tipo: 'transf', descricao: 'Pagamento fatura ' + k.nome, valor: k.anteriorPendente > 0 ? k.anteriorPendente : k.faturaAberta, deConta: k.contaId, paraCartao: k.id, fatura: fat, data: hojeStr() });
     }
-    return { f, areia, rotSaldo, rotEntradas, dataCurta, estiloConta, proj, pagar, pagarFatura, abrirConfig, fmtR: F.fmtR, fmtU: F.fmtU, visao };
+    const recentes = computed(() => f.value.lancsMes.slice(0, 5));
+    const verLanc = (l) => { sessionStorage.setItem('finSelLanc', l.id); irAba('lanc'); };
+    const ehEntrada = (l) => l.tipo === 'rec';
+    return { verLanc, recentes, ehEntrada, irAba, f, areia, rotSaldo, rotEntradas, dataCurta, estiloConta, proj, pagar, pagarFatura, abrirConfig, fmtR: F.fmtR, fmtU: F.fmtU, visao };
   },
   template: `
-  <div class="pilha">
-    <div class="fin-hero">
-      <svg class="amp-medidor" viewBox="0 0 86 120" role="img" :aria-label="Math.round(f.resta*100) + '% do que entrou ainda resta'">
-        <rect x="10" y="2" width="66" height="6" rx="3" fill="#D4AF37"/><rect x="10" y="112" width="66" height="6" rx="3" fill="#D4AF37"/>
-        <path d="M16 10h54c0 22-18 32-24 50 6 18 24 28 24 50H16c0-22 18-32 24-50-6-18-24-28-24-50z" fill="none" stroke="#D4AF37" stroke-width="2"/>
-        <polygon :points="areia.cima" fill="#A78BFA"/><polygon :points="areia.baixo" fill="#E8CF7A"/>
-        <line x1="43" y1="56" x2="43" y2="84" stroke="#E8CF7A" stroke-width="1.5" stroke-dasharray="2 3"/>
-      </svg>
-      <div class="pilha-p cresce">
-        <small class="rot">{{ rotSaldo }}</small>
-        <b class="saldo-g">{{ fmtR(f.saldoTotal, 0) }}</b>
-        <small><b class="az">{{ Math.round(f.resta * 100) }}%</b> do que entrou ainda resta · <b class="az">{{ f.pctMes }}%</b> do mês passou</small>
-        <small v-if="f.folego != null" class="pos">Fôlego: no ritmo atual, o saldo dura {{ f.folego.toFixed(1).replace('.', ',') }} meses</small>
-        <small v-else class="suave">Fôlego aparece após o primeiro mês de lançamentos</small>
-      </div>
-    </div>
-    <div class="trio">
-      <div class="mini-cartao"><small>{{ rotEntradas }}</small><b class="pos num-p">{{ fmtR(f.entradas, 0) }}</b></div>
-      <div class="mini-cartao"><small>Despesas</small><b class="neg num-p">{{ fmtR(f.despesas, 0) }}</b></div>
-      <div class="mini-cartao"><small>{{ visao==='pj' ? 'Distribuído a você' : 'Sobra do mês' }}</small><b class="ouro num-p">{{ fmtR(visao==='pj' ? f.retiradas : f.resultado, 0) }}</b></div>
-    </div>
-
-    <h2 class="rotulo">Contas</h2>
-    <div class="carteira">
-      <div v-for="c in f.contas" :key="c.id" class="cartao-conta" :style="estiloConta(c)">
-        <div class="entre"><b>{{ c.nome }}</b><span class="etq">{{ c.pessoa }}</span></div>
-        <span class="chip-ouro"></span>
-        <div v-if="c.moedas.includes('USD')" class="duas-moedas">
-          <div><small>US$</small><b>{{ c.usd.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) }}</b><small>≈ {{ fmtR(c.usd * f.cot, 0) }}</small></div>
-          <div><small>R$</small><b>{{ c.brl.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) }}</b></div>
+  <div class="lv-res">
+    <div class="lv-col">
+      <section class="lv-pag lv-saldo">
+        <svg class="lv-amp" viewBox="0 0 86 120" role="img" :aria-label="Math.round(f.resta*100) + '% do que entrou ainda resta'">
+          <rect x="10" y="2" width="66" height="6" rx="3" fill="#E3BF6A"/><rect x="10" y="112" width="66" height="6" rx="3" fill="#E3BF6A"/>
+          <path d="M16 10h54c0 22-18 32-24 50 6 18 24 28 24 50H16c0-22 18-32 24-50-6-18-24-28-24-50z" fill="none" stroke="#E3BF6A" stroke-width="2.5"/>
+          <polygon :points="areia.cima" fill="#C9566E" opacity=".55"/><polygon :points="areia.baixo" fill="#C9566E"/>
+        </svg>
+        <div class="lv-saldo-t">
+          <small class="lv-rot">{{ rotSaldo }}</small>
+          <b class="lv-saldo-v">{{ fmtR(f.saldoTotal, 0) }}</b>
+          <div class="lv-duas"><span :style="{ width: Math.round(f.resta * 100) + '%' }"></span><em :style="{ left: f.pctMes + '%' }"></em></div>
+          <small class="suave">resta <b>{{ Math.round(f.resta * 100) }}%</b> do que entrou · <b>{{ f.pctMes }}%</b> do mês passou</small>
+          <small v-if="f.folego != null" class="lv-folego">Fôlego ≈ {{ f.folego.toFixed(1).replace('.', ',') }} meses no ritmo atual</small>
+          <small v-else class="suave">Fôlego aparece após o primeiro mês de lançamentos</small>
         </div>
-        <b v-else class="saldo-c">{{ fmtR(c.brl) }}</b>
-        <small v-if="c.caixinhas.length" class="rodape-c">▣ caixinhas {{ fmtR(c.totalCx, 0) }}</small>
-      </div>
-      <button class="cartao-conta nova" @click="abrirConfig">+ conta</button>
+      </section>
+
+      <section class="lv-pag">
+        <h3 class="lv-tit">Balancete do mês</h3>
+        <div class="lv-l"><span>{{ rotEntradas }}</span><i></i><b class="num lv-ent">{{ fmtR(f.entradas, 2) }}</b></div>
+        <div class="lv-l"><span>Despesas</span><i></i><b class="num lv-sai">− {{ fmtR(f.despesas, 2) }}</b></div>
+        <div class="lv-l lv-total"><span>{{ visao==='pj' ? 'Distribuído a você' : 'Sobra do mês' }}</span><i></i><b class="num">{{ fmtR(visao==='pj' ? f.retiradas : f.resultado, 2) }}</b></div>
+      </section>
+
+      <section class="lv-pag">
+        <div class="lv-tit-l"><h3 class="lv-tit">Contas</h3><button class="lv-link" @click="abrirConfig">+ conta</button></div>
+        <template v-for="c in f.contas" :key="c.id">
+          <div class="lv-l"><span>{{ c.nome }} <em class="lv-etq">{{ c.pessoa }}</em></span><i></i><b class="num">{{ fmtR(c.brl) }}</b></div>
+          <div v-if="c.moedas.includes('USD')" class="lv-l lv-sub"><span>em dólar ({{ fmtU(c.usd) }})</span><i></i><b class="num">≈ {{ fmtR(c.usd * f.cot) }}</b></div>
+          <div v-for="x in c.caixinhas" :key="x.id" class="lv-l lv-sub"><span>▣ {{ x.nome }}</span><i></i><b class="num">{{ fmtR(x.saldo) }}</b></div>
+        </template>
+        <template v-if="f.cartoes.length">
+          <h3 class="lv-tit lv-tit2">Cartões de crédito</h3>
+          <div v-for="k in f.cartoes" :key="k.id" class="lv-cartao">
+            <template v-if="k.configurado">
+              <div class="lv-l"><span>{{ k.nome }} <em class="lv-etq">vence {{ dataCurta(k.vencAberta) }}</em></span><i></i><b class="num">{{ fmtR(k.faturaAberta) }}</b></div>
+              <div class="lv-lim"><span class="lv-barra"><i :class="{ alto: k.pct >= 80, medio: k.pct >= 60 && k.pct < 80 }" :style="{ width: Math.min(100, k.pct || 0) + '%' }"></i></span><small class="suave">{{ k.pct != null ? k.pct + '% do limite' : 'sem limite' }}</small><button class="lv-btn-p" @click="pagarFatura(k)">Pagar</button></div>
+              <small v-if="k.anteriorPendente > 0" class="lv-alerta">Fatura anterior em aberto: {{ fmtR(k.anteriorPendente) }} · vence {{ dataCurta(k.vencAnterior) }}</small>
+            </template>
+            <div v-else class="lv-l"><span>{{ k.nome }}</span><i></i><button class="lv-link" @click="abrirConfig">configurar</button></div>
+          </div>
+        </template>
+      </section>
     </div>
 
-    <template v-if="f.cartoes.length">
-      <h2 class="rotulo">Cartões de crédito</h2>
-      <div class="grade-2">
-        <div v-for="k in f.cartoes" :key="k.id" class="caixa pilha-p">
-          <small class="suave">{{ k.nome }}</small>
-          <template v-if="k.configurado">
-            <b class="num">{{ fmtR(k.faturaAberta) }}</b>
-            <span class="barra"><i :style="{ width: Math.min(100, k.pct || 0) + '%', background: k.pct >= 80 ? 'var(--perigo)' : k.pct >= 60 ? 'var(--alerta)' : '' }"></i></span>
-            <small class="suave">{{ k.pct != null ? 'limite ' + k.pct + '%' : 'sem limite' }} · vence {{ dataCurta(k.vencAberta) }}</small>
-            <small v-if="k.anteriorPendente > 0" class="alerta">fatura anterior {{ fmtR(k.anteriorPendente) }} · vence {{ dataCurta(k.vencAnterior) }}</small>
-            <button class="btn" @click="pagarFatura(k)">Pagar fatura</button>
-          </template>
-          <button v-else class="btn" @click="abrirConfig">Configurar datas e limite</button>
+    <div class="lv-col">
+      <section class="lv-pag">
+        <h3 class="lv-tit">Vencimentos e recebimentos</h3>
+        <p v-if="!f.fixas.length" class="suave pequeno">Nenhuma conta fixa. Cadastre em Ajustes › Contas fixas.</p>
+        <div v-for="x in f.fixas" :key="x.id" class="lv-l lv-venc" :class="{ pago: x.pago, atraso: x.atrasada && !x.pago }">
+          <small class="num lv-dia">{{ x.venc.slice(8, 10) }}</small><span>{{ x.nome }}</span><i></i>
+          <b class="num" :class="x.tipo==='rec' ? 'lv-ent' : ''">{{ x.moeda==='USD' ? fmtU(x.valor) : fmtR(x.valor, 0) }}</b>
+          <button v-if="!x.pago" class="lv-btn-p" @click="pagar(x)">{{ x.tipo==='rec' ? 'Receber' : 'Pagar' }}</button><span v-else class="lv-ok">✓</span>
         </div>
-      </div>
-    </template>
+      </section>
 
-    <div class="razao">
-      <div class="razao-cab">Vencimentos e recebimentos do mês</div>
-      <p v-if="!f.fixas.length" class="suave pequeno">Nenhuma conta fixa. Cadastre em ⚙ › Contas fixas.</p>
-      <div v-for="x in f.fixas" :key="x.id" class="razao-linha">
-        <span class="num dia-r">{{ x.venc.slice(8, 10) }}</span><span>{{ x.nome }}</span><span class="pontilhado"></span>
-        <span class="num" :class="x.tipo==='rec' ? 'pos' : (x.atrasada ? 'neg' : '')">{{ x.moeda==='USD' ? fmtU(x.valor) : fmtR(x.valor, 0) }}</span>
-        <button v-if="!x.pago" class="btn-razao" @click="pagar(x)">{{ x.tipo==='rec' ? 'Receber' : 'Pagar' }}</button>
-        <span v-else class="ok-razao">✓</span>
-      </div>
-    </div>
+      <section v-if="proj" class="lv-pag">
+        <div class="lv-tit-l"><h3 class="lv-tit">Projeção até o fim do mês</h3><b class="num lv-proj">≈ {{ fmtR(proj.fim, 0) }}</b></div>
+        <svg class="lv-proj-g" viewBox="0 0 330 96" role="img" aria-label="Projeção do saldo até o fim do mês">
+          <line x1="0" y1="88" x2="330" y2="88" stroke="#3D2329"/>
+          <path :d="'M' + proj.hoje + ' ' + proj.yHoje + ' L330 ' + proj.yMax + ' L330 ' + proj.yMin + ' Z'" fill="#C9566E" opacity=".15"/>
+          <line x1="0" :y1="proj.yHoje" :x2="proj.hoje" :y2="proj.yHoje" stroke="#E8E2D2" stroke-width="2"/>
+          <line :x1="proj.hoje" :y1="proj.yHoje" x2="330" :y2="proj.yFim" stroke="#E3BF6A" stroke-width="2" stroke-dasharray="6 5"/>
+          <circle :cx="proj.hoje" :cy="proj.yHoje" r="4" fill="#E3BF6A"/>
+          <circle :cx="proj.hoje" :cy="proj.yHoje" r="14" class="hit" :data-tip="'Hoje: ' + fmtR(proj.atual, 0)"/>
+          <circle cx="322" :cy="proj.yFim" r="14" class="hit" :data-tip="'Fim do mês ≈ ' + fmtR(proj.fim, 0) + ' (entre ' + fmtR(proj.min, 0) + ' e ' + fmtR(proj.max, 0) + ')'"/>
+        </svg>
+        <small class="suave">Entre {{ fmtR(proj.min, 0) }} e {{ fmtR(proj.max, 0) }}, considerando contas fixas pendentes e o ritmo de gastos.</small>
+      </section>
 
-    <div v-if="proj" class="caixa pilha-p">
-      <div class="entre"><b class="pequeno">Projeção até o fim do mês</b><small class="suave">≈ {{ fmtR(proj.fim, 0) }}</small></div>
-      <svg width="100%" height="96" viewBox="0 0 330 96" role="img" aria-label="Projeção do saldo até o fim do mês">
-        <line x1="0" y1="88" x2="330" y2="88" stroke="#2E3331"/>
-        <path :d="'M' + proj.hoje + ' ' + proj.yHoje + ' L330 ' + proj.yMax + ' L330 ' + proj.yMin + ' Z'" fill="#A78BFA" opacity=".25"/>
-        <line x1="0" :y1="proj.yHoje" :x2="proj.hoje" :y2="proj.yHoje" stroke="#C4B5FD" stroke-width="2.5"/>
-        <line :x1="proj.hoje" :y1="proj.yHoje" x2="330" :y2="proj.yFim" stroke="#D4AF37" stroke-width="2.5" stroke-dasharray="6 5"/>
-        <circle :cx="proj.hoje" :cy="proj.yHoje" r="4" fill="#D4AF37"/>
-        <circle :cx="proj.hoje" :cy="proj.yHoje" r="14" class="hit" :data-tip="'Hoje: ' + fmtR(proj.atual, 0)"/>
-        <circle cx="322" :cy="proj.yFim" r="14" class="hit" :data-tip="'Fim do mês ≈ ' + fmtR(proj.fim, 0) + ' (entre ' + fmtR(proj.min, 0) + ' e ' + fmtR(proj.max, 0) + ')'"/>
-      </svg>
-      <small class="suave">Considera contas fixas pendentes e o ritmo de gastos do mês.</small>
+      <section class="lv-pag">
+        <div class="lv-tit-l"><h3 class="lv-tit">Últimos lançamentos</h3><button class="lv-link" @click="irAba('lanc')">ver todos ›</button></div>
+        <p v-if="!recentes.length" class="suave pequeno">Nenhum lançamento neste mês.</p>
+        <table v-else class="lv-tab">
+          <thead><tr><th>Data</th><th>Histórico</th><th class="d">Entrada</th><th class="d">Saída</th></tr></thead>
+          <tbody><tr v-for="l in recentes" :key="l.id" @click="verLanc(l)">
+            <td class="num">{{ dataCurta(l.data) }}</td><td><span class="lv-h">{{ l.descricao }}</span><small>{{ l.sub }}</small></td>
+            <td class="d num lv-ent">{{ ehEntrada(l) ? fmtR(l.mostra) : '' }}</td><td class="d num" :class="l.tipo==='transf' ? 'lv-tr' : 'lv-sai'">{{ !ehEntrada(l) ? fmtR(l.mostra) : '' }}</td>
+          </tr></tbody>
+        </table>
+      </section>
     </div>
   </div>`
 };

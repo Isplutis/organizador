@@ -1,4 +1,4 @@
-# Organizador Pessoal — v0.16.2 (Rotina, Desenvolvimento, Finanças, Compras + Compras online)
+# Organizador Pessoal — v0.18.0 (Rotina, Desenvolvimento, Finanças, Compras + Compras online)
 
 ## Publicar no GitHub Pages (sem instalar nada)
 1. Crie uma conta em github.com (gratuita).
@@ -166,3 +166,22 @@ Seus dados NUNCA são apagados ao atualizar: eles ficam no navegador, separados 
 - Banco: saldo não soma mais o valor "rendendo/reservado" informado pelo banco (Nubank e Mercado Pago já incluem no saldo); em Contas dá para marcar "Somar ao saldo" por conta, se o banco mostrar separado.
 - Histórico: ordenar por mais recentes, maior ou menor valor; filtro por valor (exato, >, < ou faixa 50-200).
 - Transferências (Pix/TED): pergunta se foi para uma conta sua (fica fora dos totais) ou para outra pessoa (conta normal).
+
+## v0.17.0 — Início redesenhado
+- Saudação pelo horário ("Bom dia/Boa tarde/Boa noite, Bernardo") e resumo do dia.
+- Cartão Hoje em destaque: anel da rotina, próxima atividade (ou atrasada) com ✓ para marcar dali, próximo compromisso.
+- Cartões com ícone e cor da aba: Água, Sono (novo), Finanças, Duolingo (com cartas e xadrez), Pós, Compras (lista + estoque zerado + online).
+- Lápis "Personalizar o Início": ligar/desligar e ordenar cartões (Xadrez, Estoque, Lista e Online separados também disponíveis). Sincroniza.
+- PC em duas colunas (cartões e agenda).
+- Agenda: legenda de cores e ícone em cada linha; compromisso em azul, contas em âmbar.
+- Cores das abas: Início dourado, Rotina azul, Desenvolvimento roxo, Saúde verde-água, Finanças âmbar, Compras coral.
+- Removida a Revisão do período. Cadeado de Finanças só aparece quando bloqueada.
+
+## v0.18.0 — Rotina › Semana redesenhada (azul)
+- Semana da Rotina começa no domingo (como a Agenda). Estudos/Pós continua de segunda a domingo.
+- Faixa da semana com mini-anéis de progresso; cabeçalho do dia com anel, "X de Y feitas" e Semana/Mês até ontem (o dia de hoje fica só no anel).
+- Com horário em linha do tempo, com a marca "agora"; atrasadas em vermelho suave ("atrasada há 2h").
+- Linhas mais limpas (nome em até 2 linhas, textos curtos), ✓ e "+ Fiz" em azul, compromisso em azul, barra da água verde-água.
+- Menu "⋯": nova atividade e viagem. Dia vazio explica o motivo.
+- PC em duas colunas: dia à esquerda, "Nesta semana" à direita.
+- "Contas que vencem hoje" saiu da Rotina (continua na Agenda do Início).
