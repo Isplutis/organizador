@@ -18,7 +18,7 @@ export default {
     const { fin, D } = inject('fin');
     const sec = ref(sessionStorage.getItem('finAjSec') || '');
     const irSec = (k) => { sec.value = k; sessionStorage.setItem('finAjSec', k); window.scrollTo(0, 0); };
-    const voltar = () => { if (sec.value) irSec(''); else emit('sair'); };
+    const voltar = () => { if (sug.aberto) { sug.aberto = false; return; } if (sec.value) irSec(''); else emit('sair'); };
     const contas = computed(() => fin.value.todasContas);
     const cartoes = computed(() => fin.value.todosCartoes);
     const catsTopo = computed(() => fin.value.categorias.filter((c) => !c.paiId).sort((a, b) => (a.tipo > b.tipo ? 1 : a.tipo < b.tipo ? -1 : a.ordem - b.ordem)));
@@ -85,10 +85,37 @@ export default {
       { k: 'banco', n: 'Banco conectado', ic: '🔗', info: bancoInfo.value.n ? bancoInfo.value.n + ' conta(s) do banco' : 'nenhuma conexão', alerta: bancoInfo.value.erro ? 'erro na conexão' : bancoInfo.value.semVinculo ? bancoInfo.value.semVinculo + ' sem vínculo' : '' },
       { k: 'geral', n: 'Geral e segurança', ic: '🔒', info: 'início dos registros, senha', alerta: '' }]);
     const tituloSec = computed(() => secoes.value.find((x) => x.k === sec.value)?.n || 'Ajustes de Finanças');
+    // categorias sugeridas (mesmo estilo de Compras): tudo editável antes de criar; nomes iguais são reaproveitados
+    const SUG = [['desp','🏠','Moradia',265,['Aluguel','Condomínio','Energia','Água','Internet','Gás','Manutenção']],['desp','🛒','Mercado',150,['Supermercado','Feira','Açougue','Padaria']],['desp','🍽️','Alimentação fora',20,['Restaurante','Delivery','Café','Lanches']],
+      ['desp','🚗','Transporte',210,['Uber','Combustível','Ônibus','Estacionamento','Manutenção do carro']],['desp','🩺','Saúde',0,['Farmácia','Consultas','Plano de saúde','Exames','Academia']],['desp','🐾','Lua (pet)',35,['Ração','Remédios','Veterinário','Banho','Petiscos e brinquedos']],
+      ['desp','🎓','Educação',190,['Pós-graduação','Livros','Cursos','Idiomas']],['desp','🎉','Lazer',300,['Viagem','Passeios','Jogos','Shows e cinema']],['desp','📺','Assinaturas',330,['Streaming','Apps','IA','Música']],
+      ['desp','🛍️','Compras',280,['Roupas','Eletrônicos','Casa','Presentes']],['desp','💇','Cuidados pessoais',315,['Cabelo','Cosméticos','Estética']],['desp','🛡️','Seguros',235,['Seguro do carro','Seguro de vida','Seguro residencial']],
+      ['desp','🧾','Taxas e impostos',55,['IOF','Tarifas','IPVA','IPTU']],['desp','💝','Doações',345,['Doações','Ajuda à família']],
+      ['rec','💼','Consultoria',160,['Salário']],['rec','📈','Rendimentos',95,['Caixinhas','Investimentos']],['rec','↩️','Reembolsos',75,[]],['rec','🛒','Vendas',125,['Itens usados']],['rec','🎁','Presentes recebidos',335,[]]];
+    const nk = (t) => String(t || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const sug = reactive({ aberto: false, lista: [] });
+    function abrirSug() {
+      sug.lista = SUG.map(([tipo, emoji, nome, hue, subs]) => { const ex = catsTopo.value.find((c) => c.tipo === tipo && nk(c.nome) === nk(nome)); return { tipo, emoji, nome, hue, on: true, existe: !!ex, subs: subs.map((x) => ({ nome: x, on: true, existe: !!ex && subsDe(ex.id).some((y) => nk(y.nome) === nk(x)) })), nova: '' }; });
+      sug.aberto = true; window.scrollTo(0, 0);
+    }
+    const addSub = (c) => { if (!c.nova.trim()) return; c.subs.push({ nome: c.nova.trim(), on: true, existe: false }); c.nova = ''; };
+    const resumoSug = computed(() => { const cs = sug.lista.filter((c) => c.on); return { c: cs.filter((c) => !c.existe).length, s: cs.reduce((a, c) => a + c.subs.filter((x) => x.on && !x.existe && x.nome.trim()).length, 0) }; });
+    async function aplicarSug() {
+      if (!(await confirmar({ titulo: 'Criar categorias', texto: `Criar ${resumoSug.value.c} categoria(s) e ${resumoSug.value.s} subcategoria(s)? As que já existem são reaproveitadas; nada é apagado.`, ok: 'Criar' }))) return;
+      for (const c of sug.lista.filter((x) => x.on && x.nome.trim())) {
+        let top = catsTopo.value.find((x) => x.tipo === c.tipo && nk(x.nome) === nk(c.nome)), topId = top?.id;
+        if (!top) topId = await F.salvar.categoria({ nome: c.nome.trim(), tipo: c.tipo, hue: c.hue, paiId: null, orcamento: 0, pj: false, emoji: c.emoji || null });
+        if (!topId) { await new Promise((r) => setTimeout(r, 50)); topId = D.categorias.value.find((x) => !x.excluido && !x.paiId && x.tipo === c.tipo && nk(x.nome) === nk(c.nome))?.id; }
+        if (!topId) continue;
+        let i = subsDe(topId).length;
+        for (const x of c.subs.filter((y) => y.on && y.nome.trim())) if (!subsDe(topId).some((y) => nk(y.nome) === nk(x.nome))) await F.salvar.categoria({ nome: x.nome.trim(), tipo: c.tipo, hue: c.hue, paiId: topId, orcamento: 0, pj: false, emoji: null, ordem: i++ });
+      }
+      sug.aberto = false; avisar('Categorias criadas');
+    }
     function novoDaSec() { ({ contas: novaConta, cartoes: novoCartao, cats: () => novaCat('desp'), fixas: novaFixa })[sec.value]?.(); }
     const temNovo = computed(() => ['contas', 'cartoes', 'cats', 'fixas'].includes(sec.value));
     const emo = (c) => emojiCat({ ...c, emoji: c.emoji || null }, D.categorias.value);
-    return { irSec, voltar, secoes, tituloSec, novoDaSec, temNovo, emo, sec, contas, cartoes, catsTopo, subsDe, fixas, nomeConta, ed, abrir, salvar, excluir, novaConta, editarConta, novoCartao, editarCartao, novaCat, editarCat, novaSub, editarSub,
+    return { sug, abrirSug, addSub, resumoSug, aplicarSug, irSec, voltar, secoes, tituloSec, novoDaSec, temNovo, emo, sec, contas, cartoes, catsTopo, subsDe, fixas, nomeConta, ed, abrir, salvar, excluir, novaConta, editarConta, novoCartao, editarCartao, novaCat, editarCat, novaSub, editarSub,
       opcoesOrigem, catsOpc, novaFixa, editarFixa, inicio, salvarInicio, ESTILOS: Object.keys(F.ESTILOS_CONTA), GRAD: F.ESTILOS_CONTA, HUES, tom: F.tom, fmtR: F.fmtR, fmtU: F.fmtU };
   },
   template: `
@@ -110,7 +137,19 @@ export default {
       <button v-for="k in cartoes" :key="k.id" class="lv-aj-row" @click="editarCartao(k)"><i class="lv-pt" :style="{ background: GRAD[k.estilo] }"></i><span class="lv-aj-t"><b>{{ k.nome }}</b><small :class="{ 'lv-med': !k.fechamento }">{{ k.fechamento ? 'fecha dia ' + k.fechamento + ' · vence dia ' + k.vencimento : '● datas não configuradas' }}</small><small>limite {{ k.limite ? fmtR(k.limite, 0) : '—' }} · paga com {{ nomeConta(k.contaId) }}</small></span><span class="lv-aj-s">›</span></button>
       <p v-if="!cartoes.length" class="suave pequeno">Nenhum cartão. Toque em +.</p>
     </section>
+    <template v-else-if="sec==='cats' && sug.aberto">
+      <p class="dica">Desmarque o que não quer, renomeie e acrescente subcategorias. Nada é criado até você confirmar. ✓ = já existe e será reaproveitada.</p>
+      <section v-for="c in sug.lista" :key="c.tipo + c.nome" class="cm-pag cm-sug" :class="{ off: !c.on }">
+        <div class="cm-sug-cab"><input type="checkbox" v-model="c.on" :aria-label="'Incluir ' + c.nome"><input v-model="c.emoji" class="cm-sug-emo" maxlength="4" aria-label="Emoji"><input v-model="c.nome" class="cm-sug-nome" aria-label="Nome da categoria"><small class="lv-etq">{{ c.tipo==='rec' ? 'receita' : 'despesa' }}</small><small v-if="c.existe" class="cm-ok">✓ existe</small></div>
+        <div v-if="c.on" class="cm-sug-subs">
+          <label v-for="(x, i) in c.subs" :key="i" class="cm-sug-sub" :class="{ off: !x.on }"><input type="checkbox" v-model="x.on"><input v-model="x.nome" aria-label="Subcategoria"><small v-if="x.existe" class="cm-ok">✓</small></label>
+          <div class="cm-sug-add"><input v-model="c.nova" placeholder="+ subcategoria" @keyup.enter="addSub(c)"><button class="cm-btn-p" @click="addSub(c)">adicionar</button></div>
+        </div>
+      </section>
+      <div class="cm-sug-rod"><span>{{ resumoSug.c }} categoria(s) e {{ resumoSug.s }} subcategoria(s) novas</span><button class="btn primario" @click="aplicarSug">Criar</button></div>
+    </template>
     <template v-else-if="sec==='cats'">
+      <button class="cm-sug-bt" @click="abrirSug">✨ Adicionar categorias sugeridas<small>escolha e edite antes de criar</small></button>
       <section v-for="[tp, rot] in [['desp','Despesas'],['rec','Receitas']]" :key="tp" class="lv-pag">
         <div class="lv-tit-l"><h3 class="lv-tit">{{ rot }}</h3><button class="lv-link" @click="novaCat(tp)">+ categoria</button></div>
         <div v-for="c in catsTopo.filter((x) => x.tipo===tp)" :key="c.id" class="lv-aj-cat">
@@ -129,7 +168,7 @@ export default {
       <section class="lv-pag pilha"><label class="campo">Início dos registros <input type="date" v-model="inicio" @change="salvarInicio"></label><p class="dica">Lançamentos antes dessa data são ignorados. Informe o saldo inicial de cada conta nessa data (seção Contas).</p></section>
       <section class="lv-pag"><Seguranca></Seguranca></section>
     </template>
-    <button v-if="temNovo" class="fab" aria-label="Novo item" @click="novoDaSec">+</button>
+    <button v-if="temNovo && !sug.aberto" class="fab" aria-label="Novo item" @click="novoDaSec">+</button>
 
     <Modal v-if="ed.tipo" :titulo="({ conta: 'Conta', cartao: 'Cartão de crédito', categoria: 'Categoria', sub: 'Subcategoria', fixa: 'Conta fixa' })[ed.tipo]" @fechar="ed.tipo=null">
       <label class="campo">Nome <input v-model="ed.v.nome" autofocus></label>

@@ -53,6 +53,8 @@ db.version(11).stores({ sSono: 'id, data', sCochilos: 'id, data' });
 db.version(12).stores({ lUnidades: 'id, idioma', lItens: 'id, idioma, unidadeId, tipo', lDiario: 'id, data', lRevDia: 'id, data' });
 // v13: Duolingo › Xadrez
 db.version(13).stores({ xAberturas: 'id', xPartidas: 'id, data', xTreinos: 'id, data' });
+// v14: Lua (pet)
+db.version(14).stores({ luaReg: 'id, tipo, data', luaPlanos: 'id', luaVets: 'id' });
 // IMPORTANTE: novas versões só ACRESCENTAM tabelas/campos. Nada é apagado ao atualizar o app.
 }
 esquema(db); esquema(dbCru);

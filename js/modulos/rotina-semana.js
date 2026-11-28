@@ -2,6 +2,7 @@
 import { ref, computed, inject, provide, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo, fmtNum } from '../db.js';
 import * as A from '../servicos/agenda-servico.js';
+import * as LU from '../servicos/lua-servico.js';
 import { avisar } from '../ui.js';
 import * as R from '../servicos/rotina-servico.js';
 import { duoIdioma, hm } from '../servicos/estudos-servico.js';
@@ -14,8 +15,8 @@ const Item = {
   props: { it: Object },
   setup() { return inject('rsCtx'); },
   template: `
-  <div v-if="it.comp" class="linha rs-linha lembrete-comp cresce" :class="{ ok: it.comp.feito }">
-    <span class="linha-info"><strong>{{ it.comp.titulo }}</strong><small class="suave">compromisso{{ it.comp.sub ? ' · ' + it.comp.sub : '' }}</small></span>
+  <div v-if="it.comp" class="linha rs-linha lembrete-comp cresce" :class="{ ok: it.comp.feito, 'lembrete-lua': it.comp.lua }">
+    <span class="linha-info"><strong>{{ it.comp.titulo }}</strong><small class="suave">{{ it.comp.lua ? (it.comp.sub || 'Lua') + ' · não conta no %' : 'compromisso' + (it.comp.sub ? ' · ' + it.comp.sub : '') }}</small></span>
     <button v-if="it.comp.podeFeito" class="btn-st f" :class="{ on: it.comp.feito }" @click="feitoComp(it.comp)" aria-label="Feito">✓</button>
   </div>
   <div v-else class="linha rs-linha cresce" :class="{ ok: it.o.st==='f' || it.o.st==='o', falhou: it.o.st==='n' }">
@@ -77,7 +78,10 @@ export default {
     const ocs = computed(() => c.value.ocorrencias(sel.value).map((o) => ({ ...o, st: c.value.status(o, sel.value), marca: c.value.marcaDe(o.id) })));
     // compromissos da Agenda no dia (não contam no percentual)
     const compromissos = vivo(() => db.aCompromissos.toArray(), []);
-    const compsDia = computed(() => A.itensDoDia(sel.value, { hoje: r.hoje.value, compromissos: compromissos.value, fixas: [], lancs: [], cartoes: [], pedidos: [], viagens: [], cursos: [], disciplinas: [], google: [] }));
+    // lembretes da Lua (remédios, refeições, preventivos, banho): não contam no %
+    const luaRegs = vivo(() => db.luaReg.toArray(), []), luaPlanos = vivo(() => db.luaPlanos.toArray(), []), luaCfg = vivo(() => LU.lerCfg(), LU.CFG_PADRAO);
+    const compsDia = computed(() => [...A.itensDoDia(sel.value, { hoje: r.hoje.value, compromissos: compromissos.value, fixas: [], lancs: [], cartoes: [], pedidos: [], viagens: [], cursos: [], disciplinas: [], google: [] }),
+      ...LU.itensRotina(sel.value, { regs: luaRegs.value, planos: luaPlanos.value, cfg: luaCfg.value, hoje: r.hoje.value })]);
     // sem horário primeiro (para lembrar cedo); depois por horário, com os compromissos intercalados
     // Resolvidas (feitas, falhas e compromissos feitos) saem das listas e vão para o bloco no fim — só em dias editáveis
     const resolvido = (x) => (x.comp ? !!x.comp.feito : x.o.a.agua ? x.o.st === 'f' : !!x.o.marca);
@@ -89,7 +93,7 @@ export default {
     const comHora = computed(() => (separar.value ? comHoraTodos.value.filter((x) => !resolvido(x)) : comHoraTodos.value));
     const resolvidas = computed(() => (separar.value ? [...semHoraTodos.value.filter(resolvido).map((x) => ({ ...x, h: '—' })), ...comHoraTodos.value.filter(resolvido)] : []));
     const resAberto = ref(false);
-    async function feitoComp(x) { if (x.comp && x.podeFeito) await A.marcarFeito(x.comp, sel.value, !x.feito); }
+    async function feitoComp(x) { if (x.lua) { if (!R.podeEditar(sel.value)) return avisar('Só hoje e ontem podem ser alterados'); await LU.marcarRotina(x, sel.value, !x.feito); return; } if (x.comp && x.podeFeito) await A.marcarFeito(x.comp, sel.value, !x.feito); }
     const irAgua = () => { sessionStorage.setItem('saudeAba', 'agua'); location.hash = 'saude'; };
     const cfgDia = computed(() => c.value.cfgEm(sel.value));
     const litros = computed(() => c.value.litros(sel.value));

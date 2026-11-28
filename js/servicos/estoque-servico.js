@@ -221,3 +221,7 @@ export async function aplicarSugeridas(arvore) {
   }
   return { novasC, novasS };
 }
+
+// Ignora o histórico de consumo de um item até agora (usado para apagar testes). O saldo não muda.
+export async function zerarHistoricoConsumo(itemId) { await db.itens.update(itemId, { consumoDesde: agora(), atualizadoEm: agora() }); }
+export const filtrarConsumo = (movs, itens) => { const c = Object.fromEntries((itens || []).filter((i) => i.consumoDesde).map((i) => [i.id, i.consumoDesde])); return movs.filter((m) => !c[m.itemId] || (m.data || '') >= c[m.itemId]); };

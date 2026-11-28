@@ -2,6 +2,8 @@
 import { ref, computed } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo, fmtNum } from '../db.js';
 import * as PR from '../servicos/precos-servico.js';
+import * as S from '../servicos/estoque-servico.js';
+import { confirmar, avisar } from '../ui.js';
 import { hojeStr } from '../servicos/rotina-servico.js';
 import { corCat, emoCat } from './estoque-itemform.js';
 
@@ -33,6 +35,7 @@ export default {
         for (const m of movs.value) {
           if (m.tipo !== 'baixa' || !noPer(m.data)) continue;
           const it = itemPor.value[m.itemId]; if (!it) continue;
+          if (it.consumoDesde && (m.data || '') < it.consumoDesde) continue;
           const q = -m.delta, p = ultPreco.value[it.id];
           if (p == null) { semPreco[it.id] = (semPreco[it.id] || 0) + q; continue; }
           v[it.id] = (v[it.id] || 0) + q / PR.base(it.unidade).fator * p;
@@ -59,9 +62,10 @@ export default {
     });
     const total = computed(() => linhas.value.reduce((a, x) => a + x.total, 0));
     const fatias = computed(() => { const R = 54, C = 2 * Math.PI * R; let acc = 0; return linhas.value.map((x) => { const f = x.total / (total.value || 1); const s = { k: x.c.id, cor: x.cor, dash: `${(f * C).toFixed(2)} ${(C - f * C).toFixed(2)}`, off: (-acc * C).toFixed(2), tip: x.c.nome + ': ' + PR.fmtR(x.total) + ' (' + x.pct + '%)' }; acc += f; return s; }); });
-    const semPrecoLista = computed(() => Object.entries(porItem.value.semPreco).map(([id, q]) => ({ nome: itemPor.value[id]?.nome || '—', q, u: itemPor.value[id]?.unidade || '' })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')));
+    const semPrecoLista = computed(() => Object.entries(porItem.value.semPreco).map(([id, q]) => ({ id, nome: itemPor.value[id]?.nome || '—', q, u: itemPor.value[id]?.unidade || '' })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')));
     const aberta = ref('');
-    return { medida, periodo, mes, setMed, setPer, rotPer, linhas, total, fatias, semPrecoLista, aberta, addMes, emoCat, fmtR: PR.fmtR, fmtNum };
+    async function apagarHist(s0) { if (!(await confirmar({ titulo: 'Apagar histórico de consumo', texto: `Ignorar todo o consumo registrado de “${s0.nome}” até agora (Análise e previsão). O saldo atual do estoque não muda.`, ok: 'Apagar histórico', perigo: true }))) return; await S.zerarHistoricoConsumo(s0.id); avisar('Histórico apagado'); }
+    return { apagarHist, medida, periodo, mes, setMed, setPer, rotPer, linhas, total, fatias, semPrecoLista, aberta, addMes, emoCat, fmtR: PR.fmtR, fmtNum };
   },
   template: `
   <div class="cm-an">
@@ -94,7 +98,7 @@ export default {
     </section>
     <section v-if="medida==='consumo' && semPrecoLista.length" class="cm-pag">
       <h3 class="cm-tit">Consumidos sem preço conhecido</h3>
-      <div v-for="s in semPrecoLista" :key="s.nome" class="cm-an-sub"><span>{{ s.nome }}</span><b class="num">{{ fmtNum(s.q) }} {{ s.u }}</b></div>
+      <div v-for="s in semPrecoLista" :key="s.nome" class="cm-an-sub"><span>{{ s.nome }}</span><b class="num">{{ fmtNum(s.q) }} {{ s.u }}</b><button class="cm-btn-p" @click="apagarHist(s)">apagar histórico</button></div>
       <small class="suave">Registre o preço na próxima compra desses itens para entrarem no consumo em R$.</small>
     </section>
   </div>`

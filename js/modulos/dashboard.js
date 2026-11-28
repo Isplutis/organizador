@@ -14,6 +14,7 @@ import { pendentes as pendIdioma } from '../servicos/idiomas-servico.js';
 import { conferirFlashHoje } from '../servicos/idiomas-rotina.js';
 import { fixasDeHoje, assinaturas } from '../servicos/fin-servico.js';
 import { precisaBackup } from '../servicos/backup-servico.js';
+import * as LU from '../servicos/lua-servico.js';
 import { montar as montarOnline, vistos as avisosVistos } from '../servicos/online-servico.js';
 
 export default {
@@ -85,7 +86,7 @@ export default {
     const xAb = vivo(() => db.xAberturas.toArray(), []), xPad = vivo(() => XS.lerPadroes(), { liberados: [], srs: {}, proprios: [] });
     const xadrez = computed(() => ({ ab: XS.linhasPendentes(xAb.value, hoje).length, pad: XS.padroesPendentes(xPad.value, hoje).length }));
     // ---------- cartões personalizáveis ----------
-    const CARTOES = [['hoje', 'Hoje (destaque)'], ['agua', 'Água'], ['sono', 'Sono'], ['financas', 'Finanças'], ['duolingo', 'Duolingo'], ['pos', 'Pós'], ['compras', 'Compras (lista, estoque e online)'], ['xadrez', 'Xadrez (separado)'], ['estoque', 'Estoque zerado (separado)'], ['lista', 'Lista de compras (separada)'], ['online', 'Compras online (separado)']];
+    const CARTOES = [['hoje', 'Hoje (destaque)'], ['agua', 'Água'], ['sono', 'Sono'], ['lua', 'Lua (pet)'], ['financas', 'Finanças'], ['duolingo', 'Duolingo'], ['pos', 'Pós'], ['compras', 'Compras (lista, estoque e online)'], ['xadrez', 'Xadrez (separado)'], ['estoque', 'Estoque zerado (separado)'], ['lista', 'Lista de compras (separada)'], ['online', 'Compras online (separado)']];
     const PADRAO_OFF = ['xadrez', 'estoque', 'lista', 'online'];
     const pref = vivo(() => db.meta.get('inicioCartoes'), null);
     const ordem = computed(() => { const o = (pref.value?.ordem || []).filter((k) => CARTOES.some((c) => c[0] === k)); return [...o, ...CARTOES.map((c) => c[0]).filter((k) => !o.includes(k))]; });
@@ -111,8 +112,11 @@ export default {
     const irBackup = () => { location.hash = 'mais'; };
     const irSaude = () => sessionStorage.setItem('saudeAba', 'agua');
     const irSono = () => sessionStorage.setItem('saudeAba', 'sono');
+    const luaRegs = vivo(() => db.luaReg.toArray(), []), luaPlanos = vivo(() => db.luaPlanos.toArray(), []), luaVets = vivo(() => db.luaVets.toArray(), []), luaCfg = vivo(() => LU.lerCfg(), LU.CFG_PADRAO), luaPerfil = vivo(() => LU.lerPerfil(), {});
+    const lua = computed(() => { const D = LU.criarLua({ regs: luaRegs.value, planos: luaPlanos.value, vets: luaVets.value, perfil: luaPerfil.value || {}, cfg: luaCfg.value }); const p = luaPerfil.value || {}; const md = hoje.slice(5); const festa = p.nascimento && p.nascimento.slice(5) === md ? '🎂 Aniversário da ' + (p.nome || 'Lua') + '!' : p.adocao && p.adocao.slice(5) === md ? '🏠 Dia da adoção da ' + (p.nome || 'Lua') + '!' : ''; return { n: D.passHoje.length, meta: luaCfg.value.passeios.meta, alerta: D.alertas[0]?.txt || '', festa, nome: p.nome || 'Lua' }; });
+    const irLua = () => sessionStorage.setItem('luaAba', 'hoje');
     const irXadrez = () => { sessionStorage.setItem('estudosAba', 'duo'); sessionStorage.setItem('duoAba', 'xadrez'); };
-    return { irSono, irXadrez, saudacao, proxima, feitoProxima, compsHoje, resumoDia, pctAnel, sono, fmtDur: S.fmtDur, xadrez, visiveis, pers, abrirPers, nomeCartao, mover, alternar, salvarPers, padraoPers, icone, finBloq, irSaude, calc, renovam, ritmo, lembrarBackup, irBackup, online, contasHoje, pos, duo, hm, irEstudos, irEstoque, nZerados, nLista, rotina, litros, meta, garrafa, addGarrafa, irRotina, dataTxt, fmtNum };
+    return { lua, irLua, irSono, irXadrez, saudacao, proxima, feitoProxima, compsHoje, resumoDia, pctAnel, sono, fmtDur: S.fmtDur, xadrez, visiveis, pers, abrirPers, nomeCartao, mover, alternar, salvarPers, padraoPers, icone, finBloq, irSaude, calc, renovam, ritmo, lembrarBackup, irBackup, online, contasHoje, pos, duo, hm, irEstudos, irEstoque, nZerados, nLista, rotina, litros, meta, garrafa, addGarrafa, irRotina, dataTxt, fmtNum };
   },
   template: `
   <section class="pilha inicio">
@@ -142,6 +146,10 @@ export default {
               <span class="barra"><i :style="{ width: Math.min(100, litros / meta * 100) + '%' }"></i></span>
               <button v-if="garrafa" class="btn primario" @click.stop="addGarrafa">+ {{ garrafa.nome }}</button>
             </div>
+            <button v-else-if="k==='lua'" class="cartao c-lua" @click="irLua(); $emit('ir','lua')">
+              <span class="ini-tit">🐾 {{ lua.nome }}</span>
+              <b class="num">{{ lua.n }}/{{ lua.meta }}</b><span class="suave">{{ lua.festa || lua.alerta || 'passeios hoje' }}</span>
+            </button>
             <button v-else-if="k==='sono'" class="cartao c-saude" @click="irSono(); $emit('ir','saude')">
               <span class="ini-tit" v-html="icone('sono') + ' Sono'"></span>
               <template v-if="sono.aberta"><b class="num">💤</b><span class="suave">dormindo desde {{ sono.aberta.deitou.slice(11, 16) }}</span></template>

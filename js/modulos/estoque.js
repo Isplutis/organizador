@@ -19,7 +19,7 @@ export default {
     const cats = vivo(() => db.categorias.filter((c) => !c.excluido).toArray(), []);
     const saldos = vivo(() => S.mapaSaldos(), {});
     const movs = vivo(() => db.movimentos.toArray(), []);
-    const prev = computed(() => S.previsoes(movs.value, saldos.value));
+    const prev = computed(() => S.previsoes(S.filtrarConsumo(movs.value, itens.value), saldos.value));
 
     // Agrupa por categoria (A–Z) e, dentro, por subcategoria; zerados primeiro e depois A–Z.
     const grupos = computed(() => {

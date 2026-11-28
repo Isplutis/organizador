@@ -1,0 +1,232 @@
+// Seção da Lua (pet), em preto e branco: Hoje | Saúde | Rotina | Vet + Ajustes (perfil, documentos e marcos, passeios e refeições).
+import { ref, reactive, computed, provide, watch, onMounted, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
+import { db, vivo, fmtNum, lerNumero } from '../db.js';
+import { avisar, Modal, confirmar } from '../ui.js';
+import * as L from '../servicos/lua-servico.js';
+import * as F from '../servicos/fin-servico.js';
+import { hojeStr, somaDias } from '../servicos/rotina-servico.js';
+import { passeio, iniciarPasseio, pararPasseio, pedirFim } from './lua-estado.js';
+import { LuaSaude, LuaRotina, LuaVet } from './lua-abas.js';
+
+const fd = (s) => s ? s.slice(8, 10) + '/' + s.slice(5, 7) : '';
+const hm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+const Ajustes = {
+  components: { Modal },
+  emits: ['sair'],
+  setup(_, { emit }) {
+    const { perfil, cfg } = inject2();
+    const sec = ref(sessionStorage.getItem('luaAjSec') || '');
+    const irSec = (k) => { sec.value = k; sessionStorage.setItem('luaAjSec', k); window.scrollTo(0, 0); };
+    const voltar = () => (sec.value ? irSec('') : emit('sair'));
+    const p = reactive({}), c = reactive({ meta: 2, minutos: 30, horarios: '', refeicoes: '', gDia: '', racao: '', pessoas: '' });
+    watch(perfil, (v) => Object.assign(p, { nome: 'Lua', especie: 'Cachorro', sexo: 'Fêmea', raca: '', pelagem: '', nascimento: '', adocao: '', castrada: false, microchip: '', alergias: '', sangue: '', plano: '', pesoMin: '', pesoMax: '', docs: [], ...JSON.parse(JSON.stringify(v || {})) }), { immediate: true });
+    watch(cfg, (v) => Object.assign(c, { meta: v.passeios.meta, minutos: v.passeios.minutos, horarios: v.passeios.horarios.join(', '), refeicoes: v.refeicoes.horarios.join(', '), gDia: v.refeicoes.gDia || '', racao: v.refeicoes.racao || '', pessoas: (v.pessoas || []).join(', ') }), { immediate: true });
+    const horas = (t) => t.split(/[,;\s]+/).map((x) => x.trim()).filter((x) => /^\d{1,2}:\d{2}$/.test(x)).map((x) => x.padStart(5, '0')).sort();
+    async function salvarPerfil() { await L.salvarPerfil({ ...p, pesoMin: p.pesoMin ? lerNumero(String(p.pesoMin)) : null, pesoMax: p.pesoMax ? lerNumero(String(p.pesoMax)) : null }); avisar('Perfil salvo'); }
+    async function salvarCfg() {
+      const meta = Math.max(1, Math.min(6, parseInt(c.meta, 10) || 1)), hs = horas(c.horarios);
+      while (hs.length < meta) hs.push('');
+      await L.salvarCfg({ passeios: { meta, minutos: parseInt(c.minutos, 10) || 0, horarios: hs.slice(0, meta) }, refeicoes: { horarios: horas(c.refeicoes), gDia: c.gDia ? lerNumero(String(c.gDia)) : 0, racao: c.racao.trim() }, pessoas: c.pessoas.split(',').map((x) => x.trim()).filter(Boolean) });
+      avisar('Salvo · a atividade “Passear com a Lua” da Rotina foi atualizada');
+    }
+    const doc = reactive({ aberto: false, i: -1, nome: '', numero: '', validade: '', obs: '' });
+    const abrirDoc = (d, i) => Object.assign(doc, { aberto: true, i, nome: d?.nome || '', numero: d?.numero || '', validade: d?.validade || '', obs: d?.obs || '' });
+    async function salvarDoc() { if (!doc.nome.trim()) return avisar('Informe o nome'); const docs = [...(p.docs || [])]; const v = { nome: doc.nome.trim(), numero: doc.numero.trim(), validade: doc.validade, obs: doc.obs.trim() }; if (doc.i >= 0) docs[doc.i] = v; else docs.push(v); p.docs = docs; await salvarPerfil(); doc.aberto = false; }
+    async function excluirDoc() { if (!(await confirmar({ titulo: 'Excluir documento', texto: `Excluir “${doc.nome}”?`, ok: 'Excluir', perigo: true }))) return; p.docs = p.docs.filter((_, i) => i !== doc.i); await salvarPerfil(); doc.aberto = false; }
+    const { D } = inject2();
+    const marcos = computed(() => D.value.marcos);
+    const mc = reactive({ aberto: false, id: null, titulo: '', data: hojeStr(), obs: '' });
+    const abrirMarco = (m) => Object.assign(mc, { aberto: true, id: m?.id || null, titulo: m?.titulo || '', data: m?.data || hojeStr(), obs: m?.obs || '' });
+    async function salvarMarco() { if (!mc.titulo.trim()) return avisar('Informe o marco'); await L.salvarReg({ id: mc.id || undefined, tipo: 'marco', titulo: mc.titulo.trim(), data: mc.data, obs: mc.obs.trim() }); mc.aberto = false; }
+    async function excluirMarco() { await L.excluirReg(mc.id); mc.aberto = false; }
+    const secoes = computed(() => [
+      { k: 'perfil', n: 'Perfil', ic: '🐶', info: [p.raca, p.nascimento ? L.idadeTxt(p.nascimento) : '', p.castrada ? 'castrada' : ''].filter(Boolean).join(' · ') || 'complete o perfil', al: !p.nascimento },
+      { k: 'docs', n: 'Documentos e marcos', ic: '📄', info: (p.docs || []).length + ' documento(s) · ' + marcos.value.length + ' marco(s)' },
+      { k: 'rotina', n: 'Passeios e refeições', ic: '🐾', info: `${c.meta} passeio(s)/dia · ${c.minutos} min · refeições ${c.refeicoes || '—'}` }]);
+    return { sec, irSec, voltar, p, c, salvarPerfil, salvarCfg, doc, abrirDoc, salvarDoc, excluirDoc, marcos, mc, abrirMarco, salvarMarco, excluirMarco, secoes, fd, idadeTxt: L.idadeTxt };
+  },
+  template: `
+  <div class="lua-aj pilha">
+    <button class="btn-voltar" @click="voltar">‹ {{ sec ? 'Ajustes' : 'Lua' }}</button>
+    <div class="lua-cab"><b>{{ ({ perfil: 'Perfil', docs: 'Documentos e marcos', rotina: 'Passeios e refeições' })[sec] || 'Ajustes da Lua' }}</b></div>
+    <section v-if="!sec" class="lua-pag"><button v-for="x in secoes" :key="x.k" class="lua-it" @click="irSec(x.k)"><span class="lua-ic">{{ x.ic }}</span><span class="lua-t"><b>{{ x.n }}</b><small :class="{ 'lua-al': x.al }">{{ x.al ? '● ' : '' }}{{ x.info }}</small></span><span class="lua-s">›</span></button></section>
+
+    <section v-else-if="sec==='perfil'" class="lua-pag pilha">
+      <div class="grade-2"><label class="campo">Nome <input v-model="p.nome"></label><label class="campo">Espécie <input v-model="p.especie"></label>
+        <label class="campo">Sexo <select v-model="p.sexo"><option>Fêmea</option><option>Macho</option></select></label><label class="campo">Raça <input v-model="p.raca"></label>
+        <label class="campo">Nascimento <input type="date" v-model="p.nascimento"></label><label class="campo">Adoção <input type="date" v-model="p.adocao"></label>
+        <label class="campo">Pelagem <input v-model="p.pelagem"></label><label class="campo">Tipo sanguíneo <input v-model="p.sangue"></label>
+        <label class="campo">Microchip <input v-model="p.microchip" inputmode="numeric"></label><label class="campo">Plano de saúde pet <input v-model="p.plano"></label>
+        <label class="campo">Peso ideal mín. (kg) <input v-model="p.pesoMin" inputmode="decimal"></label><label class="campo">Peso ideal máx. (kg) <input v-model="p.pesoMax" inputmode="decimal"></label></div>
+      <label class="caixa-linha"><input type="checkbox" v-model="p.castrada"> Castrada</label>
+      <label class="campo">Alergias e restrições <textarea v-model="p.alergias" rows="2" placeholder="Ex.: frango, dipirona"></textarea></label>
+      <p v-if="p.nascimento" class="dica">Idade: {{ idadeTxt(p.nascimento) }}</p>
+      <button class="btn primario" @click="salvarPerfil">Salvar perfil</button>
+    </section>
+
+    <template v-else-if="sec==='docs'">
+      <section class="lua-pag"><div class="lua-tit-l"><h3 class="lua-tit">Documentos</h3><button class="lua-link" @click="abrirDoc(null, -1)">+ documento</button></div>
+        <p v-if="!(p.docs || []).length" class="suave pequeno">Ex.: RG animal, carteira de vacinação, plano de saúde, microchip.</p>
+        <button v-for="(d, i) in p.docs || []" :key="i" class="lua-l lua-btn-l" @click="abrirDoc(d, i)"><span>{{ d.nome }}</span><i></i><b>{{ d.numero || '—' }}</b><small v-if="d.validade" class="suave">até {{ fd(d.validade) }}/{{ d.validade.slice(2, 4) }}</small></button></section>
+      <section class="lua-pag"><div class="lua-tit-l"><h3 class="lua-tit">Marcos</h3><button class="lua-link" @click="abrirMarco(null)">+ marco</button></div>
+        <div v-if="p.nascimento" class="lua-l"><span>🎂 Aniversário</span><i></i><b>{{ fd(p.nascimento) }}</b></div>
+        <div v-if="p.adocao" class="lua-l"><span>🏠 Dia da adoção</span><i></i><b>{{ fd(p.adocao) }}/{{ p.adocao.slice(0, 4) }}</b></div>
+        <button v-for="m in marcos" :key="m.id" class="lua-l lua-btn-l" @click="abrirMarco(m)"><span>⭐ {{ m.titulo }}</span><i></i><b>{{ fd(m.data) }}/{{ m.data.slice(0, 4) }}</b></button>
+        <p class="dica">Aniversário e adoção vêm do Perfil e aparecem no Início no dia.</p></section>
+    </template>
+
+    <section v-else class="lua-pag pilha">
+      <h3 class="lua-tit">Passeios</h3>
+      <div class="grade-2"><label class="campo">Meta de passeios por dia <input v-model="c.meta" type="number" min="1" max="6"></label><label class="campo">Minutos por dia (total) <input v-model="c.minutos" type="number" min="0"></label></div>
+      <label class="campo">Horários dos passeios (um por passeio) <input v-model="c.horarios" placeholder="08:00, 19:00"></label>
+      <p class="dica">Vira a atividade “Passear com a Lua 🐾” na Rotina (conta no %). Registrar um passeio marca o próximo horário; se quem levou não foi você, conta como “outra pessoa fez”.</p>
+      <h3 class="lua-tit">Refeições</h3>
+      <label class="campo">Horários das refeições <input v-model="c.refeicoes" placeholder="08:00, 19:00"></label>
+      <div class="grade-2"><label class="campo">Ração atual <input v-model="c.racao" placeholder="marca e linha"></label><label class="campo">Gramas por dia <input v-model="c.gDia" inputmode="decimal"></label></div>
+      <label class="campo">Quem cuida (separado por vírgula) <input v-model="c.pessoas" placeholder="Eu, Lavinia"></label>
+      <button class="btn primario" @click="salvarCfg">Salvar</button>
+    </section>
+
+    <Modal v-if="doc.aberto" :titulo="doc.i >= 0 ? 'Documento' : 'Novo documento'" @fechar="doc.aberto=false">
+      <label class="campo">Nome <input v-model="doc.nome" placeholder="RG animal, plano de saúde…" autofocus></label>
+      <div class="grade-2"><label class="campo">Número <input v-model="doc.numero"></label><label class="campo">Validade <input type="date" v-model="doc.validade"></label></div>
+      <label class="campo">Observação <input v-model="doc.obs"></label>
+      <div class="acoes"><button v-if="doc.i >= 0" class="btn perigo" @click="excluirDoc">Excluir</button><span class="espaco"></span><button class="btn" @click="doc.aberto=false">Cancelar</button><button class="btn primario" @click="salvarDoc">Salvar</button></div>
+    </Modal>
+    <Modal v-if="mc.aberto" :titulo="mc.id ? 'Marco' : 'Novo marco'" @fechar="mc.aberto=false">
+      <label class="campo">O que aconteceu <input v-model="mc.titulo" placeholder="Primeiro banho, aprendeu a sentar…" autofocus></label>
+      <label class="campo">Data <input type="date" v-model="mc.data"></label><label class="campo">Observação <input v-model="mc.obs"></label>
+      <div class="acoes"><button v-if="mc.id" class="btn perigo" @click="excluirMarco">Excluir</button><span class="espaco"></span><button class="btn" @click="mc.aberto=false">Cancelar</button><button class="btn primario" @click="salvarMarco">Salvar</button></div>
+    </Modal>
+  </div>`
+};
+
+// contexto compartilhado (setado no componente principal)
+let ctxAtual = null;
+function inject2() { return ctxAtual; }
+
+const Hoje = {
+  setup() {
+    const { D, cfg, perfil, irAba, novoPasseio, itensHoje, marcarItem } = inject2();
+    const agoraMs = ref(Date.now()); const t = setInterval(() => { agoraMs.value = Date.now(); }, 1000); onUnmounted(() => clearInterval(t));
+    const decorrido = computed(() => { if (!passeio.value) return ''; const s = Math.max(0, Math.floor((agoraMs.value - new Date(passeio.value.inicio)) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; });
+    const pctMeta = computed(() => Math.min(100, Math.round(D.value.passHoje.length / Math.max(1, cfg.value.passeios.meta) * 100)));
+    const proximos = computed(() => [...D.value.prev.filter((p) => p.dias > 0).slice(0, 4).map((p) => ({ k: p.id, ic: L.CATS[p.cat]?.ic, t: p.nome, d: p.proxima, dias: p.dias })), ...D.value.retornos.slice(0, 2).map((c) => ({ k: c.id, ic: '🩺', t: 'Retorno: ' + (c.motivo || 'veterinário'), d: c.retorno, dias: Math.round((new Date(c.retorno) - new Date(hojeStr())) / 864e5) }))].sort((a, b) => a.d.localeCompare(b.d)).slice(0, 5));
+    const mx7 = computed(() => Math.max(1, ...D.value.ultimos7.map((x) => x.min || x.n * 15)));
+    const DS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+    return { D, cfg, perfil, passeio, decorrido, iniciarPasseio, novoPasseio, pctMeta, proximos, itensHoje, marcarItem, irAba, mx7, DS, fd, fmtNum };
+  },
+  template: `
+  <div class="lua-hoje">
+    <div class="lua-col lua-col-e">
+    <section class="lua-hero">
+      <div class="lua-hero-t"><span class="lua-pata">🐾</span><div><b>{{ perfil.nome || 'Lua' }}</b><small>{{ [D.idade, D.pesoAtual != null ? fmtNum(D.pesoAtual) + ' kg' : ''].filter(Boolean).join(' · ') || 'complete o perfil nos ajustes' }}</small></div>
+        <span v-if="D.seq" class="lua-seq">🔥 {{ D.seq }} {{ D.seq === 1 ? 'dia' : 'dias' }}</span></div>
+      <div class="lua-meta"><div class="lua-meta-n"><b class="num">{{ D.passHoje.length }}/{{ cfg.passeios.meta }}</b><small>passeios · {{ D.minHoje }}/{{ cfg.passeios.minutos }} min</small></div><span class="lua-barra"><i :style="{ width: pctMeta + '%' }"></i></span></div>
+      <button v-if="!passeio" class="lua-btn-g" @click="iniciarPasseio">🐾 Saí com a {{ perfil.nome || 'Lua' }}</button>
+      <button v-else class="lua-btn-g ativo" @click="novoPasseio(true)">Passeando há <b class="num">{{ decorrido }}</b> · Voltei</button>
+      <button class="lua-link" @click="novoPasseio(false)">+ registrar um passeio que já aconteceu</button>
+    </section>
+    <section class="lua-pag lua-o3">
+      <div class="lua-tit-l"><h3 class="lua-tit">Passeios na semana</h3><button class="lua-link" @click="irAba('rotina')">histórico ›</button></div>
+      <div class="lua-sem"><div v-for="x in D.ultimos7" :key="x.d" class="lua-sem-c" :data-tip="fd(x.d) + ': ' + x.n + ' passeio(s), ' + x.min + ' min'"><i :class="{ ok: x.n >= cfg.passeios.meta }" :style="{ height: Math.max(4, (x.min || x.n * 15) / mx7 * 100) + '%' }"></i><small>{{ DS[new Date(x.d + 'T12:00').getDay()] }}</small></div></div>
+    </section>
+    </div>
+    <div class="lua-col lua-col-d">
+    <div v-if="D.alertas.length" class="lua-alertas lua-o1"><button v-for="a in D.alertas" :key="a.k" class="lua-alerta" :class="a.nivel" @click="irAba('saude')">{{ a.txt }}</button></div>
+    <section class="lua-pag lua-o2">
+      <h3 class="lua-tit">Hoje</h3>
+      <p v-if="!itensHoje.length" class="suave pequeno">Nada para hoje. Configure refeições nos ajustes e remédios em Saúde.</p>
+      <div v-for="x in itensHoje" :key="x.k" class="lua-chk" :class="{ ok: x.feito }"><span class="lua-chk-h num">{{ x.hora || '—' }}</span><span class="lua-chk-t">{{ x.titulo }}<small>{{ x.sub }}</small></span><button class="lua-chk-b" :class="{ on: x.feito }" :aria-label="(x.feito ? 'Desmarcar ' : 'Marcar ') + x.titulo" @click="marcarItem(x)">✓</button></div>
+      <p class="dica">Também aparecem no To-Do da Rotina (não contam no %).</p>
+    </section>
+    <section class="lua-pag lua-o4">
+      <div class="lua-tit-l"><h3 class="lua-tit">Próximos</h3><button class="lua-link" @click="irAba('saude')">saúde ›</button></div>
+      <p v-if="!proximos.length" class="suave pequeno">Cadastre vacinas, vermífugo, antipulgas e banho em Saúde para ver aqui.</p>
+      <div v-for="x in proximos" :key="x.k" class="lua-l"><span>{{ x.ic }} {{ x.t }}</span><i></i><b>{{ fd(x.d) }}</b><small class="suave">em {{ x.dias }}d</small></div>
+    </section>
+    </div>
+  </div>`
+};
+
+export default {
+  components: { Modal, Ajustes, Hoje, LuaSaude, LuaRotina, LuaVet },
+  setup() {
+    const regs = vivo(() => db.luaReg.toArray(), []), planos = vivo(() => db.luaPlanos.toArray(), []), vets = vivo(() => db.luaVets.toArray(), []);
+    const perfilV = vivo(() => L.lerPerfil(), { nome: 'Lua', docs: [] }), cfg = vivo(() => L.lerCfg(), L.CFG_PADRAO);
+    const D = computed(() => L.criarLua({ regs: regs.value, planos: planos.value, vets: vets.value, perfil: perfilV.value || {}, cfg: cfg.value }));
+    const aba = ref(sessionStorage.getItem('luaAba') || 'hoje');
+    const irAba = (k) => { aba.value = k; sessionStorage.setItem('luaAba', k); window.scrollTo(0, 0); };
+    const ajustes = ref(sessionStorage.getItem('luaAj') === '1');
+    const abrirAjustes = (v) => { ajustes.value = v; sessionStorage.setItem('luaAj', v ? '1' : ''); if (!v) sessionStorage.removeItem('luaAjSec'); window.scrollTo(0, 0); };
+    const itensHoje = computed(() => L.itensRotina(hojeStr(), { regs: regs.value, planos: planos.value, cfg: cfg.value }).sort((a, b) => (a.hora || '00:00').localeCompare(b.hora || '00:00')));
+    async function marcarItem(x) { await L.marcarRotina(x, hojeStr(), !x.feito); }
+    // passeio: registrar (do cronômetro ou depois)
+    const ps = reactive({ aberto: false, crono: false, data: hojeStr(), inicio: '', min: '', xixi: true, coco: false, quem: 'Eu', obs: '' });
+    function novoPasseio(crono) {
+      const d = new Date(); let ini = hm(d), min = '';
+      if (crono && passeio.value) { const i = new Date(passeio.value.inicio); ini = hm(i); min = String(Math.max(1, Math.round((d - i) / 60000))); }
+      Object.assign(ps, { aberto: true, crono, data: hojeStr(), inicio: ini, min, xixi: true, coco: false, quem: (cfg.value.pessoas || ['Eu'])[0] || 'Eu', obs: '' });
+    }
+    async function salvarPasseio() {
+      const min = parseInt(ps.min, 10); if (!(min > 0)) return avisar('Informe a duração em minutos');
+      if (ps.data < somaDias(hojeStr(), -60)) return avisar('Data muito antiga');
+      await L.registrarPasseio({ data: ps.data, inicio: ps.inicio, min, xixi: ps.xixi, coco: ps.coco, quem: ps.quem, obs: ps.obs.trim() });
+      if (ps.crono) pararPasseio();
+      ps.aberto = false; avisar('Passeio registrado 🐾');
+    }
+    async function descartarPasseio() { if (await confirmar({ titulo: 'Descartar passeio', texto: 'Parar o cronômetro sem registrar?', ok: 'Descartar', perigo: true })) { pararPasseio(); ps.aberto = false; } }
+    // vem do botão flutuante
+    onMounted(() => { if (pedirFim.value) { pedirFim.value = false; irAba('hoje'); novoPasseio(true); } });
+    watch(pedirFim, (v) => { if (v) { pedirFim.value = false; irAba('hoje'); novoPasseio(true); } });
+    // lançar custos em Finanças (só com Finanças desbloqueada)
+    const fin = reactive({ aberto: false, reg: null, desc: '', sub: 'lua--2', origem: '', contas: [], cartoes: [] });
+    async function oferecerFinancas(reg, desc, sub = 'lua--2') {
+      if (!(reg.valor > 0)) return;
+      if (!F.desbloqueadoRecente()) { await L.salvarReg({ ...reg, finPend: true }); avisar('Valor guardado. Para lançar em Finanças, abra Finanças (senha) e use “lançar” em Vet › Gastos.'); return; }
+      if (!(await confirmar({ titulo: 'Lançar em Finanças?', texto: `${desc}: ${F.fmtR(reg.valor)} na categoria Lua (pet).`, ok: 'Escolher conta' }))) { await L.salvarReg({ ...reg, finPend: true }); return; }
+      const [cs, ks] = await Promise.all([db.fContas.toArray(), db.fCartoes.toArray()]);
+      Object.assign(fin, { aberto: true, reg, desc, sub, origem: '', contas: cs.filter((c) => !c.excluido), cartoes: ks.filter((k) => !k.excluido) });
+    }
+    async function lancarFin() {
+      if (!fin.origem) return avisar('Escolha a conta ou o cartão');
+      const [t, id] = fin.origem.split(':');
+      const lancId = await F.lancar({ tipo: 'desp', data: fin.reg.data, descricao: fin.desc, valor: fin.reg.valor, categoriaId: fin.sub, contaId: t === 'c' ? id : null, cartaoId: t === 'k' ? id : null, parcelas: 1 });
+      await L.salvarReg({ ...fin.reg, finPend: false, lancado: true, lancId: lancId || null }); fin.aberto = false; avisar('Lançado em Finanças');
+    }
+    const ctx = { D, regs, planos, vets, cfg, perfil: computed(() => perfilV.value || {}), irAba, novoPasseio, itensHoje, marcarItem, oferecerFinancas };
+    ctxAtual = ctx; provide('lua', ctx);
+    const fab = () => { if (aba.value === 'hoje' || aba.value === 'rotina') novoPasseio(!!passeio.value); else window.dispatchEvent(new CustomEvent('lua-fab', { detail: aba.value })); };
+    const alertaAj = computed(() => !perfilV.value?.nascimento);
+    return { aba, irAba, ajustes, abrirAjustes, ps, salvarPasseio, descartarPasseio, fin, lancarFin, fab, alertaAj, cfg, D };
+  },
+  template: `
+  <Ajustes v-if="ajustes" class="lua" @sair="abrirAjustes(false)"></Ajustes>
+  <section v-else class="pilha lua">
+    <div class="lua-topo">
+      <nav class="lua-abas" aria-label="Seções da Lua"><button v-for="[k, n] in [['hoje','Hoje'],['saude','Saúde'],['rotina','Rotina'],['vet','Vet']]" :key="k" :class="{ on: aba===k }" @click="irAba(k)">{{ n }}<b v-if="k==='saude' && D.alertas.length" class="lua-badge">{{ D.alertas.length }}</b></button></nav>
+      <button class="btn-engr lua-aj-btn" aria-label="Ajustes da Lua" @click="abrirAjustes(true)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="7" cy="18" r="2"/></svg><i v-if="alertaAj" class="dot-aviso"></i></button>
+    </div>
+    <Hoje v-if="aba==='hoje'"></Hoje>
+    <LuaSaude v-else-if="aba==='saude'"></LuaSaude>
+    <LuaRotina v-else-if="aba==='rotina'"></LuaRotina>
+    <LuaVet v-else></LuaVet>
+    <button class="fab lua-fab" :aria-label="aba==='vet' ? 'Nova consulta' : aba==='saude' ? 'Registrar na saúde' : 'Registrar passeio'" @click="fab">+</button>
+
+    <Modal v-if="ps.aberto" :titulo="ps.crono ? 'Voltei do passeio' : 'Registrar passeio'" @fechar="ps.aberto=false">
+      <div class="grade-2"><label class="campo">Data <input type="date" v-model="ps.data"></label><label class="campo">Saída <input type="time" v-model="ps.inicio"></label></div>
+      <label class="campo">Duração (min) <input v-model="ps.min" inputmode="numeric" autofocus></label>
+      <div class="lua-tg"><button :class="{ on: ps.xixi }" @click="ps.xixi=!ps.xixi">💧 xixi</button><button :class="{ on: ps.coco }" @click="ps.coco=!ps.coco">💩 cocô</button></div>
+      <div class="lua-tg"><button v-for="q in (cfg.pessoas && cfg.pessoas.length ? cfg.pessoas : ['Eu'])" :key="q" :class="{ on: ps.quem===q }" @click="ps.quem=q">{{ q }}</button></div>
+      <label class="campo">Observação <input v-model="ps.obs" placeholder="Ex.: encontrou outro cachorro, puxou muito…"></label>
+      <div class="acoes"><button v-if="ps.crono" class="btn perigo" @click="descartarPasseio">Descartar</button><span class="espaco"></span><button class="btn" @click="ps.aberto=false">{{ ps.crono ? 'Continuar passeando' : 'Cancelar' }}</button><button class="btn primario" @click="salvarPasseio">Salvar</button></div>
+    </Modal>
+    <Modal v-if="fin.aberto" titulo="Lançar em Finanças" @fechar="fin.aberto=false">
+      <p>{{ fin.desc }} · <b>{{ fin.reg.valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) }}</b></p>
+      <label class="campo">Subcategoria <select v-model="fin.sub"><option value="lua--0">Ração</option><option value="lua--1">Remédios</option><option value="lua--2">Veterinário</option><option value="lua--3">Banho</option></select></label>
+      <label class="campo">Pago com <select v-model="fin.origem"><option value="" disabled>Escolha…</option><option v-for="c in fin.contas" :key="c.id" :value="'c:' + c.id">{{ c.nome }}</option><option v-for="k in fin.cartoes" :key="k.id" :value="'k:' + k.id">{{ k.nome }} (crédito)</option></select></label>
+      <div class="acoes"><button class="btn" @click="fin.aberto=false">Agora não</button><button class="btn primario" @click="lancarFin">Lançar</button></div>
+    </Modal>
+  </section>`
+};

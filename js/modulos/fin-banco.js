@@ -172,6 +172,16 @@ export default {
       for (const x of histTodos.value) { if (x.tipoConta === 'CREDIT') continue; m[x.id] = s2; s2 -= x.saida ? -x.valor : x.valor; }
       return m;
     });
+    // gráfico do mês: entradas e saídas por dia (fora os movimentos entre suas contas) e resultado acumulado
+    const grafH = computed(() => {
+      const [y, m] = mesH.value.split('-').map(Number), n = new Date(y, m, 0).getDate(), dias = Array.from({ length: n }, (_, i) => ({ d: i + 1, e: 0, s: 0 }));
+      for (const x of histTodos.value) { if (x.interno || x.data.slice(0, 7) !== mesH.value) continue; const k = +x.data.slice(8, 10) - 1; if (x.saida) dias[k].s += x.valor; else dias[k].e += x.valor; }
+      let acc = 0; const mx = Math.max(1, ...dias.map((d) => Math.max(d.e, d.s)));
+      const pts = dias.map((d, i) => { acc += d.e - d.s; return { ...d, acc }; });
+      const amin = Math.min(0, ...pts.map((p) => p.acc)), amax = Math.max(1, ...pts.map((p) => p.acc));
+      const w = 330 / n, yA = (v) => (8 + (amax - v) / (amax - amin || 1) * 64).toFixed(1);
+      return { w, mx, dias: pts, linha: pts.map((p, i) => `${(i * w + w / 2).toFixed(1)},${yA(p.acc)}`).join(' '), y0: yA(0) };
+    });
     const fv2 = (v) => (v < 0 ? '−' : '') + Math.abs(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     function dispensar(a) { const s = new Set(vistosA.value); s.add(a.chave); vistosA.value = s; try { localStorage.setItem('alertasVistos', JSON.stringify([...s].slice(-400))); } catch { /* */ } }
 
@@ -188,7 +198,7 @@ export default {
     async function excluirRegra(r) { if (confirm(`Excluir a regra "${r.padrao}"?`)) await P.excluirRegra(r.padrao); }
     const abrirMeuPluggy = () => window.open('https://meu.pluggy.ai', '_blank', 'noopener');
     const ultTxt = computed(() => est.ultima ? new Date(est.ultima).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'nunca');
-    return { verAlertas, saldoLinha, fv2, pronto, rapido, ignorarRapido, prontos, confirmarTodos, nomeOrigem, filtroValor, marcarMinha, marcarTerc, pedeTransf, alternarSoma, optFiltro, emo, tipoLote, det, detItens, abrirAlerta, abrirItemAlerta, cadastrarAssinatura, stTxt, filtroH, histTodos, catsTopo, saldosFim, lote, alternarSel, selTodos, aplicarLote, optCatsDesp, seg, irSeg, est, atualizar, pendentes, contaInfo, ed, abrir, ehCartao, lancJuntar, confirmar, ignorar, ignorados, verIgnorados, restaurar, optOrigem, optConta, optPara, optCats, nomeCat, nomeRef,
+    return { grafH, verAlertas, saldoLinha, fv2, pronto, rapido, ignorarRapido, prontos, confirmarTodos, nomeOrigem, filtroValor, marcarMinha, marcarTerc, pedeTransf, alternarSoma, optFiltro, emo, tipoLote, det, detItens, abrirAlerta, abrirItemAlerta, cadastrarAssinatura, stTxt, filtroH, histTodos, catsTopo, saldosFim, lote, alternarSel, selTodos, aplicarLote, optCatsDesp, seg, irSeg, est, atualizar, pendentes, contaInfo, ed, abrir, ehCartao, lancJuntar, confirmar, ignorar, ignorados, verIgnorados, restaurar, optOrigem, optConta, optPara, optCats, nomeCat, nomeRef,
       mesH, histMes, resumoH, hc, abrirHist, salvarHist, listaAlertas, dispensar, cfgP, saldoApp, vincular, regras, excluirRegra, abrirMeuPluggy, ultTxt, fd, fmtR: F.fmtR, addMes: F.addMes, nomeMes: F.nomeMes };
   },
   template: `
@@ -239,6 +249,14 @@ export default {
         <div class="lv-l lv-total"><span>{{ saldosFim.atual ? 'Saldo atual' : 'Saldo no fim do mês' }}</span><i></i><b class="num">{{ saldosFim.lista.length ? fmtR(saldosFim.total) : '—' }}</b></div>
         <template v-if="resumoH.cats.length"><h3 class="lv-tit lv-tit2">Maiores saídas</h3><div v-for="[n, v] in resumoH.cats.slice(0, 5)" :key="n" class="lv-l lv-sub"><span>{{ n }}</span><i></i><b class="num">{{ fmtR(v) }}</b></div></template>
         <small v-if="resumoH.i" class="suave">{{ resumoH.i }} movimento(s) entre suas contas/caixinhas fora dos totais.</small>
+        <h3 class="lv-tit lv-tit2">Dia a dia</h3>
+        <svg class="lv-bxg" viewBox="0 0 330 96" role="img" aria-label="Entradas e saídas por dia e resultado acumulado">
+          <line x1="0" :y1="grafH.y0" x2="330" :y2="grafH.y0" stroke="#3D2329"/>
+          <g v-for="(d, i) in grafH.dias" :key="d.d"><rect v-if="d.e" :x="i * grafH.w + 1" :y="80 - d.e / grafH.mx * 70" :width="Math.max(1, grafH.w / 2 - 1)" :height="d.e / grafH.mx * 70" fill="#6FD3A2" opacity=".75"/><rect v-if="d.s" :x="i * grafH.w + grafH.w / 2" :y="80 - d.s / grafH.mx * 70" :width="Math.max(1, grafH.w / 2 - 1)" :height="d.s / grafH.mx * 70" fill="#F08A7E" opacity=".75"/><rect :x="i * grafH.w" y="0" :width="grafH.w" height="84" class="hit" fill="transparent" :data-tip="d.d + '/' + mesH.slice(5, 7) + ': +' + fmtR(d.e) + ' · −' + fmtR(d.s) + ' · acumulado ' + fmtR(d.acc)"/></g>
+          <polyline :points="grafH.linha" fill="none" stroke="#E3BF6A" stroke-width="2"/>
+          <text x="2" y="94" class="lv-bxg-t">1</text><text x="328" y="94" text-anchor="end" class="lv-bxg-t">{{ grafH.dias.length }}</text>
+        </svg>
+        <small class="suave"><b class="lv-ent">▮</b> entradas · <b class="lv-sai">▮</b> saídas · <b style="color:#E3BF6A">—</b> resultado acumulado</small>
       </section>
       <section class="lv-pag lv-pag-t">
         <div class="lv-filtros">

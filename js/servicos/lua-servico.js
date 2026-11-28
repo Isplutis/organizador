@@ -1,0 +1,139 @@
+// Lua (pet): perfil, passeios, saúde (vacinas, preventivos, remédios, peso, sintomas, exames, bucal), alimentação, banho, veterinários e consultas.
+// Tabelas: luaReg (registros com data), luaPlanos (o que se repete/agenda), luaVets (contatos). Configurações em meta 'luaPerfil' e 'luaCfg'.
+import { db, agora, uid } from '../db.js';
+import { hojeStr, somaDias, difDias, marcar, versaoEm } from './rotina-servico.js';
+
+export const ATIV_PASSEIO = 'lua-passeio';
+export const CFG_PADRAO = { passeios: { meta: 2, minutos: 30, horarios: ['08:00', '19:00'] }, refeicoes: { horarios: ['08:00', '19:00'], gDia: 0, racao: '' }, pessoas: ['Eu', 'Lavinia'] };
+export const CATS = {
+  vacina: { n: 'Vacina', ic: '💉', grupo: 'prev' }, vermifugo: { n: 'Vermífugo', ic: '🪱', grupo: 'prev' }, antipulgas: { n: 'Antipulgas', ic: '🐜', grupo: 'prev' },
+  checkup: { n: 'Check-up', ic: '🩺', grupo: 'prev' }, bucal: { n: 'Limpeza de tártaro', ic: '🦷', grupo: 'prev' }, banho: { n: 'Banho e tosa', ic: '🛁', grupo: 'rotina' }, remedio: { n: 'Remédio', ic: '💊', grupo: 'trat' }
+};
+// sugestões de preventivos (intervalo em dias) — o usuário edita tudo antes de salvar
+export const SUG_PLANOS = [['vacina', 'V10 (polivalente)', 365], ['vacina', 'Raiva', 365], ['vacina', 'Gripe canina', 365], ['vacina', 'Giárdia', 365], ['vermifugo', 'Vermífugo', 90], ['antipulgas', 'Antipulgas', 30], ['checkup', 'Check-up anual', 365], ['banho', 'Banho', 15]];
+
+const vivo = (x) => !x.excluido;
+export async function lerPerfil() { return (await db.meta.get('luaPerfil')) || { chave: 'luaPerfil', nome: 'Lua', docs: [] }; }
+export async function salvarPerfil(p) { await db.meta.put({ ...p, chave: 'luaPerfil', atualizadoEm: agora() }); }
+export async function lerCfg() { const c = await db.meta.get('luaCfg'); return { ...CFG_PADRAO, ...(c || {}), passeios: { ...CFG_PADRAO.passeios, ...(c?.passeios || {}) }, refeicoes: { ...CFG_PADRAO.refeicoes, ...(c?.refeicoes || {}) } }; }
+export async function salvarCfg(c) { await db.meta.put({ ...c, chave: 'luaCfg', atualizadoEm: agora() }); await garantirPasseio(c); }
+
+// Atividade de passeio na Rotina (conta no %): um horário por passeio da meta
+export async function garantirPasseio(cfg) {
+  cfg = cfg || await lerCfg();
+  const hs = (cfg.passeios.horarios || []).filter(Boolean).slice(0, Math.max(1, cfg.passeios.meta || 1));
+  const TODOS = (h) => Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, h]));
+  const a = await db.atividades.get(ATIV_PASSEIO);
+  if (!a) { await db.atividades.put({ id: ATIV_PASSEIO, nome: 'Passear com a Lua 🐾', tipo: 'fixo', modoHora: 'ate', agua: false, outraPessoa: 'Lavinia', versoes: [{ desde: hojeStr(), horarios: TODOS(hs) }], criadoEm: hojeStr(), desativadoEm: null, atualizadoEm: agora(), excluido: false }); return; }
+  const atual = versaoEm(a.versoes, hojeStr())?.horarios?.[0] || [];
+  if (JSON.stringify(atual) === JSON.stringify(hs) && !a.excluido) return;
+  const versoes = [...(a.versoes || []).filter((v) => v.desde < hojeStr()), { desde: hojeStr(), horarios: TODOS(hs) }];
+  await db.atividades.update(ATIV_PASSEIO, { versoes, excluido: false, desativadoEm: null, atualizadoEm: agora() });
+}
+
+// ---- registros ----
+export async function salvarReg(r) { const id = r.id || uid(); await db.luaReg.put({ excluido: false, ...r, id, atualizadoEm: agora() }); return id; }
+export const excluirReg = (id) => db.luaReg.update(id, { excluido: true, atualizadoEm: agora() });
+export async function salvarPlano(p) { const id = p.id || uid(); await db.luaPlanos.put({ ativo: true, excluido: false, ...p, id, atualizadoEm: agora() }); return id; }
+export const excluirPlano = (id) => db.luaPlanos.update(id, { excluido: true, atualizadoEm: agora() });
+export async function salvarVet(v) { const id = v.id || uid(); await db.luaVets.put({ excluido: false, ...v, id, atualizadoEm: agora() }); return id; }
+export const excluirVet = (id) => db.luaVets.update(id, { excluido: true, atualizadoEm: agora() });
+
+// Passeio: salva e marca o próximo horário livre da atividade na Rotina (só hoje/ontem são editáveis)
+export async function registrarPasseio(p) {
+  const id = await salvarReg({ tipo: 'passeio', ...p });
+  const a = await db.atividades.get(ATIV_PASSEIO);
+  if (a && !a.excluido) {
+    const hs = versaoEm(a.versoes, p.data)?.horarios?.[new Date(p.data + 'T12:00').getDay()] || [];
+    const marcs = await db.marcacoes.where('data').equals(p.data).toArray();
+    const livre = hs.find((h) => !marcs.some((m) => m.atividadeId === ATIV_PASSEIO && m.hora === h && (m.valor === 'f' || m.valor === 'o')));
+    if (livre !== undefined) await marcar(p.data, ATIV_PASSEIO, livre, p.quem && p.quem !== 'Eu' ? 'o' : 'f');
+  }
+  return id;
+}
+
+// Aplicação de um plano (vacina, preventivo, banho…): registra e agenda a próxima
+export async function aplicar(plano, dados) {
+  const data = dados.data || hojeStr();
+  const prox = plano.intervaloDias > 0 ? somaDias(data, plano.intervaloDias) : null;
+  const id = await salvarReg({ tipo: 'aplicacao', planoId: plano.id, cat: plano.cat, nome: plano.nome, data, vetId: dados.vetId || null, lote: dados.lote || '', valor: dados.valor || 0, obs: dados.obs || '', proxAntes: plano.proxima || null });
+  await db.luaPlanos.update(plano.id, { proxima: prox, ativo: prox ? plano.ativo !== false : false, atualizadoEm: agora() });
+  return id;
+}
+export async function desfazerAplicacao(reg) {
+  await excluirReg(reg.id);
+  if (reg.planoId) await db.luaPlanos.update(reg.planoId, { proxima: reg.proxAntes, ativo: true, atualizadoEm: agora() });
+}
+
+// ---- dados agregados ----
+export function criarLua({ regs, planos, vets, perfil, cfg, hoje = hojeStr(), atividades = [], marcacoes = [] }) {
+  const R = regs.filter(vivo), P = planos.filter(vivo);
+  const doTipo = (t) => R.filter((r) => r.tipo === t).sort((a, b) => (b.data + (b.hora || b.inicio || '')).localeCompare(a.data + (a.hora || a.inicio || '')));
+  const passeios = doTipo('passeio'), pesos = doTipo('peso'), sintomas = doTipo('sintoma'), exames = doTipo('exame'), consultas = doTipo('consulta'), aplicacoes = doTipo('aplicacao'), escov = doTipo('escovacao'), marcos = doTipo('marco');
+  const passHoje = passeios.filter((p) => p.data === hoje);
+  const minHoje = passHoje.reduce((a, p) => a + (p.min || 0), 0);
+  // sequência de dias batendo a meta de passeios
+  let seq = 0; for (let d = passHoje.length >= cfg.passeios.meta ? hoje : somaDias(hoje, -1); ; d = somaDias(d, -1)) { if (passeios.filter((p) => p.data === d).length >= cfg.passeios.meta) seq++; else break; if (seq > 999) break; }
+  const ultimos7 = Array.from({ length: 7 }, (_, i) => { const d = somaDias(hoje, i - 6); const ps = passeios.filter((p) => p.data === d); return { d, n: ps.length, min: ps.reduce((a, p) => a + (p.min || 0), 0) }; });
+  // planos: preventivos, banho e tratamentos
+  const planosAtivos = P.filter((p) => p.ativo !== false);
+  const prev = planosAtivos.filter((p) => p.cat !== 'remedio' && p.proxima).map((p) => ({ ...p, dias: difDias(p.proxima, hoje) })).sort((a, b) => a.proxima.localeCompare(b.proxima));
+  const trat = planosAtivos.filter((p) => p.cat === 'remedio' && (!p.fim || p.fim >= hoje) && (!p.inicio || p.inicio <= hoje));
+  const tratEnc = P.filter((p) => p.cat === 'remedio' && p.fim && p.fim < hoje).sort((a, b) => b.fim.localeCompare(a.fim));
+  const dosesHoje = R.filter((r) => r.tipo === 'dose' && r.data === hoje);
+  const refeicoesHoje = R.filter((r) => r.tipo === 'refeicao' && r.data === hoje);
+  const pesoAtual = pesos[0]?.kg ?? null;
+  const idade = perfil.nascimento ? idadeTxt(perfil.nascimento, hoje) : '';
+  const custos = [...consultas, ...exames, ...aplicacoes].filter((r) => r.valor > 0);
+  const vetPor = Object.fromEntries(vets.filter(vivo).map((v) => [v.id, v]));
+  const alertas = prev.filter((p) => p.dias <= 7).map((p) => ({ k: p.id, txt: `${CATS[p.cat]?.ic || ''} ${p.nome}: ${p.dias < 0 ? 'atrasado ' + -p.dias + ' dia(s)' : p.dias === 0 ? 'hoje' : 'em ' + p.dias + ' dia(s)'}`, nivel: p.dias < 0 ? 'alto' : 'medio' }));
+  const retornos = consultas.filter((c) => c.retorno && c.retorno >= hoje).sort((a, b) => a.retorno.localeCompare(b.retorno));
+  return { passeios, passHoje, minHoje, seq, ultimos7, pesos, pesoAtual, sintomas, exames, consultas, aplicacoes, escov, marcos, prev, trat, tratEnc, dosesHoje, refeicoesHoje, idade, custos, vetPor, alertas, retornos,
+    vets: vets.filter(vivo).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')), planos: P };
+}
+export function idadeTxt(nasc, hoje = hojeStr()) {
+  let m = (+hoje.slice(0, 4) - +nasc.slice(0, 4)) * 12 + (+hoje.slice(5, 7) - +nasc.slice(5, 7)); if (+hoje.slice(8, 10) < +nasc.slice(8, 10)) m--;
+  if (m < 0) return ''; const a = Math.floor(m / 12), r = m % 12;
+  return a ? `${a} ano${a > 1 ? 's' : ''}${r ? ' e ' + r + (r > 1 ? ' meses' : ' mês') : ''}` : `${r} ${r === 1 ? 'mês' : 'meses'}`;
+}
+
+// ---- itens no To-Do da Rotina (lembretes que não contam no %) ----
+export function itensRotina(dia, { regs, planos, cfg, hoje = hojeStr() }) {
+  const R = regs.filter(vivo), out = [];
+  for (const p of planos.filter(vivo)) {
+    if (p.ativo === false) continue;
+    if (p.cat === 'remedio') {
+      if ((p.inicio && dia < p.inicio) || (p.fim && dia > p.fim)) continue;
+      for (const h of p.horarios || []) {
+        const feito = R.find((r) => r.tipo === 'dose' && r.planoId === p.id && r.data === dia && r.hora === h);
+        out.push({ k: `lua-d-${p.id}-${dia}-${h}`, hora: h, titulo: `💊 ${p.nome}${p.dose ? ' · ' + p.dose : ''}`, sub: 'remédio da Lua', feito: !!feito, podeFeito: true, lua: { acao: 'dose', plano: p, hora: h, reg: feito } });
+      }
+    } else if (p.proxima && (p.proxima === dia || (dia === hoje && p.proxima < hoje))) {
+      const atras = p.proxima < dia ? ` · atrasado desde ${p.proxima.slice(8, 10)}/${p.proxima.slice(5, 7)}` : '';
+      out.push({ k: `lua-p-${p.id}-${dia}`, hora: '', titulo: `${CATS[p.cat]?.ic || '🐾'} ${p.nome} da Lua`, sub: (CATS[p.cat]?.n || '') + atras, feito: false, podeFeito: true, lua: { acao: 'plano', plano: p } });
+    }
+  }
+  // aplicações feitas no dia continuam visíveis como resolvidas
+  for (const a of R.filter((r) => r.tipo === 'aplicacao' && r.data === dia)) out.push({ k: `lua-a-${a.id}`, hora: '', titulo: `${CATS[a.cat]?.ic || '🐾'} ${a.nome} da Lua`, sub: 'feito', feito: true, podeFeito: true, lua: { acao: 'desfazer', reg: a } });
+  (cfg.refeicoes.horarios || []).forEach((h, i) => {
+    const feito = R.find((r) => r.tipo === 'refeicao' && r.data === dia && r.slot === i);
+    out.push({ k: `lua-r-${dia}-${i}`, hora: h, titulo: `🥣 Refeição da Lua`, sub: cfg.refeicoes.racao || 'alimentação', feito: !!feito, podeFeito: true, lua: { acao: 'refeicao', slot: i, hora: h, reg: feito } });
+  });
+  return out;
+}
+export async function marcarRotina(item, dia, feito) {
+  const L = item.lua;
+  if (L.acao === 'dose') { if (feito) await salvarReg({ tipo: 'dose', planoId: L.plano.id, data: dia, hora: L.hora }); else if (L.reg) await excluirReg(L.reg.id); }
+  else if (L.acao === 'refeicao') { if (feito) await salvarReg({ tipo: 'refeicao', data: dia, slot: L.slot, hora: L.hora }); else if (L.reg) await excluirReg(L.reg.id); }
+  else if (L.acao === 'plano' && feito) await aplicar(L.plano, { data: dia });
+  else if (L.acao === 'desfazer' && !feito) await desfazerAplicacao(L.reg);
+}
+
+// ---- Google Agenda: preventivos, banho e retornos (eventos de dia inteiro) ----
+export async function eventosAgenda(hoje, fim) {
+  const [planos, regs] = await Promise.all([db.luaPlanos.toArray(), db.luaReg.toArray()]);
+  const out = [];
+  for (const p of planos) if (!p.excluido && p.ativo !== false && p.cat !== 'remedio' && p.proxima && p.proxima >= hoje && p.proxima <= fim) out.push({ chave: 'lua|' + p.id, titulo: `${CATS[p.cat]?.ic || '🐾'} Lua: ${p.nome}`, data: p.proxima });
+  for (const c of regs) if (!c.excluido && c.tipo === 'consulta' && c.retorno && c.retorno >= hoje && c.retorno <= fim) out.push({ chave: 'luaret|' + c.id, titulo: `🩺 Lua: retorno ${c.motivo || 'veterinário'}`, data: c.retorno });
+  return out;
+}

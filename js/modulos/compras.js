@@ -28,7 +28,7 @@ export default {
     const saldosL = vivo(() => S.mapaSaldos(), {});
     const movsL = vivo(() => db.movimentos.toArray(), []);
     const acabando = computed(() => {
-      const p = S.previsoes(movsL.value, saldosL.value), naLista = new Set(lista.value.map((l) => l.itemId));
+      const p = S.previsoes(S.filtrarConsumo(movsL.value, itensEst.value), saldosL.value), naLista = new Set(lista.value.map((l) => l.itemId));
       return itensEst.value.filter((i) => p[i.id] && (saldosL.value[i.id] || 0) > 0 && p[i.id].dias <= 3 && !naLista.has(i.id))
         .map((i) => ({ ...i, txt: S.textoPrevisao(p[i.id]) }));
     });

@@ -1428,3 +1428,111 @@ main.tela-rotina > section { padding-bottom: 84px; }
 .bu-rec { display: flex; flex-direction: column; gap: 6px; } .bu-rec-cab { display: flex; justify-content: space-between; align-items: center; } .bu-rec-cab small { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #8F8A7A; }
 .bu-gcab { display: flex; align-items: center; gap: 8px; margin: 8px 0 2px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--bu); } .bu-gcab span { font-size: 16px; }
 .bu-item { border-left: 3px solid var(--bu) !important; } .bu-item mark { background: color-mix(in srgb, var(--bu) 35%, transparent); color: #FFF; border-radius: 3px; padding: 0 1px; }
+/* ===== Lua (v0.41) — preto e branco elegante ===== */
+.menu { grid-template-columns: repeat(7, 1fr); }
+.menu button[data-k="lua"] { --mc: #FFFFFF; --mf: #262626; }
+.lua { --acento: #FFFFFF; --acento-texto: #000000; --lu-linha: #2E2E2E; --lu-fraco: #1F1F1F; --lu-papel: #111111; }
+.lua-topo { display: flex; align-items: flex-end; gap: 8px; }
+.lua-abas { flex: 1; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid #FFFFFF; } .lua-abas::-webkit-scrollbar { display: none; }
+.lua-abas button { flex: none; border: 1px solid var(--lu-linha); border-bottom: 0; background: var(--lu-papel); color: #9A9A9A; font: inherit; font-size: 14px; padding: 8px 14px 7px; border-radius: 10px 10px 0 0; cursor: pointer; }
+.lua-abas button.on { background: #FFFFFF; color: #000000; border-color: #FFFFFF; font-weight: 700; }
+.lua-badge { display: inline-block; min-width: 17px; margin-left: 5px; padding: 0 4px; border-radius: 9px; background: #E5484D; color: #FFF; font-size: 10px; line-height: 17px; text-align: center; }
+.lua-abas button.on .lua-badge { background: #000; color: #FFF; }
+.lua-aj-btn { position: relative; margin-bottom: 4px; }
+.lua-pag { display: block; width: 100%; text-align: left; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--lu-linha); background: var(--lu-papel); color: #EDEDED; font: inherit; }
+.lua-tit { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: #FFFFFF; font-weight: 700; }
+.lua-tit-l { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; } .lua-tit-l .lua-tit { margin: 0; }
+.lua-link { border: 0; background: none; color: #FFFFFF; font: inherit; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 4px 0; }
+.lua-btn-p { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #FFFFFF; background: #000; color: #FFF; font: inherit; font-size: 12px; padding: 5px 11px; border-radius: 99px; cursor: pointer; text-decoration: none; white-space: nowrap; }
+.lua-l { display: flex; align-items: baseline; gap: 6px; padding: 7px 0; border-bottom: 1px solid var(--lu-fraco); font-size: 14px; } .lua-l:last-child { border-bottom: 0; }
+.lua-l > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .lua-l > i { flex: 1; min-width: 10px; border-bottom: 1px dotted #444; transform: translateY(-4px); } .lua-l b { color: #FFF; white-space: nowrap; } .lua-l small { white-space: nowrap; }
+.lua-btn-l { width: 100%; background: none; border-left: 0; border-right: 0; border-top: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.lua-hero { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 18px; background: #FFFFFF; color: #000; }
+.lua-hero-t { display: flex; align-items: center; gap: 12px; } .lua-pata { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: #000; font-size: 22px; }
+.lua-hero-t div { flex: 1; display: flex; flex-direction: column; } .lua-hero-t b { font-family: var(--f-titulo, Georgia, serif); font-size: 24px; } .lua-hero-t small { font-size: 12px; color: #555; }
+.lua-seq { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 99px; background: #000; color: #FFF; }
+.lua-meta-n { display: flex; align-items: baseline; gap: 8px; } .lua-meta-n b { font-size: 26px; } .lua-meta-n small { font-size: 12px; color: #555; }
+.lua-barra { display: block; height: 8px; border-radius: 4px; background: #E6E6E6; overflow: hidden; } .lua-barra i { display: block; height: 100%; background: #000; border-radius: 4px; transition: width .3s; }
+.lua-btn-g { width: 100%; min-height: 50px; border: 0; border-radius: 14px; background: #000; color: #FFF; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; } .lua-btn-g.ativo { background: #1A1A1A; outline: 2px dashed #000; outline-offset: 2px; }
+.lua-hero .lua-link { color: #000; align-self: center; }
+.lua-hoje, .lua-s, .lua-r, .lua-v { display: flex; flex-direction: column; gap: 12px; }
+@media (min-width: 900px) { .lua-hoje { display: grid; grid-template-columns: 1fr 1fr; align-items: start; } .lua-hoje > .lua-hero { grid-row: span 2; } main.tela-lua { max-width: 1180px; } }
+.lua-alertas { display: flex; flex-direction: column; gap: 6px; } .lua-alerta { text-align: left; border: 1px solid #5A2424; background: #1E1212; color: #F4C7C7; font: inherit; font-size: 13px; padding: 9px 12px; border-radius: 10px; cursor: pointer; } .lua-alerta.medio { border-color: #4A3A14; background: #1E190E; color: #F2D9A0; }
+@media (min-width: 900px) { .lua-hoje > .lua-alertas { grid-column: 2; } }
+.lua-chk { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--lu-fraco); } .lua-chk:last-of-type { border-bottom: 0; }
+.lua-chk-h { width: 44px; flex: none; font-size: 12px; color: #9A9A9A; } .lua-chk-t { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 14px; } .lua-chk-t small { font-size: 11px; color: #8A8A8A; }
+.lua-chk-b { width: 34px; height: 34px; flex: none; border-radius: 50%; border: 1px solid #555; background: #000; color: #555; font-size: 15px; cursor: pointer; } .lua-chk-b.on { background: #FFF; color: #000; border-color: #FFF; }
+.lua-chk.ok .lua-chk-t { color: #777; text-decoration: line-through; }
+.lua-sem { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; height: 90px; align-items: end; margin-top: 4px; } .lua-sem-g { grid-template-columns: repeat(6, 1fr); }
+.lua-sem-c { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; } .lua-sem-c i { width: 100%; border-radius: 5px 5px 0 0; background: #3A3A3A; } .lua-sem-c i.ok { background: #FFFFFF; } .lua-sem-c small { font-size: 10px; color: #8A8A8A; }
+.lua-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; } .lua-chips::-webkit-scrollbar { display: none; }
+.lua-chips button { flex: none; border: 1px solid var(--lu-linha); background: var(--lu-papel); color: #BDBDBD; font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 99px; cursor: pointer; } .lua-chips button.on { background: #FFF; color: #000; border-color: #FFF; font-weight: 700; }
+.lua-plano-cab { display: flex; align-items: center; gap: 8px; } .lua-plano-t { flex: 1; min-width: 0; display: grid; grid-template-columns: auto 1fr; gap: 0 10px; align-items: center; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; padding: 0; }
+.lua-plano-t > span { grid-row: span 2; font-size: 22px; } .lua-plano-t b { color: #FFF; } .lua-plano-t small { font-size: 12px; color: #8A8A8A; }
+.lua-plano.atras { border-color: #E5484D; } .lua-plano.atras .lua-l b { color: #FF8A8E; }
+.lua-hist { display: block; font-size: 11px; padding-top: 2px; }
+.lua-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+.lua-sug { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px; border-radius: 14px; border: 1px dashed #FFF; background: #0A0A0A; color: #FFF; font: inherit; font-weight: 700; cursor: pointer; } .lua-sug small { color: #9A9A9A; font-weight: 400; font-size: 12px; text-align: center; }
+.lua-sug-l { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--borda); } .lua-sug-l span { flex: 1; display: flex; flex-direction: column; } .lua-sug-l small { font-size: 11px; color: var(--suave); } .lua-sug-l.off span { opacity: .45; } .lua-sug-l input[type=checkbox] { width: 18px; height: 18px; accent-color: #FFF; }
+.lua-doses { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; } .lua-doses span { font-size: 13px; padding: 4px 10px; border-radius: 99px; border: 1px solid #444; color: #9A9A9A; } .lua-doses span.ok { background: #FFF; color: #000; border-color: #FFF; }
+.lua-graf { width: 100%; height: auto; max-height: 140px; display: block; margin: 6px 0; }
+.lua-int.leve { color: #9A9A9A; } .lua-int.media { color: #F2C45A; } .lua-int.forte { color: #E5484D; }
+.lua-ex { width: 100%; display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border: 0; border-bottom: 1px solid var(--lu-fraco); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; } .lua-ex-t, .lua-ex-r { display: flex; flex-direction: column; } .lua-ex-t small, .lua-ex-r small { font-size: 11px; color: #8A8A8A; } .lua-ex-r { text-align: right; max-width: 50%; font-size: 13px; }
+.lua-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .lua-menu button { padding: 14px 8px; border-radius: 12px; border: 1px solid var(--borda); background: var(--superficie); color: var(--texto); font: inherit; cursor: pointer; }
+.lua-tg { display: flex; gap: 8px; flex-wrap: wrap; } .lua-tg button { border: 1px solid var(--borda); background: var(--superficie); color: var(--texto); font: inherit; padding: 8px 14px; border-radius: 99px; cursor: pointer; } .lua-tg button.on { background: #FFF; color: #000; border-color: #FFF; font-weight: 700; }
+.lua-dia .lua-ps { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 14px; } .lua-ps > span:first-child { width: 44px; color: #9A9A9A; font-size: 12px; } .lua-ps > span:nth-child(2) { flex: 1; } .lua-ps small { color: #8A8A8A; }
+.lua-cs { cursor: pointer; display: flex; flex-direction: column; gap: 3px; } .lua-cs-p { margin: 2px 0 0; font-size: 13px; color: #CFCFCF; } .lua-ret { color: #FFF; font-weight: 700; }
+.lua-vt-a { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.lua-mes { display: flex; align-items: center; justify-content: center; gap: 12px; } .lua-mes b { font-family: var(--f-titulo, Georgia, serif); font-size: 18px; color: #FFF; }
+.lua-seta { width: 32px; height: 32px; border-radius: 50%; border: 1px solid #444; background: #000; color: #FFF; font-size: 18px; cursor: pointer; }
+.lua-ok { color: #6FD3A2 !important; } .lua-al { color: #F2C45A !important; }
+.lua .fab, .lua-fab { background: #FFFFFF !important; color: #000000 !important; }
+.lua .btn.primario { background: #FFF; color: #000; border-color: #FFF; }
+.lua-cab { text-align: center; } .lua-cab b { font-family: var(--f-titulo, Georgia, serif); font-size: 20px; color: #FFF; }
+.lua-it { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 2px; border: 0; border-bottom: 1px solid var(--lu-fraco); background: none; color: #EDEDED; font: inherit; text-align: left; cursor: pointer; } .lua-it:last-child { border-bottom: 0; }
+.lua-ic { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 10px; background: #1A1A1A; border: 1px solid #333; font-size: 18px; } .lua-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .lua-t b { color: #FFF; } .lua-t small { font-size: 12px; color: #8A8A8A; } .lua-s { color: #FFF; font-size: 20px; }
+@media (min-width: 900px) { .lua-aj { max-width: 760px; margin: 0 auto; width: 100%; } }
+.lua-flut { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 30; border: 2px solid #000; background: #FFF; color: #000; font: inherit; font-weight: 700; font-size: 14px; padding: 9px 16px; border-radius: 99px; box-shadow: 0 6px 18px rgba(0,0,0,.5); cursor: pointer; }
+@media (min-width: 900px) { .lua-flut { bottom: 20px; } }
+.lembrete-lua { border-left: 3px solid #FFFFFF !important; }
+.lua-col { display: contents; } .lua-hero { order: 0; } .lua-o1 { order: 1; } .lua-o2 { order: 2; } .lua-o3 { order: 3; } .lua-o4 { order: 4; }
+@media (min-width: 900px) { .lua-hoje { display: grid !important; grid-template-columns: 1fr 1fr; } .lua-col { display: flex; flex-direction: column; gap: 12px; } .lua-hoje > .lua-hero { grid-row: auto; } }
+.c-lua { border-color: #3A3A3A !important; background: linear-gradient(135deg, #1A1A1A, #0E0E0E) !important; } .c-lua .ini-tit { color: #FFF; } .c-lua b { color: #FFF; }
+/* ===== v0.42: Lua em lilás + Ajustes com degradês suaves ===== */
+.menu button[data-k="lua"] { --mc: #C3B1E1; --mf: #251E33; }
+.lua { --acento: #C3B1E1; --acento-texto: #1B1426; --lu-linha: #2F2840; --lu-fraco: #221D2E; --lu-papel: #15121C; }
+.lua-abas { border-bottom-color: #C3B1E1; } .lua-abas button.on { background: linear-gradient(180deg, #D3C5EC, #B5A2D8); color: #1B1426; border-color: #C3B1E1; }
+.lua-abas button.on .lua-badge { background: #1B1426; }
+.lua-tit, .lua-plano-t b, .lua-l b, .lua-t b, .lua-cab b, .lua-mes b, .lua-ret, .lua-s { color: #DCCFF2; }
+.lua-link { color: #C3B1E1; } .lua-btn-p { border-color: #C3B1E1; background: #1F1A2B; color: #DCCFF2; }
+.lua-hero { background: linear-gradient(135deg, #3A2E52, #1E1830 60%, #15121C); color: #EEE8F8; border: 1px solid #4A3D66; }
+.lua-pata { background: linear-gradient(135deg, #C3B1E1, #8E7BB8); } .lua-hero-t small, .lua-meta-n small { color: #B7AACD; } .lua-hero .lua-link { color: #DCCFF2; }
+.lua-seq { background: #C3B1E1; color: #1B1426; }
+.lua-barra { background: #2F2840; } .lua-barra i { background: linear-gradient(90deg, #8E7BB8, #C3B1E1); }
+.lua-btn-g { background: linear-gradient(90deg, #B5A2D8, #D3C5EC); color: #1B1426; } .lua-btn-g.ativo { background: #2F2840; color: #EEE8F8; outline-color: #C3B1E1; }
+.lua-chk-b.on, .lua-doses span.ok, .lua-chips button.on, .lua-tg button.on { background: #C3B1E1; color: #1B1426; border-color: #C3B1E1; }
+.lua-sem-c i.ok { background: linear-gradient(180deg, #D3C5EC, #8E7BB8); }
+.lua .fab, .lua-fab { background: linear-gradient(135deg, #D3C5EC, #A893CF) !important; color: #1B1426 !important; }
+.lua .btn.primario { background: #C3B1E1; color: #1B1426; border-color: #C3B1E1; }
+.lua-sug { border-color: #C3B1E1; color: #DCCFF2; background: #1A1524; }
+.lua-flut { background: linear-gradient(90deg, #B5A2D8, #D3C5EC); border-color: #1B1426; color: #1B1426; }
+.lembrete-lua { border-left-color: #C3B1E1 !important; }
+.c-lua { border-color: #4A3D66 !important; background: linear-gradient(135deg, #2A2238, #15121C) !important; } .c-lua .ini-tit, .c-lua b { color: #DCCFF2; }
+.lua-ic { background: linear-gradient(135deg, #3A2E52, #1E1830); border-color: #4A3D66; }
+.lua-pag { background: linear-gradient(180deg, #18141F, #13111A); }
+/* Ajustes: índice e páginas com o tom da seção, suavizado */
+.lv-aj .lv-pag, .cfg-pag { background: linear-gradient(160deg, #22151A 0%, #171113 55%) ; }
+.lv-aj-ic { background: linear-gradient(135deg, #5A2433, #2A1519); border-color: #6A2E3E; }
+.lv-aj-it:hover, .cm-aj-it:hover, .cfg-it:hover, .lua-it:hover { background: rgba(255,255,255,.03); }
+.cm-aj .cm-pag { background: linear-gradient(160deg, #2A1E10 0%, #17140F 55%); }
+.cm-aj-ic { background: linear-gradient(135deg, #6A4517, #2A1E10); border-color: #7A5220; }
+.cfg-pag { background: linear-gradient(160deg, #2A2614 0%, #181A19 55%); border-color: #3A3520; }
+.cfg-ic { background: linear-gradient(135deg, #4A4020, #232725); border-color: #5A4E28; }
+.lua-aj .lua-pag { background: linear-gradient(160deg, #2A2238 0%, #15121C 55%); }
+.rot-aj, .aj-pag { background: linear-gradient(160deg, #16233A 0%, #141820 55%); }
+/* sugeridas de Compras reaproveitadas em Finanças */
+.lv-aj { --cp: #E3BF6A; --cp-claro: #EFD594; --cp-linha: #3D2329; --cp-fraco: #2A1A1E; --cp-papel: #171113; }
+.lv-aj .cm-sug-bt { background: linear-gradient(135deg, #3A1820, #1E1215); }
+/* gráfico do histórico do banco */
+.lv-bxg { width: 100%; height: auto; max-height: 130px; display: block; margin: 4px 0; } .lv-bxg-t { fill: #8F846B; font-size: 9px; }
+.aj-linha { background: linear-gradient(90deg, #1A2333, #151A21); } .aj-ico { background: linear-gradient(135deg, #A9CBFF, #5E93E0); }

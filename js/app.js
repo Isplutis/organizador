@@ -13,6 +13,8 @@ import Config from './modulos/config.js';
 import Rotina from './modulos/rotina.js';
 import Estudos from './modulos/estudos.js';
 import CronFlutuante from './modulos/cron-flutuante.js';
+import Lua from './modulos/lua.js';
+import LuaFlutuante from './modulos/lua-flutuante.js';
 import { garantirAgua, migracoes } from './servicos/rotina-servico.js';
 import { garantirEstudos } from './servicos/estudos-servico.js';
 import { garantirFinancas } from './servicos/fin-servico.js';
@@ -26,6 +28,7 @@ const MODULOS = {
   rotina:     { titulo: 'Rotina',   comp: Rotina, menu: true },
   estudos:    { titulo: 'Desenvolvimento', curto: 'Desenvolv.', comp: Estudos, menu: true }, // Pós, Duolingo, Cursos, Metas, Hobbies
   saude:      { titulo: 'Saúde', comp: Saude, menu: true }, // Água e Sono
+  lua:        { titulo: 'Lua', comp: Lua, menu: true }, // pet: passeios, saúde, rotina, vet
   financas:   { titulo: 'Finanças', comp: Financas, menu: true },
   compras:    { titulo: 'Compras',  comp: Estoque, menu: true }, // abas: Estoque | Lista | Categorias
   estoque:    { titulo: 'Compras',  comp: Estoque },            // endereço antigo
@@ -33,6 +36,7 @@ const MODULOS = {
 };
 
 const ICONES = {
+  lua: '<circle cx="7" cy="9" r="2"/><circle cx="12" cy="6.5" r="2"/><circle cx="17" cy="9" r="2"/><path d="M12 12c-3 0-5.5 3-5.5 5.2 0 1.6 1.3 2.3 2.8 2.3 1.1 0 1.8-.6 2.7-.6s1.6.6 2.7.6c1.5 0 2.8-.7 2.8-2.3C17.5 15 15 12 12 12z"/>',
   inicio: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
   estudos: '<path d="M2 7l10-4 10 4-10 4z"/><path d="M6 9v5c0 1.7 2.7 3 6 3s6-1.3 6-3V9"/>',
   rotina: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
@@ -42,7 +46,7 @@ const ICONES = {
 };
 
 const App = {
-  components: { Busca, Confirmacao, CronFlutuante },
+  components: { Busca, Confirmacao, CronFlutuante, LuaFlutuante },
   setup() {
     const inicial = location.hash.slice(1);
     const aba = ref(MODULOS[inicial] ? inicial : 'inicio');
@@ -86,6 +90,7 @@ const App = {
       </header>
       <main :class="'tela-' + aba"><component :is="atual.comp" :key="aba + recarga" @ir="ir"></component></main>
       <CronFlutuante v-if="aba!=='estudos'" @abrir="ir('estudos')"></CronFlutuante>
+      <LuaFlutuante v-if="aba!=='lua'" @abrir="ir('lua')"></LuaFlutuante>
     </div>
     <Busca v-if="buscaAberta" @fechar="buscaAberta=false" @ir="irBusca"></Busca>
     <div v-if="ui.toast" class="toast" role="status">{{ ui.toast }}</div>

@@ -91,6 +91,8 @@ export async function eventosDesejados(hoje = hojeStr()) {
     if (c.prazoFinal && c.prazoFinal >= hoje) por('prazoF|' + c.id, { ...ev9(c.prazoFinal, '🎓 Prazo final: ' + c.nome), reminders: lembretes([30 * 1440, 7 * 1440, 0]) }, c.prazoFinal);
   }
   for (const d of disciplinas) if (!d.excluido && d.dataProva && d.dataProva >= hoje) por('prova|' + d.id, { ...ev9(d.dataProva, '📝 Prova: ' + d.nome), reminders: lembretes([7 * 1440, 1440, 0]) }, d.dataProva);
+  // Lua: vacinas, preventivos, banho e retornos ao veterinário (véspera e no dia às 9h)
+  try { const { eventosAgenda } = await import('./servicos/lua-servico.js'); for (const e of await eventosAgenda(hoje, fim)) por(e.chave, ev9(e.data, e.titulo), e.data); } catch { /* seção da Lua opcional */ }
   return out;
 }
 
