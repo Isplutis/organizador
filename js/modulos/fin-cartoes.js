@@ -43,28 +43,33 @@ export default {
         const porBill = {};
         for (const b of oficiais) { const x = add(fatDoVenc(b.vencimento)); x.oficial = b; x.venc = b.vencimento; porBill[b.id] = x.fat; }
         const minhas = [...imps.value.filter((x) => x.conta === contaBanco.value && x.status !== 'ignorado' && x.data >= somaDias(hojeStr(), -400)), ...((pendC.value?.porConta || {})[contaBanco.value] || [])];
-        const pags = [];
+        const pags = [], ultParc = {};
         for (const x of minhas) {
           if (!x.saida && RE_PAG.test(x.descricao || '')) { pags.push(x); continue; }
           const f = (x.fatura && porBill[x.fatura]) || (x.parcela?.n > 1 ? F.addMes(fatDaData(x.parcela.compra || x.data), x.parcela.n - 1) : fatDaData(x.data)), y = add(f), v = x.saida ? x.valor : -x.valor;
           y.lancs.push({ id: x.id, data: x.data, descricao: x.descricao, valor: x.valor, tipo: x.saida ? 'desp' : 'rec', categoriaId: catDe(x), parcela: x.parcela, banco: true, confirmado: x.status === 'confirmado', pendente: !!x.pendente, imp: x });
           y.somaCompras = (y.somaCompras || 0) + v;
-          // parcelas que ainda vão cair nas próximas faturas
-          if (x.saida && x.parcela && x.parcela.total > x.parcela.n) for (let i = 1; i <= x.parcela.total - x.parcela.n; i++) { const z = add(F.addMes(f, i)); z.futuro = (z.futuro || 0) + x.valor; }
+          if (x.saida && x.parcela && x.parcela.total > 1) { const gk = [x.parcela.compra || '', x.parcela.total, Math.round(x.valor * 100), (x.descricao || '').toLowerCase().replace(/\d+\s*\/\s*\d+/g, '').trim().slice(0, 20)].join('|'); if (!ultParc[gk] || ultParc[gk].n < x.parcela.n) ultParc[gk] = { n: x.parcela.n, total: x.parcela.total, f, valor: x.valor }; }
         }
+        // parcelas que ainda vão cair nas próximas faturas (uma projeção por compra, a partir da última parcela recebida)
+        for (const u of Object.values(ultParc)) for (let i = 1; i <= u.total - u.n; i++) { const z = add(F.addMes(u.f, i)); z.futuro = (z.futuro || 0) + u.valor; }
         // pagamentos: cada um vai para a fatura fechada mais próxima do vencimento (janela −20/+15 dias)
         const fechadas = Object.values(g).filter((x) => x.venc).sort((a, b) => a.venc.localeCompare(b.venc));
         for (const p of pags.sort((a, b) => a.data.localeCompare(b.data))) {
           // sem fatura fechada em aberto na janela: conta como pagamento antecipado da fatura atual
           const alvo = fechadas.find((x) => p.data >= somaDias(x.venc, -20) && p.data <= somaDias(x.venc, 15) && (x.pagoBanco || 0) < (x.oficial?.total ?? x.somaCompras ?? 0) - 0.5)
-            || add(fechadas.length ? F.addMes(fechadas[fechadas.length - 1].fat, 1) : fatDaData(p.data));
+            || (fechadas.length && p.data <= fechadas[fechadas.length - 1].venc
+              ? fechadas.slice().sort((a, b) => Math.abs(new Date(a.venc) - new Date(p.data)) - Math.abs(new Date(b.venc) - new Date(p.data)))[0]
+              : add(fechadas.length ? F.addMes(fechadas[fechadas.length - 1].fat, 1) : fatDaData(p.data)));
           if (alvo) { alvo.pagoBanco = (alvo.pagoBanco || 0) + p.valor; alvo.pagamentos.push({ id: p.id, data: p.data, valorPara: p.valor, banco: true }); }
         }
         // lançamentos do app neste cartão que não vieram do banco (não somam, só aparecem)
         const ligados = new Set(minhas.map((x) => x.lancId).filter(Boolean));
         for (const l of D.lancs.value) if (!l.excluido && l.tipo !== 'transf' && l.cartaoId === k.value.id && l.fatura && !ligados.has(l.id)) add(l.fatura).soApp.push(l);
         for (const x of Object.values(g)) {
-          x.gasto = +(x.oficial?.total ?? (x.somaCompras || 0) + (x.lancs.length ? 0 : x.futuro || 0)).toFixed(2);
+          x.compras = +(x.somaCompras || 0).toFixed(2);
+          x.previsto = !x.oficial && !x.lancs.length && !!x.futuro;
+          x.gasto = +(x.oficial ? Math.max(0, x.oficial.total) : x.lancs.length ? x.compras : x.futuro || 0).toFixed(2);
           x.pago = +(x.pagoBanco || 0).toFixed(2);
           x.lancs.sort((a, b) => b.data.localeCompare(a.data));
           x.venc ||= k.value.configurado ? F.vencimentoDe(k.value, x.fat) : null;
@@ -104,12 +109,18 @@ export default {
       return Object.values(m).sort((a, b) => b.v - a.v).map((x) => ({ ...x, pct: Math.round(x.v / tot * 100) }));
     });
     // próximas faturas (parcelas já lançadas)
-    const proximas = computed(() => Object.values(faturas.value).map((x) => (banco.value && !x.lancs.length && x.futuro ? { ...x, gasto: x.futuro } : x)).filter((x) => x.fat > aberta.value).sort((a, b) => a.fat.localeCompare(b.fat)).slice(0, 12));
+    const proximas = computed(() => Object.values(faturas.value).filter((x) => x.fat > aberta.value).sort((a, b) => a.fat.localeCompare(b.fat)).slice(0, 12));
     // histórico: últimas 12 faturas até a aberta
     const hist = computed(() => Array.from({ length: 12 }, (_, i) => { const f = F.addMes(aberta.value, i - 11); const x = faturas.value[f]; return { fat: f, rot: rotFat(f), v: x ? x.gasto : 0, resta: x ? x.resta : 0, ab: f === aberta.value }; }));
     const mxHist = computed(() => Math.max(1, ...hist.value.map((x) => x.v)));
     const alertas = computed(() => {
       const a = [], kk = k.value; if (!kk) return a;
+      if (contaBanco.value) {
+        const mi = imps.value.filter((x) => x.conta === contaBanco.value), ult = mi.map((x) => x.data).sort().pop();
+        const it = (cfgPl.value?.contas || []).find((i) => (i.contas || []).some((c) => c.id === contaBanco.value));
+        if (!mi.length && !((pendC.value?.porConta || {})[contaBanco.value] || []).length) a.push({ n: 'medio', t: `${it?.banco || 'O banco'} não envia as compras deste cartão pela conexão — só limite e valor usado. As faturas abaixo usam o que estiver lançado no app.` });
+        else if (ult && ult < somaDias(hojeStr(), -10)) a.push({ n: 'medio', t: `O banco enviou compras do cartão só até ${dc(ult)}${it?.execucao && it.execucao !== 'SUCCESS' ? ' (última atualização: ' + it.execucao + ')' : ''}. Faturas depois disso ficam incompletas até ele mandar o resto.` });
+      }
       if (!kk.configurado) { a.push({ n: 'medio', t: 'Configure fechamento e vencimento em Ajustes › Cartões.' }); return a; }
       const fech = `${aberta.value}-${String(kk.fechamento).padStart(2, '0')}`;
       const dF = fech ? difD(fech, hojeStr()) : null;
@@ -170,7 +181,7 @@ export default {
         <section class="lv-pag">
           <div class="lv-tit-l"><h3 class="lv-tit">💳 {{ k.nome }}</h3><small class="suave">{{ k.configurado ? 'fecha dia ' + k.fechamento + ' · vence dia ' + k.vencimento : 'datas não configuradas' }}</small></div>
           <div class="lv-l"><span>Limite</span><i></i><b class="num">{{ lim.limite ? fmtR(lim.limite, 0) : '—' }}</b></div>
-          <div class="lv-l"><span>Usado{{ lim.banco ? '' : ' (com parcelas futuras)' }}</span><i></i><b class="num">{{ fmtR(lim.usado) }}</b></div>
+          <div class="lv-l"><span>Usado (inclui parcelas futuras)</span><i></i><b class="num">{{ fmtR(lim.usado) }}</b></div>
           <div class="lv-l lv-total"><span>Disponível</span><i></i><b class="num">{{ lim.livre != null ? fmtR(lim.livre) : '—' }}</b></div>
           <span v-if="lim.limite" class="lv-barra lv-kt-lim"><i :class="{ alto: lim.pct >= 80, medio: lim.pct >= 60 && lim.pct < 80 }" :style="{ width: Math.min(100, lim.pct) + '%' }"></i></span>
           <small class="suave lv-kt-fonte">{{ banco ? '🏦 Atualizado pelo banco' + (ultimaOficial ? ' · faturas oficiais' : ' · faturas calculadas pelas compras') : 'Com base nos lançamentos do app' }}</small>
@@ -191,7 +202,8 @@ export default {
       <div class="lv-col">
         <section class="lv-pag lv-pag-t">
           <div class="lv-folha-cab lv-kt-nav"><button class="lv-seta" aria-label="Fatura anterior" @click="mover(-1)">‹</button><div class="lv-mes"><b>Fatura {{ rotFat(fat.fat) }}</b><small>vence {{ dc(fat.venc) }} · <span class="lv-kt-st" :class="status.c">{{ status.t }}</span></small></div><button class="lv-seta" aria-label="Próxima fatura" @click="mover(1)">›</button></div>
-          <div class="lv-l"><span>Total da fatura</span><i></i><b class="num">{{ fmtR(fat.gasto) }}</b></div>
+          <div class="lv-l"><span>{{ fat.previsto ? 'Parcelas previstas' : fat.oficial ? 'Total da fatura (banco)' : 'Total das compras' }}</span><i></i><b class="num">{{ fmtR(fat.gasto) }}</b></div>
+          <div v-if="fat.oficial && Math.abs((fat.compras || 0) - fat.gasto) > 1" class="lv-l lv-sub"><span>Compras e estornos desta fatura</span><i></i><b class="num">{{ fmtR(fat.compras) }}</b></div>
           <div v-if="fat.pago" class="lv-l"><span>Pago</span><i></i><b class="num lv-ent">− {{ fmtR(fat.pago) }}</b></div>
           <div class="lv-l lv-total"><span>A pagar</span><i></i><b class="num">{{ fmtR(fat.resta) }}</b></div>
           <button v-if="fat.resta > 0 && status.t !== 'futura'" class="lv-btn-p lv-kt-pg" @click="pagar">Pagar fatura</button>
