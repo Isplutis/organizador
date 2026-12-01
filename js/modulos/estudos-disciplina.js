@@ -23,11 +23,17 @@ export default {
     const ed = reactive({ tipo: null, alvo: null, a: '', b: '', c: '' });
     const abrir = (tipo, alvo, a = '', b = '', c2 = '') => Object.assign(ed, { tipo, alvo, a: String(a ?? ''), b: String(b ?? ''), c: String(c2 ?? '') });
     const fechar = () => { ed.tipo = null; };
-    const titulos = { aula: 'Concluir aula', feita: 'Aula concluída', ativ: 'Atividade objetiva', prova: 'Prova final', unidade: 'Nova unidade', renUni: 'Unidade', secao: 'Nova seção', addAulas: 'Adicionar aulas', renDisc: 'Disciplina' };
+    const titulos = { aula: 'Aula', feita: 'Aula concluída', ativ: 'Atividade objetiva', prova: 'Prova final', unidade: 'Nova unidade', renUni: 'Unidade', secao: 'Nova seção', addAulas: 'Adicionar aulas', renDisc: 'Disciplina' };
 
     function clicarAula(a) {
       if (a.concluida) abrir('feita', a, a.duracaoMin ?? '', a.nome);
-      else abrir('aula', a, '', a.nome);
+      else abrir('aula', a, a.duracaoMin ?? '', a.nome);
+    }
+    // salva duração e nome sem marcar a aula como concluída
+    async function salvarSemConcluir() {
+      const min = E.lerDuracao(ed.a);
+      if (!(min > 0)) return avisar('Informe a duração da aula (ex.: 12, 12min, 1h05)');
+      try { await E.editarAula(ed.alvo.id, { duracaoMin: min, nome: ed.b.trim() }); avisar('Tempo salvo'); fechar(); } catch (e) { avisar('Erro: ' + e.message); }
     }
     async function salvar() {
       const t = ed.tipo, x = ed.alvo;
@@ -68,7 +74,7 @@ export default {
     async function excluirUni() { if (await pergunta(`Excluir “${ed.alvo.nome}”?`, 'A unidade e as aulas dela saem da contagem.')) { await E.excluirUnidade(ed.alvo.id); fechar(); } }
     async function excluirSec(s) { if (await pergunta(`Excluir “${s.nome}”?`, 'A seção e as aulas dela saem da contagem.')) await E.excluirSecao(s.id); }
     async function excluirDisc() { menu.value = false; if (await pergunta(`Excluir a disciplina “${d.value.nome}”?`, 'Unidades, aulas e notas dela saem do plano. As sessões de estudo continuam no histórico.')) { await E.excluirDisciplina(props.disciplinaId); est.voltar(); } }
-    return { menu, proxima, irProxima, est, c, d, abertas, nomeAula, notaTxt, ed, abrir, fechar, titulos, clicarAula, salvar, desmarcar, excluirAula, excluirUni, excluirSec, excluirDisc, hm: E.hm, fmtNum };
+    return { salvarSemConcluir, menu, proxima, irProxima, est, c, d, abertas, nomeAula, notaTxt, ed, abrir, fechar, titulos, clicarAula, salvar, desmarcar, excluirAula, excluirUni, excluirSec, excluirDisc, hm: E.hm, fmtNum };
   },
   template: `
   <div v-if="d" class="pilha disc" @click="menu=false">
@@ -121,7 +127,7 @@ export default {
         <label class="campo">Duração da aula (ex.: 12, 12min, 1h05) <input v-model="ed.a" autofocus @keyup.enter="salvar"></label>
         <label class="campo">Nome (opcional) <input v-model="ed.b" :placeholder="nomeAula(ed.alvo)"></label>
         <p class="dica">Tempo do vídeo/material. Seu tempo real vem do cronômetro.</p>
-        <div class="acoes"><template v-if="ed.tipo==='feita'"><button class="btn" @click="desmarcar">Desmarcar</button></template><button class="btn perigo" @click="excluirAula">Excluir</button><span class="espaco"></span><button class="btn" @click="fechar">Cancelar</button><button class="btn primario" @click="salvar">{{ ed.tipo==='aula' ? 'Concluir' : 'Salvar' }}</button></div>
+        <div class="acoes"><template v-if="ed.tipo==='feita'"><button class="btn" @click="desmarcar">Desmarcar</button></template><button class="btn perigo" @click="excluirAula">Excluir</button><span class="espaco"></span><button class="btn" @click="fechar">Cancelar</button><button v-if="ed.tipo==='aula'" class="btn" @click="salvarSemConcluir">Salvar tempo</button><button class="btn primario" @click="salvar">{{ ed.tipo==='aula' ? 'Concluir' : 'Salvar' }}</button></div>
       </template>
       <template v-else-if="ed.tipo==='ativ' || ed.tipo==='prova'">
         <div class="grade-2"><label class="campo">Nota obtida <input v-model="ed.a" inputmode="decimal" placeholder="vazio = não feita" autofocus></label><label class="campo">Pontuação máxima <input v-model="ed.b" inputmode="decimal"></label></div>

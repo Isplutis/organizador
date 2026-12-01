@@ -6,7 +6,7 @@ import * as B from '../servicos/backup-servico.js';
 import { gcal, ativarCalendar, desativarCalendar, sincronizarCalendar } from '../gcal.js';
 import { sync, conectar, resolverPrimeira, desconectar, sincronizar, carregarLogin, ID_FIXO } from '../sync.js';
 
-export const VERSAO = '1.0.1';
+export const VERSAO = '1.0.3';
 
 export default {
   components: { Modal },

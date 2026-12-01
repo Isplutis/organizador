@@ -56,6 +56,14 @@ export default {
       await R.marcar(hoje.value, 'duolingo', '', feitoHoje.value ? null : 'f');
       if (!feitoHoje.value) avisar('Duolingo feito! Ofensiva atualizada.');
     }
+    // ontem pode ser ajustado (esqueceu de marcar no app)
+    const ontem = computed(() => R.somaDias(hoje.value, -1));
+    const feitoOntem = computed(() => feitos.value.has(ontem.value));
+    async function alternarDia(h) {
+      if (h.s !== hoje.value && h.s !== ontem.value) return avisar('Só hoje e ontem podem ser ajustados');
+      await R.marcar(h.s, 'duolingo', '', h.feito ? null : 'f');
+      avisar(h.feito ? 'Desmarcado' : (h.s === ontem.value ? 'Ontem marcado como feito' : 'Duolingo feito!'));
+    }
     const ed = reactive({ tipo: null, v: '' });
     // recorde: maior entre a ofensiva atual e a maior sequência de dias feitos no histórico
     const recorde = computed(() => { const d = [...feitos.value].sort(); let m = 0, run = 0, ant = null; for (const x of d) { run = ant && R.somaDias(ant, 1) === x ? run + 1 : 1; m = Math.max(m, run); ant = x; } return Math.max(m, ofen.value); });
@@ -72,7 +80,7 @@ export default {
       if (ed.tipo === 'rating') await E.salvarRating(n); else await E.corrigirOfensiva(n, feitoHoje.value);
       ed.tipo = null; avisar('Atualizado');
     }
-    return { recorde, avisoNoite, menu, irPalavras, xTotal, anelRev, xPend, irXadrez, aba, irAba, estI, pend, pdd, cfg, cap, chess, salvarChess, irTreino, ofen, idioma, feitoHoje, hist, rating, evol, maxR, minR, concluir, ed, salvar };
+    return { ontem, feitoOntem, alternarDia, recorde, avisoNoite, menu, irPalavras, xTotal, anelRev, xPend, irXadrez, aba, irAba, estI, pend, pdd, cfg, cap, chess, salvarChess, irTreino, ofen, idioma, feitoHoje, hist, rating, evol, maxR, minR, concluir, ed, salvar };
   },
   template: `
   <div class="pilha duo">
@@ -89,7 +97,8 @@ export default {
         </div>
         <p v-if="avisoNoite" class="duo-noite">Ainda não marcado hoje: conclua para não perder os {{ ofen }} dias.</p>
         <button class="btn duo-concluir" :class="feitoHoje ? 'feito' : 'primario'" @click="concluir">{{ feitoHoje ? 'Feito hoje ✓' : 'Concluir o dia' }}</button>
-        <div class="duo-hist"><span v-for="h in hist" :key="h.s" :class="{ feito: h.feito, x: h.xadrez, hoje: h.hoje }" :data-tip="h.tit">{{ h.l }}</span></div>
+        <div class="duo-hist"><span v-for="h in hist" :key="h.s" :class="{ feito: h.feito, x: h.xadrez, hoje: h.hoje, edit: h.hoje || h.s===ontem }" :data-tip="h.tit + (h.hoje || h.s===ontem ? ' · toque para ajustar' : '')" :role="h.hoje || h.s===ontem ? 'button' : null" @click="alternarDia(h)">{{ h.l }}</span></div>
+        <button v-if="!feitoOntem" class="btn-link duo-ontem" @click="alternarDia({ s: ontem, feito: false })">Esqueci de marcar ontem → marcar como feito</button>
         <small class="duo-leg"><span><i class="la"></i> Alemão</span><span><i class="lx"></i> Xadrez</span><span>apagado = não feito · também marca pela Rotina</span></small>
       </div>
 

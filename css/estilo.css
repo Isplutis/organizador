@@ -1212,8 +1212,8 @@ main.tela-rotina > section { padding-bottom: 84px; }
 .lv-ant td { color: #A69A80; font-size: 12px; border-bottom: 1px solid var(--lv-linha) !important; } .lv-ant td.num { color: #F4EEDD; }
 .lv-vazio { text-align: center; padding: 18px 4px !important; }
 .lv-rodape { margin-top: 8px; border-top: 1px solid var(--lv); padding-top: 2px; }
-.lv-moeda { font-size: 9px; text-transform: none; letter-spacing: 0; color: #6F6650; margin-left: 4px; display: inline !important; } .lv-razao td.num { font-size: 13px; }
-.lv-razao th:nth-child(2) { white-space: nowrap; }
+.lv-moeda { font-size: 9px; text-transform: none; letter-spacing: 0; color: #6F6650; display: block !important; margin: 1px 0 0; } .lv-razao td.num { font-size: 13px; }
+.lv-razao th:nth-child(2) { white-space: normal; }
 
 /* Finanças: bordô + dourado (v0.32.1) */
 .lv-tit { color: var(--lv-ouro); }
@@ -1556,3 +1556,4 @@ main.tela-rotina > section { padding-bottom: 84px; }
   body.imp-lua .lua-ficha h2 { break-after: avoid; } body.imp-lua .lf-t tr { break-inside: avoid; }
   @page { margin: 14mm; }
 }
+.duo-hist span.edit { cursor: pointer; outline: 1px dashed rgba(229,155,240,.55); outline-offset: 1px; } .duo-ontem { align-self: center; font-size: 12px; }
