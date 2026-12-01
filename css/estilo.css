@@ -1821,3 +1821,19 @@ main.tela-rotina > section { padding-bottom: 84px; }
 .pc-add input { min-width: 0; width: 100%; }
 .pc-h input, .pc-hora input { min-width: 0; }
 .ca-mostrar { width: 100%; margin: 4px 0 10px; }
+.lv-kt-nc { font-style: normal; font-size: .68rem; margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: rgba(227,191,106,.15); color: var(--lv-ouro, #E3BF6A); }
+.lv-kt-fonte { display: block; margin-top: 6px; font-size: .74rem; }
+.rs-topo-fixo { margin: 4px 0 10px; padding: 6px 10px 4px; border-radius: 14px; border: 1px solid rgba(167,139,250,.55); background: rgba(167,139,250,.08); }
+.rs-topo-tit { color: #A78BFA; margin: 4px 0 2px; }
+/* ===== Casa em azul petróleo ===== */
+.menu button[data-k="casa"] { --mc: #3FA3AC; --mf: #0F2A2D; }
+.casa { --ct: #4FB3BC; --ct2: #1F6E76; --cp: #8AD7D0; --ctf: rgba(63,163,172,.10); }
+.ca-l .btn-st.o.on { background: #8AD7D0; border-color: #8AD7D0; color: #08191b; }
+.ca-ch button.on { background: linear-gradient(135deg, #4FB3BC, #1F6E76) !important; color: #06181a !important; }
+.ca-fab { background: linear-gradient(135deg, #4FB3BC, #1F6E76) !important; color: #06181a !important; }
+.ca-anel { background: conic-gradient(var(--ct) calc(var(--p) * 1%), rgba(255,255,255,.08) 0); }
+.casa-it { border-left: 3px solid #3FA3AC !important; background: linear-gradient(90deg, rgba(63,163,172,.10), transparent 60%); }
+.ca-alerta { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(79,179,188,.45); background: rgba(63,163,172,.10); color: inherit; font: inherit; font-size: .9rem; text-align: left; cursor: pointer; }
+.ca-alerta b { color: #4FB3BC; }
+.ca-alerta.atr { border-color: rgba(255,140,120,.5); background: rgba(255,120,100,.08); }
+.ca-alerta.atr b { color: #F0A58A; }
