@@ -18,6 +18,7 @@ import Casa from './modulos/casa.js';
 import LuaFlutuante from './modulos/lua-flutuante.js';
 import DiaPlano from './modulos/dia-plano.js';
 import DiaRevisao from './modulos/dia-revisao.js';
+import CasaDuplicadas from './modulos/casa-duplicadas.js';
 import { garantirAgua, migracoes } from './servicos/rotina-servico.js';
 import { garantirEstudos } from './servicos/estudos-servico.js';
 import { garantirFinancas } from './servicos/fin-servico.js';
@@ -52,7 +53,7 @@ const ICONES = {
 };
 
 const App = {
-  components: { Busca, Confirmacao, CronFlutuante, LuaFlutuante, DiaPlano, DiaRevisao },
+  components: { Busca, Confirmacao, CronFlutuante, LuaFlutuante, DiaPlano, DiaRevisao, CasaDuplicadas },
   setup() {
     const inicial = location.hash.slice(1);
     const aba = ref(MODULOS[inicial] ? inicial : 'inicio');
@@ -99,6 +100,7 @@ const App = {
       <LuaFlutuante v-if="aba!=='lua'" @abrir="ir('lua')"></LuaFlutuante>
       <DiaPlano></DiaPlano>
       <DiaRevisao></DiaRevisao>
+      <CasaDuplicadas></CasaDuplicadas>
     </div>
     <Busca v-if="buscaAberta" @fechar="buscaAberta=false" @ir="irBusca"></Busca>
     <div v-if="ui.toast" class="toast" role="status">{{ ui.toast }}</div>

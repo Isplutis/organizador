@@ -1821,8 +1821,6 @@ main.tela-rotina > section { padding-bottom: 84px; }
 .pc-add input { min-width: 0; width: 100%; }
 .pc-h input, .pc-hora input { min-width: 0; }
 .ca-mostrar { width: 100%; margin: 4px 0 10px; }
-.lv-kt-nc { font-style: normal; font-size: .68rem; margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: rgba(227,191,106,.15); color: var(--lv-ouro, #E3BF6A); }
-.lv-kt-fonte { display: block; margin-top: 6px; font-size: .74rem; }
 .rs-topo-fixo { margin: 4px 0 10px; padding: 6px 10px 4px; border-radius: 14px; border: 1px solid rgba(167,139,250,.55); background: rgba(167,139,250,.08); }
 .rs-topo-tit { color: #A78BFA; margin: 4px 0 2px; }
 /* ===== Casa em azul petróleo ===== */
@@ -1837,5 +1835,8 @@ main.tela-rotina > section { padding-bottom: 84px; }
 .ca-alerta b { color: #4FB3BC; }
 .ca-alerta.atr { border-color: rgba(255,140,120,.5); background: rgba(255,120,100,.08); }
 .ca-alerta.atr b { color: #F0A58A; }
-.lv-kt-diag { width: 100%; margin: 4px 0; padding: 10px; border-radius: 10px; border: 1px dashed var(--lv-linha, #444); background: none; color: var(--lv-fraco, #aaa); font: inherit; font-size: .85rem; cursor: pointer; }
-.lv-kt-diagtxt { width: 100%; font-family: ui-monospace, monospace; font-size: .7rem; margin-bottom: 8px; }
+.cd-lista { display: grid; margin: 6px 0; }
+.cd-it { display: flex; align-items: center; gap: 10px; background: none; border: 0; border-bottom: 1px solid var(--borda); color: inherit; font: inherit; text-align: left; padding: 10px 2px; cursor: pointer; }
+.cd-it i { width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid #3FA3AC; display: grid; place-items: center; font-style: normal; font-size: .8rem; flex: none; }
+.cd-it.on i { background: #3FA3AC; color: #06181a; }
+.cd-it span { display: grid; } .cd-it small { color: var(--suave); }
