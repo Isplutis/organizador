@@ -4,6 +4,7 @@ import { avisar } from '../ui.js';
 import * as F from '../servicos/fin-servico.js';
 import { hojeStr, somaDias } from '../servicos/rotina-servico.js';
 import { db, vivo } from '../db.js';
+import { VERSAO } from './config.js';
 import { aplicaRegra, categoriaPor } from '../servicos/pluggy-servico.js';
 
 const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -20,10 +21,10 @@ export default {
     const escolher = (id) => { selId.value = id; sessionStorage.setItem('finCartao', id); fatSel.value = ''; };
     const ini = computed(() => D.inicio.value?.data || '0000');
     // ---- dados do banco (Pluggy): compras, pagamentos e faturas oficiais do cartão vinculado ----
-    const imps = vivo(() => db.fImport.toArray(), []), cfgPl = vivo(() => db.meta.get('pluggyCfg'), null), bills = vivo(() => db.meta.get('pluggyFaturas'), null);
+    const imps = vivo(() => db.fImport.toArray(), []), cfgPl = vivo(() => db.meta.get('pluggyCfg'), null), bills = vivo(() => db.meta.get('pluggyFaturas'), null), pendC = vivo(() => db.meta.get('pluggyPendCartao'), null);
     const contaBanco = computed(() => (k.value ? Object.entries(cfgPl.value?.mapa || {}).find(([, ref]) => ref === 'k:' + k.value.id)?.[0] || null : null));
     const infoBanco = computed(() => (contaBanco.value ? (cfgPl.value?.contas || []).flatMap((it) => it.contas || []).find((c) => c.id === contaBanco.value) || null : null));
-    const banco = computed(() => !!contaBanco.value && imps.value.some((x) => x.conta === contaBanco.value));
+    const banco = computed(() => !!contaBanco.value && (imps.value.some((x) => x.conta === contaBanco.value) || ((pendC.value?.porConta || {})[contaBanco.value] || []).length > 0 || Array.isArray((bills.value?.porConta || {})[contaBanco.value])));
     // fatura (AAAA-MM no padrão do app) a partir da data de vencimento
     const fatDoVenc = (venc) => { const m = venc.slice(0, 7), kk = k.value; return kk?.configurado && kk.vencimento <= kk.fechamento ? F.addMes(m, -1) : m; };
     const fatDaData = (d) => (k.value?.configurado ? F.faturaDe(k.value, d) : d.slice(0, 7));
@@ -41,12 +42,12 @@ export default {
         const oficiais = Array.isArray(lista) ? lista.filter((b) => b.vencimento) : [];
         const porBill = {};
         for (const b of oficiais) { const x = add(fatDoVenc(b.vencimento)); x.oficial = b; x.venc = b.vencimento; porBill[b.id] = x.fat; }
-        const minhas = imps.value.filter((x) => x.conta === contaBanco.value && x.status !== 'ignorado' && x.data >= somaDias(hojeStr(), -400));
+        const minhas = [...imps.value.filter((x) => x.conta === contaBanco.value && x.status !== 'ignorado' && x.data >= somaDias(hojeStr(), -400)), ...((pendC.value?.porConta || {})[contaBanco.value] || [])];
         const pags = [];
         for (const x of minhas) {
           if (!x.saida && RE_PAG.test(x.descricao || '')) { pags.push(x); continue; }
-          const f = (x.fatura && porBill[x.fatura]) || fatDaData(x.data), y = add(f), v = x.saida ? x.valor : -x.valor;
-          y.lancs.push({ id: x.id, data: x.data, descricao: x.descricao, valor: x.valor, tipo: x.saida ? 'desp' : 'rec', categoriaId: catDe(x), parcela: x.parcela, banco: true, confirmado: x.status === 'confirmado', imp: x });
+          const f = (x.fatura && porBill[x.fatura]) || (x.parcela?.n > 1 ? F.addMes(fatDaData(x.parcela.compra || x.data), x.parcela.n - 1) : fatDaData(x.data)), y = add(f), v = x.saida ? x.valor : -x.valor;
+          y.lancs.push({ id: x.id, data: x.data, descricao: x.descricao, valor: x.valor, tipo: x.saida ? 'desp' : 'rec', categoriaId: catDe(x), parcela: x.parcela, banco: true, confirmado: x.status === 'confirmado', pendente: !!x.pendente, imp: x });
           y.somaCompras = (y.somaCompras || 0) + v;
           // parcelas que ainda vão cair nas próximas faturas
           if (x.saida && x.parcela && x.parcela.total > x.parcela.n) for (let i = 1; i <= x.parcela.total - x.parcela.n; i++) { const z = add(F.addMes(f, i)); z.futuro = (z.futuro || 0) + x.valor; }
@@ -127,10 +128,37 @@ export default {
       if (ib && ib.limite) { const usado = Math.max(0, ib.limite - (ib.disponivel ?? ib.limite)); return { limite: ib.limite, usado, livre: ib.disponivel ?? null, pct: Math.round(usado / ib.limite * 100), banco: true }; }
       return { limite: k.value?.limite, usado: k.value?.usado, livre: k.value?.livre, pct: k.value?.pct, banco: false };
     });
+    // Diagnóstico: resumo dos dados do banco e do cálculo (sem senhas/chaves) para copiar e enviar
+    const diag = ref('');
+    async function diagnostico() {
+      const L = [], cfg = cfgPl.value || {}, imp = imps.value, fb = bills.value?.porConta || {};
+      L.push('DIAGNÓSTICO CARTÕES · ' + new Date().toISOString().slice(0, 16) + ' · app ' + VERSAO);
+      L.push('última atualização do banco: ' + (localStorage.getItem('pluggyUlt') || '—') + ' · faturas oficiais em: ' + (bills.value?.atualizadoEm || 'nunca'));
+      for (const it of cfg.contas || []) {
+        L.push(`\n# ${it.banco || '?'} ${it.erro ? 'ERRO: ' + it.erro : ''} status=${it.status || ''}/${it.execucao || ''}`);
+        for (const c of it.contas || []) {
+          const mi = imp.filter((x) => x.conta === c.id), st = {}, pend = ((pendC.value?.porConta || {})[c.id] || []);
+          for (const x of mi) st[x.status] = (st[x.status] || 0) + 1;
+          L.push(`- conta ${c.id.slice(0, 8)} tipo=${c.tipo}/${c.subtipo || ''} nome="${c.nome || ''}" vínculo=${(cfg.mapa || {})[c.id] || '—'} saldo=${c.saldo ?? ''} limite=${c.limite ?? ''} disp=${c.disponivel ?? ''} fech=${c.fechamento || ''} venc=${c.vencimento || ''}`);
+          L.push(`  importadas=${mi.length} ${JSON.stringify(st)} saídas=${mi.filter((x) => x.saida).length} entradas=${mi.filter((x) => !x.saida).length} comFatura=${mi.filter((x) => x.fatura).length} parceladas=${mi.filter((x) => x.parcela).length} pendentesCartão=${pend.length} (${pend.reduce((a, x) => a + (x.saida ? x.valor : 0), 0).toFixed(0)}) período=${mi.map((x) => x.data).sort()[0] || '—'}..${mi.map((x) => x.data).sort().pop() || '—'}`);
+          if (c.tipo === 'CREDIT') {
+            const porMes = {}; for (const x of mi) { const m = x.data.slice(0, 7); porMes[m] = porMes[m] || [0, 0, 0]; porMes[m][x.saida ? 0 : 1] += x.valor; porMes[m][2]++; }
+            L.push('  por mês (compras/créditos/qtd): ' + Object.entries(porMes).sort().map(([m, v]) => `${m}:${v[0].toFixed(0)}/${v[1].toFixed(0)}/${v[2]}`).join(' '));
+            const ofi = fb[c.id]; L.push('  faturas oficiais: ' + (Array.isArray(ofi) ? ofi.map((b) => `${b.vencimento}=${b.total}`).join(' ') || 'nenhuma' : ofi?.erro ? 'ERRO ' + ofi.erro : 'não buscadas'));
+            L.push('  amostra: ' + mi.slice().sort((a, b) => b.data.localeCompare(a.data)).slice(0, 8).map((x) => `${x.data} ${x.saida ? '-' : '+'}${x.valor} ${x.parcela ? x.parcela.n + '/' + x.parcela.total + (x.parcela.compra ? '@' + x.parcela.compra : '') : ''} ${x.fatura ? 'F' : ''} "${(x.descricao || '').slice(0, 18)}"`).join(' | '));
+          }
+        }
+      }
+      L.push('\n# Cartões no app');
+      for (const kk of cartoes.value) L.push(`- ${kk.nome} id=${kk.id} fech=${kk.fechamento || '—'} venc=${kk.vencimento || '—'} limite=${kk.limite || '—'} aberta=${kk.aberta || ''} usadoApp=${(kk.usado || 0).toFixed(2)} lancsApp=${D.lancs.value.filter((l) => !l.excluido && l.cartaoId === kk.id).length} vinculado=${Object.entries(cfg.mapa || {}).find(([, r]) => r === 'k:' + kk.id)?.[0]?.slice(0, 8) || 'NÃO'}`);
+      if (k.value) L.push(`\n# Faturas calculadas (${k.value.nome}, modo ${banco.value ? 'banco' : 'app'}): ` + Object.values(faturas.value).sort((a, b) => a.fat.localeCompare(b.fat)).map((x) => `${x.fat}${x.oficial ? '*' : ''}=${x.gasto.toFixed(0)} pago ${x.pago.toFixed(0)} (${x.lancs.length}c)`).join(' · '));
+      diag.value = L.join('\n');
+      try { await navigator.clipboard.writeText(diag.value); avisar('Diagnóstico copiado'); } catch { avisar('Copie o texto abaixo'); }
+    }
     const editar = (l) => { if (l.banco) { if (l.imp?.lancId) { const x = D.lancs.value.find((y) => y.id === l.imp.lancId); if (x) return abrirLanc({ editar: x }); } return avisar(l.confirmado ? 'Lançamento confirmado' : 'Veio do banco e ainda não foi confirmado — confirme em Finanças › Banco'); } abrirLanc({ editar: l }); };
     const descCat = (l) => { const c = fin.value.catPor[l.categoriaId]; const t = fin.value.topo(l.categoriaId); return c ? (c.paiId && t ? t.nome + ' › ' + c.nome : c.nome) : 'Sem categoria'; };
     const fn = (v) => (v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    return { banco, lim, ultimaOficial, irFat, cartoes, k, escolher, fat, atual, aberta, mover, status, porCat, proximas, hist, mxHist, alertas, pagar, editar, descCat, rotFat, dc, fn, fmtR: F.fmtR };
+    return { diag, diagnostico, banco, lim, ultimaOficial, irFat, cartoes, k, escolher, fat, atual, aberta, mover, status, porCat, proximas, hist, mxHist, alertas, pagar, editar, descCat, rotFat, dc, fn, fmtR: F.fmtR };
   },
   template: `
   <div class="lv-kt">
@@ -153,6 +181,8 @@ export default {
           <div class="lv-kt-hist"><button v-for="h in hist" :key="h.fat" class="lv-kt-b" :class="{ ab: h.ab, sel: h.fat===atual, pend: h.resta > 0 && !h.ab }" :data-tip="h.rot + ': ' + fmtR(h.v) + (h.resta > 0 && !h.ab ? ' · em aberto ' + fmtR(h.resta) : '')" @click="irFat(h.fat)"><i :style="{ height: Math.max(3, h.v / mxHist * 100) + '%' }"></i><small>{{ h.rot.slice(0, 3) }}</small></button></div>
           <small class="suave">Barra clara = fatura aberta · contorno âmbar = em aberto. Toque para ver a fatura.</small>
         </section>
+        <button class="lv-kt-diag" @click="diagnostico">🩺 Diagnóstico (copiar para enviar)</button>
+        <textarea v-if="diag" class="lv-kt-diagtxt" readonly :value="diag" rows="8" @focus="$event.target.select()"></textarea>
         <section v-if="proximas.length" class="lv-pag">
           <h3 class="lv-tit">Próximas faturas (parcelas já lançadas)</h3>
           <button v-for="p in proximas" :key="p.fat" class="lv-l lv-btn-lin" @click="irFat(p.fat)"><span>{{ rotFat(p.fat) }} · vence {{ dc(p.venc) }}</span><i></i><b class="num">{{ fmtR(p.gasto) }}</b></button>
@@ -171,7 +201,7 @@ export default {
           </template>
           <h3 class="lv-tit lv-tit2">Lançamentos da fatura</h3>
           <p v-if="!fat.lancs.length" class="suave pequeno">Nenhum lançamento nesta fatura.</p>
-          <table v-else class="lv-tab lv-kt-tab"><tbody><tr v-for="l in fat.lancs" :key="l.id" @click="editar(l)"><td class="num">{{ dc(l.data) }}</td><td><span class="lv-h">{{ l.descricao }}{{ l.parcela ? ' (' + l.parcela.n + '/' + l.parcela.total + ')' : '' }}<em v-if="l.banco && !l.confirmado" class="lv-kt-nc">a confirmar</em></span><small>{{ descCat(l) }}</small><small v-if="l.obs" class="lv-obs">“{{ l.obs }}”</small></td><td class="d num" :class="l.tipo==='rec' ? 'lv-ent' : 'lv-sai'">{{ l.tipo==='rec' ? '−' : '' }}{{ fn(l.valor) }}</td></tr></tbody></table>
+          <table v-else class="lv-tab lv-kt-tab"><tbody><tr v-for="l in fat.lancs" :key="l.id" @click="editar(l)"><td class="num">{{ dc(l.data) }}</td><td><span class="lv-h">{{ l.descricao }}{{ l.parcela ? ' (' + l.parcela.n + '/' + l.parcela.total + ')' : '' }}<em v-if="l.pendente" class="lv-kt-nc">pendente no banco</em><em v-else-if="l.banco && !l.confirmado" class="lv-kt-nc">a confirmar</em></span><small>{{ descCat(l) }}</small><small v-if="l.obs" class="lv-obs">“{{ l.obs }}”</small></td><td class="d num" :class="l.tipo==='rec' ? 'lv-ent' : 'lv-sai'">{{ l.tipo==='rec' ? '−' : '' }}{{ fn(l.valor) }}</td></tr></tbody></table>
           <template v-if="fat.soApp && fat.soApp.length"><h3 class="lv-tit lv-tit2">Só no app (sem par no banco)</h3><button v-for="l in fat.soApp" :key="l.id" class="lv-l lv-btn-lin lv-sub" @click="editar(l)"><span>{{ dc(l.data) }} · {{ l.descricao }}</span><i></i><b class="num">{{ fmtR(l.valor) }}</b></button></template>
           <div v-for="p in fat.pagamentos" :key="p.id" class="lv-l lv-sub"><span>✓ Pagamento {{ dc(p.data) }}</span><i></i><b class="num">{{ fmtR(p.valorPara) }}</b></div>
         </section>

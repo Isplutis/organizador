@@ -1837,3 +1837,5 @@ main.tela-rotina > section { padding-bottom: 84px; }
 .ca-alerta b { color: #4FB3BC; }
 .ca-alerta.atr { border-color: rgba(255,140,120,.5); background: rgba(255,120,100,.08); }
 .ca-alerta.atr b { color: #F0A58A; }
+.lv-kt-diag { width: 100%; margin: 4px 0; padding: 10px; border-radius: 10px; border: 1px dashed var(--lv-linha, #444); background: none; color: var(--lv-fraco, #aaa); font: inherit; font-size: .85rem; cursor: pointer; }
+.lv-kt-diagtxt { width: 100%; font-family: ui-monospace, monospace; font-size: .7rem; margin-bottom: 8px; }

@@ -102,8 +102,10 @@ async function importar(lista, info, hoje) {
   const limite = [inicio, somaDias(hoje, -30)].sort()[1]; // o mais recente dos dois
   const tipoConta = Object.fromEntries(info.flatMap((it) => (it.contas || []).map((c) => [c.id, { tipo: c.tipo, banco: it.banco, itemId: it.itemId }])));
   const existentes = new Set(await db.fImport.toCollection().primaryKeys());
-  const novos = [];
+  const novos = [], pendCartao = {};
   for (const t of lista) {
+    // compras pendentes do cartão (fatura aberta): guardadas à parte, substituídas a cada atualização, só para a aba Cartões
+    if (t.status === 'PENDING' && tipoConta[t.conta]?.tipo === 'CREDIT') { const tp = t.tipo ? t.tipo === 'DEBIT' : t.valor > 0; (pendCartao[t.conta] ||= []).push({ id: t.id, conta: t.conta, data: t.data, descricao: t.descricao || t.descricaoBruta || '', valor: Math.abs(t.valor || 0), saida: tp, parcela: t.parcela, fatura: t.fatura || null, categoriaBanco: t.categoria, pendente: true }); continue; }
     if (!t.id || existentes.has(t.id) || t.status === 'PENDING') continue; // pendentes no banco mudam de id ao compensar
     const tc = tipoConta[t.conta] || {};
     const credito = tc.tipo === 'CREDIT';
@@ -113,6 +115,7 @@ async function importar(lista, info, hoje) {
       fatura: t.fatura || null, saida, interno: RE_INTERNO.test(norm(`${t.descricao || ''} ${t.categoria || ''}`)), categoriaBanco: t.categoria, metodo: t.metodo, contraparte: t.contraparte, parcela: t.parcela, status: t.data >= limite ? 'pendente' : 'historico', categoriaApp: null, lancId: null, criadoEm: agora(), atualizadoEm: agora() });
   }
   if (novos.length) await db.fImport.bulkPut(novos);
+  await db.meta.put({ chave: 'pluggyPendCartao', porConta: pendCartao, atualizadoEm: agora() });
   // importações antigas ganham o id da fatura oficial quando o servidor passa a enviá-lo
   const semFat = new Map(lista.filter((t) => t.fatura && existentes.has(t.id)).map((t) => [t.id, t.fatura]));
   if (semFat.size) for (const x of await db.fImport.bulkGet([...semFat.keys()])) if (x && !x.fatura) await db.fImport.update(x.id, { fatura: semFat.get(x.id) });
