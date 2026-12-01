@@ -69,11 +69,32 @@ export async function atualizarPluggy() {
     const hoje = hojeStr();
     const t = ids.length ? await chamar('/pluggy/transacoes', { desde: somaDias(hoje, -365), contas: ids }) : { transacoes: [] }; // até 12 meses
     const n = await importar(t.transacoes || [], info, hoje);
+    await atualizarCartoes(info, mapa);
     estadoPluggy.ultima = agora(); try { localStorage.setItem('pluggyUlt', estadoPluggy.ultima); } catch { /* */ }
     const erros = info.filter((x) => x.erro).map((x) => x.erro);
     if (erros.length) estadoPluggy.erro = erros.join(' · ');
     return { novas: n, itens: info };
   } catch (e) { estadoPluggy.erro = e.message; throw e; } finally { estadoPluggy.ocupado = false; }
+}
+
+// Cartões: faturas oficiais (se o servidor já tiver /pluggy/faturas) e datas/limite do banco nos cartões vinculados
+async function atualizarCartoes(info, mapa) {
+  const cred = info.flatMap((it) => (it.contas || []).filter((c) => c.tipo === 'CREDIT'));
+  if (!cred.length) return;
+  try {
+    const r = await chamar('/pluggy/faturas', { contas: cred.map((c) => c.id) });
+    await db.meta.put({ chave: 'pluggyFaturas', porConta: r.faturas || {}, atualizadoEm: agora() });
+  } catch { /* servidor antigo: segue só com as compras */ }
+  for (const c of cred) {
+    const ref = String(mapa[c.id] || ''); if (!ref.startsWith('k:')) continue;
+    const k = await db.fCartoes.get(ref.slice(2)); if (!k) continue;
+    const dia = (s) => (s ? +String(s).slice(8, 10) : null), up = {};
+    // o banco é a fonte: datas e limite acompanham o que ele informa
+    if (dia(c.fechamento) && k.fechamento !== dia(c.fechamento)) up.fechamento = dia(c.fechamento);
+    if (dia(c.vencimento) && k.vencimento !== dia(c.vencimento)) up.vencimento = dia(c.vencimento);
+    if (c.limite && k.limite !== c.limite) up.limite = c.limite;
+    if (Object.keys(up).length) await db.fCartoes.update(k.id, { ...up, atualizadoEm: agora() });
+  }
 }
 
 async function importar(lista, info, hoje) {
@@ -89,14 +110,17 @@ async function importar(lista, info, hoje) {
     // saída de dinheiro: na conta, débito; no cartão, compra (DEBIT). Se o tipo não vier, usa o sinal.
     const saida = t.tipo ? t.tipo === 'DEBIT' : (credito ? t.valor > 0 : t.valor < 0);
     novos.push({ id: t.id, conta: t.conta, banco: tc.banco || '', tipoConta: tc.tipo || '', data: t.data, descricao: t.descricao || t.descricaoBruta || '', valor: Math.abs(t.valor || 0), moeda: t.moeda || 'BRL',
-      saida, interno: RE_INTERNO.test(norm(`${t.descricao || ''} ${t.categoria || ''}`)), categoriaBanco: t.categoria, metodo: t.metodo, contraparte: t.contraparte, parcela: t.parcela, status: t.data >= limite ? 'pendente' : 'historico', categoriaApp: null, lancId: null, criadoEm: agora(), atualizadoEm: agora() });
+      fatura: t.fatura || null, saida, interno: RE_INTERNO.test(norm(`${t.descricao || ''} ${t.categoria || ''}`)), categoriaBanco: t.categoria, metodo: t.metodo, contraparte: t.contraparte, parcela: t.parcela, status: t.data >= limite ? 'pendente' : 'historico', categoriaApp: null, lancId: null, criadoEm: agora(), atualizadoEm: agora() });
   }
   if (novos.length) await db.fImport.bulkPut(novos);
+  // importações antigas ganham o id da fatura oficial quando o servidor passa a enviá-lo
+  const semFat = new Map(lista.filter((t) => t.fatura && existentes.has(t.id)).map((t) => [t.id, t.fatura]));
+  if (semFat.size) for (const x of await db.fImport.bulkGet([...semFat.keys()])) if (x && !x.fatura) await db.fImport.update(x.id, { fatura: semFat.get(x.id) });
   return novos.filter((x) => x.status === 'pendente').length;
 }
 
 // ---------- Sugestões para a caixa de entrada ----------
-function categoriaPor(texto, saida, categorias) {
+export function categoriaPor(texto, saida, categorias) {
   const t = norm(texto), existe = (id) => categorias.find((c) => c.id === id && !c.excluido);
   const comSub = (id) => existe(id + '--0') ? id + '--0' : existe(id) ? id : null;
   if (!saida) return comSub(/rendiment|yield|juros recebid/.test(t) ? 'rendimentos' : /salario|salary|wise|consultoria/.test(t) ? 'consultoria' : 'outros-r');

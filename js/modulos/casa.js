@@ -49,18 +49,19 @@ const Hoje = {
     }).filter((g) => g.itens.length));
     const tot = computed(() => ocs.value.length), fei = computed(() => ocs.value.filter(feita).length);
     const sub = (o) => [o.hora ? 'às ' + o.hora : '', o.atrasada ? 'atrasada ' + o.atrasada + 'd' : '', !CA.ehFixa(o.t) ? o.t.freq : ''].filter(Boolean).join(' · ');
-    const prox = computed(() => c.tarefas.value.filter((t) => !CA.ehFixa(t) && !t.pausadaEm).map((t) => R.difDias(CA.vencimento(t, c.feitas.value[t.id] || [], R.somaDias(c.hoje.value, 1)), c.hoje.value)).filter((d) => d > 0 && d <= 7).length);
+    const proxL = computed(() => c.tarefas.value.filter((t) => !CA.ehFixa(t) && !t.pausadaEm).map((t) => ({ t, d: R.difDias(CA.vencimento(t, c.feitas.value[t.id] || [], R.somaDias(c.hoje.value, 1)), c.hoje.value) })).filter((x) => x.d > 0 && x.d <= 7).sort((a, b) => a.d - b.d));
+    const prox = computed(() => proxL.value.length);
     const data = computed(() => { const t = R.pd(c.hoje.value).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }); return t[0].toUpperCase() + t.slice(1); });
-    return { c, grupos, tot, fei, sub, prox, data };
+    return { c, grupos, tot, fei, sub, prox, proxL, data };
   },
   template: `
   <div class="ca-hoje">
     <div class="ca-topo"><div><b>{{ data }}</b><small>{{ tot ? fei + ' de ' + tot + ' feitas' : 'nada para hoje' }}</small></div><div class="ca-anel" :style="{ '--p': tot ? Math.round(fei / tot * 100) : 0 }"><span>{{ tot ? Math.round(fei / tot * 100) + '%' : '–' }}</span></div></div>
+    <button v-if="prox" class="ca-alerta" @click="$emit('ir', 'proximas')"><span>🗓</span><span class="cresce"><b>{{ prox }} tarefa(s)</b> vencem nos próximos 7 dias · {{ proxL[0].t.nome }} em {{ proxL[0].d }}d</span><span>›</span></button>
     <section v-for="g in grupos" :key="g.k" class="ca-grupo">
       <h3><span>{{ g.ic }} {{ g.n }}</span><small>{{ g.f }}/{{ g.itens.length }}</small></h3>
       <Linha v-for="o in g.itens" :key="o.id" :t="o.t" :s="c.hoje.value" :sub="sub(o)"></Linha>
     </section>
-    <button v-if="prox" class="ca-link" @click="$emit('ir', 'proximas')">🗓 {{ prox }} tarefa(s) vencem nos próximos 7 dias ›</button>
   </div>`
 };
 

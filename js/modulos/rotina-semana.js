@@ -89,11 +89,13 @@ export default {
     const resolvido = (x) => (x.comp ? !!x.comp.feito : x.o.a.agua ? x.o.st === 'f' : !!x.o.marca);
     const separar = computed(() => R.podeEditar(sel.value, r.hoje.value));
     const ordA = (a, b) => ((a.o?.a.ordem ?? 9999) - (b.o?.a.ordem ?? 9999));
-    const semHoraTodos = computed(() => [...ocs.value.filter((o) => !o.hora).map((o) => ({ k: o.id, o })), ...compsDia.value.filter((x) => !x.hora).map((x) => ({ k: x.k, comp: x }))].sort(ordA));
-    const comHoraTodos = computed(() => [...ocs.value.filter((o) => o.hora).map((o) => ({ k: o.id, o, h: o.hora })), ...compsDia.value.filter((x) => x.hora).map((x) => ({ k: x.k, comp: x, h: x.hora }))].sort((a, b) => a.h.localeCompare(b.h)));
+    const ehTopo = (o) => o.a.id === 'estudar-pos' && o.st !== 'f' && o.st !== 'o';
+    const topo = computed(() => ocs.value.filter(ehTopo).map((o) => ({ k: o.id, o })));
+    const semHoraTodos = computed(() => [...ocs.value.filter((o) => !o.hora && !ehTopo(o)).map((o) => ({ k: o.id, o })), ...compsDia.value.filter((x) => !x.hora).map((x) => ({ k: x.k, comp: x }))].sort(ordA));
+    const comHoraTodos = computed(() => [...ocs.value.filter((o) => o.hora && !ehTopo(o)).map((o) => ({ k: o.id, o, h: o.hora })), ...compsDia.value.filter((x) => x.hora).map((x) => ({ k: x.k, comp: x, h: x.hora }))].sort((a, b) => a.h.localeCompare(b.h)));
     const semHoraTudo = computed(() => (separar.value ? semHoraTodos.value.filter((x) => !resolvido(x)) : semHoraTodos.value));
     // tarefas da Casa sem horário ficam num grupo recolhível
-    const semHora = computed(() => semHoraTudo.value.filter((x) => !x.o?.a.casa));
+    const semHora = semHoraTudo;
     const casaSem = computed(() => semHoraTudo.value.filter((x) => x.o?.a.casa));
     const casaTot = computed(() => ocs.value.filter((o) => o.a.casa && !o.hora));
     const casaFeitas = computed(() => casaTot.value.filter((o) => o.st === 'f' || o.st === 'o').length);
@@ -117,7 +119,10 @@ export default {
     const irAgua = () => { sessionStorage.setItem('saudeAba', 'agua'); location.hash = 'saude'; };
     const cfgDia = computed(() => c.value.cfgEm(sel.value));
     const litros = computed(() => c.value.litros(sel.value));
-    const semanais = computed(() => c.value.semanaisAtivas(sel.value).map((a) => ({ a, ...c.value.semanaAtual(a, sel.value) })));
+    const semanaisTodas = computed(() => c.value.semanaisAtivas(sel.value).map((a) => ({ a, ...c.value.semanaAtual(a, sel.value) })));
+    // "Estudar a Pós" fica fixa no topo até a meta do dia ser cumprida
+    const posTopo = computed(() => (sel.value === r.hoje.value ? semanaisTodas.value.find((w) => w.a.id === 'estudar-pos' && !w.noDia) : null));
+    const semanais = computed(() => semanaisTodas.value.filter((w) => w !== posTopo.value));
     const soAgua = computed(() => !r.atividades.value.some((a) => !a.agua && !a.excluido));
 
     // ----- cabeçalho do dia -----
@@ -156,7 +161,7 @@ export default {
     const fmtData = (x) => R.pd(x).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 
     provide('rsCtx', { r, sel, editavel, marcar, feitoComp, irAgua, litros, cfgDia, duoIdioma, fmtNum });
-    return { casaSem, casaTot, casaFeitas, casaAberto, alternarCasa, irCasa: () => { location.hash = 'casa'; }, planoTxt, abrirPlano, abrirRevisao, noite, resolvidas, resAberto, prog, pProg, emTeste, tituloDia, linhaTempo, agoraTxt, ehHoje, menu, vazioTxt, semHora, comHora, feitoComp, irAgua, r, sel, dias, mudarSemana, ehSemanaAtual, pDia, pSemana, pMes, editavel, aviso, ocs, cfgDia, litros, semanais, soAgua,
+    return { posTopo, topo, casaSem, casaTot, casaFeitas, casaAberto, alternarCasa, irCasa: () => { location.hash = 'casa'; }, planoTxt, abrirPlano, abrirRevisao, noite, resolvidas, resAberto, prog, pProg, emTeste, tituloDia, linhaTempo, agoraTxt, ehHoje, menu, vazioTxt, semHora, comHora, feitoComp, irAgua, r, sel, dias, mudarSemana, ehSemanaAtual, pDia, pSemana, pMes, editavel, aviso, ocs, cfgDia, litros, semanais, soAgua,
       irEstudos: () => { sessionStorage.setItem('estudosAba', 'pos'); location.hash = 'estudos'; }, duoIdioma, hm, marcar, sugerir, viagem, podeViagem, fmtData, fmtHora: R.fmtHora, fmtNum, R };
   },
   template: `
@@ -198,13 +203,15 @@ export default {
       <div v-if="soAgua && editavel" class="cartao-vazio"><p>Nenhuma atividade cadastrada ainda.</p><button class="btn" @click="r.editar()">+ Criar do zero</button></div>
       <p v-if="vazioTxt" class="vazio">{{ vazioTxt }}</p>
 
+      <div v-if="posTopo || topo.length" class="rs-topo-fixo"><div class="rs-sec rs-topo-tit">📌 Não esqueça</div>
+        <div v-if="posTopo" class="linha rs-linha rs-pos-topo">
+          <button class="linha-info" @click="irEstudos"><strong>{{ posTopo.a.nome }}</strong><span class="suave">hoje ainda não · {{ posTopo.feitos }} de {{ posTopo.meta }} dias na semana</span></button>
+          <button class="btn primario" @click="irEstudos">Estudar</button>
+        </div>
+        <Item v-for="it in topo" :key="it.k" :it="it"></Item></div>
       <template v-if="semHora.length">
         <h2 class="rotulo">Sem horário — faça quando puder</h2>
         <Item v-for="it in semHora" :key="it.k" :it="it"></Item>
-      </template>
-      <template v-if="casaTot.length">
-        <button class="rs-casa" @click="alternarCasa"><span>🏠 Casa</span><span class="rs-casa-b"><i :style="{ width: casaFeitas / casaTot.length * 100 + '%' }"></i></span><b>{{ casaFeitas }}/{{ casaTot.length }}</b><span>{{ casaAberto ? '▴' : '▾' }}</span></button>
-        <template v-if="casaAberto"><Item v-for="it in casaSem" :key="it.k" :it="it"></Item></template>
       </template>
 
       <template v-if="linhaTempo.l.length">
