@@ -1,12 +1,13 @@
 // Mais / Configurações: atalhos, sincronização com o Google Drive, sobre.
 import { ref, computed, watch } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo, agora as agoraISO } from '../db.js';
-import { avisar, Modal } from '../ui.js';
+import { avisar, confirmar, Modal } from '../ui.js';
+import * as LP from '../servicos/limpeza-servico.js';
 import * as B from '../servicos/backup-servico.js';
 import { gcal, ativarCalendar, desativarCalendar, sincronizarCalendar } from '../gcal.js';
 import { sync, conectar, resolverPrimeira, desconectar, sincronizar, carregarLogin, ID_FIXO } from '../sync.js';
 
-export const VERSAO = '1.0.3';
+export const VERSAO = '1.3.2';
 
 export default {
   components: { Modal },
@@ -79,7 +80,14 @@ export default {
       { k: 'sobre', n: 'Sobre', ic: 'ℹ️', info: 'versão ' + VERSAO, st: '' }]);
     const tituloSec = computed(() => secoes.value.find((x) => x.k === sec.value)?.n || 'Configurações');
     const abrirAjustes = (aba) => { const k = { rotina: ['rotinaAjustes', '1'], financas: ['finAjAberto', '1'], compras: ['compAjAberto', '1'] }[aba]; sessionStorage.setItem(k[0], k[1]); emit('ir', aba); };
-    return { sec, irSec, secoes, tituloSec, abrirAjustes, gcal, calOcupado, ligarCal, calAgora, desligarCal, calUlt, bkUlt, bk, baixar, escolherArquivo, restaurar, fmtData, inicioData, salvarInicio, ID_FIXO, persistente, VERSAO, sync, clientId, ocupado, pergunta, ligar, escolher, agora, sair, ultimoTxt, estadoTxt };
+    // Recomeçar: apaga histórico anterior a hoje (Finanças fica)
+    async function recomecar() {
+      const n = await LP.contar();
+      const ok = await confirmar({ titulo: 'Apagar histórico anterior a hoje?', ok: 'Apagar', perigo: true, texto: `• Rotina/Saúde: ${n.marc} marcações, ${n.agua} registros de água, ${n.sono} de sono\n• Duolingo: dias marcados (a ofensiva atual é mantida)\n• Compras: histórico de consumo, ${n.precos} preços de mercado, ${n.comprados} itens comprados da lista (saldos ficam)\n• Lua: ${n.lua} passeios/refeições\n\nFinanças, atividades, itens, estudos e treinos NÃO são apagados. Não dá para desfazer — baixe um backup antes.` });
+      if (!ok) return;
+      const of = await LP.limparAntesDeHoje(); avisar('Histórico apagado · ofensiva ' + of);
+    }
+    return { recomecar, sec, irSec, secoes, tituloSec, abrirAjustes, gcal, calOcupado, ligarCal, calAgora, desligarCal, calUlt, bkUlt, bk, baixar, escolherArquivo, restaurar, fmtData, inicioData, salvarInicio, ID_FIXO, persistente, VERSAO, sync, clientId, ocupado, pergunta, ligar, escolher, agora, sair, ultimoTxt, estadoTxt };
   },
   template: `
   <section class="pilha cfg">
@@ -123,6 +131,7 @@ export default {
       <button class="btn primario" @click="baixar">Baixar backup agora</button>
       <label class="btn btn-arquivo">Restaurar de um arquivo…<input type="file" accept=".json,application/json" @change="escolherArquivo"></label>
       <p class="dica">O arquivo tem TODOS os seus dados. Finanças vai cifrada (só abre com a sua senha ou a chave de recuperação); o resto vai legível: guarde em local seguro (ex.: uma pasta sua no Drive ou no PC) e não envie a ninguém. Lembrete no Início a cada 30 dias.</p>
+      <div class="cfg-recomecar"><b>Recomeçar do zero</b><p class="dica">Apaga o histórico anterior a hoje de Rotina, Saúde, Duolingo, Compras e passeios/refeições da Lua. Finanças fica.</p><button class="btn perigo" @click="recomecar">Apagar histórico anterior a hoje…</button></div>
     </div>
 
     <div v-else-if="sec==='abas'" class="cfg-pag">

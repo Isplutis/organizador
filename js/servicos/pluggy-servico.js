@@ -143,16 +143,16 @@ export function sugerir(x, ctx) {
 // confirma com o que o usuário editou. e: { tipo, nome, valor, data, origem, destino, categoriaId, parcelas, juntar, criarRegra, padrao }
 export async function confirmar(x, e) {
   let lancId = null;
-  if (e.juntar) lancId = e.juntar;
+  if (e.juntar) { lancId = e.juntar; if (e.obs) await db.fLanc.update(e.juntar, { obs: e.obs.trim(), atualizadoEm: new Date().toISOString() }); }
   else if (e.tipo === 'transf') {
     const ref = (v) => { const [t, id, m] = String(v || '').split(':'); return t === 'c' ? { contaId: id, moeda: m || 'BRL' } : t === 'x' ? { caixinhaId: id } : t === 'f' ? { cartaoId: id, fatura: m } : null; };
     const de = ref(e.de), para = ref(e.para);
     if (!de || !para) throw new Error('Escolha origem e destino da transferência');
-    lancId = await F.transferir({ data: e.data, descricao: e.nome, de, para, valorDe: e.valor, valorPara: e.valor });
+    lancId = await F.transferir({ data: e.data, descricao: e.nome, obs: e.obs || '', de, para, valorDe: e.valor, valorPara: e.valor });
   } else {
     const [t, id] = String(e.origem || '').split(':');
     if (!id) throw new Error('Escolha a conta ou o cartão');
-    lancId = await F.lancar({ tipo: e.tipo, data: e.data, descricao: e.nome, valor: t === 'k' && e.parcelas > 1 ? e.valorTotal : e.valor, moeda: 'BRL', categoriaId: e.categoriaId,
+    lancId = await F.lancar({ tipo: e.tipo, data: e.data, descricao: e.nome, obs: e.obs || '', valor: t === 'k' && e.parcelas > 1 ? e.valorTotal : e.valor, moeda: 'BRL', categoriaId: e.categoriaId,
       contaId: t === 'c' ? id : null, cartaoId: t === 'k' ? id : null, parcelas: t === 'k' ? e.parcelas : 1 });
   }
   await db.fImport.update(x.id, { status: 'confirmado', lancId, grupoChave: x.parcela && e.parcelas > 1 ? chaveParcela(x) : null, atualizadoEm: agora() });

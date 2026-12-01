@@ -55,6 +55,10 @@ db.version(12).stores({ lUnidades: 'id, idioma', lItens: 'id, idioma, unidadeId,
 db.version(13).stores({ xAberturas: 'id', xPartidas: 'id, data', xTreinos: 'id, data' });
 // v14: Lua (pet)
 db.version(14).stores({ luaReg: 'id, tipo, data', luaPlanos: 'id', luaVets: 'id' });
+// v15: diário (cifrado como Finanças; id = data)
+db.version(15).stores({ diario: 'id, data' });
+// v16: Casa (tarefas domésticas e notas)
+db.version(16).stores({ casaTarefas: 'id', casaNotas: 'id' });
 // IMPORTANTE: novas versões só ACRESCENTAM tabelas/campos. Nada é apagado ao atualizar o app.
 }
 esquema(db); esquema(dbCru);

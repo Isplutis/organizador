@@ -45,7 +45,7 @@ export default {
     const ed = reactive({ aberto: false, x: null, v: {} });
     function abrir(x) {
       const s = x.s, de = s.transf?.de || (x.saida ? (s.origem.startsWith('c:') ? s.origem + ':BRL' : '') : ''), para = s.transf?.para || (!x.saida && s.origem.startsWith('c:') ? s.origem + ':BRL' : '');
-      Object.assign(ed, { aberto: true, x, v: { tipo: s.ignorar ? (x.saida ? 'desp' : 'rec') : s.tipo, nome: s.nome, valor: String(x.valor).replace('.', ','), valorTotal: String(s.valorTotal).replace('.', ','), data: x.data, origem: s.origem, de, para,
+      Object.assign(ed, { aberto: true, x, v: { obs: '', tipo: s.ignorar ? (x.saida ? 'desp' : 'rec') : s.tipo, nome: s.nome, valor: String(x.valor).replace('.', ','), valorTotal: String(s.valorTotal).replace('.', ','), data: x.data, origem: s.origem, de, para,
         categoriaId: s.categoriaId || '', parcelas: String(s.parcelas || 1), juntar: s.juntar || '', usarJuntar: !!s.juntar, parId: s.parId || null, criarRegra: false, padrao: P.padraoDe(x.descricao), motivo: s.motivo, ignorarSug: s.ignorar } });
     }
     const ehCartao = computed(() => (ed.v.origem || '').startsWith('k:'));
@@ -294,6 +294,7 @@ export default {
       <template v-if="!ed.v.usarJuntar">
         <div class="abas-seg"><button :class="{ ativo: ed.v.tipo==='desp' }" @click="ed.v.tipo='desp'">Despesa</button><button :class="{ ativo: ed.v.tipo==='rec' }" @click="ed.v.tipo='rec'">Receita</button><button :class="{ ativo: ed.v.tipo==='transf' }" @click="ed.v.tipo='transf'">Transferência</button></div>
         <label class="campo">Nome <input v-model="ed.v.nome"></label>
+        <label class="campo">Descrição (opcional) <textarea v-model="ed.v.obs" rows="2" placeholder="O que foi esse gasto? Ex.: presente da mãe, peça do carro"></textarea></label>
         <div class="grade-2">
           <label class="campo">Valor <input v-model="ed.v.valor" inputmode="decimal"></label>
           <label class="campo">Data <input type="date" v-model="ed.v.data"></label>

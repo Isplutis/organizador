@@ -3,6 +3,7 @@ import { ref, computed, inject, provide, onUnmounted } from '../../lib/vue.esm-b
 import { db, vivo, fmtNum } from '../db.js';
 import * as A from '../servicos/agenda-servico.js';
 import * as LU from '../servicos/lua-servico.js';
+import * as DS from '../servicos/dia-servico.js';
 import { avisar } from '../ui.js';
 import * as R from '../servicos/rotina-servico.js';
 import { duoIdioma, hm } from '../servicos/estudos-servico.js';
@@ -19,9 +20,10 @@ const Item = {
     <span class="linha-info"><strong>{{ it.comp.titulo }}</strong><small class="suave">{{ it.comp.lua ? (it.comp.sub || 'Lua') + ' · não conta no %' : 'compromisso' + (it.comp.sub ? ' · ' + it.comp.sub : '') }}</small></span>
     <button v-if="it.comp.podeFeito" class="btn-st f" :class="{ on: it.comp.feito }" @click="feitoComp(it.comp)" aria-label="Feito">✓</button>
   </div>
-  <div v-else class="linha rs-linha cresce" :class="{ ok: it.o.st==='f' || it.o.st==='o', falhou: it.o.st==='n' }">
-    <button class="linha-info" @click="r.editar(it.o.a)" :aria-label="'Editar ' + it.o.a.nome">
-      <strong>{{ it.o.a.nome }}</strong>
+  <div v-else class="linha rs-linha cresce" :class="{ ok: it.o.st==='f' || it.o.st==='o', falhou: it.o.st==='n', 'casa-it': it.o.a.casa }">
+    <button class="linha-info" @click="it.o.a.casa ? irCasa() : r.editar(it.o.a)" :aria-label="'Editar ' + it.o.a.nome">
+      <strong><span v-if="it.o.a.casa" class="casa-ic">{{ it.o.a.ic }}</span>{{ it.o.a.nome }}</strong>
+      <span v-if="it.o.a.casa && !it.o.hora && it.o.st!=='o'" class="suave">casa{{ it.o.atrasada ? ' · atrasada ' + it.o.atrasada + ' dia(s)' : '' }}</span>
       <span v-if="it.o.a.agua" class="suave">{{ fmtNum(litros) }} / {{ fmtNum(cfgDia.meta) }} L · conclui com {{ fmtNum(cfgDia.limiar) }} L</span>
       <span v-else-if="it.o.a.duo" class="suave">Hoje: {{ duoIdioma(sel) }}{{ it.o.marca==='o' ? ' · ' + it.o.a.outraPessoa + ' fez' : '' }}</span>
       <span v-else-if="it.h && it.h!=='—'" class="suave" :class="{ 'tl-atraso': it.atrasada }">{{ it.atrasada ? it.atrasoTxt : (it.o.a.modoHora === 'ate' ? 'até ' + it.h : 'às ' + it.h) }}{{ it.o.marca==='o' ? ' · ' + it.o.a.outraPessoa + ' fez' : '' }}</span>
@@ -89,10 +91,28 @@ export default {
     const ordA = (a, b) => ((a.o?.a.ordem ?? 9999) - (b.o?.a.ordem ?? 9999));
     const semHoraTodos = computed(() => [...ocs.value.filter((o) => !o.hora).map((o) => ({ k: o.id, o })), ...compsDia.value.filter((x) => !x.hora).map((x) => ({ k: x.k, comp: x }))].sort(ordA));
     const comHoraTodos = computed(() => [...ocs.value.filter((o) => o.hora).map((o) => ({ k: o.id, o, h: o.hora })), ...compsDia.value.filter((x) => x.hora).map((x) => ({ k: x.k, comp: x, h: x.hora }))].sort((a, b) => a.h.localeCompare(b.h)));
-    const semHora = computed(() => (separar.value ? semHoraTodos.value.filter((x) => !resolvido(x)) : semHoraTodos.value));
+    const semHoraTudo = computed(() => (separar.value ? semHoraTodos.value.filter((x) => !resolvido(x)) : semHoraTodos.value));
+    // tarefas da Casa sem horário ficam num grupo recolhível
+    const semHora = computed(() => semHoraTudo.value.filter((x) => !x.o?.a.casa));
+    const casaSem = computed(() => semHoraTudo.value.filter((x) => x.o?.a.casa));
+    const casaTot = computed(() => ocs.value.filter((o) => o.a.casa && !o.hora));
+    const casaFeitas = computed(() => casaTot.value.filter((o) => o.st === 'f' || o.st === 'o').length);
+    const casaAberto = ref(sessionStorage.getItem('rsCasa') === '1');
+    const alternarCasa = () => { casaAberto.value = !casaAberto.value; sessionStorage.setItem('rsCasa', casaAberto.value ? '1' : '0'); };
     const comHora = computed(() => (separar.value ? comHoraTodos.value.filter((x) => !resolvido(x)) : comHoraTodos.value));
     const resolvidas = computed(() => (separar.value ? [...semHoraTodos.value.filter(resolvido).map((x) => ({ ...x, h: '—' })), ...comHoraTodos.value.filter(resolvido)] : []));
     const resAberto = ref(false);
+    // plano do dia (rotina adaptativa)
+    const planosDia = vivo(() => DS.lerPlanos(), {}), diaCfgV = vivo(() => DS.lerCfg(), DS.CFG_PADRAO);
+    const planoTxt = computed(() => {
+      if (sel.value !== r.hoje.value) return null;
+      const p = planosDia.value[sel.value]; if (!p || p.dispensado) return { vazio: true };
+      const t = diaCfgV.value.tipos.find((x) => x.id === p.tipo), d = DS.deslocamento(p, diaCfgV.value);
+      return { txt: `${t ? t.ic + ' ' + t.nome : ''} · acordei ${p.acordei}${d ? ` (${d > 0 ? '+' : '−'}${Math.abs(d)} min)` : ''}${p.pular?.length ? ' · ' + p.pular.length + ' pulada(s)' : ''}` };
+    });
+    const abrirPlano = () => window.dispatchEvent(new CustomEvent('abrir-plano-dia'));
+    const abrirRevisao = () => window.dispatchEvent(new CustomEvent('abrir-revisao'));
+    const noite = computed(() => sel.value === r.hoje.value && new Date().getHours() >= 18);
     async function feitoComp(x) { if (x.lua) { if (!R.podeEditar(sel.value)) return avisar('Só hoje e ontem podem ser alterados'); await LU.marcarRotina(x, sel.value, !x.feito); return; } if (x.comp && x.podeFeito) await A.marcarFeito(x.comp, sel.value, !x.feito); }
     const irAgua = () => { sessionStorage.setItem('saudeAba', 'agua'); location.hash = 'saude'; };
     const cfgDia = computed(() => c.value.cfgEm(sel.value));
@@ -128,7 +148,7 @@ export default {
     });
     async function marcar(o, v) {
       if (!editavel.value) return avisar('Bloqueado para alteração');
-      await R.marcar(sel.value, o.a.id, o.hora, o.marca === v ? null : v);
+      await R.marcar(sel.value, o.a.id, o.horaOrig ?? o.hora, o.marca === v ? null : v, v === 'o' && o.t?.pessoas?.length === 1 ? o.t.pessoas[0] : null);
     }
     async function sugerir() { await R.adicionarSugestoes(R.SUGESTOES.map((x) => x.nome)); avisar('Atividades carregadas. Toque no nome para editar.'); }
     const viagem = computed(() => c.value.viagemEm(sel.value));
@@ -136,7 +156,7 @@ export default {
     const fmtData = (x) => R.pd(x).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 
     provide('rsCtx', { r, sel, editavel, marcar, feitoComp, irAgua, litros, cfgDia, duoIdioma, fmtNum });
-    return { resolvidas, resAberto, prog, pProg, emTeste, tituloDia, linhaTempo, agoraTxt, ehHoje, menu, vazioTxt, semHora, comHora, feitoComp, irAgua, r, sel, dias, mudarSemana, ehSemanaAtual, pDia, pSemana, pMes, editavel, aviso, ocs, cfgDia, litros, semanais, soAgua,
+    return { casaSem, casaTot, casaFeitas, casaAberto, alternarCasa, irCasa: () => { location.hash = 'casa'; }, planoTxt, abrirPlano, abrirRevisao, noite, resolvidas, resAberto, prog, pProg, emTeste, tituloDia, linhaTempo, agoraTxt, ehHoje, menu, vazioTxt, semHora, comHora, feitoComp, irAgua, r, sel, dias, mudarSemana, ehSemanaAtual, pDia, pSemana, pMes, editavel, aviso, ocs, cfgDia, litros, semanais, soAgua,
       irEstudos: () => { sessionStorage.setItem('estudosAba', 'pos'); location.hash = 'estudos'; }, duoIdioma, hm, marcar, sugerir, viagem, podeViagem, fmtData, fmtHora: R.fmtHora, fmtNum, R };
   },
   template: `
@@ -157,6 +177,8 @@ export default {
         <div class="anel rs-anel" :style="{ '--p': pProg }"><div><b class="num">{{ prog.t ? pProg + '%' : '–' }}</b><small>do dia</small></div></div>
         <div class="pilha-p cresce">
           <b class="rs-titdia">{{ tituloDia }}</b>
+          <button v-if="planoTxt" class="rs-plano" @click="abrirPlano">{{ planoTxt.vazio ? '☀️ Planejar o dia' : planoTxt.txt }}</button>
+          <button v-if="noite" class="rs-plano rs-noite" @click="abrirRevisao">🌙 Revisão da noite</button>
           <span class="suave">{{ prog.t ? prog.f + ' de ' + prog.t + ' feitas' : 'sem atividades' }}</span>
           <span class="rs-per"><span>Semana <b class="num">{{ emTeste ? '—' : pSemana }}</b></span><span>Mês <b class="num">{{ emTeste ? '—' : pMes }}</b></span><small class="suave">{{ sel >= r.hoje.value ? 'até ontem' : '' }}</small></span>
         </div>
@@ -179,6 +201,10 @@ export default {
       <template v-if="semHora.length">
         <h2 class="rotulo">Sem horário — faça quando puder</h2>
         <Item v-for="it in semHora" :key="it.k" :it="it"></Item>
+      </template>
+      <template v-if="casaTot.length">
+        <button class="rs-casa" @click="alternarCasa"><span>🏠 Casa</span><span class="rs-casa-b"><i :style="{ width: casaFeitas / casaTot.length * 100 + '%' }"></i></span><b>{{ casaFeitas }}/{{ casaTot.length }}</b><span>{{ casaAberto ? '▴' : '▾' }}</span></button>
+        <template v-if="casaAberto"><Item v-for="it in casaSem" :key="it.k" :it="it"></Item></template>
       </template>
 
       <template v-if="linhaTempo.l.length">

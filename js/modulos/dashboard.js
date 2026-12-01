@@ -5,6 +5,8 @@ import { avisar, Modal } from '../ui.js';
 import Agenda from './agenda.js';
 import { mapaSaldos } from '../servicos/estoque-servico.js';
 import { criarCalc, hojeStr, lerCfgAgua, beber, ritmoAgua, marcar } from '../servicos/rotina-servico.js';
+import * as DS from '../servicos/dia-servico.js';
+import { casaVivo } from '../servicos/casa-servico.js';
 import * as A from '../servicos/agenda-servico.js';
 import * as S from '../servicos/sono-servico.js';
 import * as XS from '../servicos/xadrez-servico.js';
@@ -36,7 +38,8 @@ export default {
     const est = vivo(async () => ({ curso: await db.cursos.get('pos-puc'), disciplinas: await db.disciplinas.toArray(), unidades: await db.unidades.toArray(), secoes: await db.secoes.toArray(), aulas: await db.aulas.toArray() }), null);
     const duoBase = vivo(() => db.meta.get('duoBase'), null);
     const hoje = hojeStr();
-    const calc = computed(() => cfg.value && criarCalc({ atividades: atividades.value, marcacoes: marcacoes.value, agua: agua.value, cfg: cfg.value, hoje, viagens: viagens.value, estudoDias: diasDeEstudo(sessoes.value, metasEstudo.value), inicio: inicioCont.value?.data || '' }));
+    const casaDados = casaVivo(), planosDia = vivo(() => DS.lerPlanos(), {}), diaCfg = vivo(() => DS.lerCfg(), DS.CFG_PADRAO);
+    const calc = computed(() => cfg.value && criarCalc({ casa: casaDados.value, planos: planosDia.value, diaCfg: diaCfg.value, atividades: atividades.value, marcacoes: marcacoes.value, agua: agua.value, cfg: cfg.value, hoje, viagens: viagens.value, estudoDias: diasDeEstudo(sessoes.value, metasEstudo.value), inicio: inicioCont.value?.data || '' }));
     const pos = computed(() => est.value?.curso ? calcCurso({ ...est.value, sessoes: sessoes.value, hoje }) : null);
     const duoFeitos = computed(() => new Set(marcacoes.value.filter((m) => m.atividadeId === 'duolingo' && (m.valor === 'f' || m.valor === 'o')).map((m) => m.data)));
     const lItens = vivo(() => db.lItens.toArray(), []);

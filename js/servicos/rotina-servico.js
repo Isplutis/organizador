@@ -26,17 +26,20 @@ export const fmtHora = (a, h) => (h ? (a.modoHora === 'as' ? 'às ' : 'até ') +
 
 // ---------- Cálculo (a partir dos dados carregados) ----------
 // inicio: "Início da contagem" — dias antes dele aparecem e podem ser marcados, mas não contam em % nem falhas
-export function criarCalc({ atividades, marcacoes, agua, cfg, hoje, viagens = [], estudoDias = new Set(), inicio = '' }) {
+import { aplicarPlano } from './dia-servico.js';
+import * as CA from './casa-servico.js';
+export function criarCalc({ atividades, marcacoes, agua, cfg, hoje, viagens = [], estudoDias = new Set(), inicio = '', planos = {}, diaCfg = null, casa = null }) {
   const antesDoInicio = (s) => !!inicio && s < inicio;
-  const marc = new Map(), sem = {}, litrosDia = {};
+  const marc = new Map(), marcEm = new Map(), sem = {}, litrosDia = {};
   for (const m of marcacoes) {
     if (!m.valor) continue;
     if (m.hora === '*') (sem[m.atividadeId] ||= []).push(m.data);
-    else marc.set(m.id, m.valor);
+    else { marc.set(m.id, m.valor); marcEm.set(m.id, m.atualizadoEm); }
   }
   for (const r of agua) if (!r.excluido) litrosDia[r.data] = (litrosDia[r.data] || 0) + r.ml / 1000;
   const litros = (s) => Math.round((litrosDia[s] || 0) * 1000) / 1000;
   const cfgEm = (s) => versaoEm(cfg.versoes, s) || { meta: 3, limiar: 2.5 };
+  const casaFeitas = casa ? CA.feitasPor(marcacoes) : {};
   const vivas = atividades.filter((a) => !a.excluido);
   const fixas = vivas.filter((a) => a.tipo === 'fixo');
   const semanais = vivas.filter((a) => a.tipo === 'semanal');
@@ -88,7 +91,9 @@ export function criarCalc({ atividades, marcacoes, agua, cfg, hoje, viagens = []
       if (!ativaEm(a, s) || !ehAleatoria(a, s) || s > hoje) continue; // futuro fica em segredo
       if (diasAleatorios(a, inicioSemana(s)).includes(s)) r.push({ a, hora: '', id: `${s}|${a.id}|`, surpresa: true });
     }
+    if (casa) r.push(...CA.ocorrencias(casa.tarefas, casa.pessoas, casaFeitas, s, hoje, true));
     const lista = trip ? r.filter((o) => trip.atividades.includes(o.a.id)) : r;
+    if (planos[s]) return aplicarPlano(lista, planos[s], diaCfg);
     return lista.sort((x, y) => (x.hora || '99').localeCompare(y.hora || '99') || x.a.nome.localeCompare(y.a.nome, 'pt-BR'));
   }
   // 'f' feita, 'o' feita por outra pessoa, 'n' falha, 'p' pendente (hoje), 'x' futuro
@@ -205,7 +210,8 @@ export function criarCalc({ atividades, marcacoes, agua, cfg, hoje, viagens = []
     const dow = pd(s).getDay();
     return vivas.filter((a) => ativaEm(a, s) && (a.tipo === 'semanal' ? ehAleatoria(a, s) : !!versaoEm(a.versoes, s)?.horarios?.[dow]));
   }
-  return { marcaDe, ocorrencias, status, dia, periodo, semanaAtual, semanaisAtivas, falhas, constancia, litros, cfgEm, inicioDados, antesDoInicio, inicio, viagemEm, feito, candidatasViagem, trips, hoje };
+  const marcadoEm = (id) => marcEm.get(id);
+  return { marcaDe, marcadoEm, ocorrencias, status, dia, periodo, semanaAtual, semanaisAtivas, falhas, constancia, litros, cfgEm, inicioDados, antesDoInicio, inicio, viagemEm, feito, candidatasViagem, trips, hoje };
 }
 
 // Número 0–1 estável a partir de um texto (sorteio reproduzível)
@@ -214,10 +220,10 @@ function hashNum(t) { let h = 2166136261; for (const c of t) { h ^= c.charCodeAt
 // ---------- Gravação ----------
 export const podeEditar = (s, hoje = hojeStr()) => { const d = difDias(s, hoje); return d === 0 || d === -1; };
 
-export async function marcar(s, atividadeId, hora, valor) {
+export async function marcar(s, atividadeId, hora, valor, quem = null) {
   if (!podeEditar(s)) return false;
   const id = `${s}|${atividadeId}|${hora || ''}`;
-  await db.marcacoes.put({ id, data: s, atividadeId, hora: hora || '', valor, atualizadoEm: agora() });
+  await db.marcacoes.put({ id, data: s, atividadeId, hora: hora || '', valor, quem: valor === 'o' ? quem : null, atualizadoEm: agora() });
   // Atividade que soma água ao ser concluída (ex.: "Beber 500ml ao acordar")
   const a = await db.atividades.get(atividadeId);
   if (a?.aguaMl > 0) {

@@ -3,12 +3,14 @@ import { ref, computed, inject, watch } from '../../lib/vue.esm-browser.prod.js'
 import { db, vivo, agora } from '../db.js';
 import { avisar, confirmar } from '../ui.js';
 import * as R from '../servicos/rotina-servico.js';
+import DiaAjustes from './dia-ajustes.js';
 
 const SIG = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 const norm = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const fmtD = (s) => s.split('-').reverse().join('/');
 
 export default {
+  components: { DiaAjustes },
   setup() {
     const r = inject('rot');
     const hoje = computed(() => r.hoje.value);
@@ -96,7 +98,8 @@ export default {
   template: `
   <div class="pilha aj" @click="menu=null">
     <div class="aj-cab"><span class="aj-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="7" cy="18" r="2"/></svg></span><div><h2>Ajustes da Rotina</h2><small class="suave">Cadastro das atividades e regras de contagem</small></div></div>
-    <div class="chips"><button class="chip" :class="{ ativo: sec==='atv' }" @click="irSec('atv')">Atividades</button><button class="chip" :class="{ ativo: sec==='cont' }" @click="irSec('cont')">Contagem</button></div>
+    <div class="chips"><button class="chip" :class="{ ativo: sec==='atv' }" @click="irSec('atv')">Atividades</button><button class="chip" :class="{ ativo: sec==='cont' }" @click="irSec('cont')">Contagem</button><button class="chip" :class="{ ativo: sec==='dia' }" @click="irSec('dia')">Meu dia</button></div>
+    <DiaAjustes v-if="sec==='dia'"></DiaAjustes>
 
     <template v-if="sec==='atv'">
       <input v-model="busca" class="aj-busca" type="search" placeholder="Buscar atividade" aria-label="Buscar atividade">
@@ -136,7 +139,7 @@ export default {
       </template>
     </template>
 
-    <template v-else>
+    <template v-else-if="sec==='cont'">
       <div class="caixa pilha aj-caixa">
         <div class="linha-form"><label class="campo cresce">Início da contagem <input type="date" v-model="inicioData" @change="salvarInicio"></label>
           <button v-if="inicioData" class="btn alinhar-base" @click="inicioData=''; salvarInicio()">Sem data</button></div>

@@ -12,7 +12,8 @@ export const CLAROS = {
   fLanc: ['data', 'grupoId', 'fixaId'],
   fCaixinhas: ['contaId'],
   fFixas: ['dia', 'tipo', 'assinatura', 'periodo', 'mesAnual'],
-  fImport: ['status', 'conta', 'data']
+  fImport: ['status', 'conta', 'data'],
+  diario: ['data']
 };
 export const META_CIFRADA = new Set(['pluggyCfg']);
 const VAZIOS = { nome: '', descricao: '', valor: 0, moeda: 'BRL' };

@@ -18,12 +18,12 @@ export default {
     if (ed) {
       let base = ed;
       if (ed.parcela?.grupoId) { const g = D.lancs.value.filter((x) => !x.excluido && x.parcela?.grupoId === ed.parcela.grupoId); base = g.find((x) => x.parcela.n === 1) || ed; }
-      i = { tipo: ed.tipo, descricao: ed.descricao, data: base.data, categoriaId: ed.categoriaId, fixaId: ed.fixaId, contaId: ed.contaId, cartaoId: ed.cartaoId, moeda: ed.moeda,
+      i = { obs: ed.obs || '', tipo: ed.tipo, descricao: ed.descricao, data: base.data, categoriaId: ed.categoriaId, fixaId: ed.fixaId, contaId: ed.contaId, cartaoId: ed.cartaoId, moeda: ed.moeda,
         valor: ed.tipo === 'transf' ? ed.valorDe : ed.parcela ? Math.round(ed.valor * ed.parcela.total * 100) / 100 : ed.valor };
     }
     const origemInicial = i.cartaoId ? 'k:' + i.cartaoId : i.contaId ? `c:${i.contaId}:${i.moeda || 'BRL'}` : '';
     const f = reactive({
-      tipo: i.tipo || 'desp', valor: i.valor != null ? String(i.valor).replace('.', ',') : '', descricao: i.descricao || '', data: i.data || hojeStr(),
+      tipo: i.tipo || 'desp', valor: i.valor != null ? String(i.valor).replace('.', ',') : '', descricao: i.descricao || '', obs: i.obs || '', data: i.data || hojeStr(),
       cat: '', sub: '', origem: origemInicial, parcelas: ed?.parcela ? String(ed.parcela.total) : '1', cotacao: String((ed?.cotacao) || cot.value.valor || '').replace('.', ','), fixaId: i.fixaId || null,
       de: ed?.tipo === 'transf' ? refStr(ed.de) : i.deConta ? `c:${i.deConta}:BRL` : '', para: ed?.tipo === 'transf' ? refStr(ed.para) : i.paraCartao ? `f:${i.paraCartao}:${i.fatura}` : '', valorPara: ed?.tipo === 'transf' ? String(ed.valorPara).replace('.', ',') : ''
     });
@@ -65,7 +65,7 @@ export default {
         const vp = cambio.value ? lerNumero(f.valorPara) : v;
         if (!(vp > 0)) return avisar('Informe o valor recebido no destino');
         if (ed) await F.excluirLanc(ed);
-        await F.transferir({ data: f.data, descricao: f.descricao, de: ref2(f.de), para: ref2(f.para), valorDe: v, valorPara: vp, fixaId: f.fixaId });
+        await F.transferir({ data: f.data, descricao: f.descricao, obs: f.obs, de: ref2(f.de), para: ref2(f.para), valorDe: v, valorPara: vp, fixaId: f.fixaId });
       } else {
         if (!f.origem) return avisar('Escolha a conta ou o cartão');
         if (!f.descricao.trim()) return avisar('Informe a descrição');
@@ -73,7 +73,7 @@ export default {
         if (moedaOrigem.value === 'USD' && !(c > 0)) return avisar('Informe a cotação do dólar');
         const [t, id] = f.origem.split(':');
         if (ed) await F.excluirLanc(ed);
-        await F.lancar({ tipo: f.tipo, data: f.data, descricao: f.descricao, valor: v, moeda: moedaOrigem.value, cotacao: c, categoriaId: f.sub || f.cat || null,
+        await F.lancar({ tipo: f.tipo, data: f.data, descricao: f.descricao, obs: f.obs, valor: v, moeda: moedaOrigem.value, cotacao: c, categoriaId: f.sub || f.cat || null,
           contaId: t === 'c' ? id : null, cartaoId: t === 'k' ? id : null, parcelas: f.parcelas, fixaId: f.fixaId });
       }
       avisar(ed ? 'Lançamento atualizado' : 'Lançado'); emit('fechar');
@@ -92,7 +92,8 @@ export default {
     <div class="lv-tipos lv-f-tipos"><button v-for="[k, n] in [['desp','Despesa'],['rec','Receita'],['transf','Transferência']]" :key="k" :class="{ on: f.tipo===k, ['t-' + k]: true }" @click="f.tipo=k">{{ n }}</button></div>
     <label class="lv-f-valor" :class="'t-' + f.tipo"><span>{{ simbolo }}</span><input v-model="f.valor" inputmode="decimal" placeholder="0,00" autofocus aria-label="Valor"><small v-if="f.tipo==='transf'">saindo</small></label>
     <div v-if="!ed && f.tipo!=='transf' && fin.frequentes.length" class="lv-f-rec"><small>Recentes</small><div class="lv-f-chips"><button v-for="l in fin.frequentes" :key="l.id" class="lv-btn-p" @click="usarFreq(l)">{{ l.descricao }}</button></div></div>
-    <label class="campo">Descrição <input v-model="f.descricao" :placeholder="f.tipo==='transf' ? 'Ex.: Retirada, Conversão, Pagamento fatura' : 'Ex.: Mercado, Uber, Salário'"></label>
+    <label class="campo">Nome <input v-model="f.descricao" :placeholder="f.tipo==='transf' ? 'Ex.: Retirada, Conversão, Pagamento fatura' : 'Ex.: Mercado, Uber, Salário'"></label>
+    <label class="campo">Descrição (opcional) <textarea v-model="f.obs" rows="2" placeholder="O que foi? Ex.: presente da mãe, peça do carro"></textarea></label>
     <template v-if="f.tipo!=='transf'">
       <div class="lv-f-lbl">Categoria</div>
       <div class="chips lv-f-cats"><button v-for="c in cats" :key="c.id" class="chip-cat" :style="f.cat===c.id ? { background: tom(c.hue, 0), borderColor: tom(c.hue, 0), color: '#121413' } : { borderColor: tom(c.hue, 0) }" @click="f.cat=c.id; f.sub=''">{{ emo(c) }} {{ c.nome }}</button></div>

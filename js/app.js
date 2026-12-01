@@ -14,10 +14,14 @@ import Rotina from './modulos/rotina.js';
 import Estudos from './modulos/estudos.js';
 import CronFlutuante from './modulos/cron-flutuante.js';
 import Lua from './modulos/lua.js';
+import Casa from './modulos/casa.js';
 import LuaFlutuante from './modulos/lua-flutuante.js';
+import DiaPlano from './modulos/dia-plano.js';
+import DiaRevisao from './modulos/dia-revisao.js';
 import { garantirAgua, migracoes } from './servicos/rotina-servico.js';
 import { garantirEstudos } from './servicos/estudos-servico.js';
 import { garantirFinancas } from './servicos/fin-servico.js';
+import { garantirCasa } from './servicos/casa-servico.js';
 import { iniciarCripto } from './servicos/cripto-servico.js';
 
 const EmBreve = (nome) => ({ template: `<p class="vazio">${nome}: módulo de uma etapa futura.</p>` });
@@ -26,9 +30,10 @@ const EmBreve = (nome) => ({ template: `<p class="vazio">${nome}: módulo de uma
 const MODULOS = {
   inicio:     { titulo: 'Início',   comp: Dashboard, menu: true },
   rotina:     { titulo: 'Rotina',   comp: Rotina, menu: true },
-  estudos:    { titulo: 'Desenvolvimento', curto: 'Desenvolv.', comp: Estudos, menu: true }, // Pós, Duolingo, Cursos, Metas, Hobbies
+  estudos:    { titulo: 'Evolução', comp: Estudos, menu: true }, // Pós, Duolingo, Cursos, Metas, Hobbies
   saude:      { titulo: 'Saúde', comp: Saude, menu: true }, // Água e Sono
   lua:        { titulo: 'Lua', comp: Lua, menu: true }, // pet: passeios, saúde, rotina, vet
+  casa:       { titulo: 'Casa', comp: Casa, menu: true }, // tarefas domésticas
   financas:   { titulo: 'Finanças', comp: Financas, menu: true },
   compras:    { titulo: 'Compras',  comp: Estoque, menu: true }, // abas: Estoque | Lista | Categorias
   estoque:    { titulo: 'Compras',  comp: Estoque },            // endereço antigo
@@ -37,6 +42,7 @@ const MODULOS = {
 
 const ICONES = {
   lua: '<circle cx="7" cy="9" r="2"/><circle cx="12" cy="6.5" r="2"/><circle cx="17" cy="9" r="2"/><path d="M12 12c-3 0-5.5 3-5.5 5.2 0 1.6 1.3 2.3 2.8 2.3 1.1 0 1.8-.6 2.7-.6s1.6.6 2.7.6c1.5 0 2.8-.7 2.8-2.3C17.5 15 15 12 12 12z"/>',
+  casa: '<path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/><path d="M16 6V4h2v4"/>',
   inicio: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
   estudos: '<path d="M2 7l10-4 10 4-10 4z"/><path d="M6 9v5c0 1.7 2.7 3 6 3s6-1.3 6-3V9"/>',
   rotina: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
@@ -46,7 +52,7 @@ const ICONES = {
 };
 
 const App = {
-  components: { Busca, Confirmacao, CronFlutuante, LuaFlutuante },
+  components: { Busca, Confirmacao, CronFlutuante, LuaFlutuante, DiaPlano, DiaRevisao },
   setup() {
     const inicial = location.hash.slice(1);
     const aba = ref(MODULOS[inicial] ? inicial : 'inicio');
@@ -91,6 +97,8 @@ const App = {
       <main :class="'tela-' + aba"><component :is="atual.comp" :key="aba + recarga" @ir="ir"></component></main>
       <CronFlutuante v-if="aba!=='estudos'" @abrir="ir('estudos')"></CronFlutuante>
       <LuaFlutuante v-if="aba!=='lua'" @abrir="ir('lua')"></LuaFlutuante>
+      <DiaPlano></DiaPlano>
+      <DiaRevisao></DiaRevisao>
     </div>
     <Busca v-if="buscaAberta" @fechar="buscaAberta=false" @ir="irBusca"></Busca>
     <div v-if="ui.toast" class="toast" role="status">{{ ui.toast }}</div>
@@ -99,7 +107,7 @@ const App = {
 };
 
 // Dados automáticos (ids fixos, não duplicam entre aparelhos)
-iniciarCripto().then(garantirAgua).then(migracoes).then(garantirEstudos).then(garantirFinancas).catch((e) => console.error(e))
+iniciarCripto().then(garantirAgua).then(migracoes).then(garantirEstudos).then(garantirFinancas).then(garantirCasa).catch((e) => console.error(e))
   .then(() => import('./servicos/online-servico.js')).then((m) => m.atualizarOnline()).catch(() => { /* compras online é opcional */ });
 
 createApp(App).mount('#app');

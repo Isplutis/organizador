@@ -21,7 +21,7 @@ const Ajustes = {
     const irSec = (k) => { sec.value = k; sessionStorage.setItem('luaAjSec', k); window.scrollTo(0, 0); };
     const voltar = () => (sec.value ? irSec('') : emit('sair'));
     const p = reactive({}), c = reactive({ meta: 2, minutos: 30, horarios: '', refeicoes: '', gDia: '', racao: '', pessoas: '' });
-    watch(perfil, (v) => Object.assign(p, { nome: 'Lua', especie: 'Cachorro', sexo: 'Fêmea', raca: '', pelagem: '', nascimento: '', adocao: '', castrada: false, microchip: '', alergias: '', sangue: '', plano: '', pesoMin: '', pesoMax: '', docs: [], ...JSON.parse(JSON.stringify(v || {})) }), { immediate: true });
+    watch(perfil, (v) => Object.assign(p, { nome: 'Lua', especie: 'Cachorro', sexo: 'Fêmea', raca: '', pelagem: '', nascimento: '', adocao: '', castrada: false, microchip: '', alergias: '', sangue: '', plano: '', pesoMin: '', pesoMax: '', tutor: '', telefone: '', docs: [], ...JSON.parse(JSON.stringify(v || {})) }), { immediate: true });
     watch(cfg, (v) => Object.assign(c, { meta: v.passeios.meta, minutos: v.passeios.minutos, horarios: v.passeios.horarios.join(', '), refeicoes: v.refeicoes.horarios.join(', '), gDia: v.refeicoes.gDia || '', racao: v.refeicoes.racao || '', pessoas: (v.pessoas || []).join(', ') }), { immediate: true });
     const horas = (t) => t.split(/[,;\s]+/).map((x) => x.trim()).filter((x) => /^\d{1,2}:\d{2}$/.test(x)).map((x) => x.padStart(5, '0')).sort();
     async function salvarPerfil() { try { await L.salvarPerfil({ ...JSON.parse(JSON.stringify(p)), pesoMin: p.pesoMin ? lerNumero(String(p.pesoMin)) : null, pesoMax: p.pesoMax ? lerNumero(String(p.pesoMax)) : null }); avisar('Perfil salvo'); } catch (e) { avisar('Erro ao salvar: ' + e.message); } }
@@ -71,6 +71,7 @@ const Ajustes = {
         <label class="campo">Sexo <select v-model="p.sexo"><option>Fêmea</option><option>Macho</option></select></label><label class="campo">Raça <input v-model="p.raca"></label>
         <label class="campo">Nascimento <input type="date" v-model="p.nascimento"></label><label class="campo">Adoção <input type="date" v-model="p.adocao"></label>
         <label class="campo">Pelagem <input v-model="p.pelagem"></label><label class="campo">Tipo sanguíneo <input v-model="p.sangue"></label>
+        <label class="campo">Tutor(a) <input v-model="p.tutor" placeholder="Seu nome"></label><label class="campo">Telefone do tutor <input v-model="p.telefone" type="tel" inputmode="tel" placeholder="(11) 90000-0000"></label>
         <label class="campo">Microchip <input v-model="p.microchip" inputmode="numeric"></label><label class="campo">Plano de saúde pet <input v-model="p.plano"></label>
         <label class="campo">Peso ideal mín. (kg) <input v-model="p.pesoMin" inputmode="decimal"></label><label class="campo">Peso ideal máx. (kg) <input v-model="p.pesoMax" inputmode="decimal"></label></div>
       <label class="caixa-linha"><input type="checkbox" v-model="p.castrada"> Castrada</label>

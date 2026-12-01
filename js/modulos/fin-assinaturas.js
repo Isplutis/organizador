@@ -92,10 +92,10 @@ export default {
             <td class="num"><b class="lv-as-d">{{ dataTxt(a.prox) }}</b><small :class="{ 'lv-med': a.aviso && !a.pagoPeriodo }">{{ a.dias === 0 ? 'hoje' : a.dias === 1 ? 'amanhã' : 'em ' + a.dias + 'd' }}</small></td>
             <td><span class="lv-h">{{ a.nome }}</span>
               <small>{{ a.periodo==='anual' ? 'anual · ' + MESES[(a.mesAnual||1)-1] : 'mensal' }} · {{ nomePag(a) }}</small>
-              <small v-if="a.ultimo" :class="a.pagoPeriodo ? 'lv-ent' : ''">{{ a.pagoPeriodo ? '✓ pago em ' + dataTxt(a.ultimo) : 'último pagamento ' + dataTxt(a.ultimo) }}</small>
+              <small v-if="a.ultimo" :class="a.pagoPeriodo ? 'lv-ent' : ''">{{ a.pagoPeriodo ? (a.cartaoId ? '✓ na fatura desde ' : '✓ pago em ') + dataTxt(a.ultimo) : 'último pagamento ' + dataTxt(a.ultimo) }}</small>
               <small v-if="a.reaj" :class="a.reaj.novo > a.reaj.valor ? 'lv-sai' : 'lv-ent'">{{ reajTxt(a) }}</small>
               <small class="lv-mob">{{ fmtR(a.mensal) }}/mês · {{ fmtR(a.anual, 0) }}/ano</small>
-              <button v-if="a.dias <= 3 && !a.pagoPeriodo" class="lv-btn-p lv-as-pg" @click.stop="pagar(a)">Lançar pagamento</button></td>
+              <button v-if="a.dias <= 3 && !a.pagoPeriodo" class="lv-btn-p lv-as-pg" @click.stop="pagar(a)">{{ a.cartaoId ? 'Registrar no cartão' : 'Lançar pagamento' }}</button><small v-if="a.cartaoId" class="lv-fraco">entra na fatura do cartão; paga no mês seguinte</small></td>
             <td class="d num"><b>{{ a.moeda==='USD' ? fmtU(a.valor) : fn(a.valor) }}</b><small v-if="a.moeda==='USD'" class="lv-fraco">≈ {{ fn(a.brl) }}</small></td>
             <td class="d num c-pc">{{ fn(a.mensal) }}</td>
             <td class="d num c-pc lv-fraco">{{ fn(a.anual) }}</td>

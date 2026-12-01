@@ -43,7 +43,7 @@ export const Lancamentos = {
     });
     const linhas = computed(() => {
       const q = norm(busca.value), o = origem.value, ct = cat.value;
-      const base = fin.value.lancsMes.filter((l) => (filtro.value === 'todos' || l.tipo === filtro.value) && toca(l, o) && (!ct || fin.value.topo(l.categoriaId)?.id === ct) && (!q || norm(l.descricao + ' ' + l.sub).includes(q)))
+      const base = fin.value.lancsMes.filter((l) => (filtro.value === 'todos' || l.tipo === filtro.value) && toca(l, o) && (!ct || fin.value.topo(l.categoriaId)?.id === ct) && (!q || norm(l.descricao + ' ' + l.sub + ' ' + (l.obs || '')).includes(q)))
         .slice().sort((a, b) => a.data.localeCompare(b.data) || a.atualizadoEm.localeCompare(b.atualizadoEm));
       let saldo = saldoAnterior.value, ult = null;
       return base.map((l) => { const d = efeito(l, o); saldo += d; const cab = l.data !== ult; ult = l.data; return { ...l, d, saldo, cab, ent: d > 0 || (d === 0 && l.tipo === 'rec') }; });
@@ -76,7 +76,7 @@ export const Lancamentos = {
           <tr v-if="!linhas.length"><td colspan="6" class="suave lv-vazio">{{ temFiltro ? 'Nada encontrado com esses filtros.' : 'Nenhum lançamento neste mês.' }}</td></tr>
           <tr v-for="l in linhas" :key="l.id" :class="{ novo: l.cab, tr: l.tipo==='transf' }" @click="editar(l)">
             <td class="num">{{ l.cab ? dc(l.data) : '' }}</td>
-            <td><span class="lv-h">{{ l.descricao }}</span><small>{{ l.sub }}{{ l.moedaTxt ? ' · ' + l.moedaTxt : '' }}</small></td>
+            <td><span class="lv-h">{{ l.descricao }}</span><small>{{ l.sub }}{{ l.moedaTxt ? ' · ' + l.moedaTxt : '' }}</small><small v-if="l.obs" class="lv-obs">“{{ l.obs }}”</small></td>
             <td class="d num c-ent lv-ent">{{ l.d > 0 ? fn(l.d) : (l.d === 0 && l.tipo==='rec' ? fn(l.mostra) : '') }}</td>
             <td class="d num c-sai" :class="l.d === 0 ? 'lv-tr' : 'lv-sai'">{{ l.d < 0 ? fn(-l.d) : (l.d === 0 && l.tipo!=='rec' ? '⇄ ' + fn(l.mostra) : '') }}</td>
             <td class="d num c-val" :class="l.d > 0 ? 'lv-ent' : l.d < 0 ? 'lv-sai' : 'lv-tr'">{{ l.d > 0 ? '+' : l.d < 0 ? '−' : '⇄' }} {{ fn(Math.abs(l.d || l.mostra)) }}</td>

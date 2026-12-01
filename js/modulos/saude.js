@@ -2,6 +2,8 @@
 import { ref, computed, provide, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
 import { criarCalc, hojeStr, lerCfgAgua } from '../servicos/rotina-servico.js';
+import * as DS from '../servicos/dia-servico.js';
+import { casaVivo } from '../servicos/casa-servico.js';
 import { diasDeEstudo } from '../servicos/estudos-servico.js';
 import Agua from './agua.js';
 import Sono from './sono.js';
@@ -14,7 +16,8 @@ export default {
     const inicioCont = vivo(() => db.meta.get('inicioContagem'), null);
     const metasEstudo = vivo(async () => Object.fromEntries((await db.meta.filter((m) => m.chave.startsWith('estudoMeta-')).toArray()).map((m) => [m.chave, m.minutos])), {});
     const hoje = ref(hojeStr()); const t = setInterval(() => { hoje.value = hojeStr(); }, 60000); onUnmounted(() => clearInterval(t));
-    const calc = computed(() => cfg.value && criarCalc({ atividades: atividades.value, marcacoes: marcacoes.value, agua: agua.value, cfg: cfg.value, hoje: hoje.value, viagens: viagens.value, estudoDias: diasDeEstudo(sessoes.value, metasEstudo.value), inicio: inicioCont.value?.data || '' }));
+    const casaDados = casaVivo(), planosDia = vivo(() => DS.lerPlanos(), {}), diaCfg = vivo(() => DS.lerCfg(), DS.CFG_PADRAO);
+    const calc = computed(() => cfg.value && criarCalc({ casa: casaDados.value, planos: planosDia.value, diaCfg: diaCfg.value, atividades: atividades.value, marcacoes: marcacoes.value, agua: agua.value, cfg: cfg.value, hoje: hoje.value, viagens: viagens.value, estudoDias: diasDeEstudo(sessoes.value, metasEstudo.value), inicio: inicioCont.value?.data || '' }));
     // a tela de Água usa o mesmo contexto da Rotina
     provide('rot', { calc, atividades, agua, cfg, hoje, contasHoje: ref([]), editar: () => {}, abrirViagem: () => {}, irAba: () => {} });
     const aba = ref(sessionStorage.getItem('saudeAba') || 'agua');

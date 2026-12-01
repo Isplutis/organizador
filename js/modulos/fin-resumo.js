@@ -89,10 +89,11 @@ export default {
       <section class="lv-pag">
         <h3 class="lv-tit">Vencimentos e recebimentos</h3>
         <p v-if="!f.fixas.length" class="suave pequeno">Nenhuma conta fixa. Cadastre em Ajustes › Contas fixas.</p>
-        <div v-for="x in f.fixas" :key="x.id" class="lv-l lv-venc" :class="{ pago: x.pago, atraso: x.atrasada && !x.pago }">
+        <div v-for="x in f.fixas" :key="x.id" class="lv-l lv-venc" :class="{ pago: x.pago && !x.naFatura, atraso: x.atrasada && !x.pago, fat: x.naFatura }">
           <small class="num lv-dia">{{ x.venc.slice(8, 10) }}</small><span>{{ x.nome }}</span><i></i>
           <b class="num" :class="x.tipo==='rec' ? 'lv-ent' : ''">{{ x.moeda==='USD' ? fmtU(x.valor) : fmtR(x.valor, 0) }}</b>
-          <button v-if="!x.pago" class="lv-btn-p" @click="pagar(x)">{{ x.tipo==='rec' ? 'Receber' : 'Pagar' }}</button><span v-else class="lv-ok">✓</span>
+          <small v-if="x.naFatura" class="lv-fat" :title="'Cobrança no cartão: entra na fatura e é paga junto com ela'">💳 {{ x.pago ? '✓ ' : '' }}fatura {{ x.vencFatura ? dataCurta(x.vencFatura) : '' }}</small>
+          <template v-else><button v-if="!x.pago" class="lv-btn-p" @click="pagar(x)">{{ x.tipo==='rec' ? 'Receber' : 'Pagar' }}</button><span v-else class="lv-ok">✓</span></template>
         </div>
       </section>
 
@@ -107,7 +108,7 @@ export default {
           <circle :cx="proj.hoje" :cy="proj.yHoje" r="14" class="hit" :data-tip="'Hoje: ' + fmtR(proj.atual, 0)"/>
           <circle cx="322" :cy="proj.yFim" r="14" class="hit" :data-tip="'Fim do mês ≈ ' + fmtR(proj.fim, 0) + ' (entre ' + fmtR(proj.min, 0) + ' e ' + fmtR(proj.max, 0) + ')'"/>
         </svg>
-        <small class="suave">Entre {{ fmtR(proj.min, 0) }} e {{ fmtR(proj.max, 0) }}, considerando contas fixas pendentes e o ritmo de gastos.</small>
+        <small class="suave">Entre {{ fmtR(proj.min, 0) }} e {{ fmtR(proj.max, 0) }}, considerando contas fixas pendentes, faturas de cartão que vencem no mês e o ritmo de gastos.</small>
       </section>
 
       <section class="lv-pag">

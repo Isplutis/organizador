@@ -38,6 +38,7 @@ export default {
         <tr><th>Pelagem</th><td>{{ P.pelagem || '—' }}</td><th>Castrada</th><td>{{ P.castrada ? 'Sim' : 'Não' }}</td></tr>
         <tr><th>Microchip</th><td>{{ P.microchip || '—' }}</td><th>Tipo sanguíneo</th><td>{{ P.sangue || '—' }}</td></tr>
         <tr><th>Plano de saúde</th><td>{{ P.plano || '—' }}</td><th>Peso atual</th><td>{{ D.pesoAtual != null ? fmtNum(D.pesoAtual) + ' kg' : '—' }}{{ P.pesoMin && P.pesoMax ? ' (ideal ' + fmtNum(P.pesoMin) + '–' + fmtNum(P.pesoMax) + ')' : '' }}</td></tr>
+        <tr><th>Tutor(a)</th><td>{{ P.tutor || '—' }}</td><th>Telefone</th><td>{{ P.telefone || '—' }}</td></tr>
         <tr><th>Alergias</th><td colspan="3">{{ P.alergias || 'Nenhuma informada' }}</td></tr>
       </tbody></table>
       <template v-if="(P.docs || []).length"><h3>Documentos</h3><table class="lf-t"><tbody><tr v-for="d in P.docs" :key="d.nome"><th>{{ d.nome }}</th><td>{{ d.numero || '—' }}</td><td>{{ d.validade ? 'validade ' + fda(d.validade) : '' }}</td></tr></tbody></table></template>

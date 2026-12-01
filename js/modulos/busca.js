@@ -7,8 +7,8 @@ import { avisar } from '../ui.js';
 
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 // seção de cada grupo (cor e ícone da aba)
-const SECAO = (nome) => /^Finan/.test(nome) ? 'financas' : /^Rotina/.test(nome) ? 'rotina' : /^(Desenvolvimento|Alemão|Metas)/.test(nome) ? 'estudos' : 'compras';
-const SEC = { rotina: { n: 'Rotina', ic: '📋', cor: '#7FB3FF' }, estudos: { n: 'Desenvolvimento', ic: '🎓', cor: '#A78BFA' }, financas: { n: 'Finanças', ic: '💳', cor: '#E3BF6A' }, compras: { n: 'Compras', ic: '🛒', cor: '#FFA94D' } };
+const SECAO = (nome) => /^Finan/.test(nome) ? 'financas' : /^Rotina/.test(nome) ? 'rotina' : /^(Evolução|Alemão|Metas)/.test(nome) ? 'estudos' : 'compras';
+const SEC = { rotina: { n: 'Rotina', ic: '📋', cor: '#7FB3FF' }, estudos: { n: 'Evolução', ic: '🎓', cor: '#A78BFA' }, financas: { n: 'Finanças', ic: '💳', cor: '#E3BF6A' }, compras: { n: 'Compras', ic: '🛒', cor: '#FFA94D' } };
 const LS_REC = 'buscasRecentes';
 const fd = (s) => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : '';
 
@@ -55,8 +55,8 @@ export default {
       add('Desejos online', d.desejos.filter((x) => !x.excluido && !x.compradoEm && casa(x.nome) && okData(x.criadoEm) && semValor).map((x) => ({ k: 'd' + x.id, t: x.nome, s: 'alvo ' + fmtR(x.alvo), ir: () => ir('compras', { estoqueAba: 'online', onlineSeg: 'desejos', onlineAbrir: JSON.stringify({ tipo: 'desejo', id: x.id }) }) })));
       add('Pedidos online', d.pedidos.filter((x) => !x.excluido && casa(x.nome) && okData(x.compra) && okValor(x.valor)).sort((a, b) => (b.compra || '').localeCompare(a.compra || '')).map((x) => ({ k: 'p' + x.id, t: x.nome, s: fd(x.compra) + ' · ' + fmtR(x.valor), ir: () => ir('compras', { estoqueAba: 'online', onlineSeg: 'pedidos', onlineAbrir: JSON.stringify({ tipo: 'pedido', id: x.id }) }) })));
       add('Rotina', semValor && !f.ano ? d.atividades.filter((a) => !a.excluido && casa(a.nome)).map((a) => ({ k: 'a' + a.id, t: a.nome, s: a.desativadoEm ? 'pausada' : 'atividade', ir: () => ir('rotina', { rotinaAjustes: '1' }) })) : []);
-      add('Desenvolvimento', semValor && !f.ano ? [...d.cursos.filter((c) => casa(c.nome)).map((c) => ({ k: 'c' + c.id, t: c.nome, s: 'curso' })), ...d.disciplinas.filter((x) => casa(x.nome)).map((x) => ({ k: 'x' + x.id, t: x.nome, s: 'disciplina ' + (x.ordem || '') }))].map((r) => ({ ...r, ir: () => ir('estudos', { estudosAba: 'pos' }) })) : []);
-      add('Desenvolvimento › Hobbies', semValor ? d.leit.filter((l) => !l.excluido && casa(l.titulo + ' ' + (l.detalhe || '')) && okData(l.fim || l.criadoEm)).map((l) => ({ k: 'r' + l.id, t: l.titulo, s: (l.detalhe ? l.detalhe + ' · ' : '') + ({ quero: 'quero', andamento: 'em andamento', concluido: 'concluído', abandonado: 'abandonado' })[l.status], ir: () => ir('estudos', { estudosAba: 'leit', leitStatus: l.status, leitTipo: '' }) })) : []);
+      add('Evolução', semValor && !f.ano ? [...d.cursos.filter((c) => casa(c.nome)).map((c) => ({ k: 'c' + c.id, t: c.nome, s: 'curso' })), ...d.disciplinas.filter((x) => casa(x.nome)).map((x) => ({ k: 'x' + x.id, t: x.nome, s: 'disciplina ' + (x.ordem || '') }))].map((r) => ({ ...r, ir: () => ir('estudos', { estudosAba: 'pos' }) })) : []);
+      add('Evolução › Hobbies', semValor ? d.leit.filter((l) => !l.excluido && casa(l.titulo + ' ' + (l.detalhe || '')) && okData(l.fim || l.criadoEm)).map((l) => ({ k: 'r' + l.id, t: l.titulo, s: (l.detalhe ? l.detalhe + ' · ' : '') + ({ quero: 'quero', andamento: 'em andamento', concluido: 'concluído', abandonado: 'abandonado' })[l.status], ir: () => ir('estudos', { estudosAba: 'leit', leitStatus: l.status, leitTipo: '' }) })) : []);
       add('Alemão', semValor && !f.ano ? d.lItens.filter((i) => !i.excluido && casa([i.termo, i.traducao, i.plural, i.errado, i.certo].join(' '))).map((i) => ({ k: 'de' + i.id, t: (i.artigo ? i.artigo + ' ' : '') + (i.termo || i.certo), s: i.traducao || i.errado || '', ir: () => ir('estudos', { estudosAba: 'duo', duoAba: 'alemao', alemaoSub: 'palavras' }) })) : []);
       add('Metas', semValor ? d.metas.filter((m) => !m.excluido && casa(m.nome) && okData(m.inicio)).map((m) => ({ k: 'm' + m.id, t: m.nome, s: m.inicio.slice(0, 4), ir: () => ir('estudos', { estudosAba: 'metas' }) })) : []);
       if (fin) {

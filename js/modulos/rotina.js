@@ -2,6 +2,8 @@
 import { ref, computed, provide, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
 import { criarCalc, hojeStr, lerCfgAgua } from '../servicos/rotina-servico.js';
+import * as DS from '../servicos/dia-servico.js';
+import { casaVivo } from '../servicos/casa-servico.js';
 import { diasDeEstudo } from '../servicos/estudos-servico.js';
 import { fixasDeHoje, fmtR, fmtU } from '../servicos/fin-servico.js';
 import Semana from './rotina-semana.js';
@@ -11,9 +13,10 @@ import Agua from './agua.js';
 import Form from './rotina-form.js';
 import Ajustes from './rotina-atividades.js';
 import Viagem from './rotina-viagem.js';
+import Diario from './rotina-diario.js';
 
 export default {
-  components: { Semana, Historico, Falhas, Agua, Form, Ajustes, Viagem },
+  components: { Semana, Historico, Falhas, Agua, Form, Ajustes, Viagem, Diario },
   setup() {
     const atividades = vivo(() => db.atividades.toArray(), []);
     const marcacoes = vivo(() => db.marcacoes.toArray(), []);
@@ -28,7 +31,8 @@ export default {
     const hoje = ref(hojeStr());
     const t = setInterval(() => { hoje.value = hojeStr(); }, 60000); // vira o dia com o app aberto
     onUnmounted(() => clearInterval(t));
-    const calc = computed(() => cfg.value && criarCalc({ atividades: atividades.value, marcacoes: marcacoes.value, agua: agua.value, cfg: cfg.value, hoje: hoje.value, viagens: viagens.value, estudoDias: diasDeEstudo(sessoes.value, metasEstudo.value), inicio: inicioCont.value?.data || '' }));
+    const casaDados = casaVivo(), planosDia = vivo(() => DS.lerPlanos(), {}), diaCfg = vivo(() => DS.lerCfg(), DS.CFG_PADRAO);
+    const calc = computed(() => cfg.value && criarCalc({ casa: casaDados.value, planos: planosDia.value, diaCfg: diaCfg.value, atividades: atividades.value, marcacoes: marcacoes.value, agua: agua.value, cfg: cfg.value, hoje: hoje.value, viagens: viagens.value, estudoDias: diasDeEstudo(sessoes.value, metasEstudo.value), inicio: inicioCont.value?.data || '' }));
 
     const aba = ref(((a) => (a === 'agua' || a === 'atividades') ? 'semana' : a)(sessionStorage.getItem('rotinaAba') || 'semana'));
     const ajustes = ref(sessionStorage.getItem('rotinaAjustes') === '1');
@@ -38,8 +42,8 @@ export default {
     const viagem = ref(null); // null = fechado; { inicio } = nova; viagem = editar
     provide('rot', { contasHoje, calc, atividades, agua, cfg, hoje, editar: (a) => { form.value = a || {}; window.scrollTo(0, 0); }, abrirViagem: (v) => { viagem.value = v; }, irAba });
 
-    const abas = [['semana', 'To-Do'], ['historico', 'Histórico'], ['falhas', 'Constância']]; // Atividades foi para Ajustes; Água para Saúde
-    const comp = { semana: 'Semana', historico: 'Historico', falhas: 'Falhas', agua: 'Agua' };
+    const abas = [['semana', 'To-Do'], ['historico', 'Histórico'], ['falhas', 'Constância'], ['diario', 'Diário']]; // Atividades foi para Ajustes; Água para Saúde
+    const comp = { semana: 'Semana', historico: 'Historico', falhas: 'Falhas', agua: 'Agua', diario: 'Diario' };
     const alerta = computed(() => false); // bolinha no ícone de ajustes quando algo precisar de atenção
     return { calc, aba, irAba, abas, comp, form, viagem, ajustes, abrirAjustes, alerta, editar: (a) => { form.value = a || {}; window.scrollTo(0, 0); } };
   },

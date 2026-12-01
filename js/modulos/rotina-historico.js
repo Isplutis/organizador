@@ -86,7 +86,16 @@ export default {
     const abrirMes = (k) => { mes.value = k; irModo('mes'); };
 
     // Detalhe do dia
-    const detalhe = computed(() => c.value.ocorrencias(sel.value).map((o) => { const st = c.value.status(o, sel.value); return { id: o.id, nome: o.a.nome, hora: o.hora ? R.fmtHora(o.a, o.hora) : '', st, ico: ICO[st], txt: st === 'o' ? o.a.outraPessoa + ' fez' : TXT[st] }; }));
+    const real = (o, st) => {
+      if (st !== 'f' && st !== 'o') return null;
+      const em = c.value.marcadoEm(o.id); if (!em) return null;
+      const d = new Date(em), dl = R.ds ? R.ds(d) : em.slice(0, 10), hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      if (dl !== sel.value) return { txt: 'marcada ' + dl.slice(8) + '/' + dl.slice(5, 7) };
+      if (!o.hora) return { txt: 'feita ' + hm };
+      const df = (d.getHours() * 60 + d.getMinutes()) - (+o.hora.slice(0, 2) * 60 + +o.hora.slice(3, 5));
+      return { txt: 'feita ' + hm, dif: Math.abs(df) < 5 ? 'no horário' : (df > 0 ? '+' : '−') + (Math.abs(df) >= 60 ? Math.floor(Math.abs(df) / 60) + 'h' + String(Math.abs(df) % 60).padStart(2, '0') : Math.abs(df) + ' min'), atraso: df >= 30 };
+    };
+    const detalhe = computed(() => c.value.ocorrencias(sel.value).map((o) => { const st = c.value.status(o, sel.value); return { id: o.id, nome: o.a.nome, hora: o.hora ? R.fmtHora(o.a, o.hora) + (o.horaOrig ? ' (era ' + o.horaOrig + ')' : '') : '', st, ico: ICO[st], txt: st === 'o' ? o.a.outraPessoa + ' fez' : TXT[st], real: real(o, st) }; }));
     const diaSel = computed(() => { const d = c.value.dia(sel.value); if (d.viagem || c.value.viagemEm(sel.value)) return { txt: '✈', sub: 'viagem', p: 0 }; if (d.antes) return { txt: '–', sub: 'não conta', p: 0 }; if (!d.t) return { txt: '–', sub: '', p: 0 }; const p = Math.round(d.f / d.t * 100); return { txt: p + '%', sub: `${d.f} de ${d.t}`, p }; });
     const tituloSel = computed(() => { const t = R.pd(sel.value).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }); return t[0].toUpperCase() + t.slice(1); });
     const editavel = computed(() => R.podeEditar(sel.value, hoje.value));
@@ -162,7 +171,7 @@ export default {
         <p v-if="!detalhe.length" class="suave">Nenhuma atividade neste dia.</p>
         <div v-for="d in detalhe" :key="d.id" class="rh-item">
           <span class="rh-ico" :class="d.st">{{ d.ico }}</span>
-          <span class="cresce">{{ d.nome }}<small v-if="d.hora" class="suave"> · {{ d.hora }}</small></span>
+          <span class="cresce">{{ d.nome }}<small v-if="d.hora" class="suave"> · {{ d.hora }}</small><small v-if="d.real" class="rh-real" :class="{ atraso: d.real.atraso }">{{ d.real.txt }}{{ d.real.dif ? ' · ' + d.real.dif : '' }}</small></span>
           <span class="selo-st" :class="d.st">{{ d.txt }}</span>
         </div>
         <button v-if="editavel" class="btn rh-abrir" @click="abrirTodo">Abrir no To-Do</button>
