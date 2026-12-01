@@ -98,3 +98,15 @@ export function casaVivo() {
   const t = vivo(() => db.casaTarefas.toArray(), []), c = vivo(() => lerCfg(), { pessoas: [] });
   return computed(() => ({ tarefas: t.value.filter((x) => !x.excluido), pessoas: c.value.pessoas || [] }));
 }
+
+// Cômodos: agrupam a tela Hoje. Tarefas sem cômodo definido são classificadas pelo nome.
+export const COMODOS = [
+  { k: 'banheiro', n: 'Banheiro', ic: '🚿' }, { k: 'cozinha', n: 'Cozinha', ic: '🍳' }, { k: 'sala', n: 'Sala', ic: '🛋️' },
+  { k: 'quarto', n: 'Quarto', ic: '🛏️' }, { k: 'lavanderia', n: 'Lavanderia', ic: '🧺' }, { k: 'pet', n: 'Lua / Pet', ic: '🐾' }, { k: 'geral', n: 'Casa toda', ic: '🏠' }
+];
+const REGRAS = [
+  ['pet', /\bpet\b|\blua\b|comedouro/i], ['banheiro', /banheiro|box|vaso|toalha/i], ['lavanderia', /roupa|lençol|lencol|passar|enxoval|máquina de lavar|cobertor/i],
+  ['cozinha', /cozinha|fogão|fogao|forno|geladeira|pia|louça|louca|micro|exaustor|armários da cozinha/i],
+  ['sala', /sala|tv|sofá|sofa|estante|decora|cortina|tapete/i], ['quarto', /guarda-roupa|sapato|cama|quarto/i]
+];
+export const comodoDe = (t) => t.comodo || REGRAS.find(([, r]) => r.test(t.nome))?.[0] || 'geral';

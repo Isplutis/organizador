@@ -1,4 +1,5 @@
-// Seção Casa: Semana (hoje + quadro da semana) | Próximas | Histórico | Notas · Ajustes (pessoas e tarefas).
+// Seção Casa: Hoje (por cômodo) | Semana | Próximas | Mais (Histórico, Notas) · Ajustes.
+// Cada linha segue o padrão do To-Do da Rotina: ✓ feita por mim · inicial = outra pessoa · ✕ não feita.
 import { ref, computed, provide, inject, onMounted } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
 import { avisar } from '../ui.js';
@@ -6,105 +7,125 @@ import * as CA from '../servicos/casa-servico.js';
 import * as R from '../servicos/rotina-servico.js';
 import { Historico, Notas, Ajustes } from './casa-mais.js';
 
-// botões "quem fez": Eu + pessoas permitidas
-const Quem = {
-  props: { t: Object, m: Object, pessoas: Array, pode: { type: Boolean, default: true } },
-  emits: ['marcar'],
+const Linha = {
+  props: { t: Object, s: String, sub: String },
   setup(props) {
-    const lista = computed(() => [{ id: 'eu', nome: 'Eu' }, ...props.pessoas.filter((p) => (props.t.pessoas || []).includes(p.id))]);
-    const ativo = (p) => props.m && (p.id === 'eu' ? props.m.valor === 'f' : props.m.valor === 'o' && (props.m.quem === p.id || (!props.m.quem && lista.value.length === 2)));
-    return { lista, ativo };
+    const c = inject('casa');
+    const id = computed(() => `${props.s}|casa:${props.t.id}|${props.t.hora || ''}`);
+    const m = computed(() => c.marca(id.value));
+    const pessoas = computed(() => c.pessoas.value.filter((p) => (props.t.pessoas || []).includes(p.id)));
+    const menu = ref(false);
+    const editavel = computed(() => R.podeEditar(props.s));
+    const quemFez = computed(() => (m.value?.valor === 'o' ? c.nomeP(m.value.quem) : ''));
+    function outra() { if (pessoas.value.length === 1) c.marcar(props.s, props.t, pessoas.value[0].id); else menu.value = !menu.value; }
+    function escolher(p) { menu.value = false; c.marcar(props.s, props.t, p.id); }
+    return { c, m, pessoas, menu, editavel, quemFez, outra, escolher };
   },
-  template: `<div class="ca-quem"><button v-for="p in lista" :key="p.id" :class="{ on: ativo(p) }" :disabled="!pode" @click="$emit('marcar', p.id)">{{ p.id==='eu' ? '✓ Eu' : p.nome }}</button></div>`
+  template: `
+  <div class="ca-l" :class="{ ok: m && (m.valor==='f' || m.valor==='o'), falhou: m && m.valor==='n' }">
+    <div class="ca-l-info"><b>{{ t.nome }}</b><small v-if="sub || quemFez">{{ quemFez ? quemFez + ' fez' : '' }}{{ quemFez && sub ? ' · ' : '' }}{{ sub }}</small></div>
+    <template v-if="editavel">
+      <button class="btn-st f" :class="{ on: m && m.valor==='f' }" @click="c.marcar(s, t, 'eu')" aria-label="Feita por mim">✓</button>
+      <span v-if="pessoas.length" class="ca-l-o">
+        <button class="btn-st o" :class="{ on: m && m.valor==='o' }" @click="outra" :aria-label="pessoas.length===1 ? pessoas[0].nome + ' fez' : 'Outra pessoa fez'">{{ m && m.valor==='o' ? quemFez[0] : pessoas.length===1 ? pessoas[0].nome[0] : '👥' }}</button>
+        <div v-if="menu" class="ca-menu"><button v-for="p in pessoas" :key="p.id" @click="escolher(p)">{{ p.nome }}</button></div>
+      </span>
+      <button class="btn-st n" :class="{ on: m && m.valor==='n' }" @click="c.marcar(s, t, 'n')" aria-label="Não feita">✕</button>
+    </template>
+    <span v-else class="selo-st" :class="m ? m.valor : 'n'">{{ m && m.valor==='f' ? 'Feita' : m && m.valor==='o' ? quemFez + ' fez' : 'Não feita' }}</span>
+  </div>`
+};
+
+const Hoje = {
+  components: { Linha },
+  emits: ['ir'],
+  setup() {
+    const c = inject('casa');
+    const ocs = computed(() => CA.ocorrencias(c.tarefas.value, c.pessoas.value, c.feitas.value, c.hoje.value, c.hoje.value));
+    const feita = (o) => { const v = c.marca(o.id)?.valor; return v === 'f' || v === 'o'; };
+    const grupos = computed(() => CA.COMODOS.map((k) => {
+      const itens = ocs.value.filter((o) => CA.comodoDe(o.t) === k.k).sort((a, b) => (a.hora || '99').localeCompare(b.hora || '99') || (a.t.ordem ?? 0) - (b.t.ordem ?? 0));
+      return { ...k, itens, f: itens.filter(feita).length };
+    }).filter((g) => g.itens.length));
+    const tot = computed(() => ocs.value.length), fei = computed(() => ocs.value.filter(feita).length);
+    const sub = (o) => [o.hora ? 'às ' + o.hora : '', o.atrasada ? 'atrasada ' + o.atrasada + 'd' : '', !CA.ehFixa(o.t) ? o.t.freq : ''].filter(Boolean).join(' · ');
+    const prox = computed(() => c.tarefas.value.filter((t) => !CA.ehFixa(t) && !t.pausadaEm).map((t) => R.difDias(CA.vencimento(t, c.feitas.value[t.id] || [], R.somaDias(c.hoje.value, 1)), c.hoje.value)).filter((d) => d > 0 && d <= 7).length);
+    const data = computed(() => { const t = R.pd(c.hoje.value).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }); return t[0].toUpperCase() + t.slice(1); });
+    return { c, grupos, tot, fei, sub, prox, data };
+  },
+  template: `
+  <div class="ca-hoje">
+    <div class="ca-topo"><div><b>{{ data }}</b><small>{{ tot ? fei + ' de ' + tot + ' feitas' : 'nada para hoje' }}</small></div><div class="ca-anel" :style="{ '--p': tot ? Math.round(fei / tot * 100) : 0 }"><span>{{ tot ? Math.round(fei / tot * 100) + '%' : '–' }}</span></div></div>
+    <section v-for="g in grupos" :key="g.k" class="ca-grupo">
+      <h3><span>{{ g.ic }} {{ g.n }}</span><small>{{ g.f }}/{{ g.itens.length }}</small></h3>
+      <Linha v-for="o in g.itens" :key="o.id" :t="o.t" :s="c.hoje.value" :sub="sub(o)"></Linha>
+    </section>
+    <button v-if="prox" class="ca-link" @click="$emit('ir', 'proximas')">🗓 {{ prox }} tarefa(s) vencem nos próximos 7 dias ›</button>
+  </div>`
 };
 
 const Semana = {
-  components: { Quem },
+  components: { Linha },
   setup() {
     const c = inject('casa');
-    const hoje = c.hoje;
-    const ocHoje = computed(() => CA.ocorrencias(c.tarefas.value, c.pessoas.value, c.feitas.value, hoje.value, hoje.value).sort((a, b) => (c.st(a) ? 1 : 0) - (c.st(b) ? 1 : 0) || (a.hora || '99').localeCompare(b.hora || '99') || (a.t.ordem ?? 0) - (b.t.ordem ?? 0)));
-    const feitasHoje = computed(() => ocHoje.value.filter((o) => c.st(o)).length);
-    const seg = computed(() => { const d = new Date(hoje.value + 'T12:00'); const dow = (d.getDay() + 6) % 7; return R.somaDias(hoje.value, -dow); });
-    const semana = ref(0);
+    const off = ref(0), aberto = ref(c.hoje.value);
+    const seg = computed(() => { const dow = (R.pd(c.hoje.value).getDay() + 6) % 7; return R.somaDias(c.hoje.value, -dow + off.value * 7); });
     const dias = computed(() => Array.from({ length: 7 }, (_, i) => {
-      const s = R.somaDias(seg.value, i + semana.value * 7), dow = (i + 1) % 7;
-      const ocs = CA.ocorrencias(c.tarefas.value, c.pessoas.value, c.feitas.value, s, hoje.value).filter((o) => CA.ehFixa(o.t) ? o.t.freq === 'semanal' : true);
-      return { s, dow, nome: CA.DIAS[dow], ic: CA.ICDIA[dow], hoje: s === hoje.value, fut: s > hoje.value, ocs };
+      const s = R.somaDias(seg.value, i), ocs = CA.ocorrencias(c.tarefas.value, c.pessoas.value, c.feitas.value, s, c.hoje.value);
+      const st = ocs.map((o) => c.marca(o.id)?.valor || (s < c.hoje.value ? 'n' : ''));
+      return { s, nome: CA.DIAS[(i + 1) % 7], ocs, f: st.filter((v) => v === 'f' || v === 'o').length, st, hoje: s === c.hoje.value, fut: s > c.hoje.value };
     }));
-    const diarias = computed(() => c.tarefas.value.filter((t) => t.freq === 'diaria' && !t.pausadaEm));
-    const marcaDia = (t, s) => c.marca(`${s}|casa:${t.id}|${t.hora || ''}`);
-    const inicioSem = computed(() => R.somaDias(seg.value, semana.value * 7));
-    const fmtDM = (s) => s.slice(8) + '/' + s.slice(5, 7);
-    return { c, hoje, ocHoje, feitasHoje, dias, diarias, marcaDia, semana, inicioSem, fmtDM, R };
+    const fmt = (s) => s.slice(8) + '/' + s.slice(5, 7);
+    return { c, off, aberto, dias, fmt };
   },
   template: `
-  <div class="pilha">
-    <div class="ca-cartao">
-      <div class="ca-cab"><b>Hoje</b><small>{{ feitasHoje }} de {{ ocHoje.length }}</small></div>
-      <div class="ca-barra"><i :style="{ width: (ocHoje.length ? feitasHoje / ocHoje.length * 100 : 0) + '%' }"></i></div>
-      <p v-if="!ocHoje.length" class="suave">Nada para hoje.</p>
-      <div v-for="o in ocHoje" :key="o.id" class="ca-it" :class="{ ok: c.st(o) }">
-        <span class="ca-ic">{{ o.t.ic }}</span>
-        <span class="cresce"><b>{{ o.t.nome }}</b><small class="suave">{{ o.hora ? 'às ' + o.hora + ' · ' : '' }}{{ c.freqTxt(o.t) }}{{ o.atrasada ? ' · atrasada ' + o.atrasada + ' dia(s)' : '' }}{{ c.st(o) ? ' · ' + c.quemTxt(c.marca(o.id)) : '' }}</small></span>
-        <Quem :t="o.t" :m="c.marca(o.id)" :pessoas="c.pessoas.value" @marcar="(q) => c.marcar(hoje, o.t, q)"></Quem>
-      </div>
-    </div>
-
-    <div class="ca-semnav"><button class="btn-mini" @click="semana--" aria-label="Semana anterior">‹</button><b>Semana de {{ fmtDM(inicioSem) }}</b><button class="btn-mini" @click="semana++" :disabled="semana>=1" aria-label="Próxima semana">›</button></div>
-    <div class="ca-grade">
-      <div v-for="d in dias" :key="d.s" class="ca-dia" :class="{ hoje: d.hoje, fut: d.fut }">
-        <div class="ca-dia-cab"><span>{{ d.ic }}</span><b>{{ d.nome }}</b><small>{{ fmtDM(d.s) }}</small></div>
-        <button v-for="o in d.ocs" :key="o.id" class="ca-chk" :class="[c.st(o) || (d.fut ? '' : d.hoje ? '' : 'n')]" :disabled="!R.podeEditar(d.s)" @click="c.marcar(d.s, o.t, 'eu')">
-          <i>{{ c.st(o)==='f' ? '✓' : c.st(o)==='o' ? (c.quemIni(c.marca(o.id))) : '' }}</i><span>{{ o.t.nome }}</span>
-        </button>
-        <p v-if="!d.ocs.length" class="suave pequeno">—</p>
-      </div>
-    </div>
-
-    <div v-if="diarias.length" class="ca-cartao">
-      <div class="ca-cab"><b>Diariamente</b><small>{{ ['S','T','Q','Q','S','S','D'].join(' ') }}</small></div>
-      <div v-for="t in diarias" :key="t.id" class="ca-dl">
-        <span class="cresce"><span class="ca-ic">{{ t.ic }}</span> {{ t.nome }}</span>
-        <i v-for="d in dias" :key="d.s" class="ca-bol" :class="[marcaDia(t, d.s)?.valor || (d.fut || d.hoje ? '' : 'n')]" :title="d.nome">{{ marcaDia(t, d.s)?.valor==='o' ? c.quemIni(marcaDia(t, d.s)) : '' }}</i>
-      </div>
+  <div class="ca-sem">
+    <div class="ca-semnav"><button class="btn-mini" @click="off--" aria-label="Semana anterior">‹</button><b>{{ fmt(dias[0].s) }} – {{ fmt(dias[6].s) }}</b><button class="btn-mini" @click="off++" :disabled="off>=1" aria-label="Próxima semana">›</button></div>
+    <div v-for="d in dias" :key="d.s" class="ca-sd" :class="{ hoje: d.hoje, fut: d.fut, ab: aberto===d.s }">
+      <button class="ca-sd-cab" @click="aberto = aberto===d.s ? '' : d.s">
+        <b>{{ d.nome }}</b><small>{{ fmt(d.s) }}</small>
+        <span class="ca-pts"><i v-for="(v, i) in d.st" :key="i" :class="v"></i></span>
+        <em>{{ d.ocs.length ? d.f + '/' + d.ocs.length : '—' }}</em>
+      </button>
+      <div v-if="aberto===d.s" class="ca-sd-lista"><Linha v-for="o in d.ocs" :key="o.id" :t="o.t" :s="d.s" :sub="o.t.freq==='diaria' ? 'diária' : ''"></Linha><p v-if="!d.ocs.length" class="suave">Nada neste dia.</p></div>
     </div>
   </div>`
 };
 
 const Proximas = {
-  components: { Quem },
+  components: { Linha },
   setup() {
     const c = inject('casa');
     const lista = computed(() => c.tarefas.value.filter((t) => !CA.ehFixa(t) && !t.pausadaEm).map((t) => {
       const f = c.feitas.value[t.id] || [], ult = f[f.length - 1], v = CA.vencimento(t, f, R.somaDias(c.hoje.value, 1));
-      const dias = R.difDias(v, c.hoje.value), iv = CA.intervalo(t);
-      return { t, ult, v, dias, p: Math.max(0, Math.min(100, (1 - dias / iv) * 100)), feitaHoje: ult?.data === c.hoje.value, m: ult?.data === c.hoje.value ? ult : null };
+      return { t, ult, v, dias: R.difDias(v, c.hoje.value), hoje: ult?.data === c.hoje.value };
     }).sort((a, b) => a.dias - b.dias));
-    const grupos = computed(() => [['Atrasadas', lista.value.filter((x) => x.dias < 0 && !x.feitaHoje)], ['Próximos 7 dias', lista.value.filter((x) => x.dias >= 0 && x.dias <= 7 && !x.feitaHoje)], ['Depois', lista.value.filter((x) => x.dias > 7 && !x.feitaHoje)], ['Feitas hoje', lista.value.filter((x) => x.feitaHoje)]].filter((g) => g[1].length));
     const fmt = (s) => new Date(s + 'T12:00').toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' });
-    return { c, grupos, fmt };
+    const sub = (x) => (x.hoje ? 'feita hoje' : x.dias < 0 ? `atrasada ${-x.dias}d` : x.dias === 0 ? 'vence hoje' : `vence ${fmt(x.v)} · ${x.dias}d`) + (x.ult && !x.hoje ? ' · última ' + fmt(x.ult.data) : !x.ult ? ' · nunca feita' : '');
+    const grupos = computed(() => [['Atrasadas', lista.value.filter((x) => x.dias < 0 && !x.hoje)], ['Próximos 7 dias', lista.value.filter((x) => x.dias >= 0 && x.dias <= 7 && !x.hoje)], ['Mais adiante', lista.value.filter((x) => x.dias > 7 && !x.hoje)], ['Feitas hoje', lista.value.filter((x) => x.hoje)]].filter((g) => g[1].length));
+    const verTudo = ref(false);
+    return { c, grupos, sub, verTudo };
   },
   template: `
-  <div class="pilha">
-    <p class="dica">Mensais, bimestrais, semestrais e "a cada N dias": contam a partir da última vez feita.</p>
-    <div v-for="[g, itens] in grupos" :key="g" class="ca-cartao">
-      <div class="ca-cab"><b>{{ g }}</b><small>{{ itens.length }}</small></div>
-      <div v-for="x in itens" :key="x.t.id" class="ca-px" :class="{ atr: x.dias < 0 && !x.feitaHoje }">
-        <div class="ca-it">
-          <span class="ca-ic">{{ x.t.ic }}</span>
-          <span class="cresce"><b>{{ x.t.nome }}</b><small class="suave">{{ c.freqTxt(x.t) }} · {{ x.feitaHoje ? 'feita hoje (' + c.quemTxt(x.m) + ')' : x.dias < 0 ? 'atrasada ' + (-x.dias) + ' dia(s)' : x.dias === 0 ? 'vence hoje' : 'vence ' + fmt(x.v) + ' (' + x.dias + 'd)' }}</small><small class="suave">{{ x.ult ? 'última: ' + fmt(x.ult.data) + ' · ' + c.quemTxt(x.ult) : 'ainda não feita' }}</small></span>
-        </div>
-        <div class="ca-barra fina"><i :style="{ width: x.p + '%' }"></i></div>
-        <Quem :t="x.t" :m="x.m" :pessoas="c.pessoas.value" @marcar="(q) => c.marcar(c.hoje.value, x.t, q)"></Quem>
-      </div>
-    </div>
+  <div class="ca-hoje">
+    <p class="dica">Mensais, bimestrais, semestrais e "a cada N dias" vencem contando da última vez feita.</p>
+    <section v-for="[g, itens] in grupos" :key="g" class="ca-grupo">
+      <h3><span>{{ g }}</span><small>{{ itens.length }}</small></h3>
+      <template v-if="g!=='Mais adiante' || verTudo"><Linha v-for="x in itens" :key="x.t.id" :t="x.t" :s="c.hoje.value" :sub="x.t.freq + ' · ' + sub(x)"></Linha></template>
+      <button v-else class="ca-link ca-mostrar" @click="verTudo=true">Mostrar {{ itens.length }} tarefas · próxima: {{ itens[0].t.nome }} ({{ itens[0].dias }}d)</button>
+    </section>
     <p v-if="!grupos.length" class="suave">Nenhuma tarefa por intervalo.</p>
   </div>`
 };
 
+const Mais = {
+  components: { Historico, Notas },
+  setup() { const s = ref(sessionStorage.getItem('casaMais') || 'hist'); const ir = (k) => { s.value = k; sessionStorage.setItem('casaMais', k); }; return { s, ir }; },
+  template: `<div class="pilha"><div class="chips"><button class="chip" :class="{ ativo: s==='hist' }" @click="ir('hist')">Histórico</button><button class="chip" :class="{ ativo: s==='notas' }" @click="ir('notas')">Notas</button></div><Historico v-if="s==='hist'"></Historico><Notas v-else></Notas></div>`
+};
+
 export default {
-  components: { Semana, Proximas, Historico, Notas, Ajustes },
+  components: { Hoje, Semana, Proximas, Mais, Ajustes },
   setup() {
     onMounted(() => CA.garantirCasa());
     const tarefasV = vivo(() => db.casaTarefas.toArray(), []), cfg = vivo(() => CA.lerCfg(), { pessoas: [] });
@@ -115,23 +136,22 @@ export default {
     const porId = computed(() => Object.fromEntries(marcV.value.filter((m) => m.valor).map((m) => [m.id, m])));
     const hoje = ref(R.hojeStr());
     const marca = (id) => porId.value[id] || null;
-    const st = (o) => { const m = marca(o.id); return m?.valor === 'f' || m?.valor === 'o' ? m.valor : ''; };
     const nomeP = (id) => pessoas.value.find((p) => p.id === id)?.nome || 'Outra pessoa';
     const quemTxt = (m) => (!m ? '' : m.valor === 'f' ? 'eu' : nomeP(m.quem));
-    const quemIni = (m) => (m?.valor === 'o' ? nomeP(m.quem)[0] : '✓');
     const freqTxt = (t) => (t.freq === 'semanal' ? (t.dias || []).map((d) => CA.DIAS[d].slice(0, 3)).join(', ') : t.freq === 'diaria' ? 'diária' : t.freq === 'cada' ? 'a cada ' + t.cada + ' dias' : t.freq);
+    // q: 'eu' | 'n' | id da pessoa — tocar de novo no mesmo desmarca
     async function marcar(s, t, q) {
       if (!R.podeEditar(s)) return avisar('Só dá para marcar hoje ou ontem');
-      const id = `${s}|casa:${t.id}|${t.hora || ''}`, m = marca(id), v = q === 'eu' ? 'f' : 'o';
-      const igual = m && m.valor === v && (v === 'f' || (m.quem || null) === q);
+      const id = `${s}|casa:${t.id}|${t.hora || ''}`, m = marca(id), v = q === 'eu' ? 'f' : q === 'n' ? 'n' : 'o';
+      const igual = m && m.valor === v && (v !== 'o' || (m.quem || null) === q);
       await R.marcar(s, 'casa:' + t.id, t.hora || '', igual ? null : v, v === 'o' ? q : null);
     }
-    provide('casa', { tarefas, pessoas, feitas, hoje, marca, st, quemTxt, quemIni, freqTxt, marcar, nomeP, marcV, cfg });
-    const aba = ref(sessionStorage.getItem('casaAba') || 'semana'), ajustes = ref(false);
-    const irAba = (k) => { aba.value = k; sessionStorage.setItem('casaAba', k); };
-    const abas = [['semana', 'Semana'], ['proximas', 'Próximas'], ['historico', 'Histórico'], ['notas', 'Notas']];
-    const comp = { semana: 'Semana', proximas: 'Proximas', historico: 'Historico', notas: 'Notas' };
-    const atrasadas = computed(() => tarefas.value.filter((t) => !CA.ehFixa(t) && !t.pausadaEm && CA.vencimento(t, feitas.value[t.id] || [], R.somaDias(hoje.value, 1)) < hoje.value).length);
+    provide('casa', { tarefas, pessoas, feitas, hoje, marca, quemTxt, freqTxt, marcar, nomeP, marcV, cfg });
+    const aba = ref(((a) => (['hoje', 'semana', 'proximas', 'mais'].includes(a) ? a : 'hoje'))(sessionStorage.getItem('casaAba'))), ajustes = ref(false);
+    const irAba = (k) => { aba.value = k; sessionStorage.setItem('casaAba', k); window.scrollTo(0, 0); };
+    const abas = [['hoje', 'Hoje'], ['semana', 'Semana'], ['proximas', 'Próximas'], ['mais', 'Mais']];
+    const comp = { hoje: 'Hoje', semana: 'Semana', proximas: 'Proximas', mais: 'Mais' };
+    const atrasadas = computed(() => tarefas.value.filter((t) => !CA.ehFixa(t) && !t.pausadaEm && CA.vencimento(t, feitas.value[t.id] || [], R.somaDias(hoje.value, 1)) < hoje.value && !(feitas.value[t.id] || []).some((x) => x.data === hoje.value)).length);
     return { aba, irAba, abas, comp, ajustes, atrasadas };
   },
   template: `
@@ -143,9 +163,9 @@ export default {
     <template v-else>
       <div class="rot-topo">
         <div class="abas-seg cresce"><button v-for="[k, n] in abas" :key="k" :class="{ ativo: aba===k }" @click="irAba(k)">{{ n }}<i v-if="k==='proximas' && atrasadas" class="ca-dot">{{ atrasadas }}</i></button></div>
-        <button class="btn-icone ca-aj-btn" @click="ajustes=true" aria-label="Ajustes da Casa"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
+        <button class="btn-icone ca-aj-btn" @click="ajustes=true" aria-label="Ajustes da Casa"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
       </div>
-      <component :is="comp[aba]"></component>
+      <component :is="comp[aba]" @ir="irAba"></component>
     </template>
   </section>`
 };

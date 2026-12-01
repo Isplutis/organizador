@@ -13,10 +13,11 @@ import { lerMeta as lerMetaSono, fmtDur, minutosEntre } from '../servicos/sono-s
 import { salvarCompromisso } from '../servicos/agenda-servico.js';
 import { fmtR } from '../servicos/fin-servico.js';
 import PlanoCampos from './plano-campos.js';
+import Passos from './passos.js';
 import DiarioForm, { Cadeado } from './diario-form.js';
 
 export default {
-  components: { Modal, PlanoCampos, DiarioForm, Cadeado },
+  components: { Modal, PlanoCampos, DiarioForm, Cadeado, Passos },
   setup() {
     const cfg = vivo(() => DS.lerCfg(), null), planos = vivo(() => DS.lerPlanos(), {});
     const atividades = vivo(() => db.atividades.toArray(), []), marcacoes = vivo(() => db.marcacoes.toArray(), []), agua = vivo(() => db.agua.toArray(), []);
@@ -60,9 +61,11 @@ export default {
       Object.assign(f, { acordei: p?.acordei || c.acordar, tipo: p?.tipo || DS.tipoPadrao(c, amanha.value), pular: [...(p?.pular || [])], horas: { ...(p?.horas || {}) }, extras: [], nome: '', hora: '' });
       aberto.value = true;
     }
+    const etapas = computed(() => ['hoje', ...(estadoDi.value === 'bloqueado' ? ['cadeado'] : ['humor', 'escalas', 'textos1', 'textos2']), 'acordar', 'tipo', 'extras']);
+    const etapa = computed(() => etapas.value[passo.value - 1]);
     async function irPara(n) {
-      if (n === 2 && D.estado() !== 'bloqueado' && !D.temConteudo(e)) Object.assign(e, await D.ler(dia.value)); // abriu o cadeado agora
-      passo.value = n;
+      if (D.estado() !== 'bloqueado' && !D.temConteudo(e)) Object.assign(e, await D.ler(dia.value)); // abriu o cadeado agora
+      passo.value = Math.max(1, Math.min(n, etapas.value.length));
     }
     async function concluir() {
       if (D.estado() !== 'bloqueado' && D.temConteudo(e)) await D.salvar(e);
@@ -84,47 +87,34 @@ export default {
     let t = null; const ev = () => abrir();
     onMounted(() => { t = setInterval(conferir, 30000); setTimeout(conferir, 2000); window.addEventListener('abrir-revisao', ev); });
     onUnmounted(() => { clearInterval(t); window.removeEventListener('abrir-revisao', ev); });
-    return { cfg, aberto, passo, dia, amanha, e, f, resumo, pendentes, marcarP, paraAmanha, sonoTxt, estadoDi, deitar, metaSono, irPara, concluir, depois, fmtR, fmtDur };
+    return { etapas, etapa, cfg, aberto, passo, dia, amanha, e, f, resumo, pendentes, marcarP, paraAmanha, sonoTxt, estadoDi, deitar, metaSono, irPara, concluir, depois, fmtR, fmtDur };
   },
   template: `
-  <Modal v-if="aberto && cfg" titulo="🌙 Revisão da noite" @fechar="depois">
-    <div class="rv-passos"><button v-for="(n, i) in ['Hoje', 'Diário', 'Amanhã']" :key="i" :class="{ on: passo===i+1, ok: passo>i+1 }" @click="irPara(i+1)"><b>{{ i+1 }}</b> {{ n }}</button></div>
-
-    <template v-if="passo===1">
+  <Passos v-if="aberto && cfg" titulo="🌙 Revisão da noite" :total="etapas.length" :passo="passo" @update:passo="irPara" fechar="Depois" concluir="Boa noite ✓" @fechar="depois" @concluir="concluir">
+    <template v-if="etapa==='hoje'">
+      <h3 class="pz-perg">Como foi hoje</h3>
       <div v-if="resumo" class="rv-res">
         <div><b>{{ resumo.p == null ? '–' : resumo.p + '%' }}</b><small>do dia · {{ resumo.f }}/{{ resumo.t }}</small></div>
-        <div><b>{{ resumo.litros.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) }} L</b><small>água · meta {{ resumo.meta.toLocaleString('pt-BR') }} L</small></div>
-        <div><b>{{ resumo.passeios }} · {{ resumo.minLua }} min</b><small>passeios da Lua · {{ resumo.refeicoes }} refeição(ões)</small></div>
+        <div><b>{{ resumo.litros.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) }} L</b><small>água · meta {{ resumo.meta.toLocaleString('pt-BR') }}</small></div>
+        <div><b>{{ resumo.passeios }} · {{ resumo.minLua }} min</b><small>passeios da Lua</small></div>
         <div><b>{{ resumo.gastos == null ? '🔒' : fmtR(resumo.gastos) }}</b><small>gastos de hoje</small></div>
       </div>
-      <div class="dp-rot">Pendências de hoje</div>
-      <p v-if="!pendentes.length" class="dica">Nada pendente. 🎉</p>
-      <div v-for="o in pendentes" :key="o.id" class="rv-pend">
-        <span class="cresce">{{ o.a.nome }}<small v-if="o.hora" class="suave"> · {{ o.hora }}</small></span>
-        <button class="btn-st f" @click="marcarP(o, 'f')" aria-label="Fiz">✓</button>
-        <button class="btn-st n" @click="marcarP(o, 'n')" aria-label="Não fiz">✕</button>
-        <button class="btn mini" @click="paraAmanha(o)">Amanhã</button>
+      <div class="pz-sub">{{ pendentes.length ? 'Ficou pendente (' + pendentes.length + ')' : 'Nada pendente 🎉' }}</div>
+      <div class="rv-lista">
+        <div v-for="o in pendentes" :key="o.id" class="rv-pend">
+          <span class="cresce">{{ o.a.nome }}<small v-if="o.hora"> · {{ o.hora }}</small></span>
+          <button class="btn-st f" @click="marcarP(o, 'f')" aria-label="Fiz">✓</button>
+          <button class="btn-st n" @click="marcarP(o, 'n')" aria-label="Não fiz">✕</button>
+          <button class="btn-st rv-am" @click="paraAmanha(o)" aria-label="Passar para amanhã">→</button>
+        </div>
       </div>
-      <p v-if="pendentes.length" class="dica">"Amanhã" cria um compromisso para amanhã e tira a atividade do % de hoje.</p>
+      <p v-if="pendentes.length" class="pz-info">→ passa para amanhã e não conta no % de hoje.</p>
     </template>
-
-    <template v-if="passo===2">
-      <Cadeado v-if="estadoDi==='bloqueado'"></Cadeado>
-      <template v-else>
-        <p v-if="estadoDi==='livre'" class="dica">Sem senha configurada: o diário fica sem cifra. Crie a senha em Finanças para protegê-lo.</p>
-        <DiarioForm :e="e" :sono-txt="sonoTxt"></DiarioForm>
-      </template>
+    <template v-else-if="etapa==='cadeado'"><h3 class="pz-perg">Diário</h3><Cadeado></Cadeado><p class="pz-info">Ou toque em Pular para ir ao plano de amanhã.</p></template>
+    <DiarioForm v-else-if="['humor','escalas','textos1','textos2'].includes(etapa)" :e="e" :sono-txt="sonoTxt" :parte="etapa"></DiarioForm>
+    <template v-else>
+      <PlanoCampos :f="f" :dia="amanha" :cfg="cfg" :parte="etapa" :pergunta="etapa==='acordar' ? 'A que horas pretende acordar amanhã?' : ''"></PlanoCampos>
+      <div v-if="etapa==='acordar' && deitar" class="rv-dormir">🛏 Para dormir {{ fmtDur(metaSono) }}, deite às <b>{{ deitar }}</b></div>
     </template>
-
-    <template v-if="passo===3">
-      <PlanoCampos :f="f" :dia="amanha" :cfg="cfg" rotulo="Pretendo acordar às"></PlanoCampos>
-      <div v-if="deitar" class="rv-dormir">🛏 Para dormir {{ fmtDur(metaSono) }}, deite às <b>{{ deitar }}</b></div>
-    </template>
-
-    <div class="acoes">
-      <button class="btn" @click="passo > 1 ? irPara(passo-1) : depois()">{{ passo > 1 ? '‹ Voltar' : 'Depois' }}</button><span class="espaco"></span>
-      <button v-if="passo < 3" class="btn primario" @click="irPara(passo+1)">Próximo ›</button>
-      <button v-else class="btn primario" @click="concluir">Concluir</button>
-    </div>
-  </Modal>`
+  </Passos>`
 };

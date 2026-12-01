@@ -93,7 +93,7 @@ export const Ajustes = {
     }
     async function excluir() { if (await confirmar({ titulo: `Excluir "${ed.t.nome}"?`, texto: 'O histórico já feito fica.', ok: 'Excluir', perigo: true })) { await CA.excluirTarefa(ed.t.id); ed.on = false; } }
     async function pausar() { await CA.pausarTarefa(ed.t, !ed.t.pausadaEm); ed.on = false; avisar(ed.t.pausadaEm ? 'Reativada' : 'Pausada'); }
-    return { c, sec, busca, novaP, addP, renP, delP, grupos, ed, novo, editar, alt, salvar, excluir, pausar, FREQS: CA.FREQS, DSIG };
+    return { COMODOS: CA.COMODOS, comodoDe: CA.comodoDe, c, sec, busca, novaP, addP, renP, delP, grupos, ed, novo, editar, alt, salvar, excluir, pausar, FREQS: CA.FREQS, DSIG };
   },
   template: `
   <div class="pilha">
@@ -111,7 +111,7 @@ export const Ajustes = {
       <div v-for="[g, itens] in grupos" :key="g" class="ca-cartao">
         <div class="ca-cab"><b>{{ g }}</b><small>{{ itens.length }}</small></div>
         <button v-for="t in itens" :key="t.id" class="ca-aj" :class="{ pausada: t.pausadaEm }" @click="editar(t)">
-          <span class="ca-ic">{{ t.ic }}</span><span class="cresce">{{ t.nome }}<small class="suave">{{ t.pausadaEm ? ' · pausada' : '' }}{{ t.rotina===false ? ' · fora do To-Do' : '' }}{{ t.hora ? ' · ' + t.hora : '' }}</small></span>
+          <span class="ca-ic">{{ COMODOS.find(k => k.k===comodoDe(t)).ic }}</span><span class="cresce">{{ t.nome }}<small class="suave">{{ t.pausadaEm ? ' · pausada' : '' }}{{ t.rotina===false ? ' · fora do To-Do' : '' }}{{ t.hora ? ' · ' + t.hora : '' }}</small></span>
           <small class="ca-quemtag">{{ (t.pessoas||[]).length ? (t.pessoas.map(c.nomeP).join(', ')) : 'só eu' }}</small>
         </button>
       </div>
@@ -120,6 +120,8 @@ export const Ajustes = {
 
     <Modal v-if="ed.on" :titulo="ed.t.id ? 'Editar tarefa' : 'Nova tarefa'" @fechar="ed.on=false">
       <div class="linha"><label class="campo" style="max-width:72px">Ícone <input v-model="ed.t.ic" maxlength="2"></label><label class="campo cresce">Nome <input v-model="ed.t.nome"></label></div>
+      <div class="dp-rot">Cômodo</div>
+      <div class="dp-chips ca-ch"><button v-for="k in COMODOS" :key="k.k" :class="{ on: comodoDe(ed.t)===k.k }" @click="ed.t.comodo=k.k">{{ k.ic }} {{ k.n }}</button></div>
       <div class="dp-rot">Frequência</div>
       <div class="dp-chips ca-ch"><button v-for="f in FREQS" :key="f.k" :class="{ on: ed.t.freq===f.k }" @click="ed.t.freq=f.k">{{ f.n }}</button></div>
       <template v-if="ed.t.freq==='semanal' || ed.t.freq==='diaria'">
