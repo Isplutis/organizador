@@ -95,6 +95,8 @@ export function vencimentoDe(cartao, fatura) {
 }
 
 // ---------- Gravação ----------
+// move uma compra do cartão para outra fatura (correção manual)
+export const moverFatura = (id, fatura) => db.fLanc.update(id, { fatura, atualizadoEm: agora() });
 const toque = () => ({ atualizadoEm: agora() });
 // dados: { tipo: 'desp'|'rec', data, descricao, valor, moeda, cotacao, categoriaId, contaId | cartaoId, parcelas, fixaId }
 export async function lancar(d) {
@@ -106,7 +108,7 @@ export async function lancar(d) {
     for (let i = 0; i < n; i++) {
       const idL = uid(); if (i === 0) primeiro = idL;
       const valor = i === n - 1 ? r2(total - parc * (n - 1)) : parc; // última parcela ajusta os centavos
-      const fatura = addMes(faturaDe(cartao, d.data), i);
+      const fatura = n === 1 && d.fatura ? d.fatura : addMes(faturaDe(cartao, d.data), i); // fatura escolhida à mão (só compra à vista)
       await db.fLanc.add({ id: idL, ...base, data: i === 0 ? d.data : diaSeguro(addMes(mesDe(d.data), i), +d.data.slice(8, 10)), valor, moeda: 'BRL', valorBRL: valor,
         cartaoId: d.cartaoId, fatura, grupoId: n > 1 ? grupoId : null, parcela: n > 1 ? { n: i + 1, total: n, grupoId } : null });
     }

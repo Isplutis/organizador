@@ -1,6 +1,7 @@
 // Open Finance (Meu Pluggy via servidor Cloudflare): importa movimentações do Nubank e Mercado Pago.
 // Nada entra em Finanças sem confirmação: os últimos 30 dias (a partir do início dos registros) vão para a caixa de entrada;
 // o restante (até 6 meses) fica como histórico só para análise (categoria editável).
+// Cartões: compras do cartão dos últimos 6 meses podem ser confirmadas em lote, por fatura (Finanças › Cartões).
 import { db, agora } from '../db.js';
 import { hojeStr, somaDias, difDias } from './rotina-servico.js';
 import { lerCfg } from './online-servico.js';
@@ -67,7 +68,7 @@ export async function atualizarPluggy() {
     await gravarCfg({ ...cfg, mapa, contas: info });
     const ids = info.flatMap((it) => (it.contas || []).map((c) => c.id));
     const hoje = hojeStr();
-    const t = ids.length ? await chamar('/pluggy/transacoes', { desde: somaDias(hoje, -365), contas: ids }) : { transacoes: [] }; // até 12 meses
+    const t = ids.length ? await chamar('/pluggy/transacoes', { desde: somaDias(hoje, -183), contas: ids }) : { transacoes: [] }; // últimos 6 meses
     const n = await importar(t.transacoes || [], info, hoje);
     estadoPluggy.ultima = agora(); try { localStorage.setItem('pluggyUlt', estadoPluggy.ultima); } catch { /* */ }
     const erros = info.filter((x) => x.erro).map((x) => x.erro);
@@ -89,7 +90,7 @@ async function importar(lista, info, hoje) {
     // saída de dinheiro: na conta, débito; no cartão, compra (DEBIT). Se o tipo não vier, usa o sinal.
     const saida = t.tipo ? t.tipo === 'DEBIT' : (credito ? t.valor > 0 : t.valor < 0);
     novos.push({ id: t.id, conta: t.conta, banco: tc.banco || '', tipoConta: tc.tipo || '', data: t.data, descricao: t.descricao || t.descricaoBruta || '', valor: Math.abs(t.valor || 0), moeda: t.moeda || 'BRL',
-      saida, interno: RE_INTERNO.test(norm(`${t.descricao || ''} ${t.categoria || ''}`)), categoriaBanco: t.categoria, metodo: t.metodo, contraparte: t.contraparte, parcela: t.parcela, status: t.data >= limite ? 'pendente' : 'historico', categoriaApp: null, lancId: null, criadoEm: agora(), atualizadoEm: agora() });
+      fatura: t.fatura || null, saida, interno: RE_INTERNO.test(norm(`${t.descricao || ''} ${t.categoria || ''}`)), categoriaBanco: t.categoria, metodo: t.metodo, contraparte: t.contraparte, parcela: t.parcela, status: t.data >= limite ? 'pendente' : 'historico', categoriaApp: null, lancId: null, criadoEm: agora(), atualizadoEm: agora() });
   }
   if (novos.length) await db.fImport.bulkPut(novos);
   return novos.filter((x) => x.status === 'pendente').length;
@@ -236,3 +237,26 @@ export function alertas({ importados, lancs, categorias, fixas, regras, hoje = h
   }
   return out;
 }
+
+// ---------- Cartões: confirmação em lote por fatura ----------
+export const RE_PAGAMENTO = /pagamento|pgto|payment|pag fatura/i;
+export const JANELA_CARTAO = 183; // dias
+// itens: [{ x (importação), categoriaId, fatura, descricao }] → compras viram despesa no cartão na fatura escolhida;
+// estornos viram receita no cartão; pagamentos viram transferência da conta do cartão para a fatura.
+export async function confirmarLote(cartao, itens) {
+  let ok = 0, semConta = 0;
+  for (const it of itens) {
+    const x = it.x, nome = (it.descricao || x.descricao || '').trim() || 'Compra';
+    let lancId;
+    if (!x.saida && RE_PAGAMENTO.test(x.descricao || '')) {
+      if (!cartao.contaId) { semConta++; continue; }
+      lancId = await F.transferir({ data: x.data, descricao: 'Pagamento fatura ' + cartao.nome, obs: '', de: { contaId: cartao.contaId, moeda: 'BRL' }, para: { cartaoId: cartao.id, fatura: it.fatura }, valorDe: x.valor, valorPara: x.valor });
+    } else {
+      lancId = await F.lancar({ tipo: x.saida ? 'desp' : 'rec', data: x.data, descricao: nome + (x.parcela ? ` (${x.parcela.n}/${x.parcela.total})` : ''), obs: '', valor: x.valor, moeda: 'BRL', categoriaId: it.categoriaId || null, cartaoId: cartao.id, parcelas: 1, fatura: it.fatura });
+    }
+    await db.fImport.update(x.id, { status: 'confirmado', lancId, categoriaApp: it.categoriaId || x.categoriaApp || null, atualizadoEm: agora() });
+    ok++;
+  }
+  return { ok, semConta };
+}
+export async function ignorarLote(lista) { for (const x of lista) await db.fImport.update(x.id, { status: 'ignorado', atualizadoEm: agora() }); }

@@ -1,8 +1,11 @@
 // Finanças › Cartões: fatura aberta e próximas, histórico de faturas, gasto por categoria, limite e alertas.
-import { ref, computed, inject } from '../../lib/vue.esm-browser.prod.js';
+import { ref, reactive, computed, inject } from '../../lib/vue.esm-browser.prod.js';
 import { avisar } from '../ui.js';
 import * as F from '../servicos/fin-servico.js';
-import { hojeStr } from '../servicos/rotina-servico.js';
+import { hojeStr, somaDias } from '../servicos/rotina-servico.js';
+import { db, vivo } from '../db.js';
+import * as P from '../servicos/pluggy-servico.js';
+import { emojiCat } from './fin-catpicker.js';
 
 const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const rotFat = (f) => MES[+f.slice(5, 7) - 1] + '/' + f.slice(2, 4);
@@ -22,7 +25,7 @@ export default {
       if (!k.value) return {};
       const g = {}, add = (f) => (g[f] ||= { fat: f, lancs: [], gasto: 0, pago: 0, pagamentos: [] });
       for (const l of D.lancs.value) {
-        if (l.excluido || l.data < ini.value) continue;
+        if (l.excluido) continue; // no cartão contam também os de antes do início (faturas retroativas)
         if (l.tipo !== 'transf' && l.cartaoId === k.value.id && l.fatura) { const x = add(l.fatura); x.lancs.push(l); x.gasto += (l.tipo === 'rec' ? -1 : 1) * l.valor; }
         else if (l.tipo === 'transf' && l.para?.cartaoId === k.value.id && l.para.fatura) { const x = add(l.para.fatura); x.pago += l.valorPara; x.pagamentos.push(l); }
       }
@@ -52,7 +55,7 @@ export default {
     // próximas faturas (parcelas já lançadas)
     const proximas = computed(() => Object.values(faturas.value).filter((x) => x.fat > aberta.value).sort((a, b) => a.fat.localeCompare(b.fat)).slice(0, 12));
     // histórico: últimas 12 faturas até a aberta
-    const hist = computed(() => Array.from({ length: 12 }, (_, i) => { const f = F.addMes(aberta.value, i - 11); const x = faturas.value[f]; return { fat: f, rot: rotFat(f), v: x ? x.gasto : 0, resta: x ? x.resta : 0, ab: f === aberta.value }; }));
+    const hist = computed(() => Array.from({ length: 6 }, (_, i) => { const f = F.addMes(aberta.value, i - 5); const x = faturas.value[f]; return { fat: f, rot: rotFat(f), v: x ? x.gasto : 0, resta: x ? x.resta : 0, ab: f === aberta.value }; }));
     const mxHist = computed(() => Math.max(1, ...hist.value.map((x) => x.v)));
     const alertas = computed(() => {
       const a = [], kk = k.value; if (!kk) return a;
@@ -69,16 +72,50 @@ export default {
       const f = fat.value; if (!(f.resta > 0)) return avisar('Nada a pagar nesta fatura');
       abrirLanc({ tipo: 'transf', descricao: 'Pagamento fatura ' + k.value.nome, valor: f.resta, deConta: k.value.contaId, paraCartao: k.value.id, fatura: f.fat, data: hojeStr() });
     }
+    // ---- Do banco: compras do cartão (6 meses) para confirmar em lote, por fatura ----
+    const imps = vivo(() => db.fImport.toArray(), []), cfgPl = vivo(() => db.meta.get('pluggyCfg'), null);
+    const contasBanco = computed(() => (k.value ? Object.entries(cfgPl.value?.mapa || {}).filter(([, r]) => r === 'k:' + k.value.id).map(([id]) => id) : []));
+    const ctxSug = computed(() => ({ caixinhas: D.caixinhas.value, mapa: cfgPl.value?.mapa || {}, regras: cfgPl.value?.regras || [], categorias: D.categorias.value, cartoes: D.cartoes.value, contas: D.contas.value, lancs: D.lancs.value, importados: imps.value }));
+    const fatSug = (x) => { const kk = k.value, base = x.parcela?.n > 1 ? (x.parcela.compra || x.data) : x.data, f0 = kk?.configurado ? F.faturaDe(kk, base) : F.mesDe(base); return x.parcela?.n > 1 && x.parcela.compra ? F.addMes(f0, x.parcela.n - 1) : f0; };
+    const est = reactive({});
+    const revisar = computed(() => {
+      const ids = new Set(contasBanco.value), lim = somaDias(hojeStr(), -P.JANELA_CARTAO);
+      return imps.value.filter((x) => ids.has(x.conta) && (x.status === 'historico' || x.status === 'pendente') && !x.lancId && x.data >= lim).sort((a, b) => b.data.localeCompare(a.data)).map((x) => {
+        if (!est[x.id]) { const pag = !x.saida && P.RE_PAGAMENTO.test(x.descricao || ''); est[x.id] = { sel: true, fat: fatSug(x), nome: x.descricao, pag, cat: pag ? '' : (x.categoriaApp || P.aplicaRegra(ctxSug.value.regras, x.descricao)?.categoriaId || P.sugerir({ ...x }, ctxSug.value).categoriaId || '') }; }
+        return { x, e: est[x.id] };
+      });
+    });
+    const revPorFat = computed(() => { const m = {}; for (const r of revisar.value) (m[r.e.fat] ||= []).push(r); return m; });
+    const revAtual = computed(() => revPorFat.value[atual.value] || []);
+    const revSel = computed(() => revAtual.value.filter((r) => r.e.sel));
+    const optFat = computed(() => { const a = aberta.value; return Array.from({ length: 9 }, (_, i) => F.addMes(a, i - 7)); });
+    const optCat = computed(() => { const cs = D.categorias.value.filter((c) => !c.excluido); const ord = (a, b) => (a.ordem ?? 99) - (b.ordem ?? 99) || a.nome.localeCompare(b.nome, 'pt-BR'); const out = [];
+      for (const [tipo, rot] of [['desp', 'Despesas'], ['rec', 'Receitas']]) out.push({ rot, itens: cs.filter((c) => !c.paiId && c.tipo === tipo).sort(ord).flatMap((t) => [{ id: t.id, t: emojiCat(t, cs) + ' ' + t.nome }, ...cs.filter((x) => x.paiId === t.id).sort(ord).map((x) => ({ id: x.id, t: '\u00a0\u00a0' + emojiCat(x, cs) + ' ' + x.nome }))]) });
+      return out; });
+    const marcarTodos = (v) => { for (const r of revAtual.value) r.e.sel = v; };
+    const ocupado = ref(false);
+    async function confirmarSel() {
+      const l = revSel.value; if (!l.length) return avisar('Nada selecionado');
+      if (l.some((r) => !r.e.pag && r.x.saida && !r.e.cat)) return avisar('Escolha a categoria das compras marcadas');
+      ocupado.value = true;
+      try { const r = await P.confirmarLote(k.value, l.map((r) => ({ x: r.x, categoriaId: r.e.cat, fatura: r.e.fat, descricao: r.e.nome }))); avisar(`${r.ok} confirmado(s)` + (r.semConta ? ` · ${r.semConta} pagamento(s) sem conta do cartão (defina em Ajustes › Cartões)` : '')); }
+      catch (e) { avisar('Erro: ' + e.message); } finally { ocupado.value = false; }
+    }
+    async function ignorarSel() { const l = revSel.value; if (!l.length) return avisar('Nada selecionado'); await P.ignorarLote(l.map((r) => r.x)); avisar(l.length + ' ignorado(s)'); }
+    const irRev = () => { const f = Object.keys(revPorFat.value).sort()[0]; if (f) fatSel.value = f; };
+    function addCompra() { const kk = k.value, f = atual.value; abrirLanc({ tipo: 'desp', cartaoId: kk.id, fatura: f, data: f >= aberta.value ? hojeStr() : (kk.fechamento > 1 ? f + '-01' : F.addMes(f, -1) + '-15') }); }
+    const moverL = async (l, f) => { if (f && f !== l.fatura) { await F.moverFatura(l.id, f); avisar('Movido para ' + rotFat(f)); } };
     const editar = (l) => abrirLanc({ editar: l });
     const descCat = (l) => { const c = fin.value.catPor[l.categoriaId]; const t = fin.value.topo(l.categoriaId); return c ? (c.paiId && t ? t.nome + ' › ' + c.nome : c.nome) : 'Sem categoria'; };
     const fn = (v) => (v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    return { irFat, cartoes, k, escolher, fat, atual, aberta, mover, status, porCat, proximas, hist, mxHist, alertas, pagar, editar, descCat, rotFat, dc, fn, fmtR: F.fmtR };
+    return { revisar, revPorFat, revAtual, revSel, optFat, optCat, marcarTodos, ocupado, confirmarSel, ignorarSel, irRev, addCompra, moverL, irFat, cartoes, k, escolher, fat, atual, aberta, mover, status, porCat, proximas, hist, mxHist, alertas, pagar, editar, descCat, rotFat, dc, fn, fmtR: F.fmtR };
   },
   template: `
   <div class="lv-kt">
     <p v-if="!cartoes.length" class="vazio">Nenhum cartão nesta visão. Cadastre em Ajustes › Cartões de crédito.</p>
     <template v-else>
       <div v-if="cartoes.length > 1" class="lv-tipos"><button v-for="c in cartoes" :key="c.id" :class="{ on: k && c.id===k.id }" @click="escolher(c.id)">💳 {{ c.nome }}</button></div>
+      <button v-if="revisar.length" class="lv-kt-rev-ban" @click="irRev">🏦 <b>{{ revisar.length }}</b> compra(s) do banco para confirmar em {{ Object.keys(revPorFat).length }} fatura(s) · revisar ›</button>
       <div class="lv-kt-cols">
       <div class="lv-col">
         <section class="lv-pag">
@@ -90,8 +127,8 @@ export default {
         </section>
         <div v-if="alertas.length" class="lv-alertas"><div v-for="(a, i) in alertas" :key="i" class="lv-al" :class="a.n"><span class="lv-al-t"><span>{{ a.n==='alto' ? '⚠' : a.n==='medio' ? '!' : 'ℹ' }}</span>{{ a.t }}</span></div></div>
         <section class="lv-pag">
-          <h3 class="lv-tit">Faturas — últimos 12 meses</h3>
-          <div class="lv-kt-hist"><button v-for="h in hist" :key="h.fat" class="lv-kt-b" :class="{ ab: h.ab, sel: h.fat===atual, pend: h.resta > 0 && !h.ab }" :data-tip="h.rot + ': ' + fmtR(h.v) + (h.resta > 0 && !h.ab ? ' · em aberto ' + fmtR(h.resta) : '')" @click="irFat(h.fat)"><i :style="{ height: Math.max(3, h.v / mxHist * 100) + '%' }"></i><small>{{ h.rot.slice(0, 3) }}</small></button></div>
+          <h3 class="lv-tit">Faturas — últimos 6 meses</h3>
+          <div class="lv-kt-hist"><button v-for="h in hist" :key="h.fat" class="lv-kt-b" :class="{ rev: revPorFat[h.fat],  ab: h.ab, sel: h.fat===atual, pend: h.resta > 0 && !h.ab }" :data-tip="h.rot + ': ' + fmtR(h.v) + (h.resta > 0 && !h.ab ? ' · em aberto ' + fmtR(h.resta) : '')" @click="irFat(h.fat)"><i :style="{ height: Math.max(3, h.v / mxHist * 100) + '%' }"></i><small>{{ h.rot.slice(0, 3) }}</small></button></div>
           <small class="suave">Barra clara = fatura aberta · contorno âmbar = em aberto. Toque para ver a fatura.</small>
         </section>
         <section v-if="proximas.length" class="lv-pag">
@@ -110,9 +147,27 @@ export default {
             <h3 class="lv-tit lv-tit2">Gasto por categoria</h3>
             <div v-for="c in porCat" :key="c.nome" class="lv-kt-cat"><span class="lv-kt-cn"><i class="lv-pt" :style="{ background: c.cor }"></i>{{ c.nome }}</span><span class="lv-barra"><i :style="{ width: c.pct + '%', background: c.cor }"></i></span><b class="num">{{ fmtR(c.v, 0) }}</b></div>
           </template>
+          <template v-if="revAtual.length">
+            <h3 class="lv-tit lv-tit2">🏦 Do banco para confirmar ({{ revAtual.length }})</h3>
+            <div class="lv-kt-rev-top"><label><input type="checkbox" :checked="revSel.length===revAtual.length" @change="marcarTodos($event.target.checked)"> todas</label><span class="espaco"></span><b class="num">{{ fmtR(revSel.reduce((a, r) => a + (r.x.saida ? r.x.valor : -r.x.valor), 0)) }}</b></div>
+            <div v-for="r in revAtual" :key="r.x.id" class="lv-kt-rev" :class="{ off: !r.e.sel }">
+              <input type="checkbox" v-model="r.e.sel" :aria-label="'Selecionar ' + r.x.descricao">
+              <div class="lv-kt-rev-c">
+                <div class="lv-kt-rev-l1"><span class="num">{{ dc(r.x.data) }}</span><input v-model="r.e.nome" class="lv-kt-rev-nome" aria-label="Descrição"><b class="num" :class="r.x.saida ? 'lv-sai' : 'lv-ent'">{{ r.x.saida ? '' : '−' }}{{ fn(r.x.valor) }}</b></div>
+                <div class="lv-kt-rev-l2">
+                  <small v-if="r.x.parcela" class="lv-kt-parc">{{ r.x.parcela.n }}/{{ r.x.parcela.total }}</small>
+                  <span v-if="r.e.pag" class="lv-kt-pagt">💳 pagamento da fatura</span>
+                  <select v-else v-model="r.e.cat" aria-label="Categoria"><option value="">— categoria —</option><optgroup v-for="g in optCat" :key="g.rot" :label="g.rot"><option v-for="c in g.itens" :key="c.id" :value="c.id">{{ c.t }}</option></optgroup></select>
+                  <select v-model="r.e.fat" aria-label="Fatura" class="lv-kt-fatsel"><option v-for="f in optFat" :key="f" :value="f">⇄ {{ rotFat(f) }}</option></select>
+                </div>
+              </div>
+            </div>
+            <div class="lv-kt-rev-acoes"><button class="lv-btn-s" @click="ignorarSel">Ignorar selecionadas</button><span class="espaco"></span><button class="lv-btn-p" :disabled="ocupado || !revSel.length" @click="confirmarSel">Confirmar {{ revSel.length }}</button></div>
+          </template>
           <h3 class="lv-tit lv-tit2">Lançamentos da fatura</h3>
+          <button class="lv-kt-add" @click="addCompra">+ Adicionar compra nesta fatura</button>
           <p v-if="!fat.lancs.length" class="suave pequeno">Nenhum lançamento nesta fatura.</p>
-          <table v-else class="lv-tab lv-kt-tab"><tbody><tr v-for="l in fat.lancs" :key="l.id" @click="editar(l)"><td class="num">{{ dc(l.data) }}</td><td><span class="lv-h">{{ l.descricao }}{{ l.parcela ? ' (' + l.parcela.n + '/' + l.parcela.total + ')' : '' }}</span><small>{{ descCat(l) }}</small><small v-if="l.obs" class="lv-obs">“{{ l.obs }}”</small></td><td class="d num" :class="l.tipo==='rec' ? 'lv-ent' : 'lv-sai'">{{ l.tipo==='rec' ? '−' : '' }}{{ fn(l.valor) }}</td></tr></tbody></table>
+          <table v-else class="lv-tab lv-kt-tab"><tbody><tr v-for="l in fat.lancs" :key="l.id" @click="editar(l)"><td class="num">{{ dc(l.data) }}</td><td><span class="lv-h">{{ l.descricao }}{{ l.parcela ? ' (' + l.parcela.n + '/' + l.parcela.total + ')' : '' }}</span><small>{{ descCat(l) }}</small><small v-if="l.obs" class="lv-obs">“{{ l.obs }}”</small></td><td class="d num" :class="l.tipo==='rec' ? 'lv-ent' : 'lv-sai'">{{ l.tipo==='rec' ? '−' : '' }}{{ fn(l.valor) }}<select class="lv-kt-mv" :value="l.fatura" @click.stop @change="moverL(l, $event.target.value)" aria-label="Mover para outra fatura"><option v-for="f in optFat" :key="f" :value="f">⇄ {{ rotFat(f) }}</option></select></td></tr></tbody></table>
           <div v-for="p in fat.pagamentos" :key="p.id" class="lv-l lv-sub"><span>✓ Pagamento {{ dc(p.data) }}</span><i></i><b class="num">{{ fmtR(p.valorPara) }}</b></div>
         </section>
       </div>

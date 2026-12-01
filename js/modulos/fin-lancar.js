@@ -21,6 +21,8 @@ export default {
       i = { obs: ed.obs || '', tipo: ed.tipo, descricao: ed.descricao, data: base.data, categoriaId: ed.categoriaId, fixaId: ed.fixaId, contaId: ed.contaId, cartaoId: ed.cartaoId, moeda: ed.moeda,
         valor: ed.tipo === 'transf' ? ed.valorDe : ed.parcela ? Math.round(ed.valor * ed.parcela.total * 100) / 100 : ed.valor };
     }
+    // fatura fixada (compra movida de fatura, ou aberta a partir de uma fatura): mantida se cartão e data não mudarem
+    const fatFixa = (ed && !ed.parcela && ed.fatura) || i.fatura || null, dataIni = i.data || hojeStr();
     const origemInicial = i.cartaoId ? 'k:' + i.cartaoId : i.contaId ? `c:${i.contaId}:${i.moeda || 'BRL'}` : '';
     const f = reactive({
       tipo: i.tipo || 'desp', valor: i.valor != null ? String(i.valor).replace('.', ',') : '', descricao: i.descricao || '', obs: i.obs || '', data: i.data || hojeStr(),
@@ -74,7 +76,8 @@ export default {
         const [t, id] = f.origem.split(':');
         if (ed) await F.excluirLanc(ed);
         await F.lancar({ tipo: f.tipo, data: f.data, descricao: f.descricao, obs: f.obs, valor: v, moeda: moedaOrigem.value, cotacao: c, categoriaId: f.sub || f.cat || null,
-          contaId: t === 'c' ? id : null, cartaoId: t === 'k' ? id : null, parcelas: f.parcelas, fixaId: f.fixaId });
+          contaId: t === 'c' ? id : null, cartaoId: t === 'k' ? id : null, parcelas: f.parcelas, fixaId: f.fixaId,
+          fatura: t === 'k' && +f.parcelas === 1 && fatFixa && f.origem === origemInicial && f.data === dataIni ? fatFixa : null });
       }
       avisar(ed ? 'Lançamento atualizado' : 'Lançado'); emit('fechar');
     }
