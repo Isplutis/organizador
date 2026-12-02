@@ -84,7 +84,7 @@ export async function resolverManual(entradaId, cadastrar, { categoriaId = null,
     if (cadastrar) {
       const id = uid();
       await db.itens.add({
-        id, nome: l.nome, categoriaId, unidade: unidade || l.unidade, qtdReposicaoPadrao: l.qtd,
+        id, nome: l.nome, marca: l.marca || '', categoriaId, unidade: unidade || l.unidade, qtdReposicaoPadrao: l.qtd,
         passoBaixa: 1, atualizadoEm: agora(), excluido: false
       });
       await addMov(id, l.qtd, 'reposicao');
@@ -96,13 +96,13 @@ export async function resolverManual(entradaId, cadastrar, { categoriaId = null,
 }
 
 // Adiciona item manual. Se o nome bater com um item do estoque, vincula a ele.
-export async function addManual(nome, qtd, unidade, precoEst = null) {
+export async function addManual(nome, qtd, unidade, precoEst = null, marca = '') {
   nome = nome.trim();
   const existente = await db.itens.filter((i) => !i.excluido && i.nome.toLowerCase() === nome.toLowerCase()).first();
-  if (existente && await pendenteDoItem(existente.id)) return { duplicado: true };
+  if (existente) { const pend = await pendenteDoItem(existente.id); if (pend) { if ((marca || '').trim()) await db.lista.update(pend.id, { marca: marca.trim(), atualizadoEm: agora() }); return { duplicado: true, marcou: !!(marca || '').trim() }; } }
   await db.lista.add({
     id: uid(), itemId: existente?.id || null, nome: existente?.nome || nome, qtd,
-    unidade: existente?.unidade || unidade || 'un', origem: 'manual', status: 'pendente', precoEst,
+    unidade: existente?.unidade || unidade || 'un', origem: 'manual', status: 'pendente', precoEst, marca: (marca || '').trim(),
     atualizadoEm: agora(), excluido: false
   });
   return { vinculado: !!existente };
@@ -116,7 +116,7 @@ export async function editarEntrada(id, campos) {
 export async function salvarItem(dados) {
   return db.transaction('rw', TABELAS, async () => {
     const base = {
-      nome: dados.nome.trim(), categoriaId: dados.categoriaId || null, subId: dados.subId || null, unidade: dados.unidade.trim(),
+      nome: dados.nome.trim(), marca: (dados.marca || '').trim(), conteudo: dados.conteudo && dados.conteudo.qtd > 0 ? dados.conteudo : null, categoriaId: dados.categoriaId || null, subId: dados.subId || null, unidade: dados.unidade.trim(),
       qtdReposicaoPadrao: dados.qtdReposicaoPadrao, passoBaixa: dados.passoBaixa,
       atualizadoEm: agora(), excluido: false
     };

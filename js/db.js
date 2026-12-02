@@ -59,6 +59,8 @@ db.version(14).stores({ luaReg: 'id, tipo, data', luaPlanos: 'id', luaVets: 'id'
 db.version(15).stores({ diario: 'id, data' });
 // v16: Casa (tarefas domésticas e notas)
 db.version(16).stores({ casaTarefas: 'id', casaNotas: 'id' });
+// v17: histórico de compras (carrinho aberto + compras finalizadas)
+db.version(17).stores({ cmCompras: 'id, data, status' });
 // IMPORTANTE: novas versões só ACRESCENTAM tabelas/campos. Nada é apagado ao atualizar o app.
 }
 esquema(db); esquema(dbCru);

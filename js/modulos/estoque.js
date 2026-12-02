@@ -5,6 +5,7 @@ import { avisar, Modal } from '../ui.js';
 import * as S from '../servicos/estoque-servico.js';
 import Ajustes from './compras-ajustes.js';
 import Analise from './compras-analise.js';
+import Historico from './compras-historico.js';
 import ItemForm, { corCat, emoCat } from './estoque-itemform.js';
 import Compras from './compras.js';
 import Online from './online.js';
@@ -13,7 +14,7 @@ import { UNIDADES, SeletorUnidade } from './unidades.js';
 export { UNIDADES, SeletorUnidade };
 
 export default {
-  components: { Modal, Ajustes, Analise, ItemForm, SeletorUnidade, Compras, Online },
+  components: { Modal, Ajustes, Analise, Historico, ItemForm, SeletorUnidade, Compras, Online },
   setup() {
     const itens = vivo(() => db.itens.filter((i) => !i.excluido).toArray(), []);
     const cats = vivo(() => db.categorias.filter((c) => !c.excluido).toArray(), []);
@@ -99,12 +100,13 @@ export default {
   <Ajustes v-if="ajustes" class="compras" @sair="abrirAjustes(false)"></Ajustes>
   <section v-else class="pilha compras">
     <div class="cm-topo">
-      <nav class="cm-abas" aria-label="Seções de Compras"><button v-for="[k, n] in [['itens','Estoque'],['compras','Lista'],['online','Online'],['analise','Análise']]" :key="k" :class="{ on: aba===k }" @click="irAba(k)">{{ n }}</button></nav>
+      <nav class="cm-abas" aria-label="Seções de Compras"><button v-for="[k, n] in [['itens','Estoque'],['compras','Lista'],['historico','Histórico'],['online','Online'],['analise','Análise']]" :key="k" :class="{ on: aba===k }" @click="irAba(k)">{{ n }}</button></nav>
       <button class="btn-engr cm-aj-btn" aria-label="Ajustes de Compras" @click="abrirAjustes(true)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="7" cy="18" r="2"/></svg><i v-if="semCat || !cats.length" class="dot-aviso"></i></button>
     </div>
     <Compras v-if="aba==='compras'"></Compras>
     <Online v-else-if="aba==='online'"></Online>
     <Analise v-else-if="aba==='analise'"></Analise>
+    <Historico v-else-if="aba==='historico'"></Historico>
     <template v-else>
     <div v-if="resumo.n" class="cm-res"><button :class="{ on: busca==='' && !filtroCat }" @click="busca=''; filtroCat && setFiltro(filtroCat)"><b class="num">{{ resumo.n }}</b><small>itens</small></button><div class="cm-res-i z"><b class="num">{{ resumo.zer }}</b><small>zerados</small></div><div class="cm-res-i b"><b class="num">{{ resumo.acab }}</b><small>acabando em 3 dias</small></div></div>
     <input v-if="resumo.n" v-model="busca" class="campo-busca cm-busca" type="search" placeholder="Buscar item…" aria-label="Buscar item">
@@ -117,7 +119,7 @@ export default {
         <h3 v-if="x.s || g.subs.length > 1" class="cm-gsub">{{ x.s ? x.s.nome : 'outros' }}</h3>
         <div v-for="it in x.itens" :key="it.id" class="cm-row" :class="{ zerado: it.zerado }">
           <button class="cm-row-i" @click="editar(it)" :aria-label="'Editar ' + it.nome">
-            <span class="cm-row-l"><strong>{{ it.nome }}</strong><span class="num" :class="it.zerado ? 'cm-zer' : ''">{{ it.zerado ? 'zerado' : fmtNum(it.saldo) + ' ' + it.unidade }}</span></span>
+            <span class="cm-row-l"><strong>{{ it.nome }}<small v-if="it.marca" class="cm-marca">· {{ it.marca }}</small><small v-if="it.conteudo && it.conteudo.qtd" class="cm-marca">· {{ String(it.conteudo.qtd).replace('.', ',') }} {{ it.conteudo.un }}</small></strong><span class="num" :class="it.zerado ? 'cm-zer' : ''">{{ it.zerado ? 'zerado' : fmtNum(it.saldo) + ' ' + it.unidade }}</span></span>
             <span class="cm-nivel"><i :class="nivel(it).c" :style="{ width: (it.zerado ? 100 : nivel(it).w) + '%' }"></i></span>
             <small v-if="it.prevTxt" :class="it.prev.dias <= 3 ? 'cm-acab' : 'suave'">{{ it.prevTxt }}</small>
           </button>

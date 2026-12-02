@@ -5,6 +5,7 @@ import { avisar, Modal, confirmar } from '../ui.js';
 import * as S from '../servicos/estoque-servico.js';
 import { UNIDADES, SeletorUnidade } from './unidades.js';
 import * as PR from '../servicos/precos-servico.js';
+import * as HC from '../servicos/historico-compras-servico.js';
 import { hojeStr } from '../servicos/rotina-servico.js';
 import { corCat, emoCat } from './estoque-itemform.js';
 
@@ -36,14 +37,18 @@ export default {
     const hist = (l) => PR.historico(regs.value, l);
     // linha com preço previsto (o digitado ou o último pago) e subtotal em unidade cheia
     const linhas = computed(() => lista.value.map((l) => {
-      const h = hist(l), b = PR.base(l.unidade), preco = l.precoEst ?? h?.ult ?? null;
-      return { ...l, h, b, preco, sub: preco != null ? l.qtd / b.fator * preco : null };
+      const h = hist(l), b = PR.base(l.unidade), preco = l.precoEst ?? h?.ult ?? null, it = l.itemId ? itensEst.value.find((i) => i.id === l.itemId) : null;
+      return { ...l, h, b, preco, marcaV: l.marca || it?.marca || '', marcaItem: it?.marca || '', contV: l.conteudo || it?.conteudo || null, contItem: it?.conteudo || null, sub: preco != null ? l.qtd / b.fator * preco : null };
     }));
     // corredores: agrupa por categoria › sub do item do estoque
+    // busca dentro da lista (nome, marca, subcategoria)
+    const busca = ref('');
+    const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const casa = (l) => { const q = norm(busca.value.trim()); return !q || norm(`${l.nome} ${l.marcaV} ${l.subNome || ''}`).includes(q); };
     const corredores = computed(() => {
       const porId = Object.fromEntries(cats.value.map((c) => [c.id, c])), itPor = Object.fromEntries(itensEst.value.map((i) => [i.id, i]));
       const g = {};
-      for (const l of linhas.value) {
+      for (const l of linhas.value.filter(casa)) {
         const it = l.itemId ? itPor[l.itemId] : null, c = it && porId[it.categoriaId] && !porId[it.categoriaId].paiId ? porId[it.categoriaId] : null;
         const k = c?.id || (it ? '_sem' : '_man');
         const x = (g[k] ||= { c: c || { id: k, nome: it ? 'Sem categoria' : 'Adicionados à mão', emoji: it ? '❔' : '✍️' }, itens: [], sub: 0 });
@@ -59,7 +64,7 @@ export default {
     const focarNovo = () => { window.scrollTo({ top: 0, behavior: 'smooth' }); setTimeout(() => campoNovo.value?.focus(), 250); };
     const total = computed(() => ({ v: linhas.value.reduce((s, l) => s + (l.sub || 0), 0), sem: linhas.value.filter((l) => l.sub == null).length }));
 
-    const novo = reactive({ nome: '', qtd: '1', unidade: 'un', preco: '' });
+    const novo = reactive({ nome: '', qtd: '1', unidade: 'un', preco: '', marca: '' });
     const novoItem = computed(() => itensEst.value.find((i) => PR.chave(i.nome) === PR.chave(novo.nome)));
     const novoBase = computed(() => PR.base(novoItem.value?.unidade || novo.unidade).base);
     const novoHist = computed(() => novo.nome.trim() ? hist({ itemId: novoItem.value?.id, nome: novo.nome }) : null);
@@ -69,10 +74,10 @@ export default {
       if (!(qtd > 0)) return avisar('Quantidade inválida');
       const p = novo.preco.trim() ? lerNumero(novo.preco) : null;
       if (p != null && !(p > 0)) return avisar('Preço inválido');
-      const r = await S.addManual(novo.nome, qtd, novo.unidade, p);
-      if (r.duplicado) return avisar('Esse item já está na lista');
+      const r = await S.addManual(novo.nome, qtd, novo.unidade, p, novo.marca);
+      if (r.duplicado) { if (r.marcou) Object.assign(novo, { nome: '', marca: '', preco: '' }); return avisar(r.marcou ? 'Já estava na lista · marca atualizada' : 'Esse item já está na lista'); }
       if (r.vinculado) avisar('Vinculado ao item do estoque');
-      Object.assign(novo, { nome: '', qtd: '1', unidade: 'un', preco: '' });
+      Object.assign(novo, { nome: '', qtd: '1', unidade: 'un', preco: '', marca: '' });
     }
 
     async function mudarQtd(l, txt) {
@@ -80,21 +85,35 @@ export default {
       if (v > 0) await S.editarEntrada(l.id, { qtd: v });
       else avisar('Quantidade inválida');
     }
+    // unidade editável na lista: item ligado ao estoque muda também lá (saldo mantido como número)
+    async function mudarUn(l, u) {
+      if (!u || u === l.unidade) return;
+      await S.editarEntrada(l.id, { unidade: u });
+      if (l.itemId) { await db.itens.update(l.itemId, { unidade: u, atualizadoEm: new Date().toISOString() }); avisar(`${l.nome}: unidade agora é ${u} também no estoque — confira o saldo`); }
+    }
     async function remover(l) { await S.editarEntrada(l.id, { excluido: true }); }
 
     // Comprar: item do estoque repõe direto; item manual pergunta se cadastra.
     const perg = reactive({ aberto: false, l: null, categoriaId: '', unidade: '' });
     // Comprei: pede o preço pago por unidade cheia (obrigatório) antes de repor o estoque
-    const pc = reactive({ aberto: false, l: null, qtd: '', preco: '' });
-    function comprar(l) { Object.assign(pc, { aberto: true, l, qtd: String(l.qtd).replace('.', ','), preco: l.preco != null ? String(l.preco).replace('.', ',') : '' }); }
+    const pc = reactive({ aberto: false, l: null, qtd: '', preco: '', marca: '', padrao: false, contQtd: '', contUn: 'g' });
+    function comprar(l) { Object.assign(pc, { aberto: true, l, qtd: String(l.qtd).replace('.', ','), preco: l.preco != null ? String(l.preco).replace('.', ',') : '', marca: l.marcaV, padrao: !!l.itemId && !l.marcaItem, contQtd: l.contV?.qtd ? String(l.contV.qtd).replace('.', ',') : '', contUn: l.contV?.un || 'g' }); }
+    const pcCont = computed(() => (lerNumero(pc.contQtd) > 0 ? { qtd: lerNumero(pc.contQtd), un: pc.contUn } : null));
+    const pcKg = computed(() => PR.porKg(lerNumero(pc.preco), pcCont.value));
     const pcSub = computed(() => { const q = lerNumero(pc.qtd), p = lerNumero(pc.preco); return pc.l && q > 0 && p > 0 ? q / pc.l.b.fator * p : null; });
     async function confirmarCompra() {
       const q = lerNumero(pc.qtd), p = lerNumero(pc.preco);
       if (!(q > 0)) return avisar('Quantidade inválida');
       if (!(p > 0)) return avisar('Informe o preço pago por ' + pc.l.b.base);
       const l = pc.l;
-      if (q !== l.qtd) await S.editarEntrada(l.id, { qtd: q });
-      await PR.registrar({ itemId: l.itemId, nome: l.nome, unidade: l.unidade, qtd: q, valor: p });
+      const marca = pc.marca.trim();
+      const conteudo = pcCont.value;
+      if (q !== l.qtd || marca !== (l.marca || '') || JSON.stringify(conteudo) !== JSON.stringify(l.conteudo || null)) await S.editarEntrada(l.id, { qtd: q, marca, conteudo });
+      const local = locais.value.atual || '';
+      await PR.registrar({ itemId: l.itemId, nome: l.nome, unidade: l.unidade, qtd: q, valor: p, marca, local, conteudo });
+      await HC.adicionarAoCarrinho({ entradaId: l.id, itemId: l.itemId || null, nome: l.nome, marca, qtd: q, unidade: l.unidade, base: l.b.base, fator: l.b.fator, valor: p, local, conteudo });
+      if (pc.padrao && marca && l.itemId) await db.itens.update(l.itemId, { marca, atualizadoEm: new Date().toISOString() });
+      if (conteudo && l.itemId && !l.contItem) await db.itens.update(l.itemId, { conteudo, atualizadoEm: new Date().toISOString() }); // 1º conteúdo informado vira o padrão do item
       pc.aberto = false;
       await efetivar({ ...l, qtd: q });
     }
@@ -123,12 +142,26 @@ export default {
     }
 
     const hoje = hojeStr();
+    // local da compra (topo da Lista) e carrinho aberto → Finalizar compra
+    const locais = vivo(() => HC.lerLocais(), { lista: [], atual: '' });
+    const carrinho = vivo(() => HC.aberta(), null);
+    const loc = reactive({ novo: false, nome: '' });
+    async function trocarLocal(v) { if (v === '__novo') { loc.novo = true; loc.nome = ''; return; } await HC.usarLocal(v); }
+    async function salvarNovoLocal() { if (!loc.nome.trim()) return avisar('Informe o local'); await HC.usarLocal(loc.nome); loc.novo = false; }
+    const fz = reactive({ aberto: false, local: '', data: '', itens: [] });
+    function abrirFinalizar() { const c = carrinho.value; if (!c) return; Object.assign(fz, { aberto: true, local: c.local || locais.value.atual || '', data: c.data || hoje, itens: JSON.parse(JSON.stringify(c.itens || [])) }); }
+    const fzTotal = computed(() => fz.itens.reduce((a, x) => a + (x.subtotal || 0), 0));
+    async function finalizar() {
+      if (!fz.itens.length) return avisar('Nenhum item na compra');
+      await HC.finalizar(carrinho.value.id, { local: fz.local, data: fz.data, itens: fz.itens });
+      fz.aberto = false; avisar('Compra salva no histórico · ' + PR.fmtR(fzTotal.value));
+    }
     const gastoHoje = computed(() => Math.round(regs.value.filter((r) => !r.excluido && r.data === hoje).reduce((s, r) => s + (r.total || 0), 0) * 100) / 100);
     function lancarGasto() { sessionStorage.setItem('finNovo', JSON.stringify({ tipo: 'desp', descricao: 'Mercado', catNome: 'Mercado', ...(gastoHoje.value > 0 ? { valor: gastoHoje.value } : {}) })); location.hash = 'financas'; }
 
     // histórico de preços (gráfico, média, mínimo) + preço previsto
-    const ph = reactive({ aberto: false, l: null, prev: '' });
-    function abrirHist(l) { Object.assign(ph, { aberto: true, l, prev: l.precoEst != null ? String(l.precoEst).replace('.', ',') : '' }); }
+    const ph = reactive({ aberto: false, l: null, prev: '', marca: '' });
+    function abrirHist(l) { Object.assign(ph, { aberto: true, l, prev: l.precoEst != null ? String(l.precoEst).replace('.', ',') : '', marca: l.marca || '' }); }
     const phH = computed(() => ph.l ? hist(ph.l) : null);
     const grafico = computed(() => {
       const h = phH.value; if (!h) return null;
@@ -141,18 +174,27 @@ export default {
     async function salvarPrev() {
       const p = ph.prev.trim() ? lerNumero(ph.prev) : null;
       if (p != null && !(p > 0)) return avisar('Preço inválido');
-      await S.editarEntrada(ph.l.id, { precoEst: p }); ph.aberto = false; avisar('Preço previsto salvo');
+      await S.editarEntrada(ph.l.id, { precoEst: p, marca: ph.marca.trim() }); ph.aberto = false; avisar('Salvo');
     }
     async function apagarReg(r) { if (await confirmar({ titulo: 'Apagar preço', texto: 'Apagar este registro de preço?', ok: 'Apagar', perigo: true })) await PR.excluir(r.id); }
     const fd = (s) => s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(2, 4);
-    return { corredores, compradosHoje, tops, campoNovo, focarNovo, corCat, emoCat, acabando, adicionarAcabando, linhas, total, novoBase, novoHist, pc, pcSub, confirmarCompra, gastoHoje, ph, abrirHist, phH, grafico, salvarPrev, apagarReg, fd, fmtR: PR.fmtR, lancarGasto, lista, cats, novo, adicionar, mudarQtd, remover, comprar, perg, responder, compartilhar, fmtNum, UNIDADES };
+    return { UNIDADES, mudarUn, busca, pcKg, fmtCont: PR.fmtCont, porKg: PR.porKg, locais, carrinho, loc, trocarLocal, salvarNovoLocal, fz, abrirFinalizar, fzTotal, finalizar, corredores, compradosHoje, tops, campoNovo, focarNovo, corCat, emoCat, acabando, adicionarAcabando, linhas, total, novoBase, novoHist, pc, pcSub, confirmarCompra, gastoHoje, ph, abrirHist, phH, grafico, salvarPrev, apagarReg, fd, fmtR: PR.fmtR, lancarGasto, lista, cats, novo, adicionar, mudarQtd, remover, comprar, perg, responder, compartilhar, fmtNum, UNIDADES };
   },
   template: `
   <section class="pilha">
+    <div class="cm-local">
+      <span>📍 Onde estou</span>
+      <select v-if="!loc.novo" :value="locais.atual" @change="trocarLocal($event.target.value)" aria-label="Local da compra"><option value="">— escolher —</option><option v-for="x in locais.lista" :key="x" :value="x">{{ x }}</option><option value="__novo">+ Novo local…</option></select>
+      <template v-else><input v-model="loc.nome" placeholder="Ex.: Assaí, Feira, Farmácia" @keyup.enter="salvarNovoLocal"><button class="btn mini primario" @click="salvarNovoLocal">OK</button><button class="btn mini" @click="loc.novo=false">×</button></template>
+    </div>
+    <div class="cm-busca"><span>🔍</span><input v-model="busca" placeholder="Buscar na lista" aria-label="Buscar na lista"><button v-if="busca" class="btn-x" aria-label="Limpar busca" @click="busca=''">×</button></div>
+    <p v-if="busca && !corredores.length" class="suave">Nada encontrado na lista.</p>
+    <button v-if="carrinho && carrinho.itens && carrinho.itens.length" class="cm-finalizar" @click="abrirFinalizar">🧾 Finalizar compra · {{ carrinho.itens.length }} item(ns) · <b>{{ fmtR(carrinho.total) }}</b></button>
     <form class="linha-form" @submit.prevent="adicionar">
       <input ref="campoNovo" v-model="novo.nome" placeholder="Adicionar item" aria-label="Nome do item" class="cresce">
       <input v-model="novo.qtd" inputmode="decimal" aria-label="Quantidade" class="curto">
       <span class="curto-un"><SeletorUnidade v-model="novo.unidade"></SeletorUnidade></span>
+      <input v-model="novo.marca" placeholder="Marca (opcional)" aria-label="Marca" class="cm-marca-in">
       <input v-model="novo.preco" inputmode="decimal" :placeholder="'Preço R$/' + novoBase + (novoHist ? ' (último ' : ' (opcional)') + (novoHist ? '' + novoHist.ult.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) + ')' : '')" :aria-label="'Preço previsto por ' + novoBase" class="cresce">
       <button class="btn primario" type="submit">Adicionar</button>
     </form>
@@ -168,11 +210,11 @@ export default {
       <div v-for="l in g.itens" :key="l.id" class="linha cm-li">
         <button class="check" @click="comprar(l)" :aria-label="'Marcar ' + l.nome + ' como comprado'"></button>
         <button class="linha-info" @click="abrirHist(l)" :aria-label="'Preços de ' + l.nome">
-          <strong>{{ l.nome }}<small v-if="l.subNome" class="cm-subtag">{{ l.subNome }}</small></strong>
+          <strong>{{ l.nome }}<small v-if="l.marcaV" class="cm-marca">· {{ l.marcaV }}</small><small v-if="l.contV" class="cm-marca">· {{ fmtCont(l.contV) }}</small><small v-if="l.subNome" class="cm-subtag">{{ l.subNome }}</small></strong>
           <span class="suave preco-linha"><template v-if="l.preco != null"><b class="num">{{ fmtR(l.preco) }}/{{ l.b.base }}</b>{{ l.precoEst != null ? ' previsto' : '' }}<template v-if="l.sub != null"> · <b class="num">{{ fmtR(l.sub) }}</b></template><template v-if="l.h"> · mín {{ fmtR(l.h.min) }}</template></template><template v-else>{{ l.itemId ? 'do estoque' : 'manual' }} · sem preço</template></span>
         </button>
         <input class="qtd" :value="fmtNum(l.qtd)" inputmode="decimal" :aria-label="'Quantidade de ' + l.nome" @change="mudarQtd(l, $event.target.value)">
-        <span class="suave un">{{ l.unidade }}</span>
+        <select class="un-sel" :value="l.unidade" @change="mudarUn(l, $event.target.value)" :aria-label="'Unidade de ' + l.nome"><option v-for="u in [...new Set([...UNIDADES, l.unidade])]" :key="u" :value="u">{{ u }}</option></select>
         <button class="btn-x" @click="remover(l)" :aria-label="'Remover ' + l.nome">×</button>
       </div>
     </div>
@@ -181,6 +223,15 @@ export default {
       <div v-for="l in compradosHoje" :key="l.id" class="cm-comp"><s>{{ l.nome }}</s><small class="suave">{{ fmtNum(l.qtd) }} {{ l.unidade }}</small></div>
     </div>
     <button class="fab cm-fab" aria-label="Adicionar à lista" @click="focarNovo">+</button>
+    <Modal v-if="fz.aberto" titulo="🧾 Finalizar compra" @fechar="fz.aberto=false">
+      <div class="grade-2"><label class="campo">Local <input v-model="fz.local" list="cm-locais" placeholder="Ex.: Assaí"></label><label class="campo">Data <input type="date" v-model="fz.data"></label></div>
+      <datalist id="cm-locais"><option v-for="x in locais.lista" :key="x" :value="x"></option></datalist>
+      <div class="cm-fz-lista">
+        <div v-for="(x, i) in fz.itens" :key="i" class="cm-fz-it"><span class="cresce"><b>{{ x.nome }}</b><small class="suave">{{ x.marca ? x.marca + ' · ' : '' }}{{ fmtNum(x.qtd) }} {{ x.unidade }} · {{ fmtR(x.valor) }}/{{ x.base }}</small></span><b class="num">{{ fmtR(x.subtotal) }}</b><button class="btn-x" aria-label="Tirar da compra" @click="fz.itens.splice(i, 1)">×</button></div>
+      </div>
+      <div class="cm-fz-tot"><span>Total</span><b class="num">{{ fmtR(fzTotal) }}</b></div>
+      <div class="acoes"><button class="btn" @click="fz.aberto=false">Continuar comprando</button><span class="espaco"></span><button class="btn primario" @click="finalizar">Finalizar</button></div>
+    </Modal>
 
     <button class="btn primario largo" @click="compartilhar">Compartilhar no WhatsApp</button>
     <button class="btn largo" @click="lancarGasto">Lançar gasto da compra em Finanças{{ gastoHoje > 0 ? ' (' + fmtR(gastoHoje) + ' hoje)' : '' }}</button>
@@ -190,6 +241,10 @@ export default {
         <label class="campo">Quantidade ({{ pc.l.unidade }}) <input v-model="pc.qtd" inputmode="decimal"></label>
         <label class="campo">Preço por {{ pc.l.b.base }} (R$) <input v-model="pc.preco" inputmode="decimal" autofocus></label>
       </div>
+      <div class="grade-2"><label class="campo">Marca <small class="suave">(opcional)</small> <input v-model="pc.marca" placeholder="Ex.: Itambé"></label>
+      <label class="campo">Conteúdo de 1 {{ pc.l.unidade }} <small class="suave">(opcional)</small><span class="cm-cont"><input v-model="pc.contQtd" inputmode="decimal" placeholder="Ex.: 170"><select v-model="pc.contUn"><option v-for="u in ['g','kg','ml','L']" :key="u" :value="u">{{ u }}</option></select></span></label></div>
+      <p v-if="pcKg" class="cm-kg">≈ <b>{{ fmtR(pcKg.v) }}</b> por {{ pcKg.base }}</p>
+      <label v-if="pc.l.itemId && pc.marca.trim() && pc.marca.trim() !== pc.l.marcaItem" class="cm-chk"><input type="checkbox" v-model="pc.padrao"> Usar como marca preferida do item no estoque</label>
       <p class="dica">Preço sempre por unidade cheia (1 {{ pc.l.b.base }}).<template v-if="pc.l.h"> Último: {{ fmtR(pc.l.h.ult) }} · média {{ fmtR(pc.l.h.media) }} · mín {{ fmtR(pc.l.h.min) }}</template></p>
       <p v-if="pcSub != null" class="suave">Subtotal: <b class="num">{{ fmtR(pcSub) }}</b></p>
       <div class="acoes"><button class="btn" @click="pc.aberto=false">Cancelar</button><button class="btn primario" @click="confirmarCompra">Confirmar</button></div>
@@ -199,11 +254,13 @@ export default {
       <template v-if="phH">
         <div class="on-stats"><div><span>Último</span><b class="num">{{ fmtR(phH.ult) }}</b></div><div><span>Média</span><b class="num">{{ fmtR(phH.media) }}</b></div><div><span>Mínimo</span><b class="num">{{ fmtR(phH.min) }}</b></div></div>
         <p class="dica">Valores por 1 {{ phH.base }}. Linha tracejada = média.</p>
+        <div v-if="phH.marcas.length > 1 || (phH.marcas[0] && phH.marcas[0].marca !== '—')" class="cm-marcas"><div class="cm-marcas-cab">Por marca <small>{{ phH.marcas.some(m => m.kg) ? '(por kg/L · por unidade)' : '(média · mínimo)' }}</small></div><div v-for="(m, i) in phH.marcas" :key="m.marca" class="cm-marcas-l"><span>{{ i === 0 && phH.marcas.length > 1 ? '🏷️ ' : '' }}{{ m.marca === '—' ? 'sem marca' : m.marca }} <small class="suave">{{ m.n }}x</small></span><b class="num">{{ m.kg ? fmtR(m.kg.v) + '/' + m.kg.base : fmtR(m.media) }}</b><small class="num suave">{{ m.kg ? fmtR(m.media) + '/un' : fmtR(m.min) }}</small></div></div>
         <svg v-if="grafico" viewBox="0 0 326 110" class="on-big"><line x1="0" :y1="grafico.yMedia" x2="326" :y2="grafico.yMedia" class="alvo"/><polygon :points="grafico.area" class="ar"/><polyline :points="grafico.linha" class="ln"/><circle v-for="(p,i) in grafico.pts" :key="i" :cx="p.x" :cy="p.y" r="3" class="pt"/><circle v-for="(p,i) in grafico.pts" :key="'h'+i" :cx="p.x" :cy="p.y" r="12" class="hit" :data-tip="p.tip"/></svg>
-        <div class="on-regs"><div v-for="r in phH.regs.slice().reverse()" :key="r.id"><span class="suave">{{ fd(r.data) }} · {{ fmtNum(r.qtdBase) }} {{ r.unidadeBase }}</span><b class="num">{{ fmtR(r.valor) }}</b><button class="btn-x" aria-label="Apagar registro" @click="apagarReg(r)">×</button></div></div>
+        <div class="on-regs"><div v-for="r in phH.regs.slice().reverse()" :key="r.id"><span class="suave">{{ fd(r.data) }} · {{ fmtNum(r.qtdBase) }} {{ r.unidadeBase }}{{ r.marca ? ' · ' + r.marca : '' }}{{ r.conteudo ? ' · ' + fmtCont(r.conteudo) + ' (' + fmtR(porKg(r.valor, r.conteudo).v) + '/' + porKg(r.valor, r.conteudo).base + ')' : '' }}</span><b class="num">{{ fmtR(r.valor) }}</b><button class="btn-x" aria-label="Apagar registro" @click="apagarReg(r)">×</button></div></div>
       </template>
       <p v-else class="suave">Ainda sem compras registradas. O preço entra no histórico quando você marca o item como comprado.</p>
       <label class="campo">Preço previsto para esta compra (por {{ ph.l.b.base }}) <input v-model="ph.prev" inputmode="decimal" placeholder="opcional"></label>
+      <label class="campo">Marca desta compra <input v-model="ph.marca" :placeholder="ph.l.marcaItem ? 'preferida: ' + ph.l.marcaItem : 'opcional'"></label>
       <div class="acoes"><button class="btn" @click="ph.aberto=false">Fechar</button><button class="btn primario" @click="salvarPrev">Salvar</button></div>
     </Modal>
 

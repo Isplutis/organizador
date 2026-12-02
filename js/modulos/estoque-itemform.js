@@ -17,7 +17,7 @@ export default {
     const cats = vivo(() => db.categorias.filter((c) => !c.excluido).toArray(), []);
     const tops = computed(() => cats.value.filter((c) => !c.paiId).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')));
     const it = props.item || {};
-    const form = reactive({ id: it.id || null, nome: it.nome || '', categoriaId: it.categoriaId || '', subId: it.subId || '', novaCat: '', novaSub: '', unidade: it.unidade || 'un',
+    const form = reactive({ id: it.id || null, nome: it.nome || '', marca: it.marca || '', contQtd: it.conteudo?.qtd ? String(it.conteudo.qtd).replace('.', ',') : '', contUn: it.conteudo?.un || 'g', categoriaId: it.categoriaId || '', subId: it.subId || '', novaCat: '', novaSub: '', unidade: it.unidade || 'un',
       saldo: it.id ? fmtNum(props.saldo || 0) : '0', repo: fmtNum(it.qtdReposicaoPadrao || 1), passo: fmtNum(it.passoBaixa || 1) });
     const subs = computed(() => cats.value.filter((c) => c.paiId && c.paiId === form.categoriaId).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')));
     watch(() => form.categoriaId, () => { if (form.subId && form.subId !== '__nova' && !subs.value.some((s) => s.id === form.subId)) form.subId = ''; });
@@ -31,7 +31,7 @@ export default {
       let categoriaId = form.categoriaId || null, subId = form.subId || null;
       if (categoriaId === '__nova') { if (!form.novaCat.trim()) return avisar('Informe o nome da nova categoria'); categoriaId = await S.salvarCategoria(null, form.novaCat, { paiId: null }); subId = null; }
       if (subId === '__nova') { if (!form.novaSub.trim()) return avisar('Informe o nome da subcategoria'); subId = await S.salvarCategoria(null, form.novaSub, { paiId: categoriaId }); }
-      await S.salvarItem({ id: form.id, nome: form.nome, categoriaId, subId, unidade: form.unidade, saldo, qtdReposicaoPadrao: repo, passoBaixa: passo });
+      await S.salvarItem({ id: form.id, nome: form.nome, marca: form.marca, conteudo: lerNumero(form.contQtd) > 0 ? { qtd: lerNumero(form.contQtd), un: form.contUn } : null, categoriaId, subId, unidade: form.unidade, saldo, qtdReposicaoPadrao: repo, passoBaixa: passo });
       avisar('Item salvo'); emit('fechar');
     }
     async function excluir() {
@@ -50,7 +50,9 @@ export default {
     <label v-if="form.categoriaId==='__nova'" class="campo">Nome da nova categoria <input v-model="form.novaCat"></label>
     <label v-if="form.subId==='__nova'" class="campo">Nome da nova subcategoria <input v-model="form.novaSub"></label>
     <div class="grade-2">
+      <label class="campo">Marca <small class="suave">(opcional)</small> <input v-model="form.marca" placeholder="Ex.: Itambé"></label>
       <label class="campo">Unidade <SeletorUnidade v-model="form.unidade"></SeletorUnidade></label>
+      <label class="campo">Conteúdo de 1 {{ form.unidade || 'un' }} <small class="suave">(opcional)</small><span class="cm-cont"><input v-model="form.contQtd" inputmode="decimal" placeholder="Ex.: 170"><select v-model="form.contUn"><option v-for="u in ['g','kg','ml','L']" :key="u" :value="u">{{ u }}</option></select></span></label>
       <label class="campo">Saldo atual <input v-model="form.saldo" inputmode="decimal"></label>
       <label class="campo">Reposição padrão <input v-model="form.repo" inputmode="decimal"></label>
       <label class="campo">Passo de baixa <input v-model="form.passo" inputmode="decimal"></label>

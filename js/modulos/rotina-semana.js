@@ -16,8 +16,12 @@ const Item = {
   props: { it: Object },
   setup() { return inject('rsCtx'); },
   template: `
-  <div v-if="it.comp" class="linha rs-linha lembrete-comp cresce" :class="{ ok: it.comp.feito, 'lembrete-lua': it.comp.lua }">
-    <span class="linha-info"><strong>{{ it.comp.titulo }}</strong><small class="suave">{{ it.comp.lua ? (it.comp.sub || 'Lua') + ' · não conta no %' : 'compromisso' + (it.comp.sub ? ' · ' + it.comp.sub : '') }}</small></span>
+ <div v-if="it.passeio" class="linha rs-linha rs-passeio cresce" :class="{ ok: it.passeio.feitos >= it.passeio.meta, falhou: it.passeio.atrasado }">
+    <button class="linha-info" @click="irPasseio" aria-label="Registrar passeio"><strong>🐾 Passear com a Lua</strong><small class="suave">{{ it.passeio.feitos }} de {{ it.passeio.meta }}{{ it.passeio.prox ? ' · próximo ' + it.passeio.prox + (it.passeio.atrasado ? ' (atrasado)' : '') : ' · meta cumprida' }}{{ it.passeio.min ? ' · ' + it.passeio.min + ' min hoje' : '' }}</small></button>
+    <button v-if="editavel" class="btn-st f rs-pas-add" @click="irPasseio" aria-label="Registrar passeio">+</button>
+  </div>
+  <div v-else-if="it.comp" class="linha rs-linha lembrete-comp cresce" :class="{ ok: it.comp.feito, 'lembrete-lua': it.comp.lua }">
+    <span class="linha-info"><strong>{{ it.comp.titulo }}</strong><small class="suave">{{ it.comp.pas ? it.comp.sub : it.comp.lua ? (it.comp.sub || 'Lua') + ' · não conta no %' : 'compromisso' + (it.comp.sub ? ' · ' + it.comp.sub : '') }}</small></span>
     <button v-if="it.comp.podeFeito" class="btn-st f" :class="{ on: it.comp.feito }" @click="feitoComp(it.comp)" aria-label="Feito">✓</button>
   </div>
   <div v-else class="linha rs-linha cresce" :class="{ ok: it.o.st==='f' || it.o.st==='o', falhou: it.o.st==='n', 'casa-it': it.o.a.casa }">
@@ -86,13 +90,25 @@ export default {
       ...LU.itensRotina(sel.value, { regs: luaRegs.value, planos: luaPlanos.value, cfg: luaCfg.value, hoje: r.hoje.value })]);
     // sem horário primeiro (para lembrar cedo); depois por horário, com os compromissos intercalados
     // Resolvidas (feitas, falhas e compromissos feitos) saem das listas e vão para o bloco no fim — só em dias editáveis
-    const resolvido = (x) => (x.comp ? !!x.comp.feito : x.o.a.agua ? x.o.st === 'f' : !!x.o.marca);
+    const resolvido = (x) => (x.passeio || x.comp?.pas ? false : x.comp ? !!x.comp.feito : x.o.a.agua ? x.o.st === 'f' : !!x.o.marca);
     const separar = computed(() => R.podeEditar(sel.value, r.hoje.value));
     const ordA = (a, b) => ((a.o?.a.ordem ?? 9999) - (b.o?.a.ordem ?? 9999));
     const ehTopo = (o) => o.a.id === 'estudar-pos' && o.st !== 'f' && o.st !== 'o';
+    // Passeio da Lua: um item fixo (meta do dia, próximo horário previsto) + cada passeio salvo no horário real
+    const ehPasseio = (o) => o.a.id === LU.ATIV_PASSEIO;
+    const passeiosDia = computed(() => luaRegs.value.filter((x) => !x.excluido && x.tipo === 'passeio' && x.data === sel.value).sort((a, b) => (a.inicio || '').localeCompare(b.inicio || '')));
+    const passeioIt = computed(() => {
+      const sl = ocs.value.filter(ehPasseio).sort((a, b) => (a.hora || '').localeCompare(b.hora || ''));
+      if (!sl.length) return null;
+      const feitos = sl.filter((o) => o.st === 'f' || o.st === 'o').length, pend = sl.filter((o) => o.st !== 'f' && o.st !== 'o');
+      const prox = pend[0]?.hora || '', dn = new Date(), agoraHM = String(dn.getHours()).padStart(2, '0') + ':' + String(dn.getMinutes()).padStart(2, '0');
+      return { k: 'lua-passeio-fixo', h: prox || sl[sl.length - 1].hora || '23:59', passeio: { meta: sl.length, feitos, prox, atrasado: !!prox && sel.value === r.hoje.value && prox < agoraHM, min: passeiosDia.value.reduce((a, x) => a + (x.min || 0), 0) } };
+    });
+    const passeiosComp = computed(() => passeiosDia.value.map((x) => ({ k: 'lua-pr-' + x.id, hora: x.inicio || '', titulo: `🐾 Passeio · ${x.min || 0} min${x.xixi ? ' 💧' : ''}${x.coco ? ' 💩' : ''}`, sub: (x.quem && x.quem !== 'Eu' ? x.quem + ' levou' : 'eu levei') + (x.obs ? ' · ' + x.obs : ''), feito: true, podeFeito: false, lua: true, pas: true })));
+    function irPasseio() { if (!editavel.value) return avisar('Só hoje e ontem podem ser alterados'); sessionStorage.setItem('luaPasseioRotina', sel.value); location.hash = 'lua'; }
     const topo = computed(() => ocs.value.filter(ehTopo).map((o) => ({ k: o.id, o })));
-    const semHoraTodos = computed(() => [...ocs.value.filter((o) => !o.hora && !ehTopo(o)).map((o) => ({ k: o.id, o })), ...compsDia.value.filter((x) => !x.hora).map((x) => ({ k: x.k, comp: x }))].sort(ordA));
-    const comHoraTodos = computed(() => [...ocs.value.filter((o) => o.hora && !ehTopo(o)).map((o) => ({ k: o.id, o, h: o.hora })), ...compsDia.value.filter((x) => x.hora).map((x) => ({ k: x.k, comp: x, h: x.hora }))].sort((a, b) => a.h.localeCompare(b.h)));
+    const semHoraTodos = computed(() => [...ocs.value.filter((o) => !o.hora && !ehTopo(o) && !ehPasseio(o)).map((o) => ({ k: o.id, o })), ...compsDia.value.filter((x) => !x.hora).map((x) => ({ k: x.k, comp: x }))].sort(ordA));
+    const comHoraTodos = computed(() => [...ocs.value.filter((o) => o.hora && !ehTopo(o) && !ehPasseio(o)).map((o) => ({ k: o.id, o, h: o.hora })), ...(passeioIt.value ? [passeioIt.value] : []), ...passeiosComp.value.filter((x) => x.hora).map((x) => ({ k: x.k, comp: x, h: x.hora })), ...passeiosComp.value.filter((x) => !x.hora).map((x) => ({ k: x.k, comp: x, h: '23:58' })), ...compsDia.value.filter((x) => x.hora).map((x) => ({ k: x.k, comp: x, h: x.hora }))].sort((a, b) => a.h.localeCompare(b.h)));
     const semHoraTudo = computed(() => (separar.value ? semHoraTodos.value.filter((x) => !resolvido(x)) : semHoraTodos.value));
     // tarefas da Casa sem horário ficam num grupo recolhível
     const semHora = semHoraTudo;
@@ -137,7 +153,7 @@ export default {
     const ehHoje = computed(() => sel.value === r.hoje.value);
     const linhaTempo = computed(() => {
       const l = comHora.value.map((it) => {
-        const atraso = ehHoje.value && it.o && it.o.st === 'p' ? agoraMin.value - mins(it.h) : 0;
+        const atraso = ehHoje.value && ((it.o && it.o.st === 'p') || (it.passeio && it.passeio.prox)) ? agoraMin.value - mins(it.h) : 0;
         return { ...it, passou: ehHoje.value && mins(it.h) <= agoraMin.value, atrasada: atraso > 0, atrasoTxt: atraso >= 60 ? `atrasada há ${Math.floor(atraso / 60)}h${atraso % 60 ? String(atraso % 60).padStart(2, '0') : ''}` : `atrasada há ${atraso} min` };
       });
       const i = ehHoje.value ? l.findIndex((x) => mins(x.h) > agoraMin.value) : -1;
@@ -160,7 +176,7 @@ export default {
     const podeViagem = computed(() => sel.value >= R.somaDias(r.hoje.value, -1));
     const fmtData = (x) => R.pd(x).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 
-    provide('rsCtx', { r, sel, editavel, marcar, feitoComp, irAgua, litros, cfgDia, duoIdioma, fmtNum });
+    provide('rsCtx', { r, sel, editavel, marcar, feitoComp, irPasseio, irAgua, litros, cfgDia, duoIdioma, fmtNum });
     return { posTopo, topo, casaSem, casaTot, casaFeitas, casaAberto, alternarCasa, irCasa: () => { location.hash = 'casa'; }, planoTxt, abrirPlano, abrirRevisao, noite, resolvidas, resAberto, prog, pProg, emTeste, tituloDia, linhaTempo, agoraTxt, ehHoje, menu, vazioTxt, semHora, comHora, feitoComp, irAgua, r, sel, dias, mudarSemana, ehSemanaAtual, pDia, pSemana, pMes, editavel, aviso, ocs, cfgDia, litros, semanais, soAgua,
       irEstudos: () => { sessionStorage.setItem('estudosAba', 'pos'); location.hash = 'estudos'; }, duoIdioma, hm, marcar, sugerir, viagem, podeViagem, fmtData, fmtHora: R.fmtHora, fmtNum, R };
   },
@@ -219,7 +235,7 @@ export default {
         <div class="tl">
           <template v-for="(it, i) in linhaTempo.l" :key="it.k">
             <div v-if="i===linhaTempo.agora" class="tl-agora"><span class="num">{{ agoraTxt }}</span><i></i><small>agora</small></div>
-            <div class="tl-item" :class="{ passou: it.passou, atrasada: it.atrasada, ok: it.o ? (it.o.st==='f' || it.o.st==='o') : it.comp.feito, comp: !!it.comp }">
+            <div class="tl-item" :class="{ passou: it.passou, atrasada: it.atrasada, ok: it.passeio ? it.passeio.feitos >= it.passeio.meta : it.o ? (it.o.st==='f' || it.o.st==='o') : it.comp.feito, comp: !!it.comp }">
               <span class="tl-hora num">{{ it.h }}</span>
               <span class="tl-ponto"></span>
               <Item :it="it"></Item>

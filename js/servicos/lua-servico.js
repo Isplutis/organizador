@@ -1,7 +1,7 @@
 // Lua (pet): perfil, passeios, saúde (vacinas, preventivos, remédios, peso, sintomas, exames, bucal), alimentação, banho, veterinários e consultas.
 // Tabelas: luaReg (registros com data), luaPlanos (o que se repete/agenda), luaVets (contatos). Configurações em meta 'luaPerfil' e 'luaCfg'.
 import { db, agora, uid } from '../db.js';
-import { hojeStr, somaDias, difDias, marcar, versaoEm } from './rotina-servico.js';
+import { hojeStr, somaDias, difDias, marcar, versaoEm, podeEditar } from './rotina-servico.js';
 
 export const ATIV_PASSEIO = 'lua-passeio';
 export const CFG_PADRAO = { passeios: { meta: 2, minutos: 30, horarios: ['08:00', '19:00'] }, refeicoes: { horarios: ['08:00', '19:00'], gDia: 0, racao: '' }, pessoas: ['Eu', 'Lavinia'] };
@@ -39,17 +39,23 @@ export const excluirPlano = (id) => db.luaPlanos.update(id, { excluido: true, at
 export async function salvarVet(v) { const id = v.id || uid(); await db.luaVets.put({ excluido: false, ...v, id, atualizadoEm: agora() }); return id; }
 export const excluirVet = (id) => db.luaVets.update(id, { excluido: true, atualizadoEm: agora() });
 
-// Passeio: salva e marca o próximo horário livre da atividade na Rotina (só hoje/ontem são editáveis)
+// Passeio: salva e acerta a atividade da Rotina — os primeiros N passeios do dia preenchem os N horários da meta
+// (outra pessoa levou = "outra pessoa fez"); excluir um passeio desfaz a marcação. Só hoje/ontem são editáveis.
 export async function registrarPasseio(p) {
   const id = await salvarReg({ tipo: 'passeio', ...p });
-  const a = await db.atividades.get(ATIV_PASSEIO);
-  if (a && !a.excluido) {
-    const hs = versaoEm(a.versoes, p.data)?.horarios?.[new Date(p.data + 'T12:00').getDay()] || [];
-    const marcs = await db.marcacoes.where('data').equals(p.data).toArray();
-    const livre = hs.find((h) => !marcs.some((m) => m.atividadeId === ATIV_PASSEIO && m.hora === h && (m.valor === 'f' || m.valor === 'o')));
-    if (livre !== undefined) await marcar(p.data, ATIV_PASSEIO, livre, p.quem && p.quem !== 'Eu' ? 'o' : 'f');
-  }
+  await sincPasseiosRotina(p.data);
   return id;
+}
+export async function sincPasseiosRotina(dia) {
+  const a = await db.atividades.get(ATIV_PASSEIO);
+  if (!a || a.excluido || !podeEditar(dia)) return;
+  const hs = [...(versaoEm(a.versoes, dia)?.horarios?.[new Date(dia + 'T12:00').getDay()] || [])].sort();
+  const ps = (await db.luaReg.where('data').equals(dia).toArray()).filter((r) => !r.excluido && r.tipo === 'passeio').sort((x, y) => (x.inicio || '').localeCompare(y.inicio || ''));
+  const marcs = (await db.marcacoes.where('data').equals(dia).toArray()).filter((m) => m.atividadeId === ATIV_PASSEIO);
+  for (let i = 0; i < hs.length; i++) {
+    const v = i < ps.length ? (ps[i].quem && ps[i].quem !== 'Eu' ? 'o' : 'f') : null, atual = marcs.find((m) => m.hora === hs[i])?.valor || null;
+    if (v !== atual && (v || atual === 'f' || atual === 'o')) await marcar(dia, ATIV_PASSEIO, hs[i], v);
+  }
 }
 
 // Aplicação de um plano (vacina, preventivo, banho…): registra e agenda a próxima

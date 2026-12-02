@@ -179,6 +179,7 @@ export default {
     async function marcarItem(x) { await L.marcarRotina(x, hojeStr(), !x.feito); }
     // passeio: registrar (do cronômetro ou depois)
     const ps = reactive({ aberto: false, crono: false, data: hojeStr(), inicio: '', min: '', xixi: true, coco: false, quem: 'Eu', obs: '' });
+    let voltarRotina = false;
     function novoPasseio(crono) {
       const d = new Date(); let ini = hm(d), min = '';
       if (crono && passeio.value) { const i = new Date(passeio.value.inicio); ini = hm(i); min = String(Math.max(1, Math.round((d - i) / 60000))); }
@@ -190,10 +191,18 @@ export default {
       await L.registrarPasseio({ data: ps.data, inicio: ps.inicio, min, xixi: ps.xixi, coco: ps.coco, quem: ps.quem, obs: ps.obs.trim() });
       if (ps.crono) pararPasseio();
       ps.aberto = false; avisar('Passeio registrado 🐾');
+      voltar();
     }
     async function descartarPasseio() { if (await confirmar({ titulo: 'Descartar passeio', texto: 'Parar o cronômetro sem registrar?', ok: 'Descartar', perigo: true })) { pararPasseio(); ps.aberto = false; } }
     // vem do botão flutuante
-    onMounted(() => { if (pedirFim.value) { pedirFim.value = false; irAba('hoje'); novoPasseio(true); } });
+    // vindo do To-Do da Rotina: abre o registro de passeio na aba Rotina › Passeios e, ao salvar/cancelar, volta
+    function voltar() { if (voltarRotina) { voltarRotina = false; location.hash = 'rotina'; } }
+    watch(() => ps.aberto, (v) => { if (!v) voltar(); });
+    onMounted(() => {
+      const dRot = sessionStorage.getItem('luaPasseioRotina');
+      if (dRot) { sessionStorage.removeItem('luaPasseioRotina'); sessionStorage.setItem('luaRotSec', 'passeios'); irAba('rotina'); novoPasseio(!!passeio.value); ps.data = dRot; voltarRotina = true; return; }
+      if (pedirFim.value) { pedirFim.value = false; irAba('hoje'); novoPasseio(true); }
+    });
     watch(pedirFim, (v) => { if (v) { pedirFim.value = false; irAba('hoje'); novoPasseio(true); } });
     // lançar custos em Finanças (só com Finanças desbloqueada)
     const fin = reactive({ aberto: false, reg: null, desc: '', sub: 'lua--2', origem: '', contas: [], cartoes: [] });
