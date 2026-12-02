@@ -86,6 +86,9 @@ export default {
         return { x, e: est[x.id] };
       });
     });
+    // compras do cartão ignoradas (6 meses): dá para devolver todas para a revisão
+    const ignoradas = computed(() => { const ids = new Set(contasBanco.value), lim = somaDias(hojeStr(), -P.JANELA_CARTAO); return imps.value.filter((x) => ids.has(x.conta) && x.status === 'ignorado' && !x._bloq && (x.data || '') >= lim); });
+    async function restaurarIgnoradas() { const l = ignoradas.value; for (const x of l) await db.fImport.update(x.id, { status: 'historico', atualizadoEm: new Date().toISOString() }); avisar(l.length + ' compra(s) de volta para revisão'); }
     const revPorFat = computed(() => { const m = {}; for (const r of revisar.value) (m[r.e.fat] ||= []).push(r); return m; });
     const revAtual = computed(() => revPorFat.value[atual.value] || []);
     const revSel = computed(() => revAtual.value.filter((r) => r.e.sel));
@@ -109,13 +112,14 @@ export default {
     const editar = (l) => abrirLanc({ editar: l });
     const descCat = (l) => { const c = fin.value.catPor[l.categoriaId]; const t = fin.value.topo(l.categoriaId); return c ? (c.paiId && t ? t.nome + ' › ' + c.nome : c.nome) : 'Sem categoria'; };
     const fn = (v) => (v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    return { revisar, revPorFat, revAtual, revSel, optFat, optCat, marcarTodos, ocupado, confirmarSel, ignorarSel, irRev, addCompra, moverL, irFat, cartoes, k, escolher, fat, atual, aberta, mover, status, porCat, proximas, hist, mxHist, alertas, pagar, editar, descCat, rotFat, dc, fn, fmtR: F.fmtR };
+    return { ignoradas, restaurarIgnoradas, revisar, revPorFat, revAtual, revSel, optFat, optCat, marcarTodos, ocupado, confirmarSel, ignorarSel, irRev, addCompra, moverL, irFat, cartoes, k, escolher, fat, atual, aberta, mover, status, porCat, proximas, hist, mxHist, alertas, pagar, editar, descCat, rotFat, dc, fn, fmtR: F.fmtR };
   },
   template: `
   <div class="lv-kt">
     <p v-if="!cartoes.length" class="vazio">Nenhum cartão nesta visão. Cadastre em Ajustes › Cartões de crédito.</p>
     <template v-else>
       <div v-if="cartoes.length > 1" class="lv-tipos"><button v-for="c in cartoes" :key="c.id" :class="{ on: k && c.id===k.id }" @click="escolher(c.id)">💳 {{ c.nome }}</button></div>
+      <button v-if="ignoradas.length" class="lv-kt-rev-ban lv-kt-rest" @click="restaurarIgnoradas">♻ Restaurar {{ ignoradas.length }} compra(s) do cartão que você ignorou — voltam para a revisão</button>
       <button v-if="revisar.length" class="lv-kt-rev-ban" @click="irRev">🏦 <b>{{ revisar.length }}</b> compra(s) do banco para confirmar em {{ Object.keys(revPorFat).length }} fatura(s) · revisar ›</button>
       <div class="lv-kt-cols">
       <div class="lv-col">

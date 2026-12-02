@@ -207,7 +207,7 @@ export default {
       <button v-if="locais.atual && !loc.novo" class="cm-sololocal" :class="{ on: soLocal }" @click="alternarSoLocal" :title="'Mostrar só itens de ' + locais.atual">{{ soLocal ? '✓ só daqui' : 'só daqui' }}</button>
     </div>
     <p v-if="ocultosLocal" class="dica cm-ocultos">{{ ocultosLocal }} item(ns) de outros locais escondido(s).</p>
-    <div class="cm-busca"><span>🔍</span><input v-model="busca" placeholder="Buscar na lista" aria-label="Buscar na lista"><button v-if="busca" class="btn-x" aria-label="Limpar busca" @click="busca=''">×</button></div>
+    <div class="cm-lbusca"><span>🔍</span><input v-model="busca" placeholder="Buscar na lista" aria-label="Buscar na lista"><button v-if="busca" class="btn-x" aria-label="Limpar busca" @click="busca=''">×</button></div>
     <p v-if="busca && !corredores.length" class="suave">Nada encontrado na lista.</p>
     <button v-if="carrinho && carrinho.itens && carrinho.itens.length" class="cm-finalizar" @click="abrirFinalizar">🧾 Finalizar compra · {{ carrinho.itens.length }} item(ns) · <b>{{ fmtR(carrinho.total) }}</b></button>
     <form class="linha-form" @submit.prevent="adicionar">

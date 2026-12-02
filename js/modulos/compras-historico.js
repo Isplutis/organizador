@@ -3,7 +3,9 @@ import { ref, reactive, computed } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo, fmtNum } from '../db.js';
 import { avisar, confirmar, Modal } from '../ui.js';
 import * as HC from '../servicos/historico-compras-servico.js';
-import { fmtR } from '../servicos/precos-servico.js';
+import { fmtR, base as baseUn } from '../servicos/precos-servico.js';
+import { UNIDADES } from './unidades.js';
+import { lerNumero } from '../db.js';
 import { hojeStr } from '../servicos/rotina-servico.js';
 import { corCat, emoCat } from './estoque-itemform.js';
 
@@ -41,10 +43,38 @@ export default {
     const editar = (c) => Object.assign(ed, { aberto: true, c, local: c.local || '', data: c.data });
     async function salvarEd() { await HC.editar(ed.c.id, { local: ed.local.trim(), data: ed.data }); if (ed.local.trim()) await HC.usarLocal(ed.local); ed.aberto = false; avisar('Compra atualizada'); }
     async function excluir() { if (await confirmar({ titulo: 'Excluir compra do histórico?', texto: 'Os preços registrados continuam.', ok: 'Excluir', perigo: true })) { await HC.excluir(ed.c.id); ed.aberto = false; } }
-    return { mes, mudarMes, porCat, porLocal, seisMeses, itensPorCat, compras, busca, fLocal, locais, filtradas, porMes, resumo, aberta, nomeMes, fd, fmtR, fmtNum, ed, editar, salvarEd, excluir };
+    // ---- Registrar compra já feita ----
+    const locaisV = vivo(() => HC.lerLocais(), { lista: [], atual: '' });
+    const tops = computed(() => cats.value.filter((c) => !c.paiId).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).map((t) => ({ t, subs: cats.value.filter((x) => x.paiId === t.id) })));
+    const novaLinha = () => ({ nome: '', itemId: null, qtd: '1', unidade: 'un', pago: '', marca: '', cont: '', contUn: 'g', cat: '' });
+    const rg = reactive({ aberto: false, local: '', data: '', linhas: [], fin: true, salvando: false });
+    const abrirRegistro = () => Object.assign(rg, { aberto: true, local: locaisV.value.atual || '', data: hojeStr(), linhas: [novaLinha()], fin: sessionStorage.getItem('cmFin') !== '0', salvando: false });
+    const ativos = computed(() => itens.value.filter((i) => !i.excluido));
+    function escolherNome(l) {
+      const it = ativos.value.find((i) => i.nome.toLowerCase() === l.nome.trim().toLowerCase());
+      l.itemId = it?.id || null;
+      if (it) { l.unidade = it.unidade || l.unidade; if (!l.marca) l.marca = it.marca || ''; if (!l.cont && it.conteudo) { l.cont = String(it.conteudo.qtd).replace('.', ','); l.contUn = it.conteudo.un; } }
+    }
+    const rgTotal = computed(() => rg.linhas.reduce((a, l) => a + (lerNumero(l.pago) || 0), 0));
+    const porUn = (l) => { const q = lerNumero(l.qtd), p = lerNumero(l.pago); if (!(q > 0) || !(p > 0)) return ''; const b = baseUn(l.unidade); return fmtR(p / (q / b.fator)) + '/' + b.base; };
+    async function salvarRegistro() {
+      if (!rg.data) return avisar('Informe a data');
+      const linhas = rg.linhas.filter((l) => l.nome.trim()).map((l) => { const [c, sb] = (l.cat || '|').split('|'); return { itemId: l.itemId, nome: l.nome.trim(), marca: l.marca.trim(), qtd: lerNumero(l.qtd), unidade: l.unidade, pago: lerNumero(l.pago) || 0, conteudo: lerNumero(l.cont) > 0 ? { qtd: lerNumero(l.cont), un: l.contUn } : null, categoriaId: c || null, subId: sb || null }; });
+      if (!linhas.length) return avisar('Adicione os itens da compra');
+      if (linhas.some((l) => !(l.qtd > 0))) return avisar('Confira as quantidades');
+      rg.salvando = true;
+      try {
+        const r = await HC.registrarCompra({ local: rg.local, data: rg.data, linhas });
+        rg.aberto = false; avisar(`Compra registrada · ${r.n} item(ns) · ${fmtR(r.total)} · estoque atualizado`);
+        sessionStorage.setItem('cmFin', rg.fin ? '1' : '0');
+        if (rg.fin && r.total > 0) { sessionStorage.setItem('finNovo', JSON.stringify({ tipo: 'desp', descricao: 'Mercado' + (rg.local ? ' · ' + rg.local : ''), catNome: 'Mercado', valor: r.total, data: rg.data })); location.hash = 'financas'; }
+      } catch (e) { avisar(e.message); } finally { rg.salvando = false; }
+    }
+    return { rg, abrirRegistro, novaLinha, escolherNome, rgTotal, porUn, salvarRegistro, ativos, locaisV, tops, UNIDADES, emoCat, mes, mudarMes, porCat, porLocal, seisMeses, itensPorCat, compras, busca, fLocal, locais, filtradas, porMes, resumo, aberta, nomeMes, fd, fmtR, fmtNum, ed, editar, salvarEd, excluir };
   },
   template: `
   <div class="pilha ch">
+    <button class="cm-registrar" @click="abrirRegistro">🧾 + Registrar compra já feita</button>
     <div class="ch-mesnav"><button class="btn-mini" @click="mudarMes(-1)" aria-label="Mês anterior">‹</button><b>{{ nomeMes(mes) }}</b><button class="btn-mini" @click="mudarMes(1)" :disabled="mes >= new Date().toISOString().slice(0, 7)" aria-label="Próximo mês">›</button></div>
     <div class="ch-res"><div><b class="num">{{ fmtR(resumo.total) }}</b><small>no mês · {{ resumo.n }} compra(s)</small></div><div><b class="num">{{ fmtR(resumo.media) }}</b><small>média por compra</small></div><div><b>{{ resumo.top || '—' }}</b><small>onde mais gastou</small></div></div>
     <div v-if="porCat.length" class="ch-painel">
@@ -69,6 +99,32 @@ export default {
         </div>
       </div>
     </section>
+    <Modal v-if="rg.aberto" titulo="🧾 Registrar compra" @fechar="rg.aberto=false">
+      <div class="grade-2"><label class="campo">Local <input v-model="rg.local" list="rg-locais" placeholder="Ex.: Assaí"></label><label class="campo">Data <input type="date" v-model="rg.data"></label></div>
+      <datalist id="rg-locais"><option v-for="x in locaisV.lista" :key="x" :value="x"></option></datalist>
+      <datalist id="rg-itens"><option v-for="i in ativos" :key="i.id" :value="i.nome"></option></datalist>
+      <div class="rg-linhas">
+        <div v-for="(l, i) in rg.linhas" :key="i" class="rg-l">
+          <div class="rg-l1"><input v-model="l.nome" list="rg-itens" placeholder="Item (busca no estoque)" @change="escolherNome(l)"><button class="btn-x" aria-label="Remover item" @click="rg.linhas.splice(i, 1)">×</button></div>
+          <div class="rg-l2">
+            <input v-model="l.qtd" inputmode="decimal" aria-label="Quantidade" class="rg-q">
+            <select v-model="l.unidade" aria-label="Unidade"><option v-for="u in [...new Set([...UNIDADES, l.unidade])]" :key="u" :value="u">{{ u }}</option></select>
+            <input v-model="l.pago" inputmode="decimal" placeholder="Valor pago R$" aria-label="Valor pago">
+          </div>
+          <div class="rg-l2">
+            <input v-model="l.marca" placeholder="Marca (opcional)" aria-label="Marca">
+            <span class="cm-cont"><input v-model="l.cont" inputmode="decimal" placeholder="Conteúdo" aria-label="Conteúdo"><select v-model="l.contUn"><option v-for="u in ['g','kg','ml','L']" :key="u" :value="u">{{ u }}</option></select></span>
+          </div>
+          <select v-if="!l.itemId && l.nome.trim()" v-model="l.cat" class="rg-cat" aria-label="Categoria do item novo"><option value="">Categoria do item novo (opcional)</option><template v-for="o in tops" :key="o.t.id"><option :value="o.t.id + '|'">{{ emoCat(o.t) }} {{ o.t.nome }}</option><option v-for="sb in o.subs" :key="sb.id" :value="o.t.id + '|' + sb.id">&nbsp;&nbsp;&nbsp;› {{ sb.nome }}</option></template></select>
+          <small class="suave">{{ l.itemId ? '✓ no estoque' : (l.nome.trim() ? '＋ será cadastrado no estoque' : '') }}{{ porUn(l) ? ' · ' + porUn(l) : '' }}</small>
+        </div>
+      </div>
+      <button class="btn mini" @click="rg.linhas.push(novaLinha())">+ Item</button>
+      <div class="cm-fz-tot"><span>Total</span><b class="num">{{ fmtR(rgTotal) }}</b></div>
+      <label class="cm-chk"><input type="checkbox" v-model="rg.fin"> Lançar em Finanças (abre o lançamento preenchido para confirmar)</label>
+      <p class="dica">Ao salvar: repõe o estoque, tira os itens da lista, registra preços e marcas e guarda no histórico.</p>
+      <div class="acoes"><button class="btn" @click="rg.aberto=false">Cancelar</button><span class="espaco"></span><button class="btn primario" :disabled="rg.salvando" @click="salvarRegistro">Salvar compra</button></div>
+    </Modal>
     <Modal v-if="ed.aberto" titulo="Editar compra" @fechar="ed.aberto=false">
       <div class="grade-2"><label class="campo">Local <input v-model="ed.local"></label><label class="campo">Data <input type="date" v-model="ed.data"></label></div>
       <div class="acoes"><button class="btn perigo" @click="excluir">Excluir</button><span class="espaco"></span><button class="btn primario" @click="salvarEd">Salvar</button></div>

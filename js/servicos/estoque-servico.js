@@ -5,12 +5,12 @@ const TABELAS = ['categorias', 'itens', 'movimentos', 'lista'];
 
 export async function saldoDe(itemId) {
   const movs = await db.movimentos.where('itemId').equals(itemId).toArray();
-  return r3(movs.reduce((s, m) => s + m.delta, 0));
+  return r3(movs.reduce((s, m) => s + (Number.isFinite(m.delta) ? m.delta : 0), 0)); // movimento inválido (NaN) é ignorado
 }
 
 export async function mapaSaldos() {
   const mapa = {};
-  await db.movimentos.each((m) => { mapa[m.itemId] = (mapa[m.itemId] || 0) + m.delta; });
+  await db.movimentos.each((m) => { if (Number.isFinite(m.delta)) mapa[m.itemId] = (mapa[m.itemId] || 0) + m.delta; });
   for (const k in mapa) mapa[k] = r3(mapa[k]);
   return mapa;
 }
@@ -124,8 +124,8 @@ export async function salvarItem(dados) {
     if (id) await db.itens.update(id, base);
     else { id = uid(); await db.itens.add({ id, ...base }); }
     const atual = await saldoDe(id);
-    const dif = r3(dados.saldo - atual);
-    if (dif !== 0) await addMov(id, dif, 'ajuste');
+    const dif = dados.saldo == null || isNaN(dados.saldo) ? 0 : r3(dados.saldo - atual); // sem saldo informado: não mexe
+    if (dif !== 0 && !isNaN(dif)) await addMov(id, dif, 'ajuste');
     const item = await db.itens.get(id);
     if (dados.saldo > 0) await tirarDaLista(id);
     else await verificarZerado(item);

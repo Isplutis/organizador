@@ -28,3 +28,30 @@ export async function finalizar(id, { local, data, itens }) {
 }
 export async function editar(id, campos) { await db.cmCompras.update(id, { ...JSON.parse(JSON.stringify(campos)), atualizadoEm: agora() }); }
 export const excluir = (id) => db.cmCompras.update(id, { excluido: true, atualizadoEm: agora() });
+
+// Registrar uma compra já feita (nota/recibo), interligada: estoque (repõe e cadastra itens novos), lista (tira os comprados),
+// histórico de preços e histórico de compras. linhas: [{ itemId?, nome, marca, qtd, unidade, pago (total da linha), conteudo?, categoriaId?, subId? }]
+export async function registrarCompra({ local, data, linhas }) {
+  const S = await import('./estoque-servico.js'), PR = await import('./precos-servico.js');
+  const norm = (t) => String(t || '').trim().toLowerCase();
+  const itensCompra = [];
+  for (const l of linhas) {
+    const qtd = +l.qtd, pago = +l.pago; if (!l.nome?.trim() || !(qtd > 0)) continue;
+    let it = l.itemId ? await db.itens.get(l.itemId) : await db.itens.filter((i) => !i.excluido && norm(i.nome) === norm(l.nome)).first();
+    if (!it) { // item novo → cadastra no estoque com saldo 0 (a reposição abaixo soma a quantidade)
+      const id = await S.salvarItem({ nome: l.nome.trim(), marca: l.marca || '', conteudo: l.conteudo || null, categoriaId: l.categoriaId || null, subId: l.subId || null, unidade: l.unidade || 'un', saldo: 0, qtdReposicaoPadrao: qtd, passoBaixa: 1 });
+      it = await db.itens.get(id);
+    } else if (!it.marca && l.marca) await db.itens.update(it.id, { marca: l.marca, atualizadoEm: agora() });
+    const un = it.unidade || l.unidade || 'un';
+    await S.repor(it.id, qtd); // estoque + tira da lista os pendentes do item
+    for (const p of await db.lista.filter((x) => !x.excluido && x.status === 'pendente' && !x.itemId && norm(x.nome) === norm(l.nome)).toArray()) await db.lista.update(p.id, { excluido: true, atualizadoEm: agora() });
+    const b = PR.base(un), valor = pago > 0 ? Math.round(pago / (qtd / b.fator) * 100) / 100 : null;
+    if (valor) await PR.registrar({ itemId: it.id, nome: it.nome, unidade: un, qtd, valor, data, marca: l.marca || '', local, conteudo: l.conteudo || null });
+    itensCompra.push({ itemId: it.id, nome: it.nome, marca: l.marca || '', qtd, unidade: un, base: b.base, fator: b.fator, valor: valor || 0, subtotal: Math.round((pago || 0) * 100) / 100, conteudo: l.conteudo || null, categoriaId: it.categoriaId || l.categoriaId || null, subId: it.subId || l.subId || null });
+  }
+  if (!itensCompra.length) throw new Error('Adicione ao menos um item com quantidade');
+  const total = Math.round(itensCompra.reduce((a, x) => a + x.subtotal, 0) * 100) / 100;
+  await db.cmCompras.put({ id: uid(), status: 'fechada', data, local: (local || '').trim(), itens: itensCompra, total, origem: 'registro', criadoEm: agora(), fechadaEm: agora(), atualizadoEm: agora(), excluido: false });
+  if (local) await usarLocal(local);
+  return { total, n: itensCompra.length };
+}

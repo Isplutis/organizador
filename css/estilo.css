@@ -1907,8 +1907,8 @@ main.tela-rotina > section { padding-bottom: 84px; }
 .cm-cont { display: grid; grid-template-columns: 1fr 70px; gap: 6px; }
 .cm-cont input, .cm-cont select { min-width: 0; }
 .cm-kg { margin: 0 0 6px; color: var(--suave); } .cm-kg b { color: #FFA94D; }
-.cm-busca { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 0 10px; border: 1px solid var(--borda); border-radius: 12px; background: var(--superficie); }
-.cm-busca input { flex: 1; min-width: 0; border: 0; background: none; padding: 10px 0; color: inherit; font: inherit; outline: none; }
+.cm-lbusca { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 0 10px; border: 1px solid var(--borda); border-radius: 12px; background: var(--superficie); }
+.cm-lbusca input { flex: 1; min-width: 0; border: 0; background: none; padding: 10px 0; color: inherit; font: inherit; outline: none; }
 .un-sel { width: auto; min-width: 54px; max-width: 70px; padding: 4px 4px; font-size: .82rem; background: transparent; color: var(--suave); border: 1px solid var(--borda); border-radius: 8px; }
 /* Compras: categoria, locais, melhor marca, histórico por categoria */
 .cm-cat-in { flex: 1 1 100%; min-width: 0; }
@@ -1943,3 +1943,12 @@ main.tela-rotina > section { padding-bottom: 84px; }
 .lv-onde-barra i.d, .lv-pt.d { background: #E3BF6A; }
 .lv-onde-barra i.c, .lv-pt.c { background: #C9566E; }
 .lv-pt { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+.cm-registrar { width: 100%; padding: 11px 14px; border-radius: 12px; border: 1px dashed rgba(255,169,77,.6); background: rgba(255,169,77,.06); color: #FFA94D; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.rg-linhas { display: grid; gap: 8px; max-height: 55vh; overflow-y: auto; margin: 6px 0; }
+.rg-l { display: grid; gap: 5px; padding: 8px; border-radius: 12px; background: rgba(255,255,255,.03); border: 1px solid var(--borda); }
+.rg-l1 { display: flex; gap: 6px; } .rg-l1 input { flex: 1; min-width: 0; }
+.rg-l2 { display: grid; grid-template-columns: 64px 70px minmax(0, 1fr); gap: 6px; }
+.rg-l2:nth-child(3) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.rg-l2 input, .rg-l2 select { min-width: 0; }
+.rg-cat { width: 100%; }
+.lv-kt-rest { border-style: dashed; }
