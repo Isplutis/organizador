@@ -135,11 +135,3 @@ export async function marcarRotina(item, dia, feito) {
   else if (L.acao === 'desfazer' && !feito) await desfazerAplicacao(L.reg);
 }
 
-// ---- Google Agenda: preventivos, banho e retornos (eventos de dia inteiro) ----
-export async function eventosAgenda(hoje, fim) {
-  const [planos, regs] = await Promise.all([db.luaPlanos.toArray(), db.luaReg.toArray()]);
-  const out = [];
-  for (const p of planos) if (!p.excluido && p.ativo !== false && p.cat !== 'remedio' && p.proxima && p.proxima >= hoje && p.proxima <= fim) out.push({ chave: 'lua|' + p.id, titulo: `${CATS[p.cat]?.ic || '🐾'} Lua: ${p.nome}`, data: p.proxima });
-  for (const c of regs) if (!c.excluido && c.tipo === 'consulta' && c.retorno && c.retorno >= hoje && c.retorno <= fim) out.push({ chave: 'luaret|' + c.id, titulo: `🩺 Lua: retorno ${c.motivo || 'veterinário'}`, data: c.retorno });
-  return out;
-}

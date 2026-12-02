@@ -14,7 +14,6 @@ export default {
     const desejos = vivo(() => db.oDesejos.toArray(), []);
     const precos = vivo(() => db.oPrecos.toArray(), []);
     const pedidos = vivo(() => db.oPedidos.toArray(), []);
-    const cfg = vivo(() => O.lerCfg(), null);
     const itensEstoque = vivo(() => db.itens.filter((i) => !i.excluido).toArray(), []);
     const hoje = hojeStr();
     const M = computed(() => O.montar({ desejos: desejos.value, precos: precos.value, pedidos: pedidos.value, hoje }));
@@ -57,16 +56,6 @@ export default {
     const lojaFd = computed(() => O.detectarLoja(fd.url));
     function novoDesejo() { Object.assign(fd, { aberto: true, id: null, url: '', nome: '', preco: '', alvo: '', prio: 'media', buscando: false }); }
     function editarDesejo(d) { Object.assign(fd, { aberto: true, id: d.id, url: d.url, nome: d.nome, preco: '', alvo: num(d.alvo), prio: d.prio, buscando: false }); }
-    async function buscarML() {
-      if (!cfg.value?.url) return avisar('Configure o servidor em “Servidor” para buscar automático');
-      fd.buscando = true;
-      try {
-        const r = await O.consultar(cfg.value, fd.url);
-        if (r.erro) avisar(r.erro);
-        else { if (!fd.nome) fd.nome = r.titulo || ''; if (r.preco) fd.preco = num(r.preco); if (!r.disp) avisar('Anúncio indisponível no momento'); }
-      } catch (e) { avisar('Não consegui consultar: ' + e.message); }
-      fd.buscando = false;
-    }
     async function salvarDesejo() {
       const alvo = lerNumero(fd.alvo), preco = lerNumero(fd.preco);
       if (!fd.nome.trim()) return avisar('Informe o nome');
@@ -75,7 +64,6 @@ export default {
       const id = await O.salvarDesejo({ id: fd.id, url: fd.url, nome: fd.nome, alvo, prio: fd.prio, loja: lojaFd.value, preco: fd.id ? null : preco });
       fd.aberto = false;
       avisar(fd.id ? 'Desejo atualizado' : 'Desejo adicionado');
-      if (lojaFd.value === 'ml') O.atualizarOnline({ forcar: true });
       if (!fd.id) abrirDesejo(id);
     }
     async function excluirDesejo() {
@@ -158,28 +146,7 @@ export default {
     const copiar = async (t) => { try { await navigator.clipboard.writeText(t); avisar('Código copiado'); } catch { avisar(t); } };
     const abrirLink = (u) => { if (u) window.open(u, '_blank', 'noopener'); };
 
-    // ---------- servidor ----------
-    const fs = reactive({ aberto: false, url: '', segredo: '', status: null, testando: false });
-    function abrirServidor() { Object.assign(fs, { aberto: true, url: cfg.value?.url || '', segredo: cfg.value?.segredo || '', status: null, testando: false }); }
-    async function testarServidor() {
-      if (!/^https:\/\//.test(fs.url.trim())) return avisar('O endereço deve começar com https://');
-      if (fs.segredo.trim().length < 12) return avisar('A chave deve ter pelo menos 12 caracteres');
-      await O.salvarCfg(fs.url, fs.segredo);
-      fs.testando = true;
-      try { fs.status = await O.testar(await O.lerCfg()); } catch (e) { fs.status = { erro: e.message }; }
-      fs.testando = false;
-    }
-    async function conectarML() {
-      try { const r = await O.iniciarML(await O.lerCfg()); window.open(r.url, '_blank', 'noopener'); avisar('Autorize no Mercado Livre e volte aqui'); }
-      catch (e) { avisar('Erro: ' + e.message); }
-    }
-    async function atualizarAgora() {
-      const r = await O.atualizarOnline({ forcar: true });
-      avisar(r ? 'Preços atualizados' : (O.estadoOnline.erro || 'Servidor não configurado ou sem internet'));
-    }
-
     onMounted(() => {
-      O.atualizarOnline();
       const ab = sessionStorage.getItem('onlineAbrir');
       if (ab) { sessionStorage.removeItem('onlineAbrir'); try { const a = JSON.parse(ab); a.tipo === 'pedido' ? abrirPedido(a.id) : abrirDesejo(a.id); } catch { /* ignora */ } }
     });
@@ -190,10 +157,10 @@ export default {
       : p.aberto ? (p.prazo ? `Prazo ${O.fmtD(p.prazo)}${p.faltam != null ? ' · ' + (p.faltam === 0 ? 'chega hoje' : 'faltam ' + p.faltam + (p.faltam === 1 ? ' dia' : ' dias')) : ''}` : 'Sem prazo informado') : O.STATUS[p.status];
 
     return { M, seg, irSeg, filtro, avisos, dispensar, irAviso, listaDesejos, serie, tela, abrirDesejo, abrirPedido, voltar, dz, pz,
-      fd, lojaFd, novoDesejo, editarDesejo, buscarML, salvarDesejo, excluirDesejo, np, registrarPreco, apagarPreco, registros,
+      fd, lojaFd, novoDesejo, editarDesejo, salvarDesejo, excluirDesejo, np, registrarPreco, apagarPreco, registros,
       fc, abrirComprei, confirmarComprei, fp, novoPedido, editarPedido, salvarPedido, excluirPedido, avancar, marcar,
-      fe, confirmarEntregue, itensEstoque, copiar, abrirLink, fs, abrirServidor, testarServidor, conectarML, atualizarAgora, cfg,
-      selosDe, infoPedido, L: O.LOJAS, ST: O.STATUS, ETAPAS: O.ETAPAS, PRIOS: O.PRIOS, fmtR: O.fmtR, fmtD: O.fmtD, fmtNum, estado: O.estadoOnline };
+      fe, confirmarEntregue, itensEstoque, copiar, abrirLink, 
+      selosDe, infoPedido, L: O.LOJAS, ST: O.STATUS, ETAPAS: O.ETAPAS, PRIOS: O.PRIOS, fmtR: O.fmtR, fmtD: O.fmtD, fmtNum };
   },
   template: `
   <div class="pilha">
@@ -211,7 +178,6 @@ export default {
     </div>
     <div class="on-topo">
       <div class="seg-visao"><button :class="{ ativo: seg==='desejos' }" @click="irSeg('desejos')">Desejos</button><button :class="{ ativo: seg==='pedidos' }" @click="irSeg('pedidos')">Pedidos</button></div>
-      <button class="btn mini" @click="abrirServidor">Servidor{{ cfg?.url ? '' : ' ⚠' }}</button>
     </div>
 
     <template v-if="seg==='desejos'">
@@ -220,7 +186,7 @@ export default {
       <button v-for="d in listaDesejos" :key="d.id" class="on-card" @click="abrirDesejo(d.id)">
         <div class="on-linha">
           <span class="on-ini" :class="'lj-' + d.loja">{{ d.nome[0] }}</span>
-          <div class="on-meio"><strong>{{ d.nome }}</strong><div class="on-sub"><span class="on-loja" :class="'lj-' + d.loja">{{ L[d.loja] }}</span><span class="suave">{{ d.loja==='ml' ? 'automático' : 'manual' }}{{ d.ultimaEm ? ' · ' + fmtD(d.ultimaEm.slice(0,10)) : '' }}</span></div></div>
+          <div class="on-meio"><strong>{{ d.nome }}</strong><div class="on-sub"><span class="on-loja" :class="'lj-' + d.loja">{{ L[d.loja] }}</span><span class="suave">manual{{ d.ultimaEm ? ' · ' + fmtD(d.ultimaEm.slice(0,10)) : '' }}</span></div></div>
           <div class="on-preco"><b class="num" :class="{ pos: d.noAlvo, apagado: !d.disp }">{{ fmtR(d.atual) }}</b><span class="suave">alvo {{ fmtR(d.alvo) }}</span></div>
         </div>
         <div class="on-linha">
@@ -233,7 +199,6 @@ export default {
 
     <template v-else>
       <p v-if="!M.pedidos.length" class="vazio">Nenhum pedido. Use “Comprei” num desejo ou o “+”.</p>
-      <p v-if="estado.pedidosErro" class="dica">{{ estado.pedidosErro }}</p>
       <button v-for="p in M.pedidos" :key="p.id" class="on-card" :class="{ atrasado: p.atraso, fechado: !p.aberto && p.status!=='entregue' }" @click="abrirPedido(p.id)">
         <div class="on-linha"><strong class="on-nome">{{ p.nome }}</strong><b class="num">{{ fmtR(p.valor) }}</b></div>
         <div class="on-sub"><span class="on-loja" :class="'lj-' + p.loja">{{ L[p.loja] }}</span><span class="on-selo" :class="p.atraso ? 'neg' : p.status==='entregue' ? 'pos' : p.aberto ? 'roxo' : 'cinza'">{{ p.atraso ? 'Atrasado' : ST[p.status] }}</span><span v-if="p.origem==='ml'" class="suave">automático</span></div>
@@ -255,7 +220,6 @@ export default {
       <div class="on-stats"><div><span>Menor</span><b class="num">{{ fmtR(dz.min) }}</b></div><div><span>Maior</span><b class="num">{{ fmtR(dz.max) }}</b></div><div><span>Média</span><b class="num">{{ fmtR(dz.media) }}</b></div></div>
     </div>
     <div class="on-selos esq"><span v-for="s in selosDe(dz)" :key="s[0]" class="on-selo" :class="s[1]">{{ s[0] }}</span></div>
-    <p v-if="dz.loja==='ml'" class="dica">Mercado Livre: preço conferido pelo servidor às 8h, 12h, 16h e 20h.<span v-if="estado.erro"> Último erro: {{ estado.erro }}</span></p>
     <div class="linha-form">
       <input v-model="np.valor" class="cresce" inputmode="decimal" placeholder="Novo preço (R$)" :disabled="np.indisp" aria-label="Novo preço">
       <button class="btn" @click="registrarPreco">Registrar</button>
@@ -293,8 +257,7 @@ export default {
 
   <Modal v-if="fd.aberto" :titulo="fd.id ? 'Editar desejo' : 'Novo desejo'" @fechar="fd.aberto=false">
     <label class="campo">Link do produto <input v-model="fd.url" inputmode="url" placeholder="cole o link aqui"></label>
-    <p class="dica">{{ fd.url ? 'Loja: ' + L[lojaFd] + (lojaFd==='ml' ? ' · preço automático' : ' · preço manual') : 'A loja é reconhecida pelo link.' }}</p>
-    <button v-if="lojaFd==='ml' && fd.url && !fd.id" class="btn" :disabled="fd.buscando" @click="buscarML">{{ fd.buscando ? 'Buscando…' : 'Buscar nome e preço no Mercado Livre' }}</button>
+    <p class="dica">{{ fd.url ? 'Loja: ' + L[lojaFd] : 'A loja é reconhecida pelo link.' }}</p>
     <label class="campo">Nome <input v-model="fd.nome"></label>
     <div class="grade-2">
       <label v-if="!fd.id" class="campo">Preço atual <input v-model="fd.preco" inputmode="decimal"></label>
@@ -343,23 +306,5 @@ export default {
     <div class="acoes"><button class="btn" @click="fe.aberto=false">Cancelar</button><button class="btn primario" @click="confirmarEntregue">Confirmar</button></div>
   </Modal>
 
-  <Modal v-if="fs.aberto" titulo="Servidor (Cloudflare)" @fechar="fs.aberto=false">
-    <p class="dica">Necessário só para o Mercado Livre automático. Siga o GUIA-CLOUDFLARE.md que veio no pacote.</p>
-    <label class="campo">Endereço do servidor <input v-model="fs.url" inputmode="url" placeholder="https://organizador-online.SEU-NOME.workers.dev"></label>
-    <label class="campo">Chave do app (a mesma CHAVE_APP do Cloudflare) <input v-model="fs.segredo" type="password" autocomplete="off"></label>
-    <p class="dica">A chave fica neste aparelho e na pasta privada do app no seu Google Drive.</p>
-    <button class="btn" :disabled="fs.testando" @click="testarServidor">{{ fs.testando ? 'Testando…' : 'Salvar e testar' }}</button>
-    <div v-if="fs.status" class="on-status">
-      <template v-if="fs.status.erro"><b class="neg">Erro: {{ fs.status.erro }}</b></template>
-      <template v-else>
-        <span>Servidor: <b class="pos">conectado ✓</b></span>
-        <span>Mercado Livre: <b :class="fs.status.ml ? 'pos' : 'alerta'">{{ fs.status.ml ? 'conectado ✓' : 'não conectado' }}</b></span>
-        <span v-if="fs.status.ultima" class="suave">Última verificação: {{ new Date(fs.status.ultima.em).toLocaleString('pt-BR') }}{{ fs.status.ultima.erros?.length ? ' · ' + fs.status.ultima.erros.length + ' erro(s)' : '' }}</span>
-        <button class="btn primario" @click="conectarML">{{ fs.status.ml ? 'Reconectar Mercado Livre' : 'Conectar Mercado Livre' }}</button>
-        <button class="btn" @click="atualizarAgora">Atualizar preços agora</button>
-      </template>
-    </div>
-    <div class="acoes"><button class="btn" @click="fs.aberto=false">Fechar</button></div>
-  </Modal>
   </div>`
 };

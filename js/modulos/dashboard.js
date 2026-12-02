@@ -1,8 +1,7 @@
-// Início: saudação, cartão Hoje (rotina), cartões com a cor de cada aba (personalizáveis) e Agenda.
+// Início: saudação, cartão Hoje (rotina) e cartões com a cor de cada aba (personalizáveis).
 import { ref, reactive, computed, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo, fmtNum } from '../db.js';
 import { avisar, Modal } from '../ui.js';
-import Agenda from './agenda.js';
 import { mapaSaldos } from '../servicos/estoque-servico.js';
 import { criarCalc, hojeStr, lerCfgAgua, beber, ritmoAgua, marcar } from '../servicos/rotina-servico.js';
 import * as DS from '../servicos/dia-servico.js';
@@ -15,12 +14,11 @@ import { diasDeEstudo, calcCurso, ofensiva, duoIdioma, hm } from '../servicos/es
 import { pendentes as pendIdioma } from '../servicos/idiomas-servico.js';
 import { conferirFlashHoje } from '../servicos/idiomas-rotina.js';
 import { fixasDeHoje, assinaturas } from '../servicos/fin-servico.js';
-import { precisaBackup } from '../servicos/backup-servico.js';
 import * as LU from '../servicos/lua-servico.js';
 import { montar as montarOnline, vistos as avisosVistos } from '../servicos/online-servico.js';
 
 export default {
-  components: { Agenda, Modal },
+  components: { Modal },
   emits: ['ir'],
   setup() {
     const itens = vivo(() => db.itens.filter((i) => !i.excluido).toArray(), []);
@@ -89,8 +87,8 @@ export default {
     const xAb = vivo(() => db.xAberturas.toArray(), []), xPad = vivo(() => XS.lerPadroes(), { liberados: [], srs: {}, proprios: [] });
     const xadrez = computed(() => ({ ab: XS.linhasPendentes(xAb.value, hoje).length, pad: XS.padroesPendentes(xPad.value, hoje).length }));
     // ---------- cartões personalizáveis ----------
-    const CARTOES = [['hoje', 'Hoje (destaque)'], ['agua', 'Água'], ['sono', 'Sono'], ['lua', 'Lua (pet)'], ['financas', 'Finanças'], ['duolingo', 'Duolingo'], ['pos', 'Pós'], ['compras', 'Compras (lista, estoque e online)'], ['xadrez', 'Xadrez (separado)'], ['estoque', 'Estoque zerado (separado)'], ['lista', 'Lista de compras (separada)'], ['online', 'Compras online (separado)']];
-    const PADRAO_OFF = ['xadrez', 'estoque', 'lista', 'online'];
+    const CARTOES = [['hoje', 'Hoje (destaque)'], ['agua', 'Água'], ['sono', 'Sono'], ['lua', 'Lua (pet)'], ['financas', 'Finanças'], ['duolingo', 'Duolingo'], ['pos', 'Pós'], ['compras', 'Compras (lista, estoque e online)']];
+    const PADRAO_OFF = [];
     const pref = vivo(() => db.meta.get('inicioCartoes'), null);
     const ordem = computed(() => { const o = (pref.value?.ordem || []).filter((k) => CARTOES.some((c) => c[0] === k)); return [...o, ...CARTOES.map((c) => c[0]).filter((k) => !o.includes(k))]; });
     const ocultos = computed(() => new Set(pref.value?.ocultos || PADRAO_OFF));
@@ -111,15 +109,13 @@ export default {
     };
     const icone = (k) => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k] || ''}</svg>`;
     const finBloq = computed(() => cripto.ativo && !cripto.aberto);
-    const lembrarBackup = precisaBackup();
-    const irBackup = () => { location.hash = 'mais'; };
     const irSaude = () => sessionStorage.setItem('saudeAba', 'agua');
     const irSono = () => sessionStorage.setItem('saudeAba', 'sono');
     const luaRegs = vivo(() => db.luaReg.toArray(), []), luaPlanos = vivo(() => db.luaPlanos.toArray(), []), luaVets = vivo(() => db.luaVets.toArray(), []), luaCfg = vivo(() => LU.lerCfg(), LU.CFG_PADRAO), luaPerfil = vivo(() => LU.lerPerfil(), {});
     const lua = computed(() => { const D = LU.criarLua({ regs: luaRegs.value, planos: luaPlanos.value, vets: luaVets.value, perfil: luaPerfil.value || {}, cfg: luaCfg.value }); const p = luaPerfil.value || {}; const md = hoje.slice(5); const festa = p.nascimento && p.nascimento.slice(5) === md ? '🎂 Aniversário da ' + (p.nome || 'Lua') + '!' : p.adocao && p.adocao.slice(5) === md ? '🏠 Dia da adoção da ' + (p.nome || 'Lua') + '!' : ''; return { n: D.passHoje.length, meta: luaCfg.value.passeios.meta, alerta: D.alertas[0]?.txt || '', festa, nome: p.nome || 'Lua' }; });
     const irLua = () => sessionStorage.setItem('luaAba', 'hoje');
     const irXadrez = () => { sessionStorage.setItem('estudosAba', 'duo'); sessionStorage.setItem('duoAba', 'xadrez'); };
-    return { lua, irLua, irSono, irXadrez, saudacao, proxima, feitoProxima, compsHoje, resumoDia, pctAnel, sono, fmtDur: S.fmtDur, xadrez, visiveis, pers, abrirPers, nomeCartao, mover, alternar, salvarPers, padraoPers, icone, finBloq, irSaude, calc, renovam, ritmo, lembrarBackup, irBackup, online, contasHoje, pos, duo, hm, irEstudos, irEstoque, nZerados, nLista, rotina, litros, meta, garrafa, addGarrafa, irRotina, dataTxt, fmtNum };
+    return { lua, irLua, irSono, irXadrez, saudacao, proxima, feitoProxima, compsHoje, resumoDia, pctAnel, sono, fmtDur: S.fmtDur, xadrez, visiveis, pers, abrirPers, nomeCartao, mover, alternar, salvarPers, padraoPers, icone, finBloq, irSaude, calc, renovam, ritmo, online, contasHoje, pos, duo, hm, irEstudos, irEstoque, nZerados, nLista, rotina, litros, meta, garrafa, addGarrafa, irRotina, dataTxt, fmtNum };
   },
   template: `
   <section class="pilha inicio">
@@ -173,22 +169,9 @@ export default {
               <span class="ini-tit" v-html="icone('compras') + ' Compras'"></span><b class="num">{{ nLista }}</b>
               <span class="suave">na lista · {{ nZerados }} {{ nZerados === 1 ? 'zerado' : 'zerados' }} · {{ online.caminho }} a caminho{{ online.avisos ? ' · ' + online.avisos + (online.avisos === 1 ? ' aviso' : ' avisos') : '' }}</span>
             </button>
-            <button v-else-if="k==='xadrez'" class="cartao c-desenv" @click="irXadrez(); $emit('ir','estudos')">
-              <span class="ini-tit" v-html="icone('xadrez') + ' Xadrez'"></span><b class="num">{{ xadrez.ab + xadrez.pad }}</b><span class="suave">{{ xadrez.ab }} linhas · {{ xadrez.pad }} mates e táticas</span>
-            </button>
-            <button v-else-if="k==='estoque'" class="cartao c-compras" @click="irEstoque('itens'); $emit('ir','compras')">
-              <span class="ini-tit" v-html="icone('estoque') + ' Estoque zerado'"></span><b class="num alerta">{{ nZerados }}</b><span class="suave">itens</span>
-            </button>
-            <button v-else-if="k==='lista'" class="cartao c-compras" @click="irEstoque('compras'); $emit('ir','compras')">
-              <span class="ini-tit" v-html="icone('lista') + ' Lista de compras'"></span><b class="num">{{ nLista }}</b><span class="suave">pendentes</span>
-            </button>
-            <button v-else-if="k==='online'" class="cartao c-compras" @click="irEstoque('online'); $emit('ir','compras')">
-              <span class="ini-tit" v-html="icone('online') + ' Compras online'"></span><b class="num" :class="{ alerta: online.avisos }">{{ online.avisos }}</b><span class="suave">avisos · {{ online.caminho }} a caminho · {{ online.alvo }} no alvo</span>
-            </button>
           </template>
         </div>
       </div>
-      <div class="ini-dir"><Agenda v-if="calc" :calc="calc" @ir="$emit('ir', $event)"></Agenda></div>
     </div>
     <Modal v-if="pers.aberto" titulo="Personalizar o Início" @fechar="pers.aberto=false">
       <p class="dica">Ligue ou desligue cada cartão e use as setas para mudar a ordem.</p>

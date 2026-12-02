@@ -13,9 +13,9 @@ const CLIENT_ID_PADRAO = '910016391965-7obnvg7qcv9ch7735ki8ccs9373v0nom.apps.goo
 const ESCOPO = 'https://www.googleapis.com/auth/drive.appdata';
 const ARQUIVO = 'organizador.json';
 // Google Calendar (opcional): escreve só numa agenda criada pelo app ("Organizador") e lê as demais
-export const ESCOPO_CAL = 'https://www.googleapis.com/auth/calendar.app.created https://www.googleapis.com/auth/calendar.readonly';
-const calAtivo = () => { try { return localStorage.getItem('cal.ativo') === '1'; } catch { return false; } };
-const escopoAtual = () => ESCOPO + (calAtivo() ? ' ' + ESCOPO_CAL : '');
+const escopoAtual = () => ESCOPO;
+// Google Agenda removida (v1.5): limpa o que ela guardava neste aparelho
+try { ['cal.ativo', 'cal.ultimo', 'cal.cache', 'cal.enviados', 'agendaModo'].forEach((k) => localStorage.removeItem(k)); } catch { /* sem armazenamento */ }
 const TABELAS = ['categorias', 'itens', 'lista', 'atividades', 'marcacoes', 'agua', 'viagens',
   'cursos', 'disciplinas', 'unidades', 'secoes', 'aulas', 'sessoes', 'duoRating',
   'fContas', 'fCartoes', 'fCategorias', 'fLanc', 'fCaixinhas', 'fFixas', 'oDesejos', 'oPrecos', 'oPedidos', 'precosMercado', 'pMetas', 'pLeituras', 'aCompromissos', 'fImport', 'sSono', 'sCochilos', 'lUnidades', 'lItens', 'lDiario', 'lRevDia', 'xAberturas', 'xPartidas', 'xTreinos', 'luaReg', 'diario', 'casaTarefas', 'casaNotas', 'cmCompras', 'luaPlanos', 'luaVets']; // vence o mais recente
@@ -133,7 +133,7 @@ function carregarGIS() {
   });
 }
 function tokenSalvo() {
-  try { const t = JSON.parse(ls.get('sync.token') || 'null'); if (!t || t.expira <= Date.now() + 60000) return null; if (calAtivo() && !ESCOPO_CAL.split(' ').every((e) => (t.escopos || '').includes(e))) return null; return t.valor; } catch { return null; }
+  try { const t = JSON.parse(ls.get('sync.token') || 'null'); if (!t || t.expira <= Date.now() + 60000) return null; return t.valor; } catch { return null; }
 }
 // Precisa ser chamado a partir de um toque do usuário (o navegador bloqueia janelas automáticas)
 function pedirToken() {
@@ -144,7 +144,6 @@ function pedirToken() {
       client_id: sync.clientId, scope: escopoAtual(), include_granted_scopes: true,
       callback: (r) => {
         if (r.error) return erro(new Error(r.error_description || r.error));
-        if (calAtivo() && !ESCOPO_CAL.split(' ').every((e) => (r.scope || '').includes(e))) return erro(new Error('Permissão da agenda não concedida. Marque as caixas da Agenda na janela do Google.'));
         ls.set('sync.token', JSON.stringify({ valor: r.access_token, expira: Date.now() + (Number(r.expires_in) || 3600) * 1000, escopos: r.scope || '' }));
         ok(r.access_token);
       },

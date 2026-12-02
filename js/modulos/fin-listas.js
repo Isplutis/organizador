@@ -310,7 +310,6 @@ export const Metas = {
     </section>
 
     <button class="btn-tracejado lv-nova" @click="abrir(null)">+ Nova caixinha</button>
-    <p class="lv-rodape-nota">Investimentos: seção prevista para 2027.</p>
 
     <Modal v-if="ed.aberto" :titulo="ed.id ? 'Editar caixinha' : 'Nova caixinha'" @fechar="ed.aberto=false">
       <label class="campo">Nome <input v-model="ed.nome" autofocus></label>

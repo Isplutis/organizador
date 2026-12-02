@@ -362,10 +362,26 @@ export const BancoConexoes = {
     const nomeCat = (id) => { if (id === '__interno') return '↔ entre suas contas'; const c = D.categorias.value.find((x) => x.id === id); if (!c) return '—'; const p = c.paiId && D.categorias.value.find((x) => x.id === c.paiId); return p ? p.nome + ' › ' + c.nome : c.nome; };
     async function excluirRegra(r) { if (await confirmarUi({ titulo: 'Excluir regra', texto: `Excluir a regra “${r.padrao}”?`, ok: 'Excluir', perigo: true })) await P.excluirRegra(r.padrao); }
     const abrirMeuPluggy = () => window.open('https://meu.pluggy.ai', '_blank', 'noopener');
-    return { cfgP, optOrigem, saldoApp, vincular, alternarSoma, regras, nomeCat, excluirRegra, abrirMeuPluggy, fd, fmtR: F.fmtR };
+    const srv = reactive({ url: '', segredo: '', ok: null, erro: '', testando: false });
+    P.lerCfg().then((c) => { srv.url = c?.url || ''; srv.segredo = c?.segredo || ''; });
+    async function testarSrv() {
+      if (!/^https:\/\//.test(srv.url.trim())) return avisar('O endereço deve começar com https://');
+      if (srv.segredo.trim().length < 12) return avisar('A chave deve ter pelo menos 12 caracteres');
+      await P.salvarServidor(srv.url, srv.segredo); srv.testando = true; srv.erro = ''; srv.ok = null;
+      try { srv.ok = await P.testarServidor(); } catch (e) { srv.erro = e.message; }
+      srv.testando = false;
+    }
+    return { srv, testarSrv, cfgP, optOrigem, saldoApp, vincular, alternarSoma, regras, nomeCat, excluirRegra, abrirMeuPluggy, fd, fmtR: F.fmtR };
   },
   template: `
   <div class="pilha">
+    <details class="caixa pilha" :open="!srv.url"><summary><b>Servidor (Cloudflare)</b> <span class="suave">{{ srv.url ? 'configurado' : 'não configurado' }}</span></summary>
+      <label class="campo">Endereço do servidor <input v-model="srv.url" inputmode="url" placeholder="https://organizador-online.SEU-NOME.workers.dev"></label>
+      <label class="campo">Chave do app (a mesma CHAVE_APP do Cloudflare) <input v-model="srv.segredo" type="password" autocomplete="off"></label>
+      <p class="dica">A chave fica neste aparelho e na pasta privada do app no seu Google Drive.</p>
+      <button class="btn" :disabled="srv.testando" @click="testarSrv">{{ srv.testando ? 'Testando…' : 'Salvar e testar' }}</button>
+      <b v-if="srv.ok" class="pos">Servidor conectado ✓</b><b v-if="srv.erro" class="neg">Erro: {{ srv.erro }}</b>
+    </details>
     <p class="dica">Bancos conectados pelo Meu Pluggy. Vincule cada conta do banco à conta ou ao cartão do app.</p>
     <div v-for="it in cfgP.contas || []" :key="it.itemId" class="caixa pilha">
       <div class="entre"><b>{{ it.banco || it.itemId }}</b><span class="suave">{{ it.erro ? 'erro' : (it.status === 'UPDATED' ? 'conectado ✓' : it.status) }}</span></div>

@@ -3,7 +3,6 @@ import { createApp, ref, computed } from '../lib/vue.esm-browser.prod.js';
 import { instalarDicas } from './dica-grafico.js';
 import { ui, Confirmacao } from './ui.js';
 import { sync, iniciarSync, sincronizar } from './sync.js';
-import { iniciarCalendar } from './gcal.js';
 import Dashboard from './modulos/dashboard.js';
 import Busca from './modulos/busca.js';
 import Estoque from './modulos/estoque.js';
@@ -111,8 +110,7 @@ const App = {
 };
 
 // Dados automáticos (ids fixos, não duplicam entre aparelhos)
-iniciarCripto().then(garantirAgua).then(migracoes).then(garantirEstudos).then(garantirFinancas).then(garantirCasa).then(async () => { const c = await db.meta.get('luaCfg'); if (c) await LUA.garantirPasseio(); }).catch((e) => console.error(e))
-  .then(() => import('./servicos/online-servico.js')).then((m) => m.atualizarOnline()).catch(() => { /* compras online é opcional */ });
+iniciarCripto().then(garantirAgua).then(migracoes).then(garantirEstudos).then(garantirFinancas).then(garantirCasa).then(async () => { const c = await db.meta.get('luaCfg'); if (c) await LUA.garantirPasseio(); }).catch((e) => console.error(e));
 
 const app = createApp(App);
 // Erros aparecem na tela (com botão copiar) para facilitar o diagnóstico
@@ -134,7 +132,6 @@ navigator.storage?.persist?.();
 
 // Sincronização com o Google Drive
 iniciarSync();
-iniciarCalendar();
 
 // Funcionamento offline
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');

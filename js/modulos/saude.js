@@ -1,4 +1,4 @@
-// Módulo Saúde: Água e Sono (Academia no futuro).
+// Módulo Saúde: Água e Sono.
 import { ref, computed, provide, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
 import { criarCalc, hojeStr, lerCfgAgua } from '../servicos/rotina-servico.js';

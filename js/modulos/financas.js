@@ -52,14 +52,14 @@ export default {
     // vindo da Lista de compras: "Lançar gasto"
     const pend = sessionStorage.getItem('finNovo');
     if (pend) { sessionStorage.removeItem('finNovo'); try { form.value = JSON.parse(pend); } catch { /* ignora */ } }
-    const config = ref(sessionStorage.getItem('finAjAberto') === '1'), relatorio = ref(false);
+    const config = ref(sessionStorage.getItem('finAjAberto') === '1');
     watch(config, (v) => { sessionStorage.setItem('finAjAberto', v ? '1' : ''); if (!v) sessionStorage.removeItem('finAjSec'); });
     const finDe = (m) => F.criarFin({ cdi: cdiV.value?.fatores, contas: D.contas.value, cartoes: D.cartoes.value, categorias: D.categorias.value, caixinhas: D.caixinhas.value, fixas: D.fixas.value,
       lancs: D.lancs.value, cotacao: cot.value.valor, hoje: hojeStr(), inicio: D.inicio.value?.data || '' }, visao.value, m);
     provide('fin', { finDe, fin, D, cot, visao, mes, irAba: (k) => { aba.value = k; sessionStorage.setItem('finAba', k); }, abrirLanc, abrirConfig: () => { config.value = true; } });
     const mudarMes = (n) => { mes.value = F.addMes(mes.value, n); };
     const inicioTxt = computed(() => { const d = D.inicio.value?.data; return d && hojeStr() < d ? d.split('-').reverse().join('/') : ''; });
-    return { alertaAj, pendBanco, relatorio, inicioTxt, AMP, liberado, visao, mudarVisao, aba, irAba, fin, mes, mudarMes, nomeMes: F.nomeMes, form, abrirLanc, config, avisar };
+    return { alertaAj, pendBanco, inicioTxt, AMP, liberado, visao, mudarVisao, aba, irAba, fin, mes, mudarMes, nomeMes: F.nomeMes, form, abrirLanc, config, avisar };
   },
   template: `
   <Senha v-if="!liberado" :amp="AMP"></Senha>

@@ -1,4 +1,4 @@
-// Compras online: desejos (preço-alvo + histórico), pedidos (status/entrega/devolução/garantia) e servidor Cloudflare.
+// Compras online (manual): desejos (preço-alvo + histórico) e pedidos (status/entrega/devolução/garantia).
 import { db, uid, agora } from '../db.js';
 import { hojeStr, somaDias, difDias } from './rotina-servico.js';
 
@@ -108,67 +108,3 @@ export function montar({ desejos, precos, pedidos, hoje = hojeStr() }) {
 const LS = 'onlineAvisosVistos';
 export const vistos = () => { try { return new Set(JSON.parse(localStorage.getItem(LS) || '[]')); } catch { return new Set(); } };
 export function marcarVisto(chave) { const s = vistos(); s.add(chave); try { localStorage.setItem(LS, JSON.stringify([...s].slice(-300))); } catch { /* sem armazenamento */ } }
-
-// ---------- Servidor (Cloudflare) ----------
-export async function lerCfg() { return (await db.meta.get('onlineCfg')) || null; }
-export async function salvarCfg(url, segredo) {
-  url = String(url || '').trim().replace(/\/+$/, '');
-  await db.meta.put({ chave: 'onlineCfg', url, segredo: String(segredo || '').trim(), atualizadoEm: agora() });
-}
-async function chamar(cfg, caminho, corpo) {
-  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 20000);
-  try {
-    const r = await fetch(cfg.url + caminho, { method: corpo === undefined ? 'GET' : 'POST', signal: ctl.signal,
-      headers: { 'X-Chave': cfg.segredo, ...(corpo === undefined ? {} : { 'Content-Type': 'application/json' }) }, body: corpo === undefined ? undefined : JSON.stringify(corpo) });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(j.erro || 'servidor respondeu ' + r.status);
-    return j;
-  } finally { clearTimeout(t); }
-}
-export const testar = (cfg) => chamar(cfg, '/status');
-export const iniciarML = (cfg) => chamar(cfg, '/ml/iniciar', {});
-export const consultar = (cfg, url) => chamar(cfg, '/consultar', { url });
-
-export const estadoOnline = { ultima: null, erro: '' };
-// Envia a lista de desejos do ML, recebe histórico e pedidos. Chamado ao abrir o app (no máx. a cada 10 min).
-export async function atualizarOnline({ forcar = false } = {}) {
-  const cfg = await lerCfg();
-  if (!cfg?.url || !cfg?.segredo || !navigator.onLine) return null;
-  let ult = 0; try { ult = +sessionStorage.getItem('onlineUlt') || 0; } catch { /* */ }
-  if (!forcar && Date.now() - ult < 10 * 60e3) return null;
-  try { sessionStorage.setItem('onlineUlt', String(Date.now())); } catch { /* */ }
-  const desejos = (await db.oDesejos.toArray()).filter((d) => !d.excluido && !d.compradoEm && d.loja === 'ml' && d.url);
-  try {
-    const r = await chamar(cfg, '/sync', { desejos: desejos.map((d) => ({ id: d.id, url: d.url })) });
-    const existentes = new Set(await db.oPrecos.toCollection().primaryKeys());
-    const novos = [];
-    for (const [id, pontos] of Object.entries(r.hist || {})) for (const [em, valor, disp] of pontos) {
-      const pid = id + '|' + em;
-      if (!existentes.has(pid)) novos.push({ id: pid, desejoId: id, em, valor, disp: disp !== false, origem: 'auto', atualizadoEm: em });
-    }
-    if (novos.length) await db.oPrecos.bulkPut(novos);
-    for (const [id, inf] of Object.entries(r.info || {})) {
-      const d = desejos.find((x) => x.id === id);
-      if (d && inf.titulo && !d.nome) await db.oDesejos.update(id, { nome: inf.titulo, atualizadoEm: agora() });
-    }
-    estadoOnline.ultima = r.ultima; estadoOnline.erro = r.ultima?.erros?.length ? r.ultima.erros.join(' · ') : '';
-    await atualizarPedidosML(cfg);
-    return r;
-  } catch (e) { estadoOnline.erro = e.message; return null; }
-}
-async function atualizarPedidosML(cfg) {
-  let r; try { r = await chamar(cfg, '/pedidos', {}); } catch (e) { return; }
-  if (!r.pedidos) { estadoOnline.pedidosErro = r.erro || ''; return; }
-  for (const p of r.pedidos) {
-    const id = 'ml-' + p.mlId, atual = await db.oPedidos.get(id);
-    const dados = { nome: p.nome, loja: 'ml', valor: p.valor, compra: p.compra, prazo: p.prazo, rastreio: p.rastreio, status: p.status, mlId: p.mlId, origem: 'ml' };
-    if (!atual) {
-      const extra = p.status === 'entregue' ? { entregueEm: p.entregueEm || p.compra, devolveAte: somaDias(p.entregueEm || p.compra, DIAS_DEVOLUCAO) } : {};
-      await db.oPedidos.put({ id, ...dados, ...extra, url: 'https://www.mercadolivre.com.br/minhas-compras', criadoEm: agora(), atualizadoEm: agora(), excluido: false });
-    } else if (!atual.excluido && (atual.status !== p.status || atual.prazo !== p.prazo || atual.rastreio !== p.rastreio)) {
-      const mud = { status: p.status, prazo: p.prazo || atual.prazo, rastreio: p.rastreio || atual.rastreio, atualizadoEm: agora() };
-      if (p.status === 'entregue' && !atual.entregueEm) { mud.entregueEm = p.entregueEm || hojeStr(); mud.devolveAte = somaDias(mud.entregueEm, DIAS_DEVOLUCAO); }
-      await db.oPedidos.update(id, mud);
-    }
-  }
-}

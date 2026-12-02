@@ -1,4 +1,4 @@
-// Duolingo › Xadrez: Aberturas | Mates e táticas | Partidas | Progresso
+// Duolingo › Xadrez: Aberturas | Mates e táticas | Progresso
 import { ref, reactive, computed, onMounted } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
 import { avisar, confirmar, Modal } from '../ui.js';
@@ -6,13 +6,12 @@ import { Chess } from '../../lib/chess.mjs';
 import * as X from '../servicos/xadrez-servico.js';
 import * as E from '../servicos/estudos-servico.js';
 import { hojeStr, inicioSemana, somaDias } from '../servicos/rotina-servico.js';
-import * as I from '../servicos/idiomas-servico.js';
 import { ABERTURAS_SUG } from '../dados/xadrez-aberturas.js';
 import { PADROES, TEMAS } from '../dados/xadrez-padroes.js';
 import Tabuleiro from './xadrez-tabuleiro.js';
 import { Visualizador, Gravador, TreinoAbertura, TreinoPadrao } from './xadrez-pecas.js';
 
-const SUBS = [['aberturas', '📖', 'Aberturas'], ['taticas', '⚔️', 'Mates e táticas'], ['partidas', '🗒️', 'Partidas'], ['progresso', '📈', 'Progresso']];
+const SUBS = [['aberturas', '📖', 'Aberturas'], ['taticas', '⚔️', 'Mates e táticas'], ['progresso', '📈', 'Progresso']];
 const pergunta = (titulo, texto = '') => confirmar({ titulo, texto, ok: 'Excluir', perigo: true });
 const fimDe = (lances, fen) => { const c = fen ? new Chess(fen) : new Chess(); let u = null; for (const m of lances || []) { try { u = c.move(m); } catch { break; } } return { fen: c.fen(), ult: u ? [u.from, u.to] : [] }; };
 const fd = (d) => d ? d.split('-').reverse().join('/') : '';
@@ -22,10 +21,9 @@ export default {
   setup() {
     const sub = ref(sessionStorage.getItem('xadrezSub') || 'aberturas');
     const irSub = (k) => { sub.value = k; sessionStorage.setItem('xadrezSub', k); tela.tipo = ''; };
-    const aberturas = vivo(() => db.xAberturas.toArray(), []), partidas = vivo(() => db.xPartidas.toArray(), []), treinos = vivo(() => db.xTreinos.toArray(), []);
+    const aberturas = vivo(() => db.xAberturas.toArray(), []), treinos = vivo(() => db.xTreinos.toArray(), []);
     const pad = vivo(() => X.lerPadroes(), { liberados: [], srs: {}, notas: {}, proprios: [] });
     const ratings = vivo(() => db.duoRating.filter((r) => !r.excluido).sortBy('data'), []);
-    const cc = vivo(() => db.meta.get('chesscomCache'), null), cfg = vivo(() => I.lerCfg(), { chesscom: '' });
     const hoje = hojeStr();
     const minhas = computed(() => aberturas.value.filter((a) => !a.excluido).sort((a, b) => a.cor.localeCompare(b.cor) || a.nome.localeCompare(b.nome, 'pt-BR')));
     const pendAb = computed(() => X.linhasPendentes(minhas.value, hoje));
@@ -83,20 +81,6 @@ export default {
     const padBlq = computed(() => [['mate', 'Padrões de mate'], ['tatica', 'Táticas']].map(([t, nome]) => ({ t, nome, itens: grupo(t).filter((p) => !lib.value.has(p.id)) })).filter((g) => g.itens.length));
     const totPad = computed(() => todos.value.filter((p) => !p.proprio).length);
     async function erroManual(t) { await X.registrarErroManual(t); avisar('Anotado: errei ' + t.toLowerCase()); }
-    // ---------- partidas ----------
-    const est = computed(() => X.estatPartidas(partidas.value));
-    const fP = ref('todas');
-    const listaP = computed(() => partidas.value.filter((p) => !p.excluido && (fP.value === 'todas' || (fP.value === 'manual' ? p.origem === 'manual' : fP.value === 'cc' ? p.origem === 'chesscom' : p.resultado === fP.value))).sort((a, b) => b.data.localeCompare(a.data)).slice(0, 60));
-    const edP = reactive({ aberto: false, v: {} });
-    const novaPartida = () => Object.assign(edP, { aberto: true, v: { data: hoje, cor: 'w', resultado: 'v', adversario: '', ratingAdv: '', abertura: '', link: '', pgn: '', licao: '' } });
-    const editarPartida = (p) => Object.assign(edP, { aberto: true, v: { ...p } });
-    async function salvarPartida() { if (edP.v.pgn) { const r = X.lerTextoLances(edP.v.pgn); if (!r.ok) return avisar('PGN inválido: ' + r.erro); } await X.salvarPartida(edP.v); edP.aberto = false; avisar('Partida salva'); if (tela.tipo === 'partida') tela.p = await db.xPartidas.get(edP.v.id) || tela.p; }
-    async function excluirPartida() { if (!(await pergunta('Excluir esta partida?'))) return; await X.excluirPartida(edP.v.id); edP.aberto = false; tela.tipo = ''; }
-    const lancesPartida = (p) => p?.pgn ? X.lerTextoLances(p.pgn).lances : [];
-    const ccEst = reactive({ ocupado: false });
-    async function atualizarCC() { ccEst.ocupado = true; try { const r = await X.atualizarChesscom(); avisar(r.novas ? r.novas + ' partida(s) nova(s) do Chess.com' : 'Chess.com atualizado (nada novo)'); } catch (e) { avisar(e.message); } ccEst.ocupado = false; }
-    const userCC = reactive({ aberto: false, v: '' });
-    async function salvarUserCC() { await I.salvarCfg({ chesscom: userCC.v.trim() }); userCC.aberto = false; }
     // ---------- progresso ----------
     const fracos = computed(() => X.pontosFracos(treinos.value, hoje));
     const maxFraco = computed(() => Math.max(1, ...fracos.value.map((f) => f.er)));
@@ -107,7 +91,7 @@ export default {
     const edR = reactive({ aberto: false, v: '' });
     async function salvarRating() { const n = parseInt(edR.v, 10); if (!(n >= 0)) return avisar('Número inválido'); await E.salvarRating(n); edR.aberto = false; }
     function treinarTema(t) { const ps = todos.value.filter((p) => p.tema === t); const lib2 = ps.filter((p) => lib.value.has(p.id)); if (!ps.length) return avisar('Ainda não há posições desse tema. Crie uma em Mates e táticas.'); if (!lib2.length) { irSub('taticas'); return avisar('Libere as posições de "' + t + '" para treinar'); } treinarPad(lib2); }
-    // gráfico do rating: Duolingo (ratings) e Chess.com (meuRating das partidas)
+    // gráfico do rating do Duolingo
     const serie = (pts) => {
       if (pts.length < 1) return null;
       const W = 320, H = 90, ds = pts.map((x) => x.d), d0 = new Date(ds[0]).getTime(), d1 = Math.max(new Date(ds[ds.length - 1]).getTime(), d0 + 864e5);
@@ -116,11 +100,7 @@ export default {
       const ult = pts[pts.length - 1], prim = pts[0];
       return { W, H, d: pts.length > 1 ? pts.map((x, i) => (i ? 'L' : 'M') + px(x.d).toFixed(1) + ' ' + py(x.v).toFixed(1)).join(' ') : '', pts: pts.map((x) => ({ x: px(x.d), y: py(x.v), tip: fd(x.d) + ': ' + x.v })), ult: ult.v, dif: ult.v - prim.v, n: pts.length };
     };
-    // gráficos do rating: Duolingo e Chess.com em escalas próprias (os números não são comparáveis)
-    const grafico = computed(() => ({
-      duo: serie(ratings.value.map((r) => ({ d: r.data, v: r.valor }))),
-      cc: serie(partidas.value.filter((p) => !p.excluido && p.meuRating).map((p) => ({ d: p.data, v: p.meuRating })).sort((a, b) => a.d.localeCompare(b.d)))
-    }));
+    const grafico = computed(() => ({ duo: serie(ratings.value.map((r) => ({ d: r.data, v: r.valor }))) }));
     // treinos por semana (8 semanas, domingo a sábado)
     const semanas = computed(() => { const ini0 = inicioSemana(hoje); const arr = Array.from({ length: 8 }, (_, i) => { const a = somaDias(ini0, -7 * (7 - i)), b = somaDias(a, 6); const l = treinos.value.filter((t) => !t.excluido && t.tipo !== 'manual' && t.data >= a && t.data <= b); return { a, n: l.length, ok: l.filter((t) => t.ok).length }; }); const mx = Math.max(1, ...arr.map((x) => x.n)); return arr.map((x) => ({ ...x, h: Math.round(x.n / mx * 100), tip: 'semana de ' + fd(x.a).slice(0, 5) + ': ' + x.n + ' treino(s)' })); });
     function fimTreino(r) { Object.assign(tela, { tipo: 'fimTreino', res: r }); }
@@ -128,7 +108,6 @@ export default {
     onMounted(() => { const k = sessionStorage.getItem('xadrezIniciar'); if (!k) return; sessionStorage.removeItem('xadrezIniciar'); setTimeout(() => { if (k === 'aberturas') treinarAb(pendAb.value); else treinarPad(pendPad.value); }, 300); });
     return { infoAb, verMaisSug, sugPorCor, verErros, padLib, padBlq, totPad, grafico, semanas, SUBS, sub, irSub, tela, minhas, pendAb, pendDe, sugestoes, abrirAb, edAb, novaAb, editarAb, novaLinha, editarLinha, salvarAb, excluirLinha, excluirAb, marcarDominada, sugAberta, addSug, treinarAb,
       todos, lib, pendPad, grupo, proprios, abrirPad, notaPad, liberar, salvarNota, treinarPad, novoP, novoPadrao, fenValida, salvarPadrao, excluirProprio, temaErro, erroManual, TEMAS,
-      est, fP, listaP, edP, novaPartida, editarPartida, salvarPartida, excluirPartida, lancesPartida, ccEst, atualizarCC, userCC, salvarUserCC, cc, cfg,
       fracos, maxFraco, t30, rating, evol, maxR, minR, edR, salvarRating, treinarTema, fimTreino, fimDe, fd, pad, X };
   },
   template: `
@@ -231,51 +210,15 @@ export default {
       </template>
     </template>
 
-    <!-- PARTIDAS -->
-    <template v-else-if="sub==='partidas'">
-      <template v-if="tela.tipo==='partida'">
-        <div class="entre"><button class="btn-link" @click="tela.tipo=''">‹ Partidas</button><button class="btn mini" @click="editarPartida(tela.p)">Editar</button></div>
-        <h3 class="x-titulo">{{ tela.p.resultado==='v' ? 'Vitória' : tela.p.resultado==='d' ? 'Derrota' : 'Empate' }} {{ tela.p.cor==='w' ? 'de brancas' : 'de pretas' }}<small class="suave"> · {{ fd(tela.p.data) }}</small></h3>
-        <p class="suave">{{ tela.p.adversario || 'adversário' }}{{ tela.p.ratingAdv ? ' (' + tela.p.ratingAdv + ')' : '' }}{{ tela.p.abertura ? ' · ' + tela.p.abertura : '' }}{{ tela.p.ritmo ? ' · ' + tela.p.ritmo : '' }}</p>
-        <Visualizador v-if="lancesPartida(tela.p).length" :lances="lancesPartida(tela.p)" :orientacao="tela.p.cor" :inicio="0"></Visualizador>
-        <p v-if="tela.p.licao" class="dica">📝 {{ tela.p.licao }}</p>
-        <a v-if="tela.p.link" :href="tela.p.link" target="_blank" rel="noopener" class="btn-link">Abrir no Chess.com ↗</a>
-      </template>
-      <template v-else>
-        <div class="x-placar">
-          <div class="x-pl v"><b class="num">{{ est.total.v }}</b><small>{{ est.total.v === 1 ? 'vitória' : 'vitórias' }}</small></div>
-          <div class="x-pl e"><b class="num">{{ est.total.e }}</b><small>{{ est.total.e === 1 ? 'empate' : 'empates' }}</small></div>
-          <div class="x-pl d"><b class="num">{{ est.total.d }}</b><small>{{ est.total.d === 1 ? 'derrota' : 'derrotas' }}</small></div>
-          <div class="x-pl t"><b class="num">{{ est.total.pct != null ? est.total.pct + '%' : '—' }}</b><small>aproveitamento</small></div>
-        </div>
-        <div class="caixa pilha-p">
-          <div class="meta-l"><span>♔ De brancas</span><div class="barra-prog"><i :style="{ width: (est.brancas.pct || 0) + '%' }"></i></div><b class="num">{{ est.brancas.pct ?? '—' }}{{ est.brancas.pct != null ? '%' : '' }}</b></div>
-          <div class="meta-l"><span>♚ De pretas</span><div class="barra-prog"><i :style="{ width: (est.pretas.pct || 0) + '%' }"></i></div><b class="num">{{ est.pretas.pct ?? '—' }}{{ est.pretas.pct != null ? '%' : '' }}</b></div>
-          <small class="suave">Aproveitamento = vitórias + metade dos empates.</small>
-        </div>
-        <template v-if="est.aberturas.length"><h3 class="rotulo">Aberturas · aproveitamento</h3>
-          <div v-for="a in est.aberturas" :key="a.nome" class="meta-l x-ab-l" :data-tip="a.nome + ': ' + a.v + 'V ' + a.e + 'E ' + a.d + 'D'"><span class="x-ab">{{ a.nome }} <small class="suave">· {{ a.n }}</small></span><div class="barra-prog"><i :style="{ width: a.pct + '%' }"></i></div><b class="num">{{ a.pct }}%</b></div></template>
-        <div class="caixa pilha-p"><div class="entre"><div class="pilha-p"><small class="suave">Chess.com</small><b>{{ cfg.chesscom || 'não informado' }}</b></div><button class="btn mini" @click="userCC.v = cfg.chesscom || ''; userCC.aberto = true">{{ cfg.chesscom ? 'Alterar' : 'Informar' }}</button></div>
-          <button class="btn" :disabled="ccEst.ocupado || !cfg.chesscom" @click="atualizarCC">{{ ccEst.ocupado ? 'Buscando…' : '↻ Buscar partidas (últimos 3 meses)' }}</button></div>
-        <div class="entre"><div class="sub-abas x-filtros"><button v-for="f in [['todas','Todas'],['v','Vitórias'],['d','Derrotas'],['e','Empates'],['cc','Chess.com'],['manual','Manuais']]" :key="f[0]" class="chip" :class="{ ativo: fP===f[0] }" @click="fP=f[0]">{{ f[1] }}</button></div></div>
-        <button class="btn" @click="novaPartida">+ Anotar partida</button>
-        <button v-for="p in listaP" :key="p.id" class="linha bx-item" @click="Object.assign(tela, { tipo: 'partida', p })"><span class="x-res" :class="p.resultado">{{ p.resultado.toUpperCase() }}</span><div class="linha-info"><strong>{{ p.adversario || 'partida' }}{{ p.ratingAdv ? ' (' + p.ratingAdv + ')' : '' }}</strong><span class="suave">{{ fd(p.data) }} · {{ p.cor==='w' ? '♔ brancas' : '♚ pretas' }}{{ p.abertura ? ' · ' + p.abertura : '' }}{{ p.licao ? ' · 📝' : '' }}</span></div></button>
-        <p v-if="!listaP.length" class="vazio">Nenhuma partida ainda. Quando voltar a jogar no Chess.com, toque em “Buscar partidas”.</p>
-      </template>
-    </template>
-
     <!-- PROGRESSO -->
     <template v-else-if="sub==='progresso'">
       <div class="caixa entre"><div class="pilha-p"><small class="suave">Rating do Xadrez (Duolingo)</small><b class="grande-3">{{ rating ? rating.valor : '—' }}</b><small class="suave" v-if="rating">em {{ fd(rating.data) }}</small></div><button class="btn" @click="edR.v = rating ? String(rating.valor) : ''; edR.aberto = true">Atualizar</button></div>
-      <div v-for="g in [['cc', 'Chess.com (pelas suas partidas)', 'l-cc', 'p-cc'], ['duo', 'Duolingo', 'l-duo', 'p-duo']].filter((x) => grafico[x[0]] && grafico[x[0]].n > 1)" :key="g[0]" class="caixa pilha-p x-graf">
+      <div v-for="g in [['duo', 'Duolingo', 'l-duo', 'p-duo']].filter((x) => grafico[x[0]] && grafico[x[0]].n > 1)" :key="g[0]" class="caixa pilha-p x-graf">
         <div class="entre"><b>Rating · {{ g[1] }}</b><span class="num" :class="grafico[g[0]].dif >= 0 ? 'x-sobe' : 'x-desce'">{{ grafico[g[0]].ult }} <small>{{ grafico[g[0]].dif >= 0 ? '▲' : '▼' }} {{ Math.abs(grafico[g[0]].dif) }}</small></span></div>
         <svg :viewBox="'0 0 ' + grafico[g[0]].W + ' ' + grafico[g[0]].H" class="x-svg" role="img" :aria-label="'Gráfico do rating ' + g[1]">
           <path :d="grafico[g[0]].d" :class="g[2]"></path>
           <circle v-for="(p, i) in grafico[g[0]].pts" :key="i" :cx="p.x" :cy="p.y" r="3" :class="g[3]" :data-tip="p.tip"></circle>
         </svg>
-      </div>
-      <div v-if="cc && cc.quando" class="bx-resumo">
-        <div v-for="k in [['rapida','Rápida'],['blitz','Blitz'],['bullet','Bullet'],['diaria','Diária'],['problemas','Problemas']].filter(k => cc[k[0]])" :key="k[0]" class="mini-cartao"><small>Chess.com · {{ k[1] }}</small><b class="num">{{ cc[k[0]] }}</b></div>
       </div>
       <div class="bx-resumo"><div class="mini-cartao"><small>Treinos (30 dias)</small><b class="num">{{ t30.n }}</b><small class="suave">{{ t30.n ? Math.round(t30.ok / t30.n * 100) + '% sem ajuda' : '' }}</small></div>
         <div class="mini-cartao"><small>Repertório</small><b class="num">{{ minhas.length }}</b><small class="suave">{{ minhas.filter(a => a.status==='dominada').length }} {{ minhas.filter(a => a.status==='dominada').length === 1 ? 'dominada' : 'dominadas' }}</small></div></div>
@@ -287,20 +230,6 @@ export default {
       <p v-if="!fracos.length" class="vazio">Sem erros registrados. Eles aparecem aqui quando você erra um treino ou anota um erro do Duolingo.</p>
     </template>
 
-    <Modal v-if="edP.aberto" :titulo="edP.v.id ? 'Editar partida' : 'Anotar partida'" @fechar="edP.aberto=false">
-      <div class="grade-2"><label class="campo">Data <input type="date" v-model="edP.v.data"></label><label class="campo">Cor <select v-model="edP.v.cor"><option value="w">Brancas</option><option value="b">Pretas</option></select></label></div>
-      <div class="seg-visao"><button v-for="r in [['v','Vitória'],['e','Empate'],['d','Derrota']]" :key="r[0]" :class="{ ativo: edP.v.resultado===r[0] }" @click="edP.v.resultado=r[0]">{{ r[1] }}</button></div>
-      <div class="grade-2"><label class="campo">Adversário <input v-model="edP.v.adversario"></label><label class="campo">Rating dele <input v-model="edP.v.ratingAdv" inputmode="numeric"></label></div>
-      <label class="campo">Abertura <input v-model="edP.v.abertura" list="x-abs"><datalist id="x-abs"><option v-for="a in minhas" :key="a.id" :value="a.nome"></option></datalist></label>
-      <label class="campo">Lição aprendida <input v-model="edP.v.licao" placeholder="ex.: deixei o cavalo solto"></label>
-      <label class="campo">PGN (opcional) <textarea v-model="edP.v.pgn" rows="2"></textarea></label>
-      <label class="campo">Link (opcional) <input v-model="edP.v.link" inputmode="url"></label>
-      <div class="acoes"><button v-if="edP.v.id" class="btn perigo" @click="excluirPartida">Excluir</button><span class="espaco"></span><button class="btn" @click="edP.aberto=false">Cancelar</button><button class="btn primario" @click="salvarPartida">Salvar</button></div>
-    </Modal>
-    <Modal v-if="userCC.aberto" titulo="Usuário do Chess.com" @fechar="userCC.aberto=false">
-      <label class="campo">Nome de usuário (público, sem senha) <input v-model="userCC.v" autocapitalize="off" autocomplete="off"></label>
-      <div class="acoes"><button class="btn" @click="userCC.aberto=false">Cancelar</button><button class="btn primario" @click="salvarUserCC">Salvar</button></div>
-    </Modal>
     <Modal v-if="edR.aberto" titulo="Rating do Xadrez (Duolingo)" @fechar="edR.aberto=false">
       <label class="campo">Rating atual <input v-model="edR.v" inputmode="numeric" @keyup.enter="salvarRating"></label>
       <div class="acoes"><button class="btn" @click="edR.aberto=false">Cancelar</button><button class="btn primario" @click="salvarRating">Salvar</button></div>

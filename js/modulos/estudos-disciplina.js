@@ -131,7 +131,7 @@ export default {
       </template>
       <template v-else-if="ed.tipo==='ativ' || ed.tipo==='prova'">
         <div class="grade-2"><label class="campo">Nota obtida <input v-model="ed.a" inputmode="decimal" placeholder="vazio = não feita" autofocus></label><label class="campo">Pontuação máxima <input v-model="ed.b" inputmode="decimal"></label></div>
-        <label v-if="ed.tipo==='prova'" class="campo">Data da prova (aparece na Agenda) <input type="date" v-model="ed.c"></label>
+        <label v-if="ed.tipo==='prova'" class="campo">Data da prova <input type="date" v-model="ed.c"></label>
         <div class="acoes"><button class="btn" @click="fechar">Cancelar</button><button class="btn primario" @click="salvar">Salvar</button></div>
       </template>
       <template v-else-if="ed.tipo==='unidade' || ed.tipo==='secao'">

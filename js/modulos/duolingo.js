@@ -49,8 +49,6 @@ export default {
     const xAb = vivo(() => db.xAberturas.toArray(), []), xPad = vivo(() => XS.lerPadroes(), { liberados: [], srs: {}, proprios: [] });
     const xPend = computed(() => ({ ab: XS.linhasPendentes(xAb.value, hoje.value).length, pad: XS.padroesPendentes(xPad.value, hoje.value).length, tem: xAb.value.some((a) => !a.excluido) || xPad.value.liberados.length > 0 }));
     function irXadrez(k) { sessionStorage.setItem('xadrezSub', k === 'pad' ? 'taticas' : 'aberturas'); sessionStorage.setItem('xadrezIniciar', k === 'pad' ? 'taticas' : 'aberturas'); irAba('xadrez'); }
-    const chess = reactive({ aberto: false, v: '' });
-    async function salvarChess() { await I.salvarCfg({ chesscom: chess.v.trim() }); chess.aberto = false; avisar('Usuário salvo'); }
 
     async function concluir() {
       await R.marcar(hoje.value, 'duolingo', '', feitoHoje.value ? null : 'f');
@@ -80,7 +78,7 @@ export default {
       if (ed.tipo === 'rating') await E.salvarRating(n); else await E.corrigirOfensiva(n, feitoHoje.value);
       ed.tipo = null; avisar('Atualizado');
     }
-    return { ontem, feitoOntem, alternarDia, recorde, avisoNoite, menu, irPalavras, xTotal, anelRev, xPend, irXadrez, aba, irAba, estI, pend, pdd, cfg, cap, chess, salvarChess, irTreino, ofen, idioma, feitoHoje, hist, rating, evol, maxR, minR, concluir, ed, salvar };
+    return { ontem, feitoOntem, alternarDia, recorde, avisoNoite, menu, irPalavras, xTotal, anelRev, xPend, irXadrez, aba, irAba, estI, pend, pdd, cfg, cap, irTreino, ofen, idioma, feitoHoje, hist, rating, evol, maxR, minR, concluir, ed, salvar };
   },
   template: `
   <div class="pilha duo">
@@ -131,9 +129,5 @@ export default {
       <div class="acoes"><button class="btn" @click="ed.tipo=null">Cancelar</button><button class="btn primario" @click="salvar">Salvar</button></div>
     </Modal>
     <CapturaRapida v-if="cap" @fechar="cap = false"></CapturaRapida>
-    <Modal v-if="chess.aberto" titulo="Usuário do Chess.com" @fechar="chess.aberto=false">
-      <label class="campo">Nome de usuário <input v-model="chess.v" autocapitalize="off" autocomplete="off"></label>
-      <div class="acoes"><button class="btn" @click="chess.aberto=false">Cancelar</button><button class="btn primario" @click="salvarChess">Salvar</button></div>
-    </Modal>
   </div>`
 };

@@ -4,10 +4,9 @@ import { db, vivo, agora as agoraISO } from '../db.js';
 import { avisar, confirmar, Modal } from '../ui.js';
 import * as LP from '../servicos/limpeza-servico.js';
 import * as B from '../servicos/backup-servico.js';
-import { gcal, ativarCalendar, desativarCalendar, sincronizarCalendar } from '../gcal.js';
 import { sync, conectar, resolverPrimeira, desconectar, sincronizar, carregarLogin, ID_FIXO } from '../sync.js';
 
-export const VERSAO = '1.4.12';
+export const VERSAO = '1.6.0';
 
 export default {
   components: { Modal },
@@ -61,20 +60,11 @@ export default {
       bk.value = null; bkDados = null;
     }
     const fmtData = (s) => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : 'nunca';
-    const calOcupado = ref(false);
-    async function ligarCal() {
-      if (!sync.conectado) return avisar('Conecte primeiro a sincronização com o Google (acima)');
-      calOcupado.value = true; try { await ativarCalendar(); avisar(gcal.estado === 'ok' ? 'Google Agenda conectada' : gcal.msg); } catch (e) { avisar('Erro: ' + e.message); } calOcupado.value = false;
-    }
-    async function calAgora() { calOcupado.value = true; await sincronizarCalendar({ interativo: true, forcar: true }); calOcupado.value = false; avisar(gcal.msg || 'Pronto'); }
-    function desligarCal() { if (!confirm('Parar de enviar e ler a Google Agenda neste aparelho? (Os eventos já criados continuam na agenda “Organizador”; para removê-los, apague essa agenda no Google.)')) return; desativarCalendar(); avisar('Google Agenda desligada'); }
-    const calUlt = computed(() => gcal.ultimo ? new Date(gcal.ultimo).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'nunca');
     const sec = ref(sessionStorage.getItem('cfgSec') || '');
     const irSec = (k) => { sec.value = k; sessionStorage.setItem('cfgSec', k); window.scrollTo(0, 0); };
     const diasBk = computed(() => bkUlt.value ? Math.floor((Date.now() - new Date(bkUlt.value + 'T12:00:00')) / 864e5) : null);
     const secoes = computed(() => [
       { k: 'sync', n: 'Sincronização', ic: '☁️', info: sync.conectado ? estadoTxt.value + ' · último ' + ultimoTxt.value : 'desconectado', st: sync.conectado ? (sync.estado === 'reconectar' || sync.estado === 'erro' ? 'alerta' : 'ok') : 'alerta' },
-      { k: 'agenda', n: 'Google Agenda', ic: '📅', info: gcal.ativo ? 'conectada · último ' + calUlt.value : 'desligada', st: gcal.ativo ? (gcal.estado === 'reconectar' || gcal.estado === 'erro' ? 'alerta' : 'ok') : '' },
       { k: 'backup', n: 'Backup manual', ic: '💾', info: diasBk.value == null ? 'nunca feito' : diasBk.value === 0 ? 'feito hoje' : 'há ' + diasBk.value + ' dia(s)', st: diasBk.value == null || diasBk.value > 30 ? 'alerta' : 'ok' },
       { k: 'abas', n: 'Ajustes das abas', ic: '🧭', info: 'Rotina, Finanças e Compras', st: '' },
       { k: 'sobre', n: 'Sobre', ic: 'ℹ️', info: 'versão ' + VERSAO, st: '' }]);
@@ -87,7 +77,7 @@ export default {
       if (!ok) return;
       const of = await LP.limparAntesDeHoje(); avisar('Histórico apagado · ofensiva ' + of);
     }
-    return { recomecar, sec, irSec, secoes, tituloSec, abrirAjustes, gcal, calOcupado, ligarCal, calAgora, desligarCal, calUlt, bkUlt, bk, baixar, escolherArquivo, restaurar, fmtData, inicioData, salvarInicio, ID_FIXO, persistente, VERSAO, sync, clientId, ocupado, pergunta, ligar, escolher, agora, sair, ultimoTxt, estadoTxt };
+    return { recomecar, sec, irSec, secoes, tituloSec, abrirAjustes, bkUlt, bk, baixar, escolherArquivo, restaurar, fmtData, inicioData, salvarInicio, ID_FIXO, persistente, VERSAO, sync, clientId, ocupado, pergunta, ligar, escolher, agora, sair, ultimoTxt, estadoTxt };
   },
   template: `
   <section class="pilha cfg">
@@ -111,20 +101,6 @@ export default {
         <p class="dica">Sincroniza sozinho ao abrir o app, ao voltar a internet e alguns segundos depois de cada alteração. A cada ~1 hora o Google pode pedir para reconectar (toque no aviso no topo).</p>
       </div>
     </template>
-
-    <div v-else-if="sec==='agenda'" class="cfg-pag pilha">
-      <template v-if="!gcal.ativo">
-        <p class="dica">Envia para uma agenda chamada “Organizador” no seu Google Agenda: compromissos, aniversários, contas e faturas (só nomes), assinaturas, entregas, devoluções, garantias, provas e prazos — com aviso no celular mesmo com o app fechado. Também mostra os eventos das suas outras agendas na Agenda do app.</p>
-        <button class="btn primario" :disabled="calOcupado" @click="ligarCal">{{ calOcupado ? 'Conectando…' : 'Conectar Google Agenda' }}</button>
-      </template>
-      <template v-else>
-        <div class="cfg-l"><span>Estado</span><i></i><b>{{ ({ ok: '✓ Conectada', sincronizando: 'Sincronizando…', reconectar: 'Reconectar', erro: 'Erro', offline: 'Offline' })[gcal.estado] || 'Conectada' }}</b></div>
-        <div class="cfg-l"><span>Última atualização</span><i></i><b>{{ calUlt }}</b></div>
-        <p v-if="gcal.msg" class="dica">{{ gcal.msg }}</p>
-        <div class="acoes"><button class="btn" @click="desligarCal">Desligar</button><button class="btn primario" :disabled="calOcupado" @click="calAgora">Sincronizar agenda agora</button></div>
-        <p class="dica">Atualiza sozinha ao abrir o app e a cada 30 min. Avisos: contas/entregas na véspera e no dia às 9h; compromissos 1 dia e 1 h antes.</p>
-      </template>
-    </div>
 
     <div v-else-if="sec==='backup'" class="cfg-pag pilha">
       <div class="cfg-l"><span>Último backup neste aparelho</span><i></i><b>{{ fmtData(bkUlt) }}</b></div>

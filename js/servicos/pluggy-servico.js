@@ -4,7 +4,6 @@
 // Cartões: compras do cartão dos últimos 6 meses podem ser confirmadas em lote, por fatura (Finanças › Cartões).
 import { db, agora } from '../db.js';
 import { hojeStr, somaDias, difDias } from './rotina-servico.js';
-import { lerCfg } from './online-servico.js';
 import * as F from './fin-servico.js';
 
 export const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -35,12 +34,24 @@ const CATS = [
   [/shopping|loja|magazine|amazon|mercado ?livre|shopee|aliexpress|americanas|shein|online shopping|clothing|vestu|renner|riachuelo/, 'compras']
 ];
 
+// ---------- Servidor (Cloudflare): endereço + chave do app (chave 'onlineCfg' mantida por compatibilidade) ----------
+export async function lerCfg() { return (await db.meta.get('onlineCfg')) || null; }
+export async function salvarServidor(url, segredo) {
+  url = String(url || '').trim().replace(/\/+$/, '');
+  await db.meta.put({ chave: 'onlineCfg', url, segredo: String(segredo || '').trim(), atualizadoEm: agora() });
+}
+export async function testarServidor() {
+  const cfg = await lerCfg(); if (!cfg?.url) throw new Error('Servidor não configurado');
+  const r = await fetch(cfg.url + '/status', { headers: { 'X-Chave': cfg.segredo } });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.erro || 'servidor respondeu ' + r.status);
+  return j;
+}
 export async function lerCfgPluggy() { return (await db.meta.get('pluggyCfg')) || { chave: 'pluggyCfg', mapa: {}, regras: [], contas: [] }; }
 async function gravarCfg(c) { await db.meta.put({ ...c, chave: 'pluggyCfg', atualizadoEm: agora() }); }
 
 async function chamar(caminho, corpo) {
   const cfg = await lerCfg();
-  if (!cfg?.url || !cfg?.segredo) throw new Error('Configure o servidor em Compras › Online › Servidor');
+  if (!cfg?.url || !cfg?.segredo) throw new Error('Configure o servidor em Finanças › Ajustes › Banco');
   const r = await fetch(cfg.url + caminho, { method: 'POST', headers: { 'X-Chave': cfg.segredo, 'Content-Type': 'application/json' }, body: JSON.stringify(corpo || {}) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok || j.erro) throw new Error(j.erro || 'servidor respondeu ' + r.status);
