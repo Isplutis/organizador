@@ -1,5 +1,5 @@
 // Finanças > Lançamentos (livro-razão), Categorias (pizza + orçamento) e Metas (caixinhas).
-import { ref, reactive, computed, inject } from '../../lib/vue.esm-browser.prod.js';
+import { ref, reactive, computed, inject, watch } from '../../lib/vue.esm-browser.prod.js';
 import { lerNumero } from '../db.js';
 import { avisar, Modal, confirmar } from '../ui.js';
 import { hojeStr } from '../servicos/rotina-servico.js';
@@ -11,6 +11,7 @@ export const Lancamentos = {
   components: { Modal },
   setup() {
     const { fin, D, mes, abrirLanc, visao } = inject('fin');
+    const ordem = ref(sessionStorage.getItem('finOrdem') || 'data'); watch(ordem, (v) => sessionStorage.setItem('finOrdem', v));
     const filtro = ref('todos'), busca = ref(''), origem = ref(''), cat = ref(sessionStorage.getItem('finFiltroCat') || ''); sessionStorage.removeItem('finFiltroCat');
     const norm = (t) => (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
     const opcoesOrigem = computed(() => [...fin.value.todasContas.flatMap((c) => (c.moedas || ['BRL']).map((m) => ({ v: `c:${c.id}:${m}`, t: c.nome + ((c.moedas || []).length > 1 ? (m === 'USD' ? ' · US$' : ' · R$') : '') }))), ...fin.value.todosCartoes.map((k) => ({ v: 'k:' + k.id, t: k.nome + ' (crédito)' }))]);
@@ -46,17 +47,23 @@ export const Lancamentos = {
       const base = fin.value.lancsMes.filter((l) => (filtro.value === 'todos' || l.tipo === filtro.value) && toca(l, o) && (!ct || fin.value.topo(l.categoriaId)?.id === ct) && (!q || norm(l.descricao + ' ' + l.sub + ' ' + (l.obs || '')).includes(q)))
         .slice().sort((a, b) => a.data.localeCompare(b.data) || a.atualizadoEm.localeCompare(b.atualizadoEm));
       let saldo = saldoAnterior.value, ult = null;
-      return base.map((l) => { const d = efeito(l, o); saldo += d; const cab = l.data !== ult; ult = l.data; return { ...l, d, saldo, cab, ent: d > 0 || (d === 0 && l.tipo === 'rec') }; });
+      const comSaldo = base.map((l) => { const d = efeito(l, o); saldo += d; return { ...l, d, saldo, ent: d > 0 || (d === 0 && l.tipo === 'rec') }; });
+      // ordenação escolhida (o saldo acumulado continua o da ordem por data)
+      const val = (l) => Math.abs(l.d) || l.mostra || 0;
+      const ord = { data: null, recente: (a, b) => b.data.localeCompare(a.data) || b.atualizadoEm.localeCompare(a.atualizadoEm), maior: (a, b) => val(b) - val(a), menor: (a, b) => val(a) - val(b), az: (a, b) => (a.descricao || '').localeCompare(b.descricao || '', 'pt-BR') }[ordem.value];
+      const lista = ord ? comSaldo.slice().sort(ord) : comSaldo;
+      return lista.map((l) => { const cab = !ord || ordem.value === 'recente' ? l.data !== ult : true; ult = l.data; return { ...l, cab }; });
     });
     const tot = computed(() => { const e = linhas.value.filter((l) => l.d > 0).reduce((a, l) => a + l.d, 0), s = linhas.value.filter((l) => l.d < 0).reduce((a, l) => a - l.d, 0); return { e, s, dif: e - s, fim: saldoAnterior.value + e - s }; });
     const temFiltro = computed(() => filtro.value !== 'todos' || busca.value || origem.value || cat.value);
+    const porData = computed(() => ordem.value === 'data');
     const limpar = () => { filtro.value = 'todos'; busca.value = ''; origem.value = ''; cat.value = ''; };
     const rotSaldo = computed(() => origem.value.startsWith('c:') ? 'Saldo' : origem.value ? 'Fatura' : 'Acumulado');
     // tocar = editar
     const editar = (l) => abrirLanc({ editar: l });
     { const pid = sessionStorage.getItem('finSelLanc'); if (pid) { sessionStorage.removeItem('finSelLanc'); const l = fin.value.lancsMes.find((x) => x.id === pid); if (l) editar(l); } }
     const dc = (s) => s.slice(8, 10) + '/' + s.slice(5, 7);
-    return { visao, fn, moedaTit, filtro, busca, origem, cat, opcoesOrigem, opcoesCat, linhas, tot, saldoAnterior, temFiltro, limpar, rotSaldo, editar, dc, fmt, dataLonga };
+    return { ordem, porData, visao, fn, moedaTit, filtro, busca, origem, cat, opcoesOrigem, opcoesCat, linhas, tot, saldoAnterior, temFiltro, limpar, rotSaldo, editar, dc, fmt, dataLonga };
   },
   template: `
   <div class="pilha lv-lanc">
@@ -64,6 +71,7 @@ export const Lancamentos = {
       <input v-model="busca" class="campo-busca lv-busca" type="search" placeholder="Buscar descrição…" aria-label="Buscar lançamentos">
       <div class="lv-sels">
         <select v-model="origem" aria-label="Conta ou cartão"><option value="">Todas as contas</option><option v-for="o in opcoesOrigem" :key="o.v" :value="o.v">{{ o.t }}</option></select>
+        <select v-model="ordem" aria-label="Ordenar"><option value="data">Ordem: data (razão)</option><option value="recente">Mais recentes primeiro</option><option value="maior">Maior valor</option><option value="menor">Menor valor</option><option value="az">Nome (A–Z)</option></select>
         <select v-model="cat" aria-label="Categoria"><option value="">Todas as categorias</option><option v-for="c in opcoesCat" :key="c.id" :value="c.id">{{ c.tipo==='rec' ? '↑ ' : '' }}{{ c.nome }}</option></select>
       </div>
       <div class="lv-tipos"><button v-for="[k, n] in [['todos','Todos'],['desp','Despesas'],['rec','Receitas'],['transf','Transferências']]" :key="k" :class="{ on: filtro===k }" @click="filtro=k">{{ n }}</button><button v-if="temFiltro" class="lv-limpar" @click="limpar">limpar ✕</button></div>
@@ -80,7 +88,7 @@ export const Lancamentos = {
             <td class="d num c-ent lv-ent">{{ l.d > 0 ? fn(l.d) : (l.d === 0 && l.tipo==='rec' ? fn(l.mostra) : '') }}</td>
             <td class="d num c-sai" :class="l.d === 0 ? 'lv-tr' : 'lv-sai'">{{ l.d < 0 ? fn(-l.d) : (l.d === 0 && l.tipo!=='rec' ? '⇄ ' + fn(l.mostra) : '') }}</td>
             <td class="d num c-val" :class="l.d > 0 ? 'lv-ent' : l.d < 0 ? 'lv-sai' : 'lv-tr'">{{ l.d > 0 ? '+' : l.d < 0 ? '−' : '⇄' }} {{ fn(Math.abs(l.d || l.mostra)) }}</td>
-            <td class="d num lv-sc">{{ fn(l.saldo) }}</td>
+            <td class="d num lv-sc">{{ porData ? fn(l.saldo) : "" }}</td>
           </tr>
         </tbody>
       </table>

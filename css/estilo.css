@@ -1952,3 +1952,4 @@ main.tela-rotina > section { padding-bottom: 84px; }
 .rg-l2 input, .rg-l2 select { min-width: 0; }
 .rg-cat { width: 100%; }
 .lv-kt-rest { border-style: dashed; }
+.lv-kt-ord { display: block; margin: 0 0 6px auto; font-size: .8rem; padding: 4px 6px; }

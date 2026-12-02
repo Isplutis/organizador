@@ -1,6 +1,6 @@
 // Finanças › Cartões: fatura aberta e próximas, histórico de faturas, gasto por categoria, limite e alertas.
 import { ref, reactive, computed, inject } from '../../lib/vue.esm-browser.prod.js';
-import { avisar } from '../ui.js';
+import { avisar, confirmar } from '../ui.js';
 import * as F from '../servicos/fin-servico.js';
 import { hojeStr, somaDias } from '../servicos/rotina-servico.js';
 import { db, vivo } from '../db.js';
@@ -89,6 +89,20 @@ export default {
     // compras do cartão ignoradas (6 meses): dá para devolver todas para a revisão
     const ignoradas = computed(() => { const ids = new Set(contasBanco.value), lim = somaDias(hojeStr(), -P.JANELA_CARTAO); return imps.value.filter((x) => ids.has(x.conta) && x.status === 'ignorado' && !x._bloq && (x.data || '') >= lim); });
     async function restaurarIgnoradas() { const l = ignoradas.value; for (const x of l) await db.fImport.update(x.id, { status: 'historico', atualizadoEm: new Date().toISOString() }); avisar(l.length + ' compra(s) de volta para revisão'); }
+    // desfazer: compras do cartão confirmadas hoje voltam para a revisão (o lançamento criado é excluído)
+    const ehHoje = (iso) => !!iso && new Date(iso).toLocaleDateString('sv-SE') === hojeStr();
+    const confirmadasHoje = computed(() => { const ids = new Set(contasBanco.value); return imps.value.filter((x) => ids.has(x.conta) && x.status === 'confirmado' && x.lancId && ehHoje(x.atualizadoEm)); });
+    async function desfazerHoje() {
+      const l = confirmadasHoje.value; if (!l.length) return;
+      if (!(await confirmar({ titulo: `Desfazer ${l.length} confirmação(ões) de hoje?`, texto: 'Os lançamentos criados hoje a partir do banco são excluídos e as compras voltam para a revisão. Lançamentos que você já tinha feito à mão só são desvinculados.', ok: 'Desfazer', perigo: true }))) return;
+      let exc = 0;
+      for (const x of l) {
+        const lanc = D.lancs.value.find((y) => y.id === x.lancId);
+        if (lanc && !lanc.excluido && ehHoje(lanc.atualizadoEm)) { await F.excluir('fLanc', lanc.id); exc++; }
+        await db.fImport.update(x.id, { status: 'historico', lancId: null, atualizadoEm: new Date().toISOString() });
+      }
+      avisar(`${l.length} de volta para revisão · ${exc} lançamento(s) excluído(s)`);
+    }
     const revPorFat = computed(() => { const m = {}; for (const r of revisar.value) (m[r.e.fat] ||= []).push(r); return m; });
     const revAtual = computed(() => revPorFat.value[atual.value] || []);
     const revSel = computed(() => revAtual.value.filter((r) => r.e.sel));
@@ -109,16 +123,21 @@ export default {
     const irRev = () => { const f = Object.keys(revPorFat.value).sort()[0]; if (f) fatSel.value = f; };
     function addCompra() { const kk = k.value, f = atual.value; abrirLanc({ tipo: 'desp', cartaoId: kk.id, fatura: f, data: f >= aberta.value ? hojeStr() : (kk.fechamento > 1 ? f + '-01' : F.addMes(f, -1) + '-15') }); }
     const moverL = async (l, f) => { if (f && f !== l.fatura) { await F.moverFatura(l.id, f); avisar('Movido para ' + rotFat(f)); } };
+    const ordK = ref(sessionStorage.getItem('finOrdK') || 'recente');
+    const ordenar = (lst) => { const v = (l) => (l.tipo === 'rec' ? -1 : 1) * l.valor; sessionStorage.setItem('finOrdK', ordK.value);
+      const f = { recente: (a, b) => b.data.localeCompare(a.data), antigo: (a, b) => a.data.localeCompare(b.data), maior: (a, b) => v(b) - v(a), menor: (a, b) => v(a) - v(b), az: (a, b) => (a.descricao || '').localeCompare(b.descricao || '', 'pt-BR') }[ordK.value];
+      return lst.slice().sort(f); };
     const editar = (l) => abrirLanc({ editar: l });
     const descCat = (l) => { const c = fin.value.catPor[l.categoriaId]; const t = fin.value.topo(l.categoriaId); return c ? (c.paiId && t ? t.nome + ' › ' + c.nome : c.nome) : 'Sem categoria'; };
     const fn = (v) => (v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    return { ignoradas, restaurarIgnoradas, revisar, revPorFat, revAtual, revSel, optFat, optCat, marcarTodos, ocupado, confirmarSel, ignorarSel, irRev, addCompra, moverL, irFat, cartoes, k, escolher, fat, atual, aberta, mover, status, porCat, proximas, hist, mxHist, alertas, pagar, editar, descCat, rotFat, dc, fn, fmtR: F.fmtR };
+    return { ordK, ordenar, confirmadasHoje, desfazerHoje, ignoradas, restaurarIgnoradas, revisar, revPorFat, revAtual, revSel, optFat, optCat, marcarTodos, ocupado, confirmarSel, ignorarSel, irRev, addCompra, moverL, irFat, cartoes, k, escolher, fat, atual, aberta, mover, status, porCat, proximas, hist, mxHist, alertas, pagar, editar, descCat, rotFat, dc, fn, fmtR: F.fmtR };
   },
   template: `
   <div class="lv-kt">
     <p v-if="!cartoes.length" class="vazio">Nenhum cartão nesta visão. Cadastre em Ajustes › Cartões de crédito.</p>
     <template v-else>
       <div v-if="cartoes.length > 1" class="lv-tipos"><button v-for="c in cartoes" :key="c.id" :class="{ on: k && c.id===k.id }" @click="escolher(c.id)">💳 {{ c.nome }}</button></div>
+ <button v-if="confirmadasHoje.length" class="lv-kt-rev-ban lv-kt-rest" @click="desfazerHoje">↩ Desfazer {{ confirmadasHoje.length }} compra(s) do cartão confirmadas hoje — voltam para a revisão</button>
       <button v-if="ignoradas.length" class="lv-kt-rev-ban lv-kt-rest" @click="restaurarIgnoradas">♻ Restaurar {{ ignoradas.length }} compra(s) do cartão que você ignorou — voltam para a revisão</button>
       <button v-if="revisar.length" class="lv-kt-rev-ban" @click="irRev">🏦 <b>{{ revisar.length }}</b> compra(s) do banco para confirmar em {{ Object.keys(revPorFat).length }} fatura(s) · revisar ›</button>
       <div class="lv-kt-cols">
@@ -172,7 +191,8 @@ export default {
           <h3 class="lv-tit lv-tit2">Lançamentos da fatura</h3>
           <button class="lv-kt-add" @click="addCompra">+ Adicionar compra nesta fatura</button>
           <p v-if="!fat.lancs.length" class="suave pequeno">Nenhum lançamento nesta fatura.</p>
-          <table v-else class="lv-tab lv-kt-tab"><tbody><tr v-for="l in fat.lancs" :key="l.id" @click="editar(l)"><td class="num">{{ dc(l.data) }}</td><td><span class="lv-h">{{ l.descricao }}{{ l.parcela ? ' (' + l.parcela.n + '/' + l.parcela.total + ')' : '' }}</span><small>{{ descCat(l) }}</small><small v-if="l.obs" class="lv-obs">“{{ l.obs }}”</small></td><td class="d num" :class="l.tipo==='rec' ? 'lv-ent' : 'lv-sai'">{{ l.tipo==='rec' ? '−' : '' }}{{ fn(l.valor) }}<select class="lv-kt-mv" :value="l.fatura" @click.stop @change="moverL(l, $event.target.value)" aria-label="Mover para outra fatura"><option v-for="f in optFat" :key="f" :value="f">⇄ {{ rotFat(f) }}</option></select></td></tr></tbody></table>
+          <select v-if="fat.lancs.length > 1" v-model="ordK" class="lv-kt-ord" aria-label="Ordenar"><option value="recente">Mais recentes</option><option value="antigo">Mais antigos</option><option value="maior">Maior valor</option><option value="menor">Menor valor</option><option value="az">Nome (A–Z)</option></select>
+          <table v-if="fat.lancs.length" class="lv-tab lv-kt-tab"><tbody><tr v-for="l in ordenar(fat.lancs)" :key="l.id" @click="editar(l)"><td class="num">{{ dc(l.data) }}</td><td><span class="lv-h">{{ l.descricao }}{{ l.parcela ? ' (' + l.parcela.n + '/' + l.parcela.total + ')' : '' }}</span><small>{{ descCat(l) }}</small><small v-if="l.obs" class="lv-obs">“{{ l.obs }}”</small></td><td class="d num" :class="l.tipo==='rec' ? 'lv-ent' : 'lv-sai'">{{ l.tipo==='rec' ? '−' : '' }}{{ fn(l.valor) }}<select class="lv-kt-mv" :value="l.fatura" @click.stop @change="moverL(l, $event.target.value)" aria-label="Mover para outra fatura"><option v-for="f in optFat" :key="f" :value="f">⇄ {{ rotFat(f) }}</option></select></td></tr></tbody></table>
           <div v-for="p in fat.pagamentos" :key="p.id" class="lv-l lv-sub"><span>✓ Pagamento {{ dc(p.data) }}</span><i></i><b class="num">{{ fmtR(p.valorPara) }}</b></div>
         </section>
       </div>
