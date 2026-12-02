@@ -38,33 +38,45 @@ export default {
     // linha com preço previsto (o digitado ou o último pago) e subtotal em unidade cheia
     const linhas = computed(() => lista.value.map((l) => {
       const h = hist(l), b = PR.base(l.unidade), preco = l.precoEst ?? h?.ult ?? null, it = l.itemId ? itensEst.value.find((i) => i.id === l.itemId) : null;
-      return { ...l, h, b, preco, marcaV: l.marca || it?.marca || '', marcaItem: it?.marca || '', contV: l.conteudo || it?.conteudo || null, contItem: it?.conteudo || null, sub: preco != null ? l.qtd / b.fator * preco : null };
+      return { ...l, h, b, preco, marcaV: l.marca || it?.marca || '', marcaItem: it?.marca || '', contV: l.conteudo || it?.conteudo || null, contItem: it?.conteudo || null, catId: (it ? it.categoriaId : l.categoriaId) || null, subIdV: (it ? it.subId : l.subId) || null, locaisV: (it ? it.locais : l.locais) || [], melhor: melhorMarca(h, l.marca || it?.marca || ''), sub: preco != null ? l.qtd / b.fator * preco : null };
     }));
-    // corredores: agrupa por categoria › sub do item do estoque
+    // marca mais em conta (por kg/L quando houver conteúdo; senão preço médio por unidade)
+    function melhorMarca(h, atual) {
+      const ms = (h?.marcas || []).filter((m) => m.marca !== '—'); if (ms.length < 2) return null;
+      const b = ms[0]; if (b.marca === atual) return null;
+      return { marca: b.marca, txt: b.kg ? PR.fmtR(b.kg.v) + '/' + b.kg.base : PR.fmtR(b.media) };
+    }
+    // corredores: agrupa por categoria › sub (do item do estoque ou da própria entrada manual)
     // busca dentro da lista (nome, marca, subcategoria)
     const busca = ref('');
     const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    // filtro por local: itens sem local definido aparecem em qualquer lugar
+    const soLocal = ref(sessionStorage.getItem('cmSoLocal') === '1');
+    const alternarSoLocal = () => { soLocal.value = !soLocal.value; sessionStorage.setItem('cmSoLocal', soLocal.value ? '1' : '0'); };
+    const doLocal = (l) => !soLocal.value || !locais.value.atual || !l.locaisV.length || l.locaisV.includes(locais.value.atual);
+    const ocultosLocal = computed(() => (soLocal.value && locais.value.atual ? linhas.value.filter((l) => !doLocal(l)).length : 0));
     const casa = (l) => { const q = norm(busca.value.trim()); return !q || norm(`${l.nome} ${l.marcaV} ${l.subNome || ''}`).includes(q); };
     const corredores = computed(() => {
       const porId = Object.fromEntries(cats.value.map((c) => [c.id, c])), itPor = Object.fromEntries(itensEst.value.map((i) => [i.id, i]));
       const g = {};
-      for (const l of linhas.value.filter(casa)) {
-        const it = l.itemId ? itPor[l.itemId] : null, c = it && porId[it.categoriaId] && !porId[it.categoriaId].paiId ? porId[it.categoriaId] : null;
-        const k = c?.id || (it ? '_sem' : '_man');
-        const x = (g[k] ||= { c: c || { id: k, nome: it ? 'Sem categoria' : 'Adicionados à mão', emoji: it ? '❔' : '✍️' }, itens: [], sub: 0 });
-        const sb = it?.subId && porId[it.subId] ? porId[it.subId].nome : '';
+      for (const l of linhas.value.filter(casa).filter(doLocal)) {
+        const c = porId[l.catId] && !porId[l.catId].paiId ? porId[l.catId] : null;
+        const k = c?.id || '_sem';
+        const x = (g[k] ||= { c: c || { id: k, nome: 'Sem categoria', emoji: '❔' }, itens: [], sub: 0 });
+        const sb = l.subIdV && porId[l.subIdV] ? porId[l.subIdV].nome : '';
         x.itens.push({ ...l, subNome: sb }); x.sub += l.sub || 0;
       }
       return Object.values(g).sort((a, b) => a.c.id.startsWith('_') ? 1 : b.c.id.startsWith('_') ? -1 : a.c.nome.localeCompare(b.c.nome, 'pt-BR'))
         .map((x) => ({ ...x, cor: corCat(x.c), itens: x.itens.sort((a, b) => (a.subNome || '~').localeCompare(b.subNome || '~', 'pt-BR') || a.nome.localeCompare(b.nome, 'pt-BR')) }));
     });
     const compradosHoje = vivo(() => db.lista.where('status').equals('comprado').filter((l) => !l.excluido && l.atualizadoEm && new Date(l.atualizadoEm).toLocaleDateString('sv-SE') === hojeStr()).toArray(), []);
+    const optCats = computed(() => tops.value.map((t) => ({ t, subs: cats.value.filter((x) => x.paiId === t.id).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')) })));
     const tops = computed(() => cats.value.filter((c) => !c.paiId).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')));
     const campoNovo = ref(null);
     const focarNovo = () => { window.scrollTo({ top: 0, behavior: 'smooth' }); setTimeout(() => campoNovo.value?.focus(), 250); };
     const total = computed(() => ({ v: linhas.value.reduce((s, l) => s + (l.sub || 0), 0), sem: linhas.value.filter((l) => l.sub == null).length }));
 
-    const novo = reactive({ nome: '', qtd: '1', unidade: 'un', preco: '', marca: '' });
+    const novo = reactive({ nome: '', qtd: '1', unidade: 'un', preco: '', marca: '', cat: '' });
     const novoItem = computed(() => itensEst.value.find((i) => PR.chave(i.nome) === PR.chave(novo.nome)));
     const novoBase = computed(() => PR.base(novoItem.value?.unidade || novo.unidade).base);
     const novoHist = computed(() => novo.nome.trim() ? hist({ itemId: novoItem.value?.id, nome: novo.nome }) : null);
@@ -74,10 +86,10 @@ export default {
       if (!(qtd > 0)) return avisar('Quantidade inválida');
       const p = novo.preco.trim() ? lerNumero(novo.preco) : null;
       if (p != null && !(p > 0)) return avisar('Preço inválido');
-      const r = await S.addManual(novo.nome, qtd, novo.unidade, p, novo.marca);
+      const [nc, ns] = (novo.cat || '|').split('|'); const r = await S.addManual(novo.nome, qtd, novo.unidade, p, novo.marca, nc || null, ns || null);
       if (r.duplicado) { if (r.marcou) Object.assign(novo, { nome: '', marca: '', preco: '' }); return avisar(r.marcou ? 'Já estava na lista · marca atualizada' : 'Esse item já está na lista'); }
       if (r.vinculado) avisar('Vinculado ao item do estoque');
-      Object.assign(novo, { nome: '', qtd: '1', unidade: 'un', preco: '', marca: '' });
+      Object.assign(novo, { nome: '', qtd: '1', unidade: 'un', preco: '', marca: '', cat: '' });
     }
 
     async function mudarQtd(l, txt) {
@@ -111,7 +123,7 @@ export default {
       if (q !== l.qtd || marca !== (l.marca || '') || JSON.stringify(conteudo) !== JSON.stringify(l.conteudo || null)) await S.editarEntrada(l.id, { qtd: q, marca, conteudo });
       const local = locais.value.atual || '';
       await PR.registrar({ itemId: l.itemId, nome: l.nome, unidade: l.unidade, qtd: q, valor: p, marca, local, conteudo });
-      await HC.adicionarAoCarrinho({ entradaId: l.id, itemId: l.itemId || null, nome: l.nome, marca, qtd: q, unidade: l.unidade, base: l.b.base, fator: l.b.fator, valor: p, local, conteudo });
+      await HC.adicionarAoCarrinho({ entradaId: l.id, itemId: l.itemId || null, nome: l.nome, marca, qtd: q, unidade: l.unidade, base: l.b.base, fator: l.b.fator, valor: p, local, conteudo, categoriaId: l.catId || null, subId: l.subIdV || null });
       if (pc.padrao && marca && l.itemId) await db.itens.update(l.itemId, { marca, atualizadoEm: new Date().toISOString() });
       if (conteudo && l.itemId && !l.contItem) await db.itens.update(l.itemId, { conteudo, atualizadoEm: new Date().toISOString() }); // 1º conteúdo informado vira o padrão do item
       pc.aberto = false;
@@ -119,7 +131,7 @@ export default {
     }
     async function efetivar(l) {
       const r = await S.comprar(l.id);
-      if (r.precisaCadastro) Object.assign(perg, { aberto: true, l, categoriaId: '', unidade: l.unidade });
+      if (r.precisaCadastro) Object.assign(perg, { aberto: true, l, categoriaId: l.categoriaId || '', unidade: l.unidade });
       else avisar(`${l.nome}: +${fmtNum(l.qtd)} ${l.unidade} no estoque`);
     }
     async function responder(sim) {
@@ -148,20 +160,22 @@ export default {
     const loc = reactive({ novo: false, nome: '' });
     async function trocarLocal(v) { if (v === '__novo') { loc.novo = true; loc.nome = ''; return; } await HC.usarLocal(v); }
     async function salvarNovoLocal() { if (!loc.nome.trim()) return avisar('Informe o local'); await HC.usarLocal(loc.nome); loc.novo = false; }
-    const fz = reactive({ aberto: false, local: '', data: '', itens: [] });
+    const fz = reactive({ aberto: false, local: '', data: '', itens: [], fin: sessionStorage.getItem('cmFin') !== '0' });
     function abrirFinalizar() { const c = carrinho.value; if (!c) return; Object.assign(fz, { aberto: true, local: c.local || locais.value.atual || '', data: c.data || hoje, itens: JSON.parse(JSON.stringify(c.itens || [])) }); }
     const fzTotal = computed(() => fz.itens.reduce((a, x) => a + (x.subtotal || 0), 0));
     async function finalizar() {
       if (!fz.itens.length) return avisar('Nenhum item na compra');
       await HC.finalizar(carrinho.value.id, { local: fz.local, data: fz.data, itens: fz.itens });
       fz.aberto = false; avisar('Compra salva no histórico · ' + PR.fmtR(fzTotal.value));
+      sessionStorage.setItem('cmFin', fz.fin ? '1' : '0');
+      if (fz.fin) { sessionStorage.setItem('finNovo', JSON.stringify({ tipo: 'desp', descricao: 'Mercado' + (fz.local ? ' · ' + fz.local : ''), catNome: 'Mercado', valor: Math.round(fzTotal.value * 100) / 100, data: fz.data })); location.hash = 'financas'; }
     }
     const gastoHoje = computed(() => Math.round(regs.value.filter((r) => !r.excluido && r.data === hoje).reduce((s, r) => s + (r.total || 0), 0) * 100) / 100);
     function lancarGasto() { sessionStorage.setItem('finNovo', JSON.stringify({ tipo: 'desp', descricao: 'Mercado', catNome: 'Mercado', ...(gastoHoje.value > 0 ? { valor: gastoHoje.value } : {}) })); location.hash = 'financas'; }
 
     // histórico de preços (gráfico, média, mínimo) + preço previsto
-    const ph = reactive({ aberto: false, l: null, prev: '', marca: '' });
-    function abrirHist(l) { Object.assign(ph, { aberto: true, l, prev: l.precoEst != null ? String(l.precoEst).replace('.', ',') : '', marca: l.marca || '' }); }
+    const ph = reactive({ aberto: false, l: null, prev: '', marca: '', cat: '', locais: [] });
+    function abrirHist(l) { Object.assign(ph, { aberto: true, l, prev: l.precoEst != null ? String(l.precoEst).replace('.', ',') : '', marca: l.marca || '', cat: (l.catId || '') + '|' + (l.subIdV || ''), locais: [...(l.locaisV || [])] }); }
     const phH = computed(() => ph.l ? hist(ph.l) : null);
     const grafico = computed(() => {
       const h = phH.value; if (!h) return null;
@@ -171,14 +185,18 @@ export default {
       const linha = pts.map((p) => p.x + ',' + p.y).join(' ');
       return { pts, linha, area: `${pts[0].x},${H} ${linha} ${pts[pts.length - 1].x},${H}`, yMedia: y(h.media) };
     });
+    const altLocal = (n) => { const i = ph.locais.indexOf(n); if (i >= 0) ph.locais.splice(i, 1); else ph.locais.push(n); };
     async function salvarPrev() {
       const p = ph.prev.trim() ? lerNumero(ph.prev) : null;
       if (p != null && !(p > 0)) return avisar('Preço inválido');
-      await S.editarEntrada(ph.l.id, { precoEst: p, marca: ph.marca.trim() }); ph.aberto = false; avisar('Salvo');
+      const [c, sb] = (ph.cat || '|').split('|'), extra = { categoriaId: c || null, subId: sb || null, locais: [...ph.locais] };
+      await S.editarEntrada(ph.l.id, { precoEst: p, marca: ph.marca.trim(), ...(ph.l.itemId ? {} : extra) });
+      if (ph.l.itemId) await db.itens.update(ph.l.itemId, { ...extra, atualizadoEm: new Date().toISOString() }); // ligado ao estoque: categoria e locais valem para o item
+      ph.aberto = false; avisar('Salvo');
     }
     async function apagarReg(r) { if (await confirmar({ titulo: 'Apagar preço', texto: 'Apagar este registro de preço?', ok: 'Apagar', perigo: true })) await PR.excluir(r.id); }
     const fd = (s) => s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(2, 4);
-    return { UNIDADES, mudarUn, busca, pcKg, fmtCont: PR.fmtCont, porKg: PR.porKg, locais, carrinho, loc, trocarLocal, salvarNovoLocal, fz, abrirFinalizar, fzTotal, finalizar, corredores, compradosHoje, tops, campoNovo, focarNovo, corCat, emoCat, acabando, adicionarAcabando, linhas, total, novoBase, novoHist, pc, pcSub, confirmarCompra, gastoHoje, ph, abrirHist, phH, grafico, salvarPrev, apagarReg, fd, fmtR: PR.fmtR, lancarGasto, lista, cats, novo, adicionar, mudarQtd, remover, comprar, perg, responder, compartilhar, fmtNum, UNIDADES };
+    return { soLocal, alternarSoLocal, ocultosLocal, optCats, altLocal, UNIDADES, mudarUn, busca, pcKg, fmtCont: PR.fmtCont, porKg: PR.porKg, locais, carrinho, loc, trocarLocal, salvarNovoLocal, fz, abrirFinalizar, fzTotal, finalizar, corredores, compradosHoje, tops, campoNovo, focarNovo, corCat, emoCat, acabando, adicionarAcabando, linhas, total, novoBase, novoHist, pc, pcSub, confirmarCompra, gastoHoje, ph, abrirHist, phH, grafico, salvarPrev, apagarReg, fd, fmtR: PR.fmtR, lancarGasto, lista, cats, novo, adicionar, mudarQtd, remover, comprar, perg, responder, compartilhar, fmtNum, UNIDADES };
   },
   template: `
   <section class="pilha">
@@ -186,7 +204,9 @@ export default {
       <span>📍 Onde estou</span>
       <select v-if="!loc.novo" :value="locais.atual" @change="trocarLocal($event.target.value)" aria-label="Local da compra"><option value="">— escolher —</option><option v-for="x in locais.lista" :key="x" :value="x">{{ x }}</option><option value="__novo">+ Novo local…</option></select>
       <template v-else><input v-model="loc.nome" placeholder="Ex.: Assaí, Feira, Farmácia" @keyup.enter="salvarNovoLocal"><button class="btn mini primario" @click="salvarNovoLocal">OK</button><button class="btn mini" @click="loc.novo=false">×</button></template>
+      <button v-if="locais.atual && !loc.novo" class="cm-sololocal" :class="{ on: soLocal }" @click="alternarSoLocal" :title="'Mostrar só itens de ' + locais.atual">{{ soLocal ? '✓ só daqui' : 'só daqui' }}</button>
     </div>
+    <p v-if="ocultosLocal" class="dica cm-ocultos">{{ ocultosLocal }} item(ns) de outros locais escondido(s).</p>
     <div class="cm-busca"><span>🔍</span><input v-model="busca" placeholder="Buscar na lista" aria-label="Buscar na lista"><button v-if="busca" class="btn-x" aria-label="Limpar busca" @click="busca=''">×</button></div>
     <p v-if="busca && !corredores.length" class="suave">Nada encontrado na lista.</p>
     <button v-if="carrinho && carrinho.itens && carrinho.itens.length" class="cm-finalizar" @click="abrirFinalizar">🧾 Finalizar compra · {{ carrinho.itens.length }} item(ns) · <b>{{ fmtR(carrinho.total) }}</b></button>
@@ -195,6 +215,7 @@ export default {
       <input v-model="novo.qtd" inputmode="decimal" aria-label="Quantidade" class="curto">
       <span class="curto-un"><SeletorUnidade v-model="novo.unidade"></SeletorUnidade></span>
       <input v-model="novo.marca" placeholder="Marca (opcional)" aria-label="Marca" class="cm-marca-in">
+      <select v-model="novo.cat" class="cm-cat-in" aria-label="Categoria"><option value="">Categoria (opcional)</option><template v-for="o in optCats" :key="o.t.id"><option :value="o.t.id + '|'">{{ emoCat(o.t) }} {{ o.t.nome }}</option><option v-for="sb in o.subs" :key="sb.id" :value="o.t.id + '|' + sb.id">&nbsp;&nbsp;&nbsp;› {{ sb.nome }}</option></template></select>
       <input v-model="novo.preco" inputmode="decimal" :placeholder="'Preço R$/' + novoBase + (novoHist ? ' (último ' : ' (opcional)') + (novoHist ? '' + novoHist.ult.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) + ')' : '')" :aria-label="'Preço previsto por ' + novoBase" class="cresce">
       <button class="btn primario" type="submit">Adicionar</button>
     </form>
@@ -210,7 +231,7 @@ export default {
       <div v-for="l in g.itens" :key="l.id" class="linha cm-li">
         <button class="check" @click="comprar(l)" :aria-label="'Marcar ' + l.nome + ' como comprado'"></button>
         <button class="linha-info" @click="abrirHist(l)" :aria-label="'Preços de ' + l.nome">
-          <strong>{{ l.nome }}<small v-if="l.marcaV" class="cm-marca">· {{ l.marcaV }}</small><small v-if="l.contV" class="cm-marca">· {{ fmtCont(l.contV) }}</small><small v-if="l.subNome" class="cm-subtag">{{ l.subNome }}</small></strong>
+          <strong>{{ l.nome }}<small v-if="l.marcaV" class="cm-marca">· {{ l.marcaV }}</small><small v-if="l.contV" class="cm-marca">· {{ fmtCont(l.contV) }}</small><small v-if="l.melhor" class="cm-melhor">💡 {{ l.melhor.marca }} {{ l.melhor.txt }}</small><small v-if="l.subNome" class="cm-subtag">{{ l.subNome }}</small></strong>
           <span class="suave preco-linha"><template v-if="l.preco != null"><b class="num">{{ fmtR(l.preco) }}/{{ l.b.base }}</b>{{ l.precoEst != null ? ' previsto' : '' }}<template v-if="l.sub != null"> · <b class="num">{{ fmtR(l.sub) }}</b></template><template v-if="l.h"> · mín {{ fmtR(l.h.min) }}</template></template><template v-else>{{ l.itemId ? 'do estoque' : 'manual' }} · sem preço</template></span>
         </button>
         <input class="qtd" :value="fmtNum(l.qtd)" inputmode="decimal" :aria-label="'Quantidade de ' + l.nome" @change="mudarQtd(l, $event.target.value)">
@@ -230,6 +251,7 @@ export default {
         <div v-for="(x, i) in fz.itens" :key="i" class="cm-fz-it"><span class="cresce"><b>{{ x.nome }}</b><small class="suave">{{ x.marca ? x.marca + ' · ' : '' }}{{ fmtNum(x.qtd) }} {{ x.unidade }} · {{ fmtR(x.valor) }}/{{ x.base }}</small></span><b class="num">{{ fmtR(x.subtotal) }}</b><button class="btn-x" aria-label="Tirar da compra" @click="fz.itens.splice(i, 1)">×</button></div>
       </div>
       <div class="cm-fz-tot"><span>Total</span><b class="num">{{ fmtR(fzTotal) }}</b></div>
+      <label class="cm-chk"><input type="checkbox" v-model="fz.fin"> Lançar em Finanças (abre o lançamento preenchido para você confirmar)</label>
       <div class="acoes"><button class="btn" @click="fz.aberto=false">Continuar comprando</button><span class="espaco"></span><button class="btn primario" @click="finalizar">Finalizar</button></div>
     </Modal>
 
@@ -261,6 +283,8 @@ export default {
       <p v-else class="suave">Ainda sem compras registradas. O preço entra no histórico quando você marca o item como comprado.</p>
       <label class="campo">Preço previsto para esta compra (por {{ ph.l.b.base }}) <input v-model="ph.prev" inputmode="decimal" placeholder="opcional"></label>
       <label class="campo">Marca desta compra <input v-model="ph.marca" :placeholder="ph.l.marcaItem ? 'preferida: ' + ph.l.marcaItem : 'opcional'"></label>
+      <label class="campo">Categoria{{ ph.l.itemId ? ' (vale para o item do estoque)' : '' }} <select v-model="ph.cat"><option value="|">Sem categoria</option><template v-for="o in optCats" :key="o.t.id"><option :value="o.t.id + '|'">{{ emoCat(o.t) }} {{ o.t.nome }}</option><option v-for="sb in o.subs" :key="sb.id" :value="o.t.id + '|' + sb.id">&nbsp;&nbsp;&nbsp;› {{ sb.nome }}</option></template></select></label>
+      <div v-if="locais.lista.length" class="campo"><span>Onde comprar <small class="suave">(vazio = qualquer lugar)</small></span><div class="cm-locchips"><button v-for="n in locais.lista" :key="n" type="button" :class="{ on: ph.locais.includes(n) }" @click="altLocal(n)">{{ n }}</button></div></div>
       <div class="acoes"><button class="btn" @click="ph.aberto=false">Fechar</button><button class="btn primario" @click="salvarPrev">Salvar</button></div>
     </Modal>
 

@@ -17,7 +17,7 @@ export default {
     const cats = vivo(() => db.categorias.filter((c) => !c.excluido).toArray(), []);
     const tops = computed(() => cats.value.filter((c) => !c.paiId).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')));
     const it = props.item || {};
-    const form = reactive({ id: it.id || null, nome: it.nome || '', marca: it.marca || '', contQtd: it.conteudo?.qtd ? String(it.conteudo.qtd).replace('.', ',') : '', contUn: it.conteudo?.un || 'g', categoriaId: it.categoriaId || '', subId: it.subId || '', novaCat: '', novaSub: '', unidade: it.unidade || 'un',
+    const form = reactive({ id: it.id || null, nome: it.nome || '', marca: it.marca || '', locais: [...(it.locais || [])], contQtd: it.conteudo?.qtd ? String(it.conteudo.qtd).replace('.', ',') : '', contUn: it.conteudo?.un || 'g', categoriaId: it.categoriaId || '', subId: it.subId || '', novaCat: '', novaSub: '', unidade: it.unidade || 'un',
       saldo: it.id ? fmtNum(props.saldo || 0) : '0', repo: fmtNum(it.qtdReposicaoPadrao || 1), passo: fmtNum(it.passoBaixa || 1) });
     const subs = computed(() => cats.value.filter((c) => c.paiId && c.paiId === form.categoriaId).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')));
     watch(() => form.categoriaId, () => { if (form.subId && form.subId !== '__nova' && !subs.value.some((s) => s.id === form.subId)) form.subId = ''; });
@@ -31,7 +31,7 @@ export default {
       let categoriaId = form.categoriaId || null, subId = form.subId || null;
       if (categoriaId === '__nova') { if (!form.novaCat.trim()) return avisar('Informe o nome da nova categoria'); categoriaId = await S.salvarCategoria(null, form.novaCat, { paiId: null }); subId = null; }
       if (subId === '__nova') { if (!form.novaSub.trim()) return avisar('Informe o nome da subcategoria'); subId = await S.salvarCategoria(null, form.novaSub, { paiId: categoriaId }); }
-      await S.salvarItem({ id: form.id, nome: form.nome, marca: form.marca, conteudo: lerNumero(form.contQtd) > 0 ? { qtd: lerNumero(form.contQtd), un: form.contUn } : null, categoriaId, subId, unidade: form.unidade, saldo, qtdReposicaoPadrao: repo, passoBaixa: passo });
+      await S.salvarItem({ id: form.id, nome: form.nome, marca: form.marca, locais: form.locais, conteudo: lerNumero(form.contQtd) > 0 ? { qtd: lerNumero(form.contQtd), un: form.contUn } : null, categoriaId, subId, unidade: form.unidade, saldo, qtdReposicaoPadrao: repo, passoBaixa: passo });
       avisar('Item salvo'); emit('fechar');
     }
     async function excluir() {

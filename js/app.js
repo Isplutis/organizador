@@ -9,7 +9,8 @@ import Busca from './modulos/busca.js';
 import Estoque from './modulos/estoque.js';
 import Financas from './modulos/financas.js';
 import Saude from './modulos/saude.js';
-import Config from './modulos/config.js';
+import Config, { VERSAO } from './modulos/config.js';
+import { db } from './db.js';
 import Rotina from './modulos/rotina.js';
 import Estudos from './modulos/estudos.js';
 import CronFlutuante from './modulos/cron-flutuante.js';
@@ -23,6 +24,7 @@ import { garantirAgua, migracoes } from './servicos/rotina-servico.js';
 import { garantirEstudos } from './servicos/estudos-servico.js';
 import { garantirFinancas } from './servicos/fin-servico.js';
 import { garantirCasa } from './servicos/casa-servico.js';
+import * as LUA from './servicos/lua-servico.js';
 import { iniciarCripto } from './servicos/cripto-servico.js';
 
 const EmBreve = (nome) => ({ template: `<p class="vazio">${nome}: módulo de uma etapa futura.</p>` });
@@ -109,10 +111,22 @@ const App = {
 };
 
 // Dados automáticos (ids fixos, não duplicam entre aparelhos)
-iniciarCripto().then(garantirAgua).then(migracoes).then(garantirEstudos).then(garantirFinancas).then(garantirCasa).catch((e) => console.error(e))
+iniciarCripto().then(garantirAgua).then(migracoes).then(garantirEstudos).then(garantirFinancas).then(garantirCasa).then(async () => { const c = await db.meta.get('luaCfg'); if (c) await LUA.garantirPasseio(); }).catch((e) => console.error(e))
   .then(() => import('./servicos/online-servico.js')).then((m) => m.atualizarOnline()).catch(() => { /* compras online é opcional */ });
 
-createApp(App).mount('#app');
+const app = createApp(App);
+// Erros aparecem na tela (com botão copiar) para facilitar o diagnóstico
+function mostrarErro(msg) {
+  try {
+    let el = document.getElementById('erro-app');
+    if (!el) { el = document.createElement('div'); el.id = 'erro-app'; el.innerHTML = '<b>⚠ Erro no app</b><pre></pre><div><button data-a="c">Copiar</button><button data-a="x">Fechar</button></div>'; document.body.appendChild(el);
+      el.addEventListener('click', (e) => { const a = e.target.dataset.a; if (a === 'x') el.remove(); if (a === 'c') navigator.clipboard?.writeText(el.querySelector('pre').textContent); }); }
+    const pre = el.querySelector('pre'); pre.textContent = (pre.textContent ? pre.textContent + '\n' : '') + `[${VERSAO}] ${location.hash || '#'} · ${msg}`.slice(0, 600);
+  } catch { /* nada */ }
+}
+app.config.errorHandler = (err, inst, info) => { console.error(err); mostrarErro(`${err?.message || err} · ${inst?.$options?.name || inst?.$options?.__name || ''} · ${info} · ${(err?.stack || '').split('\n').slice(1, 3).join(' | ').replace(/https?:\/\/[^/]+/g, '')}`); };
+window.addEventListener('unhandledrejection', (e) => mostrarErro('promessa: ' + (e.reason?.message || e.reason)));
+app.mount('#app');
 instalarDicas();
 
 // Pede ao navegador para não apagar os dados sozinho.

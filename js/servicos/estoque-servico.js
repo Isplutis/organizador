@@ -77,14 +77,14 @@ export async function comprar(entradaId) {
 }
 
 // Item manual comprado: cadastrar no estoque (sim) ou só tirar da lista (não).
-export async function resolverManual(entradaId, cadastrar, { categoriaId = null, unidade } = {}) {
+export async function resolverManual(entradaId, cadastrar, { categoriaId = null, subId = null, unidade } = {}) {
   return db.transaction('rw', TABELAS, async () => {
     const l = await db.lista.get(entradaId);
     if (!l) return;
     if (cadastrar) {
       const id = uid();
       await db.itens.add({
-        id, nome: l.nome, marca: l.marca || '', categoriaId, unidade: unidade || l.unidade, qtdReposicaoPadrao: l.qtd,
+        id, nome: l.nome, marca: l.marca || '', categoriaId: categoriaId || l.categoriaId || null, subId: subId || (categoriaId ? null : l.subId) || null, locais: l.locais || [], conteudo: l.conteudo || null, unidade: unidade || l.unidade, qtdReposicaoPadrao: l.qtd,
         passoBaixa: 1, atualizadoEm: agora(), excluido: false
       });
       await addMov(id, l.qtd, 'reposicao');
@@ -96,13 +96,13 @@ export async function resolverManual(entradaId, cadastrar, { categoriaId = null,
 }
 
 // Adiciona item manual. Se o nome bater com um item do estoque, vincula a ele.
-export async function addManual(nome, qtd, unidade, precoEst = null, marca = '') {
+export async function addManual(nome, qtd, unidade, precoEst = null, marca = '', categoriaId = null, subId = null) {
   nome = nome.trim();
   const existente = await db.itens.filter((i) => !i.excluido && i.nome.toLowerCase() === nome.toLowerCase()).first();
   if (existente) { const pend = await pendenteDoItem(existente.id); if (pend) { if ((marca || '').trim()) await db.lista.update(pend.id, { marca: marca.trim(), atualizadoEm: agora() }); return { duplicado: true, marcou: !!(marca || '').trim() }; } }
   await db.lista.add({
     id: uid(), itemId: existente?.id || null, nome: existente?.nome || nome, qtd,
-    unidade: existente?.unidade || unidade || 'un', origem: 'manual', status: 'pendente', precoEst, marca: (marca || '').trim(),
+    unidade: existente?.unidade || unidade || 'un', origem: 'manual', status: 'pendente', precoEst, marca: (marca || '').trim(), categoriaId: existente ? null : categoriaId, subId: existente ? null : subId,
     atualizadoEm: agora(), excluido: false
   });
   return { vinculado: !!existente };
@@ -116,7 +116,7 @@ export async function editarEntrada(id, campos) {
 export async function salvarItem(dados) {
   return db.transaction('rw', TABELAS, async () => {
     const base = {
-      nome: dados.nome.trim(), marca: (dados.marca || '').trim(), conteudo: dados.conteudo && dados.conteudo.qtd > 0 ? dados.conteudo : null, categoriaId: dados.categoriaId || null, subId: dados.subId || null, unidade: dados.unidade.trim(),
+      nome: dados.nome.trim(), marca: (dados.marca || '').trim(), locais: dados.locais || [], conteudo: dados.conteudo && dados.conteudo.qtd > 0 ? dados.conteudo : null, categoriaId: dados.categoriaId || null, subId: dados.subId || null, unidade: dados.unidade.trim(),
       qtdReposicaoPadrao: dados.qtdReposicaoPadrao, passoBaixa: dados.passoBaixa,
       atualizadoEm: agora(), excluido: false
     };

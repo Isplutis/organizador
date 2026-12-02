@@ -78,10 +78,11 @@ export default {
     const ctxSug = computed(() => ({ caixinhas: D.caixinhas.value, mapa: cfgPl.value?.mapa || {}, regras: cfgPl.value?.regras || [], categorias: D.categorias.value, cartoes: D.cartoes.value, contas: D.contas.value, lancs: D.lancs.value, importados: imps.value }));
     const fatSug = (x) => { const kk = k.value, base = x.parcela?.n > 1 ? (x.parcela.compra || x.data) : x.data, f0 = kk?.configurado ? F.faturaDe(kk, base) : F.mesDe(base); return x.parcela?.n > 1 && x.parcela.compra ? F.addMes(f0, x.parcela.n - 1) : f0; };
     const est = reactive({});
+    const sugCat = (x) => { try { return P.aplicaRegra(ctxSug.value.regras, x.descricao || '')?.categoriaId || P.sugerir({ ...x, descricao: x.descricao || '' }, ctxSug.value)?.categoriaId || ''; } catch (e) { console.warn('sugestão', e); return ''; } };
     const revisar = computed(() => {
       const ids = new Set(contasBanco.value), lim = somaDias(hojeStr(), -P.JANELA_CARTAO);
-      return imps.value.filter((x) => ids.has(x.conta) && (x.status === 'historico' || x.status === 'pendente') && !x.lancId && x.data >= lim).sort((a, b) => b.data.localeCompare(a.data)).map((x) => {
-        if (!est[x.id]) { const pag = !x.saida && P.RE_PAGAMENTO.test(x.descricao || ''); est[x.id] = { sel: true, fat: fatSug(x), nome: x.descricao, pag, cat: pag ? '' : (x.categoriaApp || P.aplicaRegra(ctxSug.value.regras, x.descricao)?.categoriaId || P.sugerir({ ...x }, ctxSug.value).categoriaId || '') }; }
+      return imps.value.filter((x) => !x._bloq && x.data && x.valor != null && ids.has(x.conta) && (x.status === 'historico' || x.status === 'pendente') && !x.lancId && x.data >= lim).sort((a, b) => b.data.localeCompare(a.data)).map((x) => {
+        if (!est[x.id]) { const pag = !x.saida && P.RE_PAGAMENTO.test(x.descricao || ''); est[x.id] = { sel: true, fat: fatSug(x), nome: x.descricao, pag, cat: pag ? '' : (x.categoriaApp || sugCat(x)) }; }
         return { x, e: est[x.id] };
       });
     });

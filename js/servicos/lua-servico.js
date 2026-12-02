@@ -26,7 +26,7 @@ export async function garantirPasseio(cfg) {
   const a = await db.atividades.get(ATIV_PASSEIO);
   if (!a) { await db.atividades.put({ id: ATIV_PASSEIO, nome: 'Passear com a Lua 🐾', tipo: 'fixo', modoHora: 'ate', agua: false, outraPessoa: 'Lavinia', versoes: [{ desde: hojeStr(), horarios: TODOS(hs) }], criadoEm: hojeStr(), desativadoEm: null, atualizadoEm: agora(), excluido: false }); return; }
   const atual = versaoEm(a.versoes, hojeStr())?.horarios?.[0] || [];
-  if (JSON.stringify(atual) === JSON.stringify(hs) && !a.excluido) return;
+  if (JSON.stringify(atual) === JSON.stringify(hs) && !a.excluido && !a.desativadoEm) return;
   const versoes = [...(a.versoes || []).filter((v) => v.desde < hojeStr()), { desde: hojeStr(), horarios: TODOS(hs) }];
   await db.atividades.update(ATIV_PASSEIO, { versoes, excluido: false, desativadoEm: null, atualizadoEm: agora() });
 }
