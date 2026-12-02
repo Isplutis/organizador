@@ -4,6 +4,7 @@ import { db, vivo } from '../db.js';
 import { avisar } from '../ui.js';
 import { hojeStr } from '../servicos/rotina-servico.js';
 import * as F from '../servicos/fin-servico.js';
+import * as JG from '../servicos/jogo-servico.js';
 import * as CDI from '../servicos/cdi-servico.js';
 import Resumo from './fin-resumo.js';
 import { Lancamentos, Categorias, Metas } from './fin-listas.js';
@@ -56,6 +57,18 @@ export default {
     watch(config, (v) => { sessionStorage.setItem('finAjAberto', v ? '1' : ''); if (!v) sessionStorage.removeItem('finAjSec'); });
     const finDe = (m) => F.criarFin({ cdi: cdiV.value?.fatores, contas: D.contas.value, cartoes: D.cartoes.value, categorias: D.categorias.value, caixinhas: D.caixinhas.value, fixas: D.fixas.value,
       lancs: D.lancs.value, cotacao: cot.value.valor, hoje: hojeStr(), inicio: D.inicio.value?.data || '' }, visao.value, m);
+    // Jogo: resumo só com contagens (depósitos em caixinha e meses dentro do orçamento), gravado quando Finanças está aberta
+    let tJogo = null;
+    watch([liberado, D.lancs, D.categorias], ([lib]) => {
+      if (!lib) return; clearTimeout(tJogo);
+      tJogo = setTimeout(() => {
+        try {
+          const finPf = (m) => F.criarFin({ cdi: cdiV.value?.fatores, contas: D.contas.value, cartoes: D.cartoes.value, categorias: D.categorias.value, caixinhas: D.caixinhas.value, fixas: D.fixas.value,
+            lancs: D.lancs.value, cotacao: cot.value.valor, hoje: hojeStr(), inicio: D.inicio.value?.data || '' }, 'pf', m);
+          JG.gravarRiqueza(JG.resumoRiqueza({ lancs: D.lancs.value, categorias: D.categorias.value, finDoMes: finPf, inicio: D.inicio.value?.data || '', addMes: F.addMes })).catch(() => {});
+        } catch { /* o resumo do jogo é opcional */ }
+      }, 2000);
+    }, { immediate: true });
     provide('fin', { finDe, fin, D, cot, visao, mes, irAba: (k) => { aba.value = k; sessionStorage.setItem('finAba', k); }, abrirLanc, abrirConfig: () => { config.value = true; } });
     const mudarMes = (n) => { mes.value = F.addMes(mes.value, n); };
     const inicioTxt = computed(() => { const d = D.inicio.value?.data; return d && hojeStr() < d ? d.split('-').reverse().join('/') : ''; });

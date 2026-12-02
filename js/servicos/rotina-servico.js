@@ -228,7 +228,7 @@ async function avisarXP(atividadeId, valor) {
     const J = await import('./jogo-servico.js'), { xpPop } = await import('../ui.js');
     const casa = atividadeId.startsWith('casa:') ? await db.casaTarefas.get(atividadeId.slice(5)) : null;
     const a = casa ? null : await db.atividades.get(atividadeId);
-    const r = a?.agua ? null : J.xpDaMarcacao(a, valor, casa);
+    const r = a?.agua ? null : J.xpDaMarcacao(a, valor, casa, J.fontesCom(await db.meta.get('jogoCfg')));
     if (r) xpPop(`+${r.xp} XP · ${J.nomeHab(r.hab)}`);
   } catch { /* o aviso é opcional */ }
 }

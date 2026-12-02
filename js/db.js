@@ -61,6 +61,8 @@ db.version(15).stores({ diario: 'id, data' });
 db.version(16).stores({ casaTarefas: 'id', casaNotas: 'id' });
 // v17: histórico de compras (carrinho aberto + compras finalizadas)
 db.version(17).stores({ cmCompras: 'id, data, status' });
+// v18: jogo — herói (1 registro por conta) e gastos de ouro
+db.version(18).stores({ jHeroi: 'id', jGastos: 'id, data' });
 // IMPORTANTE: novas versões só ACRESCENTAM tabelas/campos. Nada é apagado ao atualizar o app.
 }
 esquema(db); esquema(dbCru);
