@@ -1,7 +1,7 @@
 // Rotina > Semana: faixa da semana (dom–sáb) com anéis, cabeçalho do dia, sem horário, linha do tempo e Nesta semana.
 import { ref, computed, inject, provide, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo, fmtNum } from '../db.js';
-import * as A from '../servicos/agenda-servico.js';
+import * as A from '../servicos/extras-servico.js';
 import * as LU from '../servicos/lua-servico.js';
 import * as DS from '../servicos/dia-servico.js';
 import { avisar } from '../ui.js';
@@ -82,7 +82,7 @@ export default {
       return d > 0 ? 'Dia futuro — não é possível marcar.' : d === 0 ? '' : d === -1 ? 'Ontem — último dia editável. Sem marcação conta como falha.' : 'Bloqueado — só hoje e ontem podem ser alterados.';
     });
     const ocs = computed(() => c.value.ocorrencias(sel.value).map((o) => ({ ...o, st: c.value.status(o, sel.value), marca: c.value.marcaDe(o.id) })));
-    // compromissos da Agenda no dia (não contam no percentual)
+    // atividades fora da rotina no dia (não contam no percentual)
     const compromissos = vivo(() => db.aCompromissos.toArray(), []);
     // lembretes da Lua (remédios, refeições, preventivos, banho): não contam no %
     const luaRegs = vivo(() => db.luaReg.toArray(), []), luaPlanos = vivo(() => db.luaPlanos.toArray(), []), luaCfg = vivo(() => LU.lerCfg(), LU.CFG_PADRAO);

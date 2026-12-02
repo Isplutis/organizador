@@ -43,7 +43,7 @@ db.version(6).stores({ oDesejos: 'id', oPrecos: 'id, desejoId', oPedidos: 'id' }
 db.version(7).stores({ precosMercado: 'id, itemId, chave, data' });
 // v8: Metas pessoais e Leituras
 db.version(8).stores({ pMetas: 'id', pLeituras: 'id' });
-// v9: Agenda (compromissos e aniversários)
+// v9: aCompromissos — hoje guarda as atividades fora da rotina (a Agenda foi removida na v1.6)
 db.version(9).stores({ aCompromissos: 'id, data' });
 // v10: Open Finance (movimentações importadas da Pluggy)
 db.version(10).stores({ fImport: 'id, status, conta, data' });

@@ -12,9 +12,9 @@ import { iniciarCripto } from './servicos/cripto-servico.js';
 const CLIENT_ID_PADRAO = '910016391965-7obnvg7qcv9ch7735ki8ccs9373v0nom.apps.googleusercontent.com';
 const ESCOPO = 'https://www.googleapis.com/auth/drive.appdata';
 const ARQUIVO = 'organizador.json';
-// Google Calendar (opcional): escreve só numa agenda criada pelo app ("Organizador") e lê as demais
+
 const escopoAtual = () => ESCOPO;
-// Google Agenda removida (v1.5): limpa o que ela guardava neste aparelho
+// Google Agenda removida (v1.6): limpa o que ela guardava neste aparelho
 try { ['cal.ativo', 'cal.ultimo', 'cal.cache', 'cal.enviados', 'agendaModo'].forEach((k) => localStorage.removeItem(k)); } catch { /* sem armazenamento */ }
 const TABELAS = ['categorias', 'itens', 'lista', 'atividades', 'marcacoes', 'agua', 'viagens',
   'cursos', 'disciplinas', 'unidades', 'secoes', 'aulas', 'sessoes', 'duoRating',

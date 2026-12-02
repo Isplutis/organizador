@@ -5,7 +5,7 @@ import { vivo } from '../db.js';
 import { avisar } from '../ui.js';
 import * as DS from '../servicos/dia-servico.js';
 import { hojeStr } from '../servicos/rotina-servico.js';
-import { salvarCompromisso } from '../servicos/agenda-servico.js';
+import { salvarCompromisso } from '../servicos/extras-servico.js';
 import PlanoCampos from './plano-campos.js';
 import Passos from './passos.js';
 

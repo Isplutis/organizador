@@ -48,7 +48,7 @@ export default {
       <h3 class="pz-perg">Algo fora da rotina?</h3>
       <div class="pc-add"><input v-model="f.nome" placeholder="Ex.: dentista, reunião" @keyup.enter="addExtra"><input type="time" v-model="f.hora" aria-label="Horário"><button class="btn primario" @click="addExtra" aria-label="Adicionar">+</button></div>
       <div v-for="(x, i) in f.extras" :key="i" class="pc-ex"><span>{{ x.hora || '—' }}</span><b>{{ x.nome }}</b><button class="btn-x" aria-label="Remover" @click="f.extras.splice(i, 1)">×</button></div>
-      <p v-if="!f.extras.length" class="pz-info">Vai para a agenda do dia. Se não tiver nada, toque em Pular.</p>
+      <p v-if="!f.extras.length" class="pz-info">Entra no To-Do do dia, sem contar no %. Se não tiver nada, toque em Pular.</p>
     </template>
 
     <template v-else-if="parte==='ajustes'">

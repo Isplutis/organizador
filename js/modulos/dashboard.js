@@ -6,7 +6,7 @@ import { mapaSaldos } from '../servicos/estoque-servico.js';
 import { criarCalc, hojeStr, lerCfgAgua, beber, ritmoAgua, marcar } from '../servicos/rotina-servico.js';
 import * as DS from '../servicos/dia-servico.js';
 import { casaVivo } from '../servicos/casa-servico.js';
-import * as A from '../servicos/agenda-servico.js';
+import * as A from '../servicos/extras-servico.js';
 import * as S from '../servicos/sono-servico.js';
 import * as XS from '../servicos/xadrez-servico.js';
 import { estado as cripto } from '../servicos/cripto-servico.js';

@@ -10,7 +10,7 @@ import * as D from '../servicos/diario-servico.js';
 import * as C from '../servicos/cripto-servico.js';
 import { diasDeEstudo } from '../servicos/estudos-servico.js';
 import { lerMeta as lerMetaSono, fmtDur, minutosEntre } from '../servicos/sono-servico.js';
-import { salvarCompromisso } from '../servicos/agenda-servico.js';
+import { salvarCompromisso } from '../servicos/extras-servico.js';
 import { fmtR } from '../servicos/fin-servico.js';
 import PlanoCampos from './plano-campos.js';
 import Passos from './passos.js';

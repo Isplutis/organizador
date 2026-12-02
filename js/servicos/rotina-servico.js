@@ -9,7 +9,7 @@ export const hojeStr = () => ds(new Date());
 export const somaDias = (s, n) => { const d = pd(s); d.setDate(d.getDate() + n); return ds(d); };
 export const difDias = (a, b) => Math.round((pd(a) - pd(b)) / 864e5);
 export const segundaDe = (s) => somaDias(s, -((pd(s).getDay() + 6) % 7));
-// a semana da Rotina começa no domingo (igual à Agenda); Estudos continua de segunda a domingo
+// a semana da Rotina começa no domingo; Estudos continua de segunda a domingo
 export const inicioSemana = (s) => somaDias(s, -pd(s).getDay());
 export const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
