@@ -104,6 +104,7 @@ const App = {
       <CasaDuplicadas></CasaDuplicadas>
     </div>
     <Busca v-if="buscaAberta" @fechar="buscaAberta=false" @ir="irBusca"></Busca>
+    <div v-if="ui.xp" :key="ui.xp.k" class="xp-pop" aria-live="polite">{{ ui.xp.texto }}</div>
     <div v-if="ui.toast" class="toast" role="status">{{ ui.toast }}</div>
     <Confirmacao></Confirmacao>
   </div>`

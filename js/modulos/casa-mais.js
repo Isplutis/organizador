@@ -4,6 +4,7 @@ import { db, vivo, uid } from '../db.js';
 import { avisar, confirmar, Modal } from '../ui.js';
 import * as CA from '../servicos/casa-servico.js';
 import * as R from '../servicos/rotina-servico.js';
+import { DIFS } from '../servicos/jogo-servico.js';
 
 export const Historico = {
   setup() {
@@ -82,8 +83,8 @@ export const Ajustes = {
       return g.filter((x) => x[1].length);
     });
     const ed = reactive({ on: false, t: null });
-    function novo() { Object.assign(ed, { on: true, t: { nome: '', ic: '🏠', freq: 'semanal', dias: [(new Date().getDay())], cada: 15, inicio: c.hoje.value, hora: '', pessoas: [], rotina: true } }); }
-    function editar(t) { Object.assign(ed, { on: true, t: JSON.parse(JSON.stringify({ cada: 15, inicio: c.hoje.value, ...t })) }); }
+    function novo() { Object.assign(ed, { on: true, t: { nome: '', ic: '🏠', freq: 'semanal', dias: [(new Date().getDay())], cada: 15, inicio: c.hoje.value, hora: '', pessoas: [], rotina: true, dificuldade: 'media' } }); }
+    function editar(t) { Object.assign(ed, { on: true, t: JSON.parse(JSON.stringify({ cada: 15, inicio: c.hoje.value, dificuldade: 'media', ...t })) }); }
     const alt = (l, v) => { const i = l.indexOf(v); if (i >= 0) l.splice(i, 1); else l.push(v); };
     async function salvar() {
       const t = ed.t; if (!t.nome.trim()) return avisar('Informe o nome');
@@ -93,7 +94,7 @@ export const Ajustes = {
     }
     async function excluir() { if (await confirmar({ titulo: `Excluir "${ed.t.nome}"?`, texto: 'O histórico já feito fica.', ok: 'Excluir', perigo: true })) { await CA.excluirTarefa(ed.t.id); ed.on = false; } }
     async function pausar() { await CA.pausarTarefa(ed.t, !ed.t.pausadaEm); ed.on = false; avisar(ed.t.pausadaEm ? 'Reativada' : 'Pausada'); }
-    return { COMODOS: CA.COMODOS, comodoDe: CA.comodoDe, c, sec, busca, novaP, addP, renP, delP, grupos, ed, novo, editar, alt, salvar, excluir, pausar, FREQS: CA.FREQS, DSIG };
+    return { DIFS, COMODOS: CA.COMODOS, comodoDe: CA.comodoDe, c, sec, busca, novaP, addP, renP, delP, grupos, ed, novo, editar, alt, salvar, excluir, pausar, FREQS: CA.FREQS, DSIG };
   },
   template: `
   <div class="pilha">
@@ -133,6 +134,8 @@ export const Ajustes = {
         <p class="dica">Depois da primeira, vence {{ ed.t.freq==='cada' ? ed.t.cada + ' dias' : ({ mensal: '30', bimestral: '60', semestral: '182' })[ed.t.freq] + ' dias' }} após a última vez feita.</p>
       </template>
       <label class="campo">Horário (opcional) <input type="time" v-model="ed.t.hora"></label>
+      <div class="dp-rot">Dificuldade no jogo <small class="suave">· XP de Ordem {{ ['diaria','semanal'].includes(ed.t.freq) ? 10 : 30 }}; muda só a vida perdida se atrasar</small></div>
+      <div class="dp-chips ca-ch"><button v-for="(d, k) in DIFS" :key="k" :class="{ on: ed.t.dificuldade===k }" @click="ed.t.dificuldade=k">{{ d.n }}</button></div>
       <div class="dp-rot">Quem pode fazer além de mim</div>
       <div class="dp-chips ca-ch"><button :class="{ on: !ed.t.pessoas.length }" @click="ed.t.pessoas=[]">Só eu</button><button v-for="p in c.pessoas.value" :key="p.id" :class="{ on: ed.t.pessoas.includes(p.id) }" @click="alt(ed.t.pessoas, p.id)">{{ p.nome }}</button></div>
       <p v-if="!c.pessoas.value.length" class="dica">Cadastre pessoas em Ajustes › Pessoas.</p>

@@ -5,7 +5,7 @@ const ARQUIVOS = [
   './', './index.html', './manifest.json', './css/estilo.css',
   './js/app.js', './js/db.js', './js/sync.js', './js/ui.js', './js/servicos/estoque-servico.js',
   './js/modulos/dashboard.js', './js/modulos/estoque.js', './js/modulos/compras.js', './js/modulos/config.js',
-  './js/servicos/rotina-servico.js', './js/modulos/rotina.js', './js/modulos/rotina-semana.js', './js/modulos/rotina-historico.js',
+  './js/servicos/rotina-servico.js', './js/servicos/jogo-servico.js', './js/modulos/jogo.js', './js/modulos/rotina.js', './js/modulos/rotina-semana.js', './js/modulos/rotina-historico.js',
   './js/modulos/rotina-falhas.js', './js/modulos/rotina-form.js', './js/modulos/agua.js',
   './js/modulos/rotina-atividades.js', './js/modulos/rotina-viagem.js', './js/modulos/estoque-itemform.js', './js/modulos/compras-ajustes.js', './js/modulos/compras-analise.js', './js/modulos/lua.js', './js/modulos/lua-abas.js', './js/modulos/lua-estado.js', './js/modulos/lua-flutuante.js', './js/modulos/lua-ficha.js', './js/servicos/lua-servico.js',
   './js/servicos/estudos-servico.js', './js/modulos/estudos.js', './js/modulos/cron-flutuante.js', './js/modulos/estudos-curso.js', './js/modulos/estudos-disciplina.js',
