@@ -3,7 +3,7 @@ import { ref, reactive, computed, inject } from '../../lib/vue.esm-browser.prod.
 import { avisar, confirmar } from '../ui.js';
 import * as F from '../servicos/fin-servico.js';
 import { hojeStr, somaDias } from '../servicos/rotina-servico.js';
-import { db, vivo } from '../db.js';
+import { db, vivo, lerNumero } from '../db.js';
 import * as P from '../servicos/pluggy-servico.js';
 import { emojiCat } from './fin-catpicker.js';
 
@@ -82,7 +82,7 @@ export default {
     const revisar = computed(() => {
       const ids = new Set(contasBanco.value), lim = somaDias(hojeStr(), -P.JANELA_CARTAO);
       return imps.value.filter((x) => !x._bloq && x.data && x.valor != null && ids.has(x.conta) && (x.status === 'historico' || x.status === 'pendente') && !x.lancId && x.data >= lim).sort((a, b) => b.data.localeCompare(a.data)).map((x) => {
-        if (!est[x.id]) { const pag = !x.saida && P.RE_PAGAMENTO.test(x.descricao || ''); est[x.id] = { sel: true, fat: fatSug(x), nome: x.descricao, pag, cat: pag ? '' : (x.categoriaApp || sugCat(x)) }; }
+        if (!est[x.id]) { const pag = !x.saida && P.RE_PAGAMENTO.test(x.descricao || ''); est[x.id] = { sel: true, fat: fatSug(x), nome: x.descricao, valor: String(x.valor).replace('.', ','), pag, cat: pag ? '' : (x.categoriaApp || sugCat(x)) }; }
         return { x, e: est[x.id] };
       });
     });
@@ -104,7 +104,9 @@ export default {
       avisar(`${l.length} de volta para revisão · ${exc} lançamento(s) excluído(s)`);
     }
     const revPorFat = computed(() => { const m = {}; for (const r of revisar.value) (m[r.e.fat] ||= []).push(r); return m; });
-    const revAtual = computed(() => revPorFat.value[atual.value] || []);
+    const ordR = ref(sessionStorage.getItem('finOrdR') || 'recente');
+    const valR = (r) => (r.x.saida ? 1 : -1) * (lerNumero(r.e.valor) || r.x.valor);
+    const revAtual = computed(() => { sessionStorage.setItem('finOrdR', ordR.value); const f = { recente: (a, b) => b.x.data.localeCompare(a.x.data), antigo: (a, b) => a.x.data.localeCompare(b.x.data), maior: (a, b) => valR(b) - valR(a), menor: (a, b) => valR(a) - valR(b), az: (a, b) => (a.e.nome || '').localeCompare(b.e.nome || '', 'pt-BR') }[ordR.value]; return (revPorFat.value[atual.value] || []).slice().sort(f); });
     const revSel = computed(() => revAtual.value.filter((r) => r.e.sel));
     const optFat = computed(() => { const a = aberta.value; return Array.from({ length: 9 }, (_, i) => F.addMes(a, i - 7)); });
     const optCat = computed(() => { const cs = D.categorias.value.filter((c) => !c.excluido); const ord = (a, b) => (a.ordem ?? 99) - (b.ordem ?? 99) || a.nome.localeCompare(b.nome, 'pt-BR'); const out = [];
@@ -116,7 +118,8 @@ export default {
       const l = revSel.value; if (!l.length) return avisar('Nada selecionado');
       if (l.some((r) => !r.e.pag && r.x.saida && !r.e.cat)) return avisar('Escolha a categoria das compras marcadas');
       ocupado.value = true;
-      try { const r = await P.confirmarLote(k.value, l.map((r) => ({ x: r.x, categoriaId: r.e.cat, fatura: r.e.fat, descricao: r.e.nome }))); avisar(`${r.ok} confirmado(s)` + (r.semConta ? ` · ${r.semConta} pagamento(s) sem conta do cartão (defina em Ajustes › Cartões)` : '')); }
+      try { if (l.some((r) => !(lerNumero(r.e.valor) > 0))) { ocupado.value = false; return avisar('Confira os valores marcados'); }
+      const r = await P.confirmarLote(k.value, l.map((r) => ({ x: r.x, categoriaId: r.e.cat, fatura: r.e.fat, descricao: r.e.nome, valor: lerNumero(r.e.valor) }))); avisar(`${r.ok} confirmado(s)` + (r.semConta ? ` · ${r.semConta} pagamento(s) sem conta do cartão (defina em Ajustes › Cartões)` : '')); }
       catch (e) { avisar('Erro: ' + e.message); } finally { ocupado.value = false; }
     }
     async function ignorarSel() { const l = revSel.value; if (!l.length) return avisar('Nada selecionado'); await P.ignorarLote(l.map((r) => r.x)); avisar(l.length + ' ignorado(s)'); }
@@ -130,7 +133,7 @@ export default {
     const editar = (l) => abrirLanc({ editar: l });
     const descCat = (l) => { const c = fin.value.catPor[l.categoriaId]; const t = fin.value.topo(l.categoriaId); return c ? (c.paiId && t ? t.nome + ' › ' + c.nome : c.nome) : 'Sem categoria'; };
     const fn = (v) => (v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    return { ordK, ordenar, confirmadasHoje, desfazerHoje, ignoradas, restaurarIgnoradas, revisar, revPorFat, revAtual, revSel, optFat, optCat, marcarTodos, ocupado, confirmarSel, ignorarSel, irRev, addCompra, moverL, irFat, cartoes, k, escolher, fat, atual, aberta, mover, status, porCat, proximas, hist, mxHist, alertas, pagar, editar, descCat, rotFat, dc, fn, fmtR: F.fmtR };
+    return { lerNumero, valR, ordR, ordK, ordenar, confirmadasHoje, desfazerHoje, ignoradas, restaurarIgnoradas, revisar, revPorFat, revAtual, revSel, optFat, optCat, marcarTodos, ocupado, confirmarSel, ignorarSel, irRev, addCompra, moverL, irFat, cartoes, k, escolher, fat, atual, aberta, mover, status, porCat, proximas, hist, mxHist, alertas, pagar, editar, descCat, rotFat, dc, fn, fmtR: F.fmtR };
   },
   template: `
   <div class="lv-kt">
@@ -173,11 +176,12 @@ export default {
           </template>
           <template v-if="revAtual.length">
             <h3 class="lv-tit lv-tit2">🏦 Do banco para confirmar ({{ revAtual.length }})</h3>
-            <div class="lv-kt-rev-top"><label><input type="checkbox" :checked="revSel.length===revAtual.length" @change="marcarTodos($event.target.checked)"> todas</label><span class="espaco"></span><b class="num">{{ fmtR(revSel.reduce((a, r) => a + (r.x.saida ? r.x.valor : -r.x.valor), 0)) }}</b></div>
+            <select v-if="revAtual.length > 1" v-model="ordR" class="lv-kt-ord" aria-label="Ordenar revisão"><option value="recente">Mais recentes</option><option value="antigo">Mais antigos</option><option value="maior">Maior valor</option><option value="menor">Menor valor</option><option value="az">Nome (A–Z)</option></select>
+            <div class="lv-kt-rev-top"><label><input type="checkbox" :checked="revSel.length===revAtual.length" @change="marcarTodos($event.target.checked)"> todas</label><span class="espaco"></span><b class="num">{{ fmtR(revSel.reduce((a, r) => a + valR(r), 0)) }}</b></div>
             <div v-for="r in revAtual" :key="r.x.id" class="lv-kt-rev" :class="{ off: !r.e.sel }">
               <input type="checkbox" v-model="r.e.sel" :aria-label="'Selecionar ' + r.x.descricao">
               <div class="lv-kt-rev-c">
-                <div class="lv-kt-rev-l1"><span class="num">{{ dc(r.x.data) }}</span><input v-model="r.e.nome" class="lv-kt-rev-nome" aria-label="Descrição"><b class="num" :class="r.x.saida ? 'lv-sai' : 'lv-ent'">{{ r.x.saida ? '' : '−' }}{{ fn(r.x.valor) }}</b></div>
+                <div class="lv-kt-rev-l1"><span class="num">{{ dc(r.x.data) }}</span><input v-model="r.e.nome" class="lv-kt-rev-nome" aria-label="Descrição"><span class="lv-kt-val" :class="r.x.saida ? 'lv-sai' : 'lv-ent'"><small>{{ r.x.saida ? 'R$' : '− R$' }}</small><input v-model="r.e.valor" inputmode="decimal" :aria-label="'Valor de ' + r.x.descricao" :class="{ mudou: lerNumero(r.e.valor) !== r.x.valor }"></span></div>
                 <div class="lv-kt-rev-l2">
                   <small v-if="r.x.parcela" class="lv-kt-parc">{{ r.x.parcela.n }}/{{ r.x.parcela.total }}</small>
                   <span v-if="r.e.pag" class="lv-kt-pagt">💳 pagamento da fatura</span>

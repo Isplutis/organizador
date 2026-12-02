@@ -274,13 +274,13 @@ export const JANELA_CARTAO = 183; // dias
 export async function confirmarLote(cartao, itens) {
   let ok = 0, semConta = 0;
   for (const it of itens) {
-    const x = it.x, nome = (it.descricao || x.descricao || '').trim() || 'Compra';
+    const x = it.x, nome = (it.descricao || x.descricao || '').trim() || 'Compra', valor = it.valor > 0 ? Math.round(it.valor * 100) / 100 : x.valor; // valor pode ser corrigido na revisão
     let lancId;
     if (!x.saida && RE_PAGAMENTO.test(x.descricao || '')) {
       if (!cartao.contaId) { semConta++; continue; }
-      lancId = await F.transferir({ data: x.data, descricao: 'Pagamento fatura ' + cartao.nome, obs: '', de: { contaId: cartao.contaId, moeda: 'BRL' }, para: { cartaoId: cartao.id, fatura: it.fatura }, valorDe: x.valor, valorPara: x.valor });
+      lancId = await F.transferir({ data: x.data, descricao: 'Pagamento fatura ' + cartao.nome, obs: '', de: { contaId: cartao.contaId, moeda: 'BRL' }, para: { cartaoId: cartao.id, fatura: it.fatura }, valorDe: valor, valorPara: valor });
     } else {
-      lancId = await F.lancar({ tipo: x.saida ? 'desp' : 'rec', data: x.data, descricao: nome + (x.parcela ? ` (${x.parcela.n}/${x.parcela.total})` : ''), obs: '', valor: x.valor, moeda: 'BRL', categoriaId: it.categoriaId || null, cartaoId: cartao.id, parcelas: 1, fatura: it.fatura });
+      lancId = await F.lancar({ tipo: x.saida ? 'desp' : 'rec', data: x.data, descricao: nome + (x.parcela ? ` (${x.parcela.n}/${x.parcela.total})` : ''), obs: valor !== x.valor ? `valor do banco: ${String(x.valor).replace('.', ',')}` : '', valor, moeda: 'BRL', categoriaId: it.categoriaId || null, cartaoId: cartao.id, parcelas: 1, fatura: it.fatura });
     }
     await db.fImport.update(x.id, { status: 'confirmado', lancId, categoriaApp: it.categoriaId || x.categoriaApp || null, atualizadoEm: agora() });
     ok++;
