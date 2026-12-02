@@ -57,6 +57,19 @@ export default {
         </div>
       </section>
 
+      <section class="lv-pag lv-onde">
+        <h3 class="lv-tit">Onde está o dinheiro</h3>
+        <div class="lv-onde-barra" v-if="f.saldoTotal > 0"><i class="d" :style="{ width: Math.max(0, f.disponivel) / f.saldoTotal * 100 + '%' }"></i><i class="c" :style="{ width: Math.max(0, f.emCaixinhas) / f.saldoTotal * 100 + '%' }"></i></div>
+        <div class="lv-l"><span><em class="lv-pt d"></em>Disponível nas contas</span><i></i><b class="num">{{ fmtR(f.disponivel) }}</b></div>
+        <div class="lv-l"><span><em class="lv-pt c"></em>Guardado em caixinhas</span><i></i><b class="num">{{ fmtR(f.emCaixinhas) }}</b></div>
+        <div v-if="f.rendMesTotal || f.rendEstTotal" class="lv-l lv-sub"><span>rendimentos: {{ fmtR(f.rendMesTotal) }} no mês{{ f.rendEstTotal ? ' · ≈ +' + fmtR(f.rendEstTotal) + ' rendendo' : '' }}</span><i></i><b></b></div>
+        <template v-if="f.compromissos && (f.compromissos.faturas || f.compromissos.fixas)">
+          <div class="lv-l lv-sub"><span>− faturas a pagar até o fim do mês</span><i></i><b class="num lv-sai">{{ fmtR(f.compromissos.faturas) }}</b></div>
+          <div v-if="f.compromissos.fixas" class="lv-l lv-sub"><span>{{ f.compromissos.fixas > 0 ? '− contas fixas ainda a pagar' : '+ fixas a receber' }}</span><i></i><b class="num" :class="f.compromissos.fixas > 0 ? 'lv-sai' : 'lv-ent'">{{ fmtR(Math.abs(f.compromissos.fixas)) }}</b></div>
+          <div class="lv-l lv-total"><span>Livre para usar no mês</span><i></i><b class="num" :class="f.disponivel - f.compromissos.faturas - f.compromissos.fixas < 0 ? 'lv-sai' : ''">{{ fmtR(f.disponivel - f.compromissos.faturas - f.compromissos.fixas) }}</b></div>
+        </template>
+      </section>
+
       <section class="lv-pag">
         <h3 class="lv-tit">Balancete do mês</h3>
         <div class="lv-l"><span>{{ rotEntradas }}</span><i></i><b class="num lv-ent">{{ fmtR(f.entradas, 2) }}</b></div>
@@ -69,7 +82,7 @@ export default {
         <template v-for="c in f.contas" :key="c.id">
           <div class="lv-l"><span>{{ c.nome }} <em class="lv-etq">{{ c.pessoa }}</em></span><i></i><b class="num">{{ fmtR(c.brl) }}</b></div>
           <div v-if="c.moedas.includes('USD')" class="lv-l lv-sub"><span>em dólar ({{ fmtU(c.usd) }})</span><i></i><b class="num">≈ {{ fmtR(c.usd * f.cot) }}</b></div>
-          <div v-for="x in c.caixinhas" :key="x.id" class="lv-l lv-sub"><span>▣ {{ x.nome }}</span><i></i><b class="num">{{ fmtR(x.saldo) }}</b></div>
+          <div v-for="x in c.caixinhas" :key="x.id" class="lv-l lv-sub"><span>▣ {{ x.nome }}<small v-if="x.cdiPct" class="suave"> · {{ String(x.cdiPct).replace('.', ',') }}% CDI{{ x.rendEst > 0 ? ' · ≈ +' + fmtR(x.rendEst) : '' }}</small></span><i></i><b class="num">{{ fmtR(x.saldo) }}</b></div>
         </template>
         <template v-if="f.cartoes.length">
           <h3 class="lv-tit lv-tit2">Cartões de crédito</h3>

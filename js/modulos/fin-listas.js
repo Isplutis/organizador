@@ -206,9 +206,11 @@ export const Metas = {
     const metas = computed(() => fin.value.metas);
     const ini = computed(() => D.inicio.value?.data || '0000');
     const ehRend = (l) => l.rend || /^rendimento/i.test(l.descricao || '');
-    const movs = (x) => (D.lancs.value || []).filter((l) => !l.excluido && l.tipo === 'transf' && l.data >= ini.value && (l.de?.caixinhaId === x.id || l.para?.caixinhaId === x.id))
+    const movs = (x) => (D.lancs.value || []).filter((l) => !l.excluido && l.data >= ini.value && ((l.tipo === 'transf' && (l.de?.caixinhaId === x.id || l.para?.caixinhaId === x.id)) || (l.tipo !== 'transf' && l.caixinhaId === x.id)))
       .sort((a, b) => a.data.localeCompare(b.data) || (a.atualizadoEm || '').localeCompare(b.atualizadoEm || ''))
-      .map((l) => ({ id: l.id, data: l.data, desc: l.descricao, rend: ehRend(l), d: l.para?.caixinhaId === x.id ? l.valorPara : -l.valorDe }));
+      .map((l) => (l.tipo !== 'transf' ? { id: l.id, data: l.data, desc: l.descricao, rend: l.tipo === 'rec', d: (l.tipo === 'rec' ? 1 : -1) * (l.valorBRL ?? l.valor) }
+        : { id: l.id, data: l.data, desc: l.descricao, rend: ehRend(l), d: l.para?.caixinhaId === x.id ? l.valorPara : -l.valorDe }));
+    const cxInfo = computed(() => Object.fromEntries(fin.value.contas.flatMap((c) => c.caixinhas).map((c) => [c.id, c])));
     const mesAtual = computed(() => hojeStr().slice(0, 7));
     const fichas = computed(() => metas.value.map((x) => {
       const ms = movs(x); let s = x.saldoInicial || 0; const ext = ms.map((m) => { s += m.d; return { ...m, saldo: s }; });
@@ -224,19 +226,20 @@ export const Metas = {
       let porMes = null, mesesPrazo = null, atrasado = false;
       if (x.prazo && x.meta > x.saldo) { const [ay, am] = mesAtual.value.split('-').map(Number), [py, pm] = x.prazo.split('-').map(Number); mesesPrazo = (py - ay) * 12 + (pm - am); if (mesesPrazo <= 0) atrasado = true; else porMes = (x.meta - x.saldo) / mesesPrazo; }
       const prev = x.mesesFalta ? F.nomeMes(F.addMes(mesAtual.value, x.mesesFalta)) : null;
-      return { ...x, ext: ext.slice(-12).reverse(), nExt: ext.length, rendMes, rendTot, evo, pts, area, porMes, mesesPrazo, atrasado, prev, falta: x.meta ? Math.max(0, x.meta - x.saldo) : 0 };
+      const ci = cxInfo.value[x.id] || {};
+      return { ...x, rendEst: ci.rendEst || 0, rendDesde: ci.rendDesde, cdiPct: x.cdiPct, ext: ext.slice(-12).reverse(), nExt: ext.length, rendMes, rendTot, evo, pts, area, porMes, mesesPrazo, atrasado, prev, falta: x.meta ? Math.max(0, x.meta - x.saldo) : 0 };
     }));
     const tot = computed(() => { const g = fichas.value.reduce((a, x) => a + (x.saldo || 0), 0), m = fichas.value.reduce((a, x) => a + (x.meta || 0), 0); return { g, m, pct: m ? Math.round(fichas.value.filter((x) => x.meta).reduce((a, x) => a + Math.min(x.saldo, x.meta), 0) / m * 100) : null, rend: fichas.value.reduce((a, x) => a + x.rendMes, 0) }; });
     const aberta = ref('');
     const fd = (s) => s.slice(8, 10) + '/' + s.slice(5, 7);
     const contasCx = computed(() => fin.value.contas);
-    const ed = reactive({ aberto: false, id: null, nome: '', contaId: '', meta: '', inicial: '', prazo: '' });
-    const abrir = (x) => Object.assign(ed, { aberto: true, id: x?.id || null, nome: x?.nome || '', contaId: x?.contaId || contasCx.value[0]?.id || '', meta: x?.meta ? String(x.meta).replace('.', ',') : '', inicial: x ? String(x.saldoInicial || 0).replace('.', ',') : '0', prazo: x?.prazo || '' });
+    const ed = reactive({ aberto: false, id: null, nome: '', contaId: '', meta: '', inicial: '', prazo: '', cdi: '' });
+    const abrir = (x) => Object.assign(ed, { cdi: x?.cdiPct ? String(x.cdiPct).replace('.', ',') : '', aberto: true, id: x?.id || null, nome: x?.nome || '', contaId: x?.contaId || contasCx.value[0]?.id || '', meta: x?.meta ? String(x.meta).replace('.', ',') : '', inicial: x ? String(x.saldoInicial || 0).replace('.', ',') : '0', prazo: x?.prazo || '' });
     async function salvar() {
       if (!ed.nome.trim() || !ed.contaId) return avisar('Informe nome e conta');
       const meta = ed.meta.trim() ? lerNumero(ed.meta) : 0, inicial = ed.inicial.trim() ? lerNumero(ed.inicial) : 0;
       if (!(meta >= 0) || !(inicial >= 0)) return avisar('Valores inválidos');
-      await F.salvar.caixinha({ id: ed.id || undefined, nome: ed.nome.trim(), contaId: ed.contaId, meta, saldoInicial: inicial, prazo: ed.prazo || null }); ed.aberto = false;
+      await F.salvar.caixinha({ id: ed.id || undefined, nome: ed.nome.trim(), contaId: ed.contaId, meta, saldoInicial: inicial, prazo: ed.prazo || null, cdiPct: ed.cdi.trim() ? lerNumero(ed.cdi) : null }); ed.aberto = false;
     }
     async function excluir() { if (await confirmar({ titulo: 'Excluir caixinha', texto: `Excluir “${ed.nome}”? Os movimentos já lançados continuam no histórico.`, ok: 'Excluir', perigo: true })) { await F.excluir('fCaixinhas', ed.id); ed.aberto = false; } }
     const mov = reactive({ x: null, tipo: 'guardar', valor: '', data: '' });
@@ -245,8 +248,7 @@ export const Metas = {
       const v = lerNumero(mov.valor); if (!(v > 0)) return avisar('Informe o valor');
       if (!mov.data) return avisar('Informe a data');
       const x = mov.x, conta = { contaId: x.contaId, moeda: 'BRL' }, cx = { caixinhaId: x.id };
-      if (mov.tipo === 'rend') await F.lancar({ tipo: 'rec', data: mov.data, descricao: 'Rendimento ' + x.nome, valor: v, categoriaId: 'rendimentos--0', contaId: x.contaId })
-        .then(() => F.transferir({ data: mov.data, descricao: 'Rendimento para ' + x.nome, de: conta, para: cx, valorDe: v, rend: true }));
+      if (mov.tipo === 'rend') await F.lancar({ tipo: 'rec', data: mov.data, descricao: 'Rendimento ' + x.nome, valor: v, categoriaId: 'rendimentos--0', contaId: x.contaId, caixinhaId: x.id }); // entra direto na caixinha
       else await F.transferir({ data: mov.data, descricao: (mov.tipo === 'guardar' ? 'Guardar em ' : 'Resgatar de ') + x.nome, de: mov.tipo === 'guardar' ? conta : cx, para: mov.tipo === 'guardar' ? cx : conta, valorDe: v });
       mov.x = null; avisar('Feito');
     }
@@ -260,6 +262,7 @@ export const Metas = {
       <div class="lv-l"><span>Total guardado</span><i></i><b class="num">{{ fmtR(tot.g) }}</b></div>
       <div v-if="tot.m" class="lv-l"><span>Soma das metas</span><i></i><b class="num">{{ fmtR(tot.m) }}</b></div>
       <div v-if="tot.rend" class="lv-l"><span>Rendimentos no mês</span><i></i><b class="num lv-ent">+ {{ fmtR(tot.rend) }}</b></div>
+      <div v-if="fichas.some(f => f.rendEst > 0)" class="lv-l"><span>Rendendo (estimado, ainda não creditado)</span><i></i><b class="num lv-ent">≈ + {{ fmtR(fichas.reduce((a, f) => a + (f.rendEst || 0), 0)) }}</b></div>
       <div v-if="tot.pct != null" class="lv-l lv-total"><span>Metas alcançadas</span><i></i><b class="num">{{ tot.pct }}%</b></div>
     </section>
     <p v-if="!fichas.length" class="vazio">Nenhuma caixinha nesta visão. Crie uma para cada caixinha do Nubank ou cofrinho do Mercado Pago.</p>
@@ -276,6 +279,7 @@ export const Metas = {
         <span v-if="x.porMes">Guardar <b>{{ fmtR(x.porMes, 0) }}/mês</b> por {{ x.mesesPrazo }} {{ x.mesesPrazo === 1 ? 'mês' : 'meses' }} para chegar no prazo</span>
         <span v-else-if="x.atrasado" class="lv-med">Prazo vencido</span>
         <span v-if="x.prev && x.falta > 0">No ritmo atual: <b>{{ x.prev }}</b></span>
+        <span v-if="x.cdiPct">Rende <b>{{ String(x.cdiPct).replace('.', ',') }}% do CDI</b>{{ x.rendEst > 0 ? ' · ≈ +' + fmtR(x.rendEst) + ' desde ' + fd(x.rendDesde) : '' }}</span>
         <span v-if="x.rendTot > 0">Rendeu <b class="lv-ent">{{ fmtR(x.rendTot) }}</b>{{ x.rendMes > 0 ? ' (' + fmtR(x.rendMes) + ' no mês)' : '' }}</span>
       </div>
       <svg class="lv-evo" viewBox="0 0 330 92" role="img" :aria-label="'Evolução de ' + x.nome">
@@ -304,12 +308,13 @@ export const Metas = {
       <label class="campo">Nome <input v-model="ed.nome" autofocus></label>
       <label class="campo">Conta <select v-model="ed.contaId"><option v-for="c in contasCx" :key="c.id" :value="c.id">{{ c.nome }}</option></select></label>
       <div class="grade-2"><label class="campo">Meta (R$, opcional) <input v-model="ed.meta" inputmode="decimal"></label><label class="campo">Prazo (opcional) <input type="month" v-model="ed.prazo"></label></div>
-      <label class="campo">Saldo inicial <input v-model="ed.inicial" inputmode="decimal"></label>
+      <div class="grade-2"><label class="campo">Saldo inicial <input v-model="ed.inicial" inputmode="decimal"></label><label class="campo">Rende % do CDI <input v-model="ed.cdi" inputmode="decimal" placeholder="Ex.: 100"></label></div>
+      <p class="dica">Com o % do CDI, o app estima quanto a caixinha está rendendo (CDI diário do Banco Central). O valor real entra quando o rendimento vier do banco.</p>
       <div class="acoes"><button v-if="ed.id" class="btn perigo" @click="excluir">Excluir</button><span class="espaco"></span><button class="btn" @click="ed.aberto=false">Cancelar</button><button class="btn primario" @click="salvar">Salvar</button></div>
     </Modal>
     <Modal v-if="mov.x" :titulo="({ guardar: 'Guardar em ', resgatar: 'Resgatar de ', rend: 'Rendimento de ' })[mov.tipo] + mov.x.nome" @fechar="mov.x=null">
       <div class="grade-2"><label class="campo">Valor (R$) <input v-model="mov.valor" inputmode="decimal" autofocus @keyup.enter="movimentar"></label><label class="campo">Data <input type="date" v-model="mov.data"></label></div>
-      <p class="dica">{{ mov.tipo==='rend' ? 'Entra como receita (Rendimentos) e vai direto para a caixinha.' : 'Movimento entre a conta e a caixinha — não é gasto nem receita.' }}</p>
+      <p class="dica">{{ mov.tipo==='rend' ? 'Entra como receita (Rendimentos) direto na caixinha — não passa pelo saldo da conta.' : 'Movimento entre a conta e a caixinha — não é gasto nem receita.' }}</p>
       <div class="acoes"><button class="btn" @click="mov.x=null">Cancelar</button><button class="btn primario" @click="movimentar">Confirmar</button></div>
     </Modal>
   </div>`

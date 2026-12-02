@@ -115,6 +115,11 @@ export function sugerir(x, ctx) {
   const s = { tipo: x.saida ? 'desp' : 'rec', origem: ref, categoriaId: (regra && regra.categoriaId !== '__interno' ? regra.categoriaId : '') || categoriaPor(texto, x.saida, categorias), nome: regra?.nome || titulo(x.contraparte || x.descricao).slice(0, 60),
     parcelas: x.parcela?.n === 1 ? x.parcela.total : 1, valorTotal: x.parcela?.n === 1 && x.parcela.totalValor ? x.parcela.totalValor : x.valor, motivo: regra ? 'regra: ' + regra.padrao : '', transf: null, juntar: null, ignorar: false };
   const d = norm(texto);
+  // rendimento (ex.: "Rendimento" das caixinhas do Nubank): vai direto para as caixinhas da conta, dividido pelo que cada uma rende
+  if (t === 'c' && !x.saida && /rendiment/.test(d) && (ctx.caixinhas || []).some((c) => !c.excluido && c.contaId === id)) {
+    s.origem = 'xs:' + id; s.nome = 'Rendimento caixinhas'; if (categorias.some((c) => c.id === 'rendimentos--0' && !c.excluido)) s.categoriaId = 'rendimentos--0';
+    s.motivo = 'rendimento — entra direto nas caixinhas (dividido pelo % do CDI e saldo de cada uma)'; return s;
+  }
   if (t === 'c' && internoDe(x, regras)) {
     const cx = (ctx.caixinhas || []).find((c) => !c.excluido && c.contaId === id);
     s.tipo = 'transf'; s.transf = x.saida ? { de: ref + ':BRL', para: cx ? 'x:' + cx.id : '' } : { de: cx ? 'x:' + cx.id : '', para: ref + ':BRL' };
@@ -142,6 +147,28 @@ export function sugerir(x, ctx) {
 }
 
 // confirma com o que o usuário editou. e: { tipo, nome, valor, data, origem, destino, categoriaId, parcelas, juntar, criarRegra, padrao }
+// Rendimento direto na caixinha. Com {contaId}: divide entre as caixinhas da conta proporcionalmente a saldo × % do CDI (sem % = 100%).
+async function lancarRendimento(e, alvo) {
+  let alvos;
+  if (alvo.caixinhaId) alvos = [{ id: alvo.caixinhaId, p: 1 }];
+  else {
+    const cxs = (await db.fCaixinhas.toArray()).filter((c) => !c.excluido && c.contaId === alvo.contaId);
+    if (!cxs.length) throw new Error('Essa conta não tem caixinhas');
+    const lancs = await db.fLanc.toArray(), saldo = (c) => lancs.reduce((a, l) => (l.excluido ? a : a + (l.tipo === 'transf' ? (l.para?.caixinhaId === c.id ? l.valorPara : 0) - (l.de?.caixinhaId === c.id ? l.valorDe : 0) : l.caixinhaId === c.id ? (l.tipo === 'rec' ? 1 : -1) * (l.valorBRL ?? l.valor) : 0)), c.saldoInicial || 0);
+    const pesos = cxs.map((c) => ({ id: c.id, p: Math.max(0, saldo(c)) * ((+c.cdiPct || 100) / 100) }));
+    const tot = pesos.reduce((a, x) => a + x.p, 0);
+    alvos = tot > 0 ? pesos.filter((x) => x.p > 0).map((x) => ({ ...x, p: x.p / tot })) : [{ id: cxs[0].id, p: 1 }];
+  }
+  let resto = Math.round(e.valor * 100), primeiro = null;
+  for (let i = 0; i < alvos.length; i++) {
+    const cents = i === alvos.length - 1 ? resto : Math.round(e.valor * 100 * alvos[i].p); resto -= cents;
+    if (cents <= 0) continue;
+    const cx = await db.fCaixinhas.get(alvos[i].id);
+    const id = await F.lancar({ tipo: 'rec', data: e.data, descricao: (e.nome || 'Rendimento') + (alvos.length > 1 ? ' · ' + cx.nome : ''), obs: e.obs || '', valor: cents / 100, moeda: 'BRL', categoriaId: e.categoriaId || 'rendimentos--0', contaId: cx.contaId, caixinhaId: cx.id });
+    primeiro ||= id;
+  }
+  return primeiro;
+}
 export async function confirmar(x, e) {
   let lancId = null;
   if (e.juntar) { lancId = e.juntar; if (e.obs) await db.fLanc.update(e.juntar, { obs: e.obs.trim(), atualizadoEm: new Date().toISOString() }); }
@@ -153,6 +180,7 @@ export async function confirmar(x, e) {
   } else {
     const [t, id] = String(e.origem || '').split(':');
     if (!id) throw new Error('Escolha a conta ou o cartão');
+    if (t === 'x' || t === 'xs') { lancId = await lancarRendimento(e, t === 'x' ? { caixinhaId: id } : { contaId: id }); await db.fImport.update(x.id, { status: 'confirmado', lancId, atualizadoEm: agora() }); return lancId; }
     lancId = await F.lancar({ tipo: e.tipo, data: e.data, descricao: e.nome, obs: e.obs || '', valor: t === 'k' && e.parcelas > 1 ? e.valorTotal : e.valor, moeda: 'BRL', categoriaId: e.categoriaId,
       contaId: t === 'c' ? id : null, cartaoId: t === 'k' ? id : null, parcelas: t === 'k' ? e.parcelas : 1 });
   }

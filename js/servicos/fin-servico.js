@@ -116,7 +116,7 @@ export async function lancar(d) {
   }
   const moeda = d.moeda || 'BRL', valor = r2(d.valor), cot = moeda === 'USD' ? r3(d.cotacao || 0) : 1;
   const id = uid();
-  await db.fLanc.add({ id, ...base, data: d.data, valor, moeda, cotacao: moeda === 'USD' ? cot : null, valorBRL: r2(valor * cot), contaId: d.contaId });
+  await db.fLanc.add({ id, ...base, data: d.data, valor, moeda, cotacao: moeda === 'USD' ? cot : null, valorBRL: r2(valor * cot), contaId: d.caixinhaId ? null : d.contaId, caixinhaId: d.caixinhaId || null });
   return id;
 }
 // Transferência: origem/destino podem ser conta (com moeda), caixinha ou cartão (pagamento de fatura)
@@ -178,15 +178,30 @@ export function criarFin(D, visao = 'pf', mes = mesDe(D.hoje)) {
       const sinal = l.tipo === 'rec' ? -1 : 1; // estorno no cartão reduz a fatura
       gastoCartao[l.cartaoId] = (gastoCartao[l.cartaoId] || 0) + sinal * l.valor;
       const k = `${l.cartaoId}|${l.fatura}`; porFatura[k] = porFatura[k] || { gasto: 0, pago: 0 }; porFatura[k].gasto += sinal * l.valor;
+    } else if (l.caixinhaId && saldoCx[l.caixinhaId] != null) {
+      saldoCx[l.caixinhaId] += (l.tipo === 'rec' ? 1 : -1) * (l.valorBRL ?? l.valor); // rendimento entra direto na caixinha
     } else if (l.contaId && saldo[l.contaId]) {
       saldo[l.contaId][l.moeda || 'BRL'] += (l.tipo === 'rec' ? 1 : -1) * l.valor;
     }
   }
+  // Rendimento das caixinhas: % do CDI × CDI diário (Banco Central). Mostra o do mês (lançado) e o estimado desde o último lançado.
+  const fatoresCDI = D.cdi || {};
+  const rendLancs = L.filter((l) => l.tipo === 'rec' && l.caixinhaId);
+  function rendCx(x, sd) {
+    const meus = rendLancs.filter((l) => l.caixinhaId === x.id), ult = meus.map((l) => l.data).sort().pop() || (x.criadoEm || '').slice(0, 10) || D.inicio || D.hoje;
+    const rendMes = r2(meus.filter((l) => l.data.startsWith(mesDe(D.hoje))).reduce((a, l) => a + (l.valorBRL ?? l.valor), 0));
+    let fator = 1, dias = 0; const pct = (+x.cdiPct || 0) / 100;
+    if (pct > 0) for (const [d, t] of Object.entries(fatoresCDI)) if (d > ult && d <= D.hoje) { fator *= 1 + (t / 100) * pct; dias++; }
+    return { rendMes, rendEst: pct > 0 && sd > 0 ? r2(sd * (fator - 1)) : 0, rendDesde: ult, rendDias: dias };
+  }
   const contasV = contas.filter((c) => naVisao(c.pessoa)).map((c) => {
-    const s = saldo[c.id]; const cx = caixinhas.filter((x) => x.contaId === c.id).map((x) => ({ ...x, saldo: r2(saldoCx[x.id]) }));
+    const s = saldo[c.id]; const cx = caixinhas.filter((x) => x.contaId === c.id).map((x) => { const sd = r2(saldoCx[x.id]); return { ...x, saldo: sd, ...rendCx(x, sd) }; });
     return { ...c, brl: r2(s.BRL), usd: r2(s.USD), totalBRL: r2(s.BRL + s.USD * cot), caixinhas: cx, totalCx: r2(cx.reduce((a, x) => a + x.saldo, 0)) };
   });
   const saldoTotal = r2(contasV.reduce((a, c) => a + c.totalBRL + c.totalCx, 0));
+  const disponivel = r2(contasV.reduce((a, c) => a + c.totalBRL, 0)), emCaixinhas = r2(contasV.reduce((a, c) => a + c.totalCx, 0));
+  const rendEstTotal = r2(contasV.reduce((a, c) => a + c.caixinhas.reduce((b, x) => b + (x.rendEst || 0), 0), 0));
+  const rendMesTotal = r2(contasV.reduce((a, c) => a + c.caixinhas.reduce((b, x) => b + (x.rendMes || 0), 0), 0));
 
   // Cartões
   const mesHoje = mesDe(D.hoje);
@@ -243,7 +258,7 @@ export function criarFin(D, visao = 'pf', mes = mesDe(D.hoje)) {
   const hist = ult3.map(despMes).filter((x) => x > 0);
   const mediaDesp = hist.length ? hist.reduce((a, x) => a + x, 0) / hist.length : (diaHoje > 0 ? despesas / diaHoje * dias : 0);
   const folego = mediaDesp > 0 ? r2(saldoTotal / mediaDesp) : null;
-  let projecao = null;
+  let projecao = null, compromissos = null;
   if (mes === mesHoje) {
     // faturas de cartão que vencem até o fim do mês e ainda não foram pagas saem do saldo
     const fimMes = diaSeguro(mes, 31);
@@ -251,6 +266,7 @@ export function criarFin(D, visao = 'pf', mes = mesDe(D.hoje)) {
     const pend = -faturasPend + fixas.filter((f) => !f.pago && !f.naFatura).reduce((a, f) => a + (f.tipo === 'rec' ? 1 : -1) * (f.moeda === 'USD' ? f.valor * cot : f.valor), 0);
     const variavelDia = diaHoje > 0 ? despesas / diaHoje : 0;
     const fim = r2(saldoTotal + pend - variavelDia * (dias - diaHoje) * 0.6);
+    compromissos = { faturas: r2(faturasPend), fixas: r2(-fixas.filter((f) => !f.pago && !f.naFatura).reduce((a, f) => a + (f.tipo === 'rec' ? 1 : -1) * (f.moeda === 'USD' ? f.valor * cot : f.valor), 0)) };
     projecao = { fim, min: r2(fim - Math.abs(fim - saldoTotal) * 0.5 - mediaDesp * 0.05), max: r2(fim + Math.abs(fim - saldoTotal) * 0.3 + mediaDesp * 0.05), diaHoje, dias };
   }
   // 6 meses
@@ -281,7 +297,7 @@ export function criarFin(D, visao = 'pf', mes = mesDe(D.hoje)) {
   const frequentes = Object.values(cont).filter((x) => x.n >= 2).sort((a, b) => b.n - a.n).slice(0, 4).map((x) => x.l);
 
   return { contas: contasV, todasContas: contas, cartoes: cartoesV, todosCartoes: cartoes, caixinhas, categorias: cats, catPor, topo, saldoTotal, receitas: r2(receitas), retiradas: r2(retiradas), entradas: r2(entradas),
-    despesas: r2(despesas), resultado, categoriasV, fixas, pctMes, resta, folego, mediaDesp: r2(mediaDesp), projecao, seis, lancsMes, metas, frequentes, cot, mes };
+    despesas: r2(despesas), resultado, categoriasV, fixas, disponivel, emCaixinhas, rendEstTotal, rendMesTotal, compromissos, pctMes, resta, folego, mediaDesp: r2(mediaDesp), projecao, seis, lancsMes, metas, frequentes, cot, mes };
 }
 
 // Conta fixa anual só aparece no mês de renovação

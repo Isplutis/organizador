@@ -1937,3 +1937,9 @@ main.tela-rotina > section { padding-bottom: 84px; }
 #erro-app { position: fixed; left: 8px; right: 8px; top: 8px; z-index: 9999; background: #3a1414; border: 1px solid #e06a6a; color: #fff; border-radius: 12px; padding: 10px 12px; font-size: .8rem; box-shadow: 0 8px 30px rgba(0,0,0,.5); }
 #erro-app pre { white-space: pre-wrap; word-break: break-word; max-height: 40vh; overflow: auto; margin: 6px 0; font-size: .72rem; }
 #erro-app button { margin-right: 8px; background: none; border: 1px solid #e06a6a; color: #fff; border-radius: 8px; padding: 5px 10px; font: inherit; }
+/* Finanças: onde está o dinheiro */
+.lv-onde-barra { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: rgba(255,255,255,.06); margin: 2px 0 8px; }
+.lv-onde-barra i { display: block; height: 100%; }
+.lv-onde-barra i.d, .lv-pt.d { background: #E3BF6A; }
+.lv-onde-barra i.c, .lv-pt.c { background: #C9566E; }
+.lv-pt { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }

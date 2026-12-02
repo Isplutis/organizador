@@ -4,6 +4,7 @@ import { db, vivo } from '../db.js';
 import { avisar } from '../ui.js';
 import { hojeStr } from '../servicos/rotina-servico.js';
 import * as F from '../servicos/fin-servico.js';
+import * as CDI from '../servicos/cdi-servico.js';
 import Resumo from './fin-resumo.js';
 import { Lancamentos, Categorias, Metas } from './fin-listas.js';
 import Lancar from './fin-lancar.js';
@@ -40,7 +41,9 @@ export default {
     const aba = ref(sessionStorage.getItem('finAba') || 'resumo');
     const irAba = (k) => { aba.value = k; sessionStorage.setItem('finAba', k); };
     const mudarVisao = (k) => { visao.value = k; sessionStorage.setItem('finVisao', k); };
-    const fin = computed(() => F.criarFin({ contas: D.contas.value, cartoes: D.cartoes.value, categorias: D.categorias.value, caixinhas: D.caixinhas.value, fixas: D.fixas.value,
+    const cdiV = vivo(() => CDI.lerCDI(), null);
+    CDI.atualizarCDI().catch(() => {});
+    const fin = computed(() => F.criarFin({ cdi: cdiV.value?.fatores, contas: D.contas.value, cartoes: D.cartoes.value, categorias: D.categorias.value, caixinhas: D.caixinhas.value, fixas: D.fixas.value,
       lancs: D.lancs.value, cotacao: cot.value.valor, hoje: hojeStr(), inicio: D.inicio.value?.data || '' }, visao.value, mes.value));
 
     // ----- lançamento (modal) -----
@@ -51,7 +54,7 @@ export default {
     if (pend) { sessionStorage.removeItem('finNovo'); try { form.value = JSON.parse(pend); } catch { /* ignora */ } }
     const config = ref(sessionStorage.getItem('finAjAberto') === '1'), relatorio = ref(false);
     watch(config, (v) => { sessionStorage.setItem('finAjAberto', v ? '1' : ''); if (!v) sessionStorage.removeItem('finAjSec'); });
-    const finDe = (m) => F.criarFin({ contas: D.contas.value, cartoes: D.cartoes.value, categorias: D.categorias.value, caixinhas: D.caixinhas.value, fixas: D.fixas.value,
+    const finDe = (m) => F.criarFin({ cdi: cdiV.value?.fatores, contas: D.contas.value, cartoes: D.cartoes.value, categorias: D.categorias.value, caixinhas: D.caixinhas.value, fixas: D.fixas.value,
       lancs: D.lancs.value, cotacao: cot.value.valor, hoje: hojeStr(), inicio: D.inicio.value?.data || '' }, visao.value, m);
     provide('fin', { finDe, fin, D, cot, visao, mes, irAba: (k) => { aba.value = k; sessionStorage.setItem('finAba', k); }, abrirLanc, abrirConfig: () => { config.value = true; } });
     const mudarMes = (n) => { mes.value = F.addMes(mes.value, n); };

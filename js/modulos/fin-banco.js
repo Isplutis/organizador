@@ -30,7 +30,8 @@ export default {
     const pendentes = computed(() => imports.value.filter((x) => x.status === 'pendente').sort((a, b) => b.data.localeCompare(a.data)).map((x) => ({ ...x, s: P.sugerir(x, ctx.value) })));
 
     // opções de seleção
-    const optOrigem = computed(() => [...fin.value.todasContas.filter((c) => !c.excluido).map((c) => ({ v: 'c:' + c.id, t: c.nome })), ...fin.value.todosCartoes.filter((k) => !k.excluido).map((k) => ({ v: 'k:' + k.id, t: k.nome + ' (crédito)' }))]);
+    const optOrigem = computed(() => [...fin.value.todasContas.filter((c) => !c.excluido).map((c) => ({ v: 'c:' + c.id, t: c.nome })), ...fin.value.todosCartoes.filter((k) => !k.excluido).map((k) => ({ v: 'k:' + k.id, t: k.nome + ' (crédito)' })),
+      ...(ed.v?.tipo === 'rec' || !ed.v ? fin.value.todasContas.filter((c) => !c.excluido && fin.value.caixinhas.some((x) => x.contaId === c.id)).flatMap((c) => [{ v: 'xs:' + c.id, t: '▣ Caixinhas ' + c.nome + ' (dividir)' }, ...fin.value.caixinhas.filter((x) => x.contaId === c.id).map((x) => ({ v: 'x:' + x.id, t: '▣ ' + x.nome }))]) : [])]);
     const optConta = computed(() => [...fin.value.todasContas.filter((c) => !c.excluido).flatMap((c) => c.moedas.map((m) => ({ v: `c:${c.id}:${m}`, t: c.nome + (c.moedas.length > 1 ? (m === 'USD' ? ' · US$' : ' · R$') : '') }))), ...D.caixinhas.value.filter((x) => !x.excluido).map((x) => ({ v: 'x:' + x.id, t: 'Caixinha ' + x.nome }))]);
     const optPara = computed(() => {
       const hoje = hojeStr(), out = [...optConta.value];
@@ -79,7 +80,7 @@ export default {
       let n = 0; for (const x of l) { try { await P.confirmar(x, valoresDe(x)); n++; } catch { /* segue */ } }
       await P.absorverParcelas(); avisar(`${n} lançamento(s) confirmados`);
     }
-    const nomeOrigem = (ref) => { const [t, id] = String(ref || '').split(':'); return t === 'k' ? (fin.value.todosCartoes.find((k) => k.id === id)?.nome || '') : t === 'c' ? (fin.value.todasContas.find((c) => c.id === id)?.nome || '') : ''; };
+    const nomeOrigem = (ref) => { const [t, id] = String(ref || '').split(':'); if (t === 'xs') return '▣ caixinhas ' + (fin.value.todasContas.find((c) => c.id === id)?.nome || ''); if (t === 'x') return '▣ ' + (fin.value.caixinhas.find((c) => c.id === id)?.nome || ''); return t === 'k' ? (fin.value.todosCartoes.find((k) => k.id === id)?.nome || '') : t === 'c' ? (fin.value.todasContas.find((c) => c.id === id)?.nome || '') : ''; };
     async function ignorar() { await P.ignorar(ed.x); ed.aberto = false; avisar('Ignorado'); }
     const ignorados = computed(() => imports.value.filter((x) => x.status === 'ignorado').sort((a, b) => b.data.localeCompare(a.data)).slice(0, 30));
     const verIgnorados = ref(false);
