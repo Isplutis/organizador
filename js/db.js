@@ -63,6 +63,8 @@ db.version(16).stores({ casaTarefas: 'id', casaNotas: 'id' });
 db.version(17).stores({ cmCompras: 'id, data, status' });
 // v18: jogo — herói (1 registro por conta) e gastos de ouro
 db.version(18).stores({ jHeroi: 'id', jGastos: 'id, data' });
+// v19: gamificação abandonada (pedido do usuário em 02/12/2026) — apaga as tabelas do herói e dos gastos de ouro
+db.version(19).stores({ jHeroi: null, jGastos: null });
 // IMPORTANTE: novas versões só ACRESCENTAM tabelas/campos. Nada é apagado ao atualizar o app.
 }
 esquema(db); esquema(dbCru);

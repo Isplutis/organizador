@@ -6,7 +6,7 @@ import * as LP from '../servicos/limpeza-servico.js';
 import * as B from '../servicos/backup-servico.js';
 import { sync, conectar, resolverPrimeira, desconectar, sincronizar, carregarLogin, ID_FIXO } from '../sync.js';
 
-export const VERSAO = '1.7.1';
+export const VERSAO = '1.8.0';
 
 export default {
   components: { Modal },

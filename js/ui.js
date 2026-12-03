@@ -1,19 +1,12 @@
 // Estado de interface compartilhado (aviso rápido / toast).
 import { reactive } from '../lib/vue.esm-browser.prod.js';
 
-export const ui = reactive({ toast: '', conf: null, xp: null });
+export const ui = reactive({ toast: '', conf: null });
 let t;
 export function avisar(msg) {
   ui.toast = msg;
   clearTimeout(t);
   t = setTimeout(() => { ui.toast = ''; }, 2800);
-}
-// Ganho de XP (sobe e some): "+10 XP · Disciplina"
-let tx, nx = 0;
-export function xpPop(texto) {
-  ui.xp = { texto, k: ++nx };
-  clearTimeout(tx);
-  tx = setTimeout(() => { ui.xp = null; }, 1800);
 }
 
 // Toque curto x toque longo (0,5 s). Uso: @pointerdown="p.iniciar(()=>longo())" @click="p.clique(()=>curto())"

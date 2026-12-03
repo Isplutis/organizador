@@ -2,7 +2,6 @@
 import { ref, reactive, computed, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo, fmtNum } from '../db.js';
 import { avisar, Modal } from '../ui.js';
-import { HeroiCartao } from './jogo.js';
 import { mapaSaldos } from '../servicos/estoque-servico.js';
 import { criarCalc, hojeStr, lerCfgAgua, beber, ritmoAgua, marcar } from '../servicos/rotina-servico.js';
 import * as DS from '../servicos/dia-servico.js';
@@ -19,7 +18,7 @@ import * as LU from '../servicos/lua-servico.js';
 import { montar as montarOnline, vistos as avisosVistos } from '../servicos/online-servico.js';
 
 export default {
-  components: { Modal, HeroiCartao },
+  components: { Modal },
   emits: ['ir'],
   setup() {
     const itens = vivo(() => db.itens.filter((i) => !i.excluido).toArray(), []);
@@ -124,7 +123,6 @@ export default {
       <div class="pilha-p"><h2 class="ini-saud">{{ saudacao }}</h2><span class="suave">{{ dataTxt }} · {{ resumoDia }}</span></div>
       <button class="btn-icone" aria-label="Personalizar o Início" @click="abrirPers"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
     </header>
-    <HeroiCartao v-if="calc" :calc="calc"></HeroiCartao>
     <div class="ini-grade">
       <div class="ini-esq">
         <div class="cartoes ini-cartoes">

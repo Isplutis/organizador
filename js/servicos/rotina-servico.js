@@ -211,7 +211,7 @@ export function criarCalc({ atividades, marcacoes, agua, cfg, hoje, viagens = []
     return vivas.filter((a) => ativaEm(a, s) && (a.tipo === 'semanal' ? ehAleatoria(a, s) : !!versaoEm(a.versoes, s)?.horarios?.[dow]));
   }
   const marcadoEm = (id) => marcEm.get(id);
-  return { marcaDe, marcadoEm, ocorrencias, status, dia, periodo, semanasFechadas, semanaAtual, semanaisAtivas, falhas, constancia, litros, cfgEm, inicioDados, antesDoInicio, inicio, viagemEm, feito, candidatasViagem, trips, hoje };
+  return { marcaDe, marcadoEm, ocorrencias, status, dia, periodo, semanaAtual, semanaisAtivas, falhas, constancia, litros, cfgEm, inicioDados, antesDoInicio, inicio, viagemEm, feito, candidatasViagem, trips, hoje };
 }
 
 // Número 0–1 estável a partir de um texto (sorteio reproduzível)
@@ -220,23 +220,10 @@ function hashNum(t) { let h = 2166136261; for (const c of t) { h ^= c.charCodeAt
 // ---------- Gravação ----------
 export const podeEditar = (s, hoje = hojeStr()) => { const d = difDias(s, hoje); return d === 0 || d === -1; };
 
-// Aviso de XP ao marcar (só depois da revisão inicial do jogo)
-async function avisarXP(atividadeId, valor) {
-  try {
-    if (valor !== 'f' && valor !== 'o') return;
-    if (!(await db.meta.get('jogoRevisao'))?.feita) return;
-    const J = await import('./jogo-servico.js'), { xpPop } = await import('../ui.js');
-    const casa = atividadeId.startsWith('casa:') ? await db.casaTarefas.get(atividadeId.slice(5)) : null;
-    const a = casa ? null : await db.atividades.get(atividadeId);
-    const r = a?.agua ? null : J.xpDaMarcacao(a, valor, casa, J.fontesCom(await db.meta.get('jogoCfg')));
-    if (r) xpPop(`+${r.xp} XP · ${J.nomeHab(r.hab)}`);
-  } catch { /* o aviso é opcional */ }
-}
 export async function marcar(s, atividadeId, hora, valor, quem = null) {
   if (!podeEditar(s)) return false;
   const id = `${s}|${atividadeId}|${hora || ''}`;
   await db.marcacoes.put({ id, data: s, atividadeId, hora: hora || '', valor, quem: valor === 'o' ? quem : null, atualizadoEm: agora() });
-  avisarXP(atividadeId, valor);
   // Atividade que soma água ao ser concluída (ex.: "Beber 500ml ao acordar")
   const a = await db.atividades.get(atividadeId);
   if (a?.aguaMl > 0) {
@@ -265,15 +252,14 @@ export async function salvarAtividade(dados) {
   const versao = dados.tipo === 'semanal' ? { desde: hoje, vezes: dados.vezes, aleatoria: !!dados.aleatoria } : { desde: hoje, horarios: dados.horarios };
   const outraPessoa = (dados.outraPessoa || '').trim();
   const aguaMl = Math.max(0, Math.round(Number(dados.aguaMl) || 0));
-  const jogo = {}; if (dados.dificuldade) jogo.dificuldade = dados.dificuldade; if (dados.habilidade) jogo.habilidade = dados.habilidade;
   if (dados.id) {
     const a = await db.atividades.get(dados.id);
     const versoes = (a.versoes || []).filter((v) => v.desde !== hoje).concat(a.agua ? [] : [versao]);
-    await db.atividades.update(a.id, { nome: dados.nome.trim(), modoHora: dados.modoHora, outraPessoa, aguaMl, versoes: a.agua ? a.versoes : versoes, ...jogo, atualizadoEm: agora() });
+    await db.atividades.update(a.id, { nome: dados.nome.trim(), modoHora: dados.modoHora, outraPessoa, aguaMl, versoes: a.agua ? a.versoes : versoes, atualizadoEm: agora() });
   } else {
     await db.atividades.add({
       id: uid(), nome: dados.nome.trim(), tipo: dados.tipo, modoHora: dados.modoHora || 'ate', agua: false, outraPessoa, aguaMl,
-      versoes: [versao], criadoEm: hoje, desativadoEm: null, ...jogo, atualizadoEm: agora(), excluido: false
+      versoes: [versao], criadoEm: hoje, desativadoEm: null, atualizadoEm: agora(), excluido: false
     });
   }
 }

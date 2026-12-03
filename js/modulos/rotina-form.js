@@ -2,7 +2,6 @@
 import { reactive, computed } from '../../lib/vue.esm-browser.prod.js';
 import { avisar, confirmar } from '../ui.js';
 import * as R from '../servicos/rotina-servico.js';
-import { HABS, DIFS, difDe, habDe, sugerirHab } from '../servicos/jogo-servico.js';
 
 const LETRAS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 
@@ -20,7 +19,7 @@ export default {
       nome: a?.nome || '', tipo: a?.tipo || 'fixo', modoHora: a?.modoHora || 'ate', vezes: v?.vezes || 1, dias,
       aleatoria: !!v?.aleatoria, outraPessoa: a?.outraPessoa || '', temOutra: !!a?.outraPessoa,
       temAgua: (a?.aguaMl || 0) > 0, aguaMl: String(a?.aguaMl || 500),
-      mesmo: unicos.size <= 1, dificuldade: difDe(a), habilidade: a ? habDe(a) : '', habManual: !!a?.habilidade,
+      mesmo: unicos.size <= 1,
       horarios: [...(lista([0, 1, 2, 3, 4, 5, 6].find((d) => hor[d]) ?? 0))],
       porDia: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, [...lista(d)]]))
     });
@@ -44,10 +43,9 @@ export default {
     const rem = (arr, i) => arr.splice(i, 1);
     const limpa = (arr) => [...new Set(arr.filter(Boolean))].sort();
 
-    const habSug = computed(() => sugerirHab({ ...(a || {}), nome: f.nome }));
     async function salvar() {
       if (!f.nome.trim()) return avisar('Informe o nome');
-      const dados = { id: a?.id, nome: f.nome, dificuldade: f.dificuldade, habilidade: f.habilidade || habSug.value, tipo: f.tipo, modoHora: f.modoHora, outraPessoa: f.temOutra ? f.outraPessoa : '', aguaMl: f.temAgua ? parseInt(f.aguaMl, 10) : 0 };
+      const dados = { id: a?.id, nome: f.nome, tipo: f.tipo, modoHora: f.modoHora, outraPessoa: f.temOutra ? f.outraPessoa : '', aguaMl: f.temAgua ? parseInt(f.aguaMl, 10) : 0 };
       if (f.temAgua && !(parseInt(f.aguaMl, 10) > 0)) return avisar('Informe os ml de água');
       if (f.temOutra && !f.outraPessoa.trim()) return avisar('Informe o nome da outra pessoa');
       if (!ehAgua) {
@@ -69,7 +67,7 @@ export default {
       if (!(await confirmar({ titulo: `Pausar “${a.nome}”?`, texto: 'Ela sai da rotina a partir de hoje. O histórico fica guardado e você pode reativar nos Ajustes.', ok: 'Pausar' }))) return;
       await R.desativar(a.id); avisar('Atividade pausada'); emit('fechar');
     }
-    return { HABS, DIFS, habSug, previa, a, f, ehAgua, resumo, diasSel, add, rem, salvar, desativar, LETRAS, DIAS: R.DIAS };
+    return { previa, a, f, ehAgua, resumo, diasSel, add, rem, salvar, desativar, LETRAS, DIAS: R.DIAS };
   },
   template: `
   <div class="pilha aj aj-form">
@@ -116,13 +114,6 @@ export default {
             </div>
           </div>
         </template>
-      </section>
-
-      <section class="aj-card">
-        <h3>No jogo</h3>
-        <div class="abas-seg tres"><button v-for="(d, k) in DIFS" :key="k" :class="{ ativo: f.dificuldade===k }" @click="f.dificuldade=k">{{ d.n }} · {{ d.xp }} XP</button></div>
-        <label class="campo">Habilidade <select v-model="f.habilidade"><option value="">Sugerida: {{ HABS.find(h => h.k===habSug).n }}</option><option v-for="h in HABS" :key="h.k" :value="h.k">{{ h.ic }} {{ h.n }}</option></select></label>
-        <p class="dica">Feita: ganha o XP na habilidade. Não feita: perde vida ({{ DIFS[f.dificuldade].dano }}). Mudar aqui recalcula o XP do histórico desta atividade.</p>
       </section>
 
       <section class="aj-card">

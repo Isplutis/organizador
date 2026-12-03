@@ -104,14 +104,13 @@ const App = {
       <CasaDuplicadas></CasaDuplicadas>
     </div>
     <Busca v-if="buscaAberta" @fechar="buscaAberta=false" @ir="irBusca"></Busca>
-    <div v-if="ui.xp" :key="ui.xp.k" class="xp-pop" aria-live="polite">{{ ui.xp.texto }}</div>
     <div v-if="ui.toast" class="toast" role="status">{{ ui.toast }}</div>
     <Confirmacao></Confirmacao>
   </div>`
 };
 
 // Dados automáticos (ids fixos, não duplicam entre aparelhos)
-iniciarCripto().then(garantirAgua).then(migracoes).then(garantirEstudos).then(garantirFinancas).then(garantirCasa).then(async () => { const c = await db.meta.get('luaCfg'); if (c) await LUA.garantirPasseio(); }).catch((e) => console.error(e));
+iniciarCripto().then(garantirAgua).then(migracoes).then(garantirEstudos).then(garantirFinancas).then(garantirCasa).then(() => db.meta.bulkDelete(['jogoCfg', 'jogoRevisao', 'jogoRiqueza'])).then(async () => { const c = await db.meta.get('luaCfg'); if (c) await LUA.garantirPasseio(); }).catch((e) => console.error(e));
 
 const app = createApp(App);
 // Erros aparecem na tela (com botão copiar) para facilitar o diagnóstico
