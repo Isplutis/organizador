@@ -126,9 +126,13 @@ export default {
       tFim = setTimeout(() => emit('fechar'), dur + 60);
     }
     let x0 = null, y0 = 0;
-    const pDown = (e) => { if (fase.value !== 'ab') return; x0 = e.clientX; y0 = e.clientY; segurando.value = true; };
-    const pMove = (e) => { if (x0 == null) return; const dx = e.clientX - x0; if (Math.abs(e.clientY - y0) > 60 && Math.abs(dx) < 30) { x0 = null; arrasto.value = 0; segurando.value = false; return; } arrasto.value = Math.min(0, dx) / esc.value; };
-    const pUp = () => { if (x0 == null) return; x0 = null; segurando.value = false; if (arrasto.value < -60) ir(); else arrasto.value = 0; };
+    // arrastar: captura o dedo (o gesto não se perde ao passar por cima da frase ou do botão), aceita arrasto curto ou "peteleco" rápido
+    // a captura só começa quando o gesto vira arrasto, para os toques na frase e no botão continuarem funcionando
+    let t0 = 0, arrastou = false;
+    const pDown = (e) => { if (fase.value !== 'ab') return; x0 = e.clientX; y0 = e.clientY; t0 = Date.now(); arrastou = false; segurando.value = true; };
+    const pMove = (e) => { if (x0 == null) return; const dx = e.clientX - x0, dy = e.clientY - y0; if (Math.abs(dx) > 8 && !arrastou) { arrastou = true; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* */ } } if (Math.abs(dy) > 80 && Math.abs(dx) < 30) { x0 = null; arrasto.value = 0; segurando.value = false; return; } arrasto.value = Math.min(0, dx) / esc.value; };
+    const pUp = (e) => { if (x0 == null) return; const dx = (e?.clientX ?? x0) - x0, rapido = Date.now() - t0 < 350 && dx < -25; x0 = null; segurando.value = false; if (arrasto.value < -40 || rapido) ir(); else arrasto.value = 0; };
+    const toque = (fn) => () => { if (arrastou) { arrastou = false; return; } fn(); };
     // Bom dia / Revisão da noite aparecem por cima da abertura; para seguir ao Início é preciso concluir ou pular.
     const questionario = ref(false); let tQ = null;
     const aoQuestionario = (e) => {
@@ -144,7 +148,7 @@ export default {
     });
     onUnmounted(() => { clearInterval(tm); clearInterval(tm2); clearTimeout(tFim); clearTimeout(tQ); removeEventListener('resize', medir); removeEventListener('keydown', tecla); removeEventListener('questionario', aoQuestionario); document.body.classList.remove('com-abertura'); });
     const estiloIn = computed(() => ({ background: FUNDO[dom.value], transform: fase.value === 'ab' && arrasto.value ? `translateX(${(arrasto.value * 0.35).toFixed(1)}px)` : null, transition: segurando.value ? 'none' : null }));
-    return { animar, questionario, pc, largo, pre, resumo, mix, dom, svgs, saud, dataTxt, claro, frase, outra, card, palco, fase, trans, fx, ir, pDown, pMove, pUp, estiloIn, anim, entrando: computed(() => props.entrando) };
+    return { animar, questionario, pc, largo, pre, resumo, mix, dom, svgs, saud, dataTxt, claro, frase, outra, card, palco, fase, trans, fx, ir, pDown, pMove, pUp, toque, estiloIn, anim, entrando: computed(() => props.entrando) };
   },
   template: `
   <div class="abt" :class="[pc ? 'abt-pc' : 'abt-cel', { largo }, animar ? 'tr-' + trans : 'simples', 'f-' + fase, { entra: entrando }]" role="dialog" aria-label="Tela de abertura"
@@ -159,8 +163,8 @@ export default {
         <div v-if="card" class="agora"><div class="lb" :style="{ color: card.cor }"><i class="pt" :style="{ background: card.cor }"></i>{{ card.etiqueta }}</div>
           <div class="lin"><b>{{ card.nome }}</b><span>{{ card.quando }}</span></div></div>
         <div v-if="pc && resumo.length" class="resumo"><div v-for="r in resumo" :key="r.t" class="rs"><span class="rs-t" :style="{ color: r.cor }">{{ r.ic }} {{ r.t }}</span><b>{{ r.v }}</b><small>{{ r.s }}</small></div></div>
-        <button class="frase" @click.stop="outra" @pointerdown.stop aria-label="Mostrar outra frase"><span>“{{ frase.t }}”</span><em v-if="frase.a">— {{ frase.a }}</em><small>↻ toque para outra frase</small></button>
-        <button class="arraste" @click.stop="ir" @pointerdown.stop aria-label="Ir para o Início"><span class="dots"><i class="on"></i><i></i></span><span class="seta" v-if="questionario">Responda ou pule para seguir</span><span class="seta" v-else>{{ pc ? 'Arraste ou pressione → para o Início' : 'Arraste para o Início' }} <b>›</b></span></button>
+        <button class="frase" @click.stop="toque(outra)()" aria-label="Mostrar outra frase"><span>“{{ frase.t }}”</span><em v-if="frase.a">— {{ frase.a }}</em><small>↻ toque para outra frase</small></button>
+        <button class="arraste" @click.stop="toque(ir)()" aria-label="Ir para o Início"><span class="dots"><i class="on"></i><i></i></span><span class="seta" v-if="questionario">Responda ou pule para seguir</span><span class="seta" v-else>{{ pc ? 'Arraste ou pressione → para o Início' : 'Arraste para o Início' }} <b>›</b></span></button>
       </div></div>
       <div class="fxs" v-html="fx"></div>
     </div>
