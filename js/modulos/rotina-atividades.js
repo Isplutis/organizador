@@ -93,7 +93,7 @@ export default {
     }
     const statusCont = computed(() => (!inicioData.value ? 'Contando desde a criação de cada atividade.' : inicioData.value > hoje.value ? `Em teste até ${fmtD(R.somaDias(inicioData.value, -1))}. A contagem começa em ${fmtD(inicioData.value)}.` : `Contando desde ${fmtD(inicioData.value)}.`));
 
-    return { sec, irSec, st, busca, menu, grupos, pausadas, ativas, podeArrastar, drag, iniciar, pausar, reativar, duplicar, excluir, editar, inicioData, salvarInicio, statusCont, nAtivas: computed(() => ativas.value.length), nPausadas: computed(() => vivas.value.filter(pausada).length) };
+    return { irCfgInicio: () => { sessionStorage.setItem('cfgSec', 'inicio'); location.hash = 'mais'; }, sec, irSec, st, busca, menu, grupos, pausadas, ativas, podeArrastar, drag, iniciar, pausar, reativar, duplicar, excluir, editar, inicioData, salvarInicio, statusCont, nAtivas: computed(() => ativas.value.length), nPausadas: computed(() => vivas.value.filter(pausada).length) };
   },
   template: `
   <div class="pilha aj" @click="menu=null">
@@ -141,10 +141,9 @@ export default {
 
     <template v-else-if="sec==='cont'">
       <div class="caixa pilha aj-caixa">
-        <div class="linha-form"><label class="campo cresce">Início da contagem <input type="date" v-model="inicioData" @change="salvarInicio"></label>
-          <button v-if="inicioData" class="btn alinhar-base" @click="inicioData=''; salvarInicio()">Sem data</button></div>
+        <div class="linha-form"><span class="cresce"><b>Início da contagem:</b> {{ inicioData ? inicioData.split('-').reverse().join('/') : 'sem data' }}</span><button class="btn alinhar-base" @click="irCfgInicio">Alterar</button></div>
         <p class="aj-status">{{ statusCont }}</p>
-        <p class="dica">Antes dessa data as atividades aparecem e podem ser marcadas (teste), mas não contam em percentuais nem na Constância. Deixe vazio para contar desde a criação de cada atividade.</p>
+        <p class="dica">Antes dessa data as atividades aparecem e podem ser marcadas (teste), mas não contam em percentuais nem na Constância. A data é uma só para o app inteiro: Configurações › Início e limpeza.</p>
       </div>
     </template>
   </div>`

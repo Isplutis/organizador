@@ -1,7 +1,7 @@
 // Início: widgets sobre o fundo borrado (Agora + linha do tempo, frase, anel, água, Lua, frequência, Casa, sono), personalizáveis em ordem, tamanho e o que aparece.
 import { ref, reactive, computed, watch, nextTick, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo, fmtNum } from '../db.js';
-import { avisar, Modal } from '../ui.js';
+import { avisar, confirmar, Modal } from '../ui.js';
 import { criarCalc, hojeStr, lerCfgAgua, beber, ritmoAgua, marcar, somaDias, segundaDe, pd } from '../servicos/rotina-servico.js';
 import * as DS from '../servicos/dia-servico.js';
 import { casaVivo } from '../servicos/casa-servico.js';
@@ -35,6 +35,16 @@ export default {
     const metasEstudo = vivo(async () => Object.fromEntries((await db.meta.filter((m) => m.chave.startsWith('estudoMeta-')).toArray()).map((m) => [m.chave, m.minutos])), {});
     const casaDados = casaVivo(), planosDia = vivo(() => DS.lerPlanos(), {}), diaCfg = vivo(() => DS.lerCfg(), DS.CFG_PADRAO);
     const calc = computed(() => cfg.value && criarCalc({ casa: casaDados.value, planos: planosDia.value, diaCfg: diaCfg.value, atividades: atividades.value, marcacoes: marcacoes.value, agua: agua.value, cfg: cfg.value, hoje, viagens: viagens.value, estudoDias: diasDeEstudo(sessoes.value, metasEstudo.value), inicio: inicioCont.value?.data || '' }));
+    // ---------- virada: na primeira semana depois do início da contagem, oferece apagar o histórico de teste ----------
+    const perguntado = vivo(() => db.meta.get('recomecoPerguntado'), 'carregando');
+    const paraOferta = watch([inicioCont, perguntado], async ([ic, pg]) => {
+      if (ic === null || pg === 'carregando') return; // ainda carregando
+      const ini = ic?.data; paraOferta();
+      if (!ini || hoje < ini || hoje > somaDias(ini, 7) || pg?.data === ini) return;
+      await db.meta.put({ chave: 'recomecoPerguntado', data: ini, atualizadoEm: new Date().toISOString() });
+      const ok = await confirmar({ titulo: 'Começar limpo?', texto: `A contagem começou em ${ini.split('-').reverse().join('/')}. Quer abrir “Apagar histórico” para escolher o que do período de teste apagar? (Nada é apagado sem você confirmar.)`, ok: 'Abrir' });
+      if (ok) { sessionStorage.setItem('cfgSec', 'inicio'); emit('ir', 'mais'); }
+    });
     // ---------- relógio e horário (paleta) ----------
     const agoraMin = ref(new Date().getHours() * 60 + new Date().getMinutes());
     const tm = setInterval(() => { const d = new Date(); agoraMin.value = d.getHours() * 60 + d.getMinutes(); }, 30000); onUnmounted(() => clearInterval(tm));

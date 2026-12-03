@@ -154,7 +154,7 @@ export default {
         </section>
         <div v-if="alertas.length" class="lv-alertas"><div v-for="(a, i) in alertas" :key="i" class="lv-al" :class="a.n"><span class="lv-al-t"><span>{{ a.n==='alto' ? '⚠' : a.n==='medio' ? '!' : 'ℹ' }}</span>{{ a.t }}</span></div></div>
         <section class="lv-pag">
-          <h3 class="lv-tit">Faturas — últimos 6 meses</h3>
+          <h3 class="lv-tit">Faturas</h3>
           <div class="lv-kt-hist"><button v-for="h in hist" :key="h.fat" class="lv-kt-b" :class="{ rev: revPorFat[h.fat],  ab: h.ab, sel: h.fat===atual, pend: h.resta > 0 && !h.ab }" :data-tip="h.rot + ': ' + fmtR(h.v) + (h.resta > 0 && !h.ab ? ' · em aberto ' + fmtR(h.resta) : '')" @click="irFat(h.fat)"><i :style="{ height: Math.max(3, h.v / mxHist * 100) + '%' }"></i><small>{{ h.rot.slice(0, 3) }}</small></button></div>
           <small class="suave">Barra clara = fatura aberta · contorno âmbar = em aberto. Toque para ver a fatura.</small>
         </section>

@@ -1,12 +1,14 @@
 // Mais / Configurações: atalhos, sincronização com o Google Drive, sobre.
-import { ref, computed, watch } from '../../lib/vue.esm-browser.prod.js';
+import { ref, reactive, computed, watch } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo, agora as agoraISO } from '../db.js';
 import { avisar, confirmar, Modal } from '../ui.js';
 import * as LP from '../servicos/limpeza-servico.js';
 import * as B from '../servicos/backup-servico.js';
+import { hojeStr } from '../servicos/rotina-servico.js';
+import * as F from '../servicos/fin-servico.js';
 import { sync, conectar, resolverPrimeira, desconectar, sincronizar, carregarLogin, ID_FIXO } from '../sync.js';
 
-export const VERSAO = '1.13.2';
+export const VERSAO = '1.14.0';
 
 export default {
   components: { Modal },
@@ -68,19 +70,38 @@ export default {
     const secoes = computed(() => [
       { k: 'sync', n: 'Sincronização', ic: '☁️', info: sync.conectado ? estadoTxt.value + ' · último ' + ultimoTxt.value : 'desconectado', st: sync.conectado ? (sync.estado === 'reconectar' || sync.estado === 'erro' ? 'alerta' : 'ok') : 'alerta' },
       { k: 'backup', n: 'Backup manual', ic: '💾', info: diasBk.value == null ? 'nunca feito' : diasBk.value === 0 ? 'feito hoje' : 'há ' + diasBk.value + ' dia(s)', st: diasBk.value == null || diasBk.value > 30 ? 'alerta' : 'ok' },
+      { k: 'inicio', n: 'Início e limpeza', ic: '🗓️', info: inicioData.value ? 'contagem começa em ' + inicioData.value.split('-').reverse().join('/') + ' · apagar histórico' : 'sem data de início · apagar histórico', st: '' },
       { k: 'abertura', n: 'Tela de abertura', ic: '🏔️', info: animAbertura.value ? 'animações ligadas' : 'animações desligadas (passagem simples)', st: '' },
       { k: 'abas', n: 'Ajustes das abas', ic: '🧭', info: 'Rotina, Finanças e Compras', st: '' },
       { k: 'sobre', n: 'Sobre', ic: 'ℹ️', info: 'versão ' + VERSAO, st: '' }]);
     const tituloSec = computed(() => secoes.value.find((x) => x.k === sec.value)?.n || 'Configurações');
     const abrirAjustes = (aba) => { const k = { rotina: ['rotinaAjustes', '1'], financas: ['finAjAberto', '1'], compras: ['compAjAberto', '1'] }[aba]; sessionStorage.setItem(k[0], k[1]); emit('ir', aba); };
-    // Recomeçar: apaga histórico anterior a hoje (Finanças fica)
-    async function recomecar() {
-      const n = await LP.contar();
-      const ok = await confirmar({ titulo: 'Apagar histórico anterior a hoje?', ok: 'Apagar', perigo: true, texto: `• Rotina/Saúde: ${n.marc} marcações, ${n.agua} registros de água, ${n.sono} de sono\n• Duolingo: dias marcados (a ofensiva atual é mantida)\n• Compras: histórico de consumo, ${n.precos} preços de mercado, ${n.comprados} itens comprados da lista (saldos ficam)\n• Lua: ${n.lua} passeios/refeições\n\nFinanças, atividades, itens, estudos e treinos NÃO são apagados. Não dá para desfazer — baixe um backup antes.` });
-      if (!ok) return;
-      const of = await LP.limparAntesDeHoje(); avisar('Histórico apagado · ofensiva ' + of);
+    // Apagar histórico: data de corte + abas escolhidas; backup antes; confirmação digitando APAGAR
+    const lp = reactive({ corte: hojeStr(), grupos: LP.GRUPOS.map((g) => g.k), n: {}, conf: false, txt: '', ocupado: false });
+    watch(inicioCont, (v) => { if (v?.data) lp.corte = v.data; }, { immediate: true }); // sugere a data de início
+    const fmtD = (s) => s ? s.split('-').reverse().join('/') : '';
+    async function contarLp() { if (lp.corte) lp.n = await LP.contar(lp.corte); }
+    watch(() => [lp.corte, sec.value], () => { if (sec.value === 'inicio') contarLp(); }, { immediate: true });
+    const finAberta = computed(() => F.desbloqueadoRecente());
+    const totalLp = computed(() => lp.grupos.reduce((a, k) => a + (lp.n[k] || 0), 0));
+    const alternarLp = (k) => { lp.grupos = lp.grupos.includes(k) ? lp.grupos.filter((x) => x !== k) : [...lp.grupos, k]; };
+    function pedirLimpeza() {
+      if (!lp.corte || !lp.grupos.length) return avisar('Escolha a data e pelo menos uma aba');
+      if (lp.grupos.some((k) => LP.GRUPOS.find((g) => g.k === k).cifra) && !finAberta.value) return avisar('Desbloqueie Finanças (abra a aba e digite a senha) para apagar Finanças ou o Diário');
+      lp.txt = ''; lp.conf = true;
     }
-    return { animAbertura, recomecar, sec, irSec, secoes, tituloSec, abrirAjustes, bkUlt, bk, baixar, escolherArquivo, restaurar, fmtData, inicioData, salvarInicio, ID_FIXO, persistente, VERSAO, sync, clientId, ocupado, pergunta, ligar, escolher, agora, sair, ultimoTxt, estadoTxt };
+    async function executarLimpeza() {
+      if (lp.txt.trim().toUpperCase() !== 'APAGAR') return avisar('Digite APAGAR para confirmar');
+      lp.ocupado = true;
+      try {
+        await baixar(); // backup automático antes
+        const r = await LP.limpar(lp.corte, [...lp.grupos]);
+        const tot = Object.values(r).reduce((a, x) => a + (x || 0), 0);
+        lp.conf = false; avisar(`Histórico antes de ${fmtD(lp.corte)} apagado (${tot} registros). Backup baixado antes.`);
+        await contarLp();
+      } catch (e) { avisar(e.message); } finally { lp.ocupado = false; }
+    }
+    return { lp, GRUPOS: LP.GRUPOS, fmtD, finAberta, totalLp, alternarLp, pedirLimpeza, executarLimpeza, animAbertura, sec, irSec, secoes, tituloSec, abrirAjustes, bkUlt, bk, baixar, escolherArquivo, restaurar, fmtData, inicioData, salvarInicio, ID_FIXO, persistente, VERSAO, sync, clientId, ocupado, pergunta, ligar, escolher, agora, sair, ultimoTxt, estadoTxt };
   },
   template: `
   <section class="pilha cfg">
@@ -110,7 +131,20 @@ export default {
       <button class="btn primario" @click="baixar">Baixar backup agora</button>
       <label class="btn btn-arquivo">Restaurar de um arquivo…<input type="file" accept=".json,application/json" @change="escolherArquivo"></label>
       <p class="dica">O arquivo tem TODOS os seus dados. Finanças vai cifrada (só abre com a sua senha ou a chave de recuperação); o resto vai legível: guarde em local seguro (ex.: uma pasta sua no Drive ou no PC) e não envie a ninguém. Lembrete no Início a cada 30 dias.</p>
-      <div class="cfg-recomecar"><b>Recomeçar do zero</b><p class="dica">Apaga o histórico anterior a hoje de Rotina, Saúde, Duolingo, Compras e passeios/refeições da Lua. Finanças fica.</p><button class="btn perigo" @click="recomecar">Apagar histórico anterior a hoje…</button></div>
+    </div>
+
+    <div v-else-if="sec==='inicio'" class="cfg-pag pilha">
+      <b class="cfg-sub">Início da contagem</b>
+      <label class="campo">Data em que o app passa a valer <input type="date" v-model="inicioData" @change="salvarInicio"></label>
+      <p class="dica">Vale para tudo: Rotina, Constância, Início, metas e sequência. Antes dessa data é período de teste: dá para marcar tudo, mas não conta nos percentuais.</p>
+      <b class="cfg-sub">Apagar histórico</b>
+      <label class="campo">Apagar o que aconteceu antes de <input type="date" v-model="lp.corte"></label>
+      <label v-for="g in GRUPOS" :key="g.k" class="lp-g" :class="{ off: !lp.grupos.includes(g.k) }">
+        <input type="checkbox" :checked="lp.grupos.includes(g.k)" @change="alternarLp(g.k)">
+        <span class="cresce"><b>{{ g.n }} <em>{{ lp.n[g.k] ?? '…' }}</em></b><small>{{ g.d }}</small><small v-if="g.cifra && !finAberta" class="lp-al">Finanças bloqueada: abra Finanças e digite a senha antes.</small></span>
+      </label>
+      <p class="dica">Nunca são apagados: atividades da Rotina, tarefas da Casa, itens e categorias de Compras, contas, cartões, categorias e fixas de Finanças, perfil e planos da Lua, cursos, metas e hobbies. Um backup é baixado automaticamente antes. A exclusão vai para o Drive e para os outros aparelhos.</p>
+      <button class="btn perigo" :disabled="!totalLp" @click="pedirLimpeza">Apagar {{ totalLp }} registro(s) antes de {{ fmtD(lp.corte) }}…</button>
     </div>
 
     <div v-else-if="sec==='abertura'" class="cfg-pag pilha">
@@ -129,6 +163,13 @@ export default {
       <div class="cfg-l"><span>Armazenamento persistente</span><i></i><b>{{ persistente }}</b></div>
       <p class="dica">Organizador pessoal · funciona offline · dados no seu aparelho e no seu Google Drive.</p>
     </div>
+
+    <Modal v-if="lp.conf" titulo="Confirmar exclusão" @fechar="lp.conf=false">
+      <p>Vai apagar <b>{{ totalLp }}</b> registro(s) de antes de <b>{{ fmtD(lp.corte) }}</b> em: {{ GRUPOS.filter((g) => lp.grupos.includes(g.k)).map((g) => g.n).join(', ') }}.</p>
+      <p class="dica">Primeiro um backup completo é baixado neste aparelho. Depois disso não há como desfazer pelo app (só restaurando o backup).</p>
+      <label class="campo">Digite APAGAR para confirmar <input v-model="lp.txt" autocomplete="off" autocapitalize="characters"></label>
+      <div class="acoes"><button class="btn" @click="lp.conf=false">Cancelar</button><button class="btn perigo" :disabled="lp.ocupado || lp.txt.trim().toUpperCase() !== 'APAGAR'" @click="executarLimpeza">{{ lp.ocupado ? 'Apagando…' : 'Apagar' }}</button></div>
+    </Modal>
 
     <Modal v-if="bk" titulo="Restaurar backup" @fechar="bk=null">
       <p>Arquivo de {{ fmtData(bk.geradoEm.slice(0,10)) }} com {{ bk.total }} registros.</p>

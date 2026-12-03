@@ -1,6 +1,6 @@
 // Open Finance (Meu Pluggy via servidor Cloudflare): importa movimentações do Nubank e Mercado Pago.
 // Nada entra em Finanças sem confirmação: os últimos 30 dias (a partir do início dos registros) vão para a caixa de entrada;
-// o restante (até 6 meses) fica como histórico só para análise (categoria editável).
+// (desde a v1.14 não importa mais histórico antigo: só do início de Finanças / última limpeza em diante)
 // Cartões: compras do cartão dos últimos 6 meses podem ser confirmadas em lote, por fatura (Finanças › Cartões).
 import { db, agora } from '../db.js';
 import { hojeStr, somaDias, difDias } from './rotina-servico.js';
@@ -79,7 +79,9 @@ export async function atualizarPluggy() {
     await gravarCfg({ ...cfg, mapa, contas: info });
     const ids = info.flatMap((it) => (it.contas || []).map((c) => c.id));
     const hoje = hojeStr();
-    const t = ids.length ? await chamar('/pluggy/transacoes', { desde: somaDias(hoje, -183), contas: ids }) : { transacoes: [] }; // últimos 6 meses
+    const base = await baseImport();
+    const desde = [base, somaDias(hoje, -90)].sort()[1]; // atualização diária: últimos 90 dias (repetidos são ignorados), nunca antes do início (sem histórico antigo)
+    const t = ids.length ? await chamar('/pluggy/transacoes', { desde, contas: ids }) : { transacoes: [] };
     const n = await importar(t.transacoes || [], info, hoje);
     estadoPluggy.ultima = agora(); try { localStorage.setItem('pluggyUlt', estadoPluggy.ultima); } catch { /* */ }
     const erros = info.filter((x) => x.erro).map((x) => x.erro);
@@ -88,14 +90,18 @@ export async function atualizarPluggy() {
   } catch (e) { estadoPluggy.erro = e.message; throw e; } finally { estadoPluggy.ocupado = false; }
 }
 
+// data a partir da qual o banco é importado: início de Finanças ou a última limpeza (o que for mais recente)
+async function baseImport() {
+  const inicio = (await db.meta.get('finInicio'))?.data || F.INICIO_PADRAO, corte = (await db.meta.get('finCorte'))?.data || '';
+  return [inicio, corte].sort()[1];
+}
 async function importar(lista, info, hoje) {
-  const inicio = (await db.meta.get('finInicio'))?.data || F.INICIO_PADRAO;
-  const limite = [inicio, somaDias(hoje, -30)].sort()[1]; // o mais recente dos dois
+  const limite = await baseImport();
   const tipoConta = Object.fromEntries(info.flatMap((it) => (it.contas || []).map((c) => [c.id, { tipo: c.tipo, banco: it.banco, itemId: it.itemId }])));
   const existentes = new Set(await db.fImport.toCollection().primaryKeys());
   const novos = [];
   for (const t of lista) {
-    if (!t.id || existentes.has(t.id) || t.status === 'PENDING') continue; // pendentes no banco mudam de id ao compensar
+    if (!t.id || existentes.has(t.id) || t.status === 'PENDING' || (t.data || '') < limite) continue; // pendentes no banco mudam de id ao compensar
     const tc = tipoConta[t.conta] || {};
     const credito = tc.tipo === 'CREDIT';
     // saída de dinheiro: na conta, débito; no cartão, compra (DEBIT). Se o tipo não vier, usa o sinal.

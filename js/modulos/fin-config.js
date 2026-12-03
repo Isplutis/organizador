@@ -165,7 +165,7 @@ export default {
     </section>
     <section v-else-if="sec==='banco'" class="lv-pag"><BancoConexoes></BancoConexoes></section>
     <template v-else>
-      <section class="lv-pag pilha"><label class="campo">Início dos registros <input type="date" v-model="inicio" @change="salvarInicio"></label><p class="dica">Lançamentos antes dessa data são ignorados. Informe o saldo inicial de cada conta nessa data (seção Contas).</p></section>
+      <section class="lv-pag pilha"><p><b>Registros desde:</b> {{ inicio ? inicio.split('-').reverse().join('/') : '—' }}</p><p class="dica">O saldo inicial de cada conta (seção Contas) é o saldo nessa data. Para começar o ano limpo, use Configurações › Início e limpeza › Apagar histórico (Finanças): os lançamentos antigos saem e os saldos continuam iguais. O banco não importa mais histórico antigo.</p></section>
       <section class="lv-pag"><Seguranca></Seguranca></section>
     </template>
     <button v-if="temNovo && !sug.aberto" class="fab" aria-label="Novo item" @click="novoDaSec">+</button>

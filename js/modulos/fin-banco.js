@@ -1,4 +1,4 @@
-// Finanças › Banco: caixa de entrada do Open Finance (Pluggy), histórico de 6 meses (só leitura), alertas e contas conectadas.
+// Finanças › Banco: caixa de entrada do Open Finance (Pluggy), alertas e contas conectadas (sem histórico antigo desde a v1.14).
 import { ref, reactive, computed, inject, onMounted } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo, lerNumero } from '../db.js';
 import { avisar, Modal, confirmar as confirmarUi } from '../ui.js';
@@ -14,7 +14,7 @@ export default {
     const { fin, D, cot, irAba } = inject('fin');
     const imports = vivo(() => db.fImport.toArray(), []);
     const cfgP = vivo(() => P.lerCfgPluggy(), { mapa: {}, regras: [], contas: [] });
-    const seg = ref(sessionStorage.getItem('bancoSeg') === 'hist' ? 'hist' : 'entrada');
+    const seg = ref('entrada');
     const irSeg = (k) => { seg.value = k; sessionStorage.setItem('bancoSeg', k); };
     const est = reactive({ ocupado: false, erro: P.estadoPluggy.erro, ultima: P.estadoPluggy.ultima });
     async function atualizar() {
@@ -215,8 +215,7 @@ export default {
       <button v-if="listaAlertas.length > 2" class="lv-link" @click="verAlertas=!verAlertas">{{ verAlertas ? 'mostrar menos' : 'ver mais ' + (listaAlertas.length - 2) + ' alerta(s)' }}</button>
     </div>
 
-    <div class="lv-tipos"><button :class="{ on: seg==='entrada' }" @click="irSeg('entrada')">Caixa de entrada <b v-if="pendentes.length" class="lv-badge">{{ pendentes.length }}</b></button><button :class="{ on: seg==='hist' }" @click="irSeg('hist')">Histórico do banco</button></div>
-
+    
     <template v-if="seg==='entrada'">
       <section class="lv-pag lv-pag-t">
         <div class="lv-tit-l"><h3 class="lv-tit">A confirmar</h3><button v-if="prontos.length > 1" class="lv-btn-p" @click="confirmarTodos">✓ Confirmar {{ prontos.length }} sugeridos</button></div>
