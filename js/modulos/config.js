@@ -8,7 +8,7 @@ import { hojeStr } from '../servicos/rotina-servico.js';
 import * as F from '../servicos/fin-servico.js';
 import { sync, conectar, resolverPrimeira, desconectar, sincronizar, carregarLogin, ID_FIXO } from '../sync.js';
 
-export const VERSAO = '1.14.0';
+export const VERSAO = '1.14.1';
 
 export default {
   components: { Modal },
@@ -71,7 +71,6 @@ export default {
       { k: 'sync', n: 'Sincronização', ic: '☁️', info: sync.conectado ? estadoTxt.value + ' · último ' + ultimoTxt.value : 'desconectado', st: sync.conectado ? (sync.estado === 'reconectar' || sync.estado === 'erro' ? 'alerta' : 'ok') : 'alerta' },
       { k: 'backup', n: 'Backup manual', ic: '💾', info: diasBk.value == null ? 'nunca feito' : diasBk.value === 0 ? 'feito hoje' : 'há ' + diasBk.value + ' dia(s)', st: diasBk.value == null || diasBk.value > 30 ? 'alerta' : 'ok' },
       { k: 'inicio', n: 'Início e limpeza', ic: '🗓️', info: inicioData.value ? 'contagem começa em ' + inicioData.value.split('-').reverse().join('/') + ' · apagar histórico' : 'sem data de início · apagar histórico', st: '' },
-      { k: 'abertura', n: 'Tela de abertura', ic: '🏔️', info: animAbertura.value ? 'animações ligadas' : 'animações desligadas (passagem simples)', st: '' },
       { k: 'abas', n: 'Ajustes das abas', ic: '🧭', info: 'Rotina, Finanças e Compras', st: '' },
       { k: 'sobre', n: 'Sobre', ic: 'ℹ️', info: 'versão ' + VERSAO, st: '' }]);
     const tituloSec = computed(() => secoes.value.find((x) => x.k === sec.value)?.n || 'Configurações');
@@ -147,10 +146,6 @@ export default {
       <button class="btn perigo" :disabled="!totalLp" @click="pedirLimpeza">Apagar {{ totalLp }} registro(s) antes de {{ fmtD(lp.corte) }}…</button>
     </div>
 
-    <div v-else-if="sec==='abertura'" class="cfg-pag pilha">
-      <label class="cfg-l cfg-chk"><span>Animações da transição</span><i></i><input type="checkbox" v-model="animAbertura"></label>
-      <p class="dica">Ligadas: ao arrastar para o Início toca a animação do horário (manada no amanhecer, veleiro de dia, fogueira no entardecer, aurora à noite). Desligadas: a abertura só esmaece. Desligue se a animação travar neste aparelho.</p>
-    </div>
 
     <div v-else-if="sec==='abas'" class="cfg-pag">
       <button class="cfg-it" @click="abrirAjustes('rotina')"><span class="cfg-ic" style="color:#7FB3FF">📋</span><span class="cfg-t"><b>Rotina</b><small>atividades, contagem e início da contagem</small></span><span class="cfg-s">›</span></button>

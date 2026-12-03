@@ -104,7 +104,7 @@ export default {
     };
     const palco = computed(() => ({ transform: `translate(-50%,-50%) scale(${esc.value})`, '--e': esc.value, '--mx': mx.value + 'px', '--my': my.value + 'px' }));
     // transição
-    const anim = animLigada();
+    const anim = false; // animações de transição removidas a pedido (03/12/2026): só esmaece, no celular e no PC
     const fase = ref('ab'), trans = ref(dom.value);
     medir(); addEventListener('resize', medir);
     // no PC não há animação de transição: só a paisagem, que esmaece ao seguir
