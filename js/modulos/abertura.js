@@ -5,8 +5,9 @@ import { db, vivo } from '../db.js';
 import { criarCalc, hojeStr, lerCfgAgua } from '../servicos/rotina-servico.js';
 import * as DS from '../servicos/dia-servico.js';
 import { casaVivo } from '../servicos/casa-servico.js';
-import { diasDeEstudo } from '../servicos/estudos-servico.js';
-import { TRANS } from './abertura-dados.js';
+import { diasDeEstudo, ofensiva } from '../servicos/estudos-servico.js';
+import * as SO from '../servicos/sono-servico.js';
+import { TRANS, TRANS_PC } from './abertura-dados.js';
 
 export const FRASES = ['Um passo de cada vez ainda é caminhar.', 'Feito é melhor que perfeito.', 'O dia de hoje é a única coisa que você controla.', 'Pequenas vitórias também contam.',
   'Comece pelo mais fácil. O resto vem junto.', 'Constância vence intensidade.', 'Você não precisa de motivação, só do primeiro minuto.', 'Cuide de você como cuida das suas coisas.'];
@@ -38,8 +39,12 @@ export default {
     const tm = setInterval(() => { agora.value = new Date(); min.value = minAgora(); }, 30000);
     const mix = computed(() => mistura(min.value));
     const dom = computed(() => mix.value.dom);
+    // PC (tela larga): paisagem larga, texto à esquerda, resumo do dia e transições de ponta a ponta
+    const ehPc = () => innerWidth >= 900 && innerWidth / innerHeight >= 1.15;
+    const pc = ref(ehPc());
+    const pre = computed(() => (pc.value ? 'pc-' : ''));
     const svgs = ref({});
-    const garantir = () => mix.value.camadas.forEach(async (c) => { if (!svgs.value[c.k]) { const t = await carregarCena(c.k); svgs.value = { ...svgs.value, [c.k]: t }; } });
+    const garantir = () => mix.value.camadas.forEach(async (c) => { const n = pre.value + c.k; if (!svgs.value[n]) { const t = await carregarCena(n); svgs.value = { ...svgs.value, [n]: t }; } });
     garantir();
     const tm2 = setInterval(garantir, 60000);
     // texto
@@ -72,26 +77,48 @@ export default {
       const d = hm2(x.hora) - min.value;
       return { etiqueta: 'A SEGUIR', cor: '#FF8A5B', nome: x.a.nome, quando: x.hora + ' · daqui a ' + (d < 60 ? d + ' min' : Math.floor(d / 60) + 'h' + (d % 60 ? z(d % 60) : '')) };
     });
+    // resumo do dia (só no PC, onde sobra espaço)
+    const noites = vivo(() => db.sSono.toArray(), []), cochilos = vivo(() => db.sCochilos.toArray(), []), metaSono = vivo(() => SO.lerMeta(), SO.META_PADRAO);
+    const duoBase = vivo(() => db.meta.get('duoBase'), null), revisao = vivo(() => DS.lerRevisao(hoje), null);
+    const resumo = computed(() => {
+      const c = calc.value; if (!c) return [];
+      const L = [];
+      try { const d = c.dia(hoje); L.push({ ic: '◔', cor: '#8FB4FF', t: 'Rotina', v: d && d.t ? Math.round(d.f / d.t * 100) + '%' : '–', s: d && d.t ? `${d.f} de ${d.t} feitas` : 'sem atividades' }); } catch { /* nada */ }
+      try { const l = c.litros(hoje) || 0, m = c.cfgEm(hoje).meta || 3; L.push({ ic: '💧', cor: '#5FD3E0', t: 'Água', v: String(Math.round(l * 10) / 10).replace('.', ',') + ' L', s: 'meta ' + String(m).replace('.', ',') + ' L' + (l >= m ? ' ✓' : '') }); } catch { /* nada */ }
+      try { const so = SO.analisar(noites.value, cochilos.value, metaSono.value, hoje); L.push({ ic: '☾', cor: '#B9A8FF', t: 'Sono', v: so.ultima ? SO.fmtDur(so.ultima.dur) : '–', s: so.media ? 'média ' + SO.fmtDur(so.media) : 'sem registro' }); } catch { /* nada */ }
+      try { const f = new Set(marcacoes.value.filter((m) => m.atividadeId === 'duolingo' && (m.valor === 'f' || m.valor === 'o')).map((m) => m.data)); const of = ofensiva(duoBase.value, f, hoje); L.push({ ic: '文', cor: '#7FD38F', t: 'Estudos', v: f.has(hoje) ? 'Duolingo ✓' : 'Duolingo', s: (f.has(hoje) ? '' : 'pendente · ') + 'sequência ' + of + (of === 1 ? ' dia' : ' dias') }); } catch { /* nada */ }
+      try { const n = c.ocorrencias(hoje).filter((o) => o.atrasada && c.status(o, hoje) === 'p').length; L.push({ ic: '⌂', cor: '#F5C542', t: 'Casa', v: n ? n + (n === 1 ? ' vencida' : ' vencidas') : 'em dia ✓', s: n ? 'tarefas atrasadas' : 'nenhuma atrasada' }); } catch { /* nada */ }
+      const hh = h.value;
+      if (hh >= 19 || hh < 4) L.push({ ic: '✎', cor: '#FF8A5B', t: 'Revisão da noite', v: revisao.value ? 'feita ✓' : 'pendente', s: revisao.value ? 'bom descanso' : 'feche o dia antes de dormir' });
+      else L.push({ ic: '☀', cor: '#FF8A5B', t: 'Planejar o dia', v: planosDia.value?.[hoje] ? 'feito ✓' : 'pendente', s: planosDia.value?.[hoje] ? 'dia planejado' : 'abra o Bom dia' });
+      return L;
+    });
     // palco 390×844 ajustado à tela (as transições foram desenhadas nessa medida)
-    const esc = ref(1);
-    const medir = () => { esc.value = Math.min(innerWidth / 390, innerHeight / 844); };
-    medir(); addEventListener('resize', medir);
-    const palco = computed(() => ({ transform: `translate(-50%,-50%) scale(${esc.value})`, '--e': esc.value }));
+    const esc = ref(1), mx = ref(0), my = ref(0), largo = ref(false);
+    const medir = () => {
+      if (fase.value === 'ab') { const v = ehPc(); if (v !== pc.value) { pc.value = v; garantir(); } }
+      largo.value = pc.value && innerWidth / innerHeight > 1.9;
+      if (pc.value) { esc.value = largo.value ? innerHeight / 900 : Math.max(innerWidth / 1600, innerHeight / 900); mx.value = Math.max(0, (1600 - innerWidth / esc.value) / 2); my.value = Math.max(0, (900 - innerHeight / esc.value) / 2); }
+      else { esc.value = Math.min(innerWidth / 390, innerHeight / 844); mx.value = my.value = 0; }
+    };
+    const palco = computed(() => ({ transform: `translate(-50%,-50%) scale(${esc.value})`, '--e': esc.value, '--mx': mx.value + 'px', '--my': my.value + 'px' }));
     // transição
     const anim = animLigada();
     const fase = ref('ab'), trans = ref(dom.value);
+    medir(); addEventListener('resize', medir);
+    const TR = computed(() => (pc.value ? TRANS_PC : TRANS));
     watch(dom, (k) => { if (fase.value === 'ab') trans.value = k; });
     // as peças da transição já ficam prontas (escondidas) e as imagens já carregadas, para não engasgar no início
-    const fx = computed(() => (anim ? TRANS[trans.value].html : ''));
-    const precarregar = (k) => (TRANS[k].html.match(/img\/abertura\/[\w.-]+\.webp/g) || []).concat('img/abertura/' + k + '.webp').forEach((u) => { const im = new Image(); im.src = u; im.decode?.().catch(() => {}); });
-    if (anim) precarregar(trans.value); watch(trans, (k) => anim && precarregar(k));
+    const fx = computed(() => (anim ? TR.value[trans.value].html : ''));
+    const precarregar = (k) => (TR.value[k].html.match(/img\/abertura\/[\w.-]+\.webp/g) || []).concat('img/abertura/' + pre.value + k + '.webp').forEach((u) => { const im = new Image(); im.src = u; im.decode?.().catch(() => {}); });
+    if (anim) precarregar(trans.value); watch([trans, pc], () => anim && precarregar(trans.value));
     let tFim = null;
     const arrasto = ref(0), segurando = ref(false);
     function ir() {
       if (fase.value !== 'ab') return;
       arrasto.value = 0; segurando.value = false;
       fase.value = 'indo';
-      const dur = anim ? TRANS[trans.value].dur * 1000 : 450;
+      const dur = anim ? TR.value[trans.value].dur * 1000 : 450;
       tFim = setTimeout(() => emit('fechar'), dur + 60);
     }
     let x0 = null, y0 = 0;
@@ -102,22 +129,23 @@ export default {
     onMounted(() => addEventListener('keydown', tecla));
     onUnmounted(() => { clearInterval(tm); clearInterval(tm2); clearTimeout(tFim); removeEventListener('resize', medir); removeEventListener('keydown', tecla); });
     const estiloIn = computed(() => ({ background: FUNDO[dom.value], transform: fase.value === 'ab' && arrasto.value ? `translateX(${(arrasto.value * 0.35).toFixed(1)}px)` : null, transition: segurando.value ? 'none' : null }));
-    return { mix, dom, svgs, saud, dataTxt, claro, frase, outra, card, palco, fase, trans, fx, ir, pDown, pMove, pUp, estiloIn, anim, entrando: computed(() => props.entrando) };
+    return { pc, largo, pre, resumo, mix, dom, svgs, saud, dataTxt, claro, frase, outra, card, palco, fase, trans, fx, ir, pDown, pMove, pUp, estiloIn, anim, entrando: computed(() => props.entrando) };
   },
   template: `
-  <div class="abt" :class="[anim ? 'tr-' + trans : 'simples', 'f-' + fase, { entra: entrando }]" role="dialog" aria-label="Tela de abertura"
+  <div class="abt" :class="[pc ? 'abt-pc' : 'abt-cel', { largo }, anim ? 'tr-' + trans : 'simples', 'f-' + fase, { entra: entrando }]" role="dialog" aria-label="Tela de abertura"
        @pointerdown="pDown" @pointermove="pMove" @pointerup="pUp" @pointercancel="pUp">
-    <div class="abt-fundo" :style="{ backgroundColor: '#0B1530', backgroundImage: 'url(img/abertura/' + dom + '.webp)' }"></div>
+    <div class="abt-fundo" :style="{ backgroundColor: '#0B1530', backgroundImage: 'url(img/abertura/' + pre + dom + '.webp)' }"></div>
     <div class="abt-palco" :style="palco">
       <div class="ab"><div class="ab-in" :style="estiloIn">
-        <div v-for="c in mix.camadas" :key="c.k" class="viva" :style="{ opacity: c.op }" v-html="svgs[c.k] || ''"></div>
-        <img class="r" :src="'img/abertura/' + trans + '.webp'" alt="">
+        <div v-for="c in mix.camadas" :key="pre + c.k" class="viva" :style="{ opacity: c.op }" v-html="svgs[pre + c.k] || ''"></div>
+        <img class="r" :src="'img/abertura/' + pre + trans + '.webp'" alt="">
         <h1 class="g1" :style="{ color: claro ? '#0F2236' : '#fff' }">{{ saud }}, Bernardo</h1>
         <p class="data" :style="{ color: claro ? '#25415E' : '#E2E6F5' }">{{ dataTxt }}</p>
         <div v-if="card" class="agora"><div class="lb" :style="{ color: card.cor }"><i class="pt" :style="{ background: card.cor }"></i>{{ card.etiqueta }}</div>
           <div class="lin"><b>{{ card.nome }}</b><span>{{ card.quando }}</span></div></div>
+        <div v-if="pc && resumo.length" class="resumo"><div v-for="r in resumo" :key="r.t" class="rs"><span class="rs-t" :style="{ color: r.cor }">{{ r.ic }} {{ r.t }}</span><b>{{ r.v }}</b><small>{{ r.s }}</small></div></div>
         <button class="frase" @click.stop="outra" @pointerdown.stop aria-label="Mostrar outra frase"><span>“{{ frase }}”</span><small>↻ toque para outra frase</small></button>
-        <button class="arraste" @click.stop="ir" @pointerdown.stop aria-label="Ir para o Início"><span class="dots"><i class="on"></i><i></i></span><span class="seta">Arraste para o Início <b>›</b></span></button>
+        <button class="arraste" @click.stop="ir" @pointerdown.stop aria-label="Ir para o Início"><span class="dots"><i class="on"></i><i></i></span><span class="seta">{{ pc ? 'Arraste ou pressione → para o Início' : 'Arraste para o Início' }} <b>›</b></span></button>
       </div></div>
       <div class="fxs" v-html="fx"></div>
     </div>

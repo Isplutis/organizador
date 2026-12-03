@@ -32,3 +32,24 @@
 @keyframes abt-entra{from{transform:translate(-150%,-50%) scale(var(--e,1))}}
 @keyframes abt-entra-f{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){.abt *{animation:none!important;transition:none!important}}
+/* ---------- PC: palco 1600×900 cobrindo a tela; textos respeitam a parte visível (--mx/--my) ---------- */
+.abt.abt-pc .abt-palco{width:1600px;height:900px}
+.abt.abt-pc .viva,.abt.abt-pc .r{width:1600px;height:900px}
+.abt.abt-pc .viva svg{width:1600px;height:900px}
+.abt.abt-pc .g1{left:calc(120px + var(--mx));top:calc(120px + var(--my));font-size:56px;text-shadow:0 2px 18px rgba(0,0,0,.18)}
+.abt.abt-pc .data{left:calc(122px + var(--mx));top:calc(200px + var(--my));font-size:19px}
+.abt.abt-pc .agora{left:calc(120px + var(--mx));right:auto;top:calc(248px + var(--my));width:540px;padding:18px 22px;border-radius:20px}
+.abt.abt-pc .agora .lb{font-size:13px}.abt.abt-pc .lin b{font-size:21px}.abt.abt-pc .lin span{font-size:15px}
+.abt.abt-pc .resumo{position:absolute;left:calc(120px + var(--mx));top:calc(368px + var(--my));width:584px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.abt.abt-pc .rs{background:rgba(8,12,30,.55);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:3px;color:#fff;min-width:0}
+.abt.abt-pc .rs-t{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}.abt.abt-pc .rs b{font-size:22px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.abt.abt-pc .rs small{font-size:12px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.abt.abt-pc .frase{left:calc(300px + var(--mx));right:calc(300px + var(--mx));top:auto;bottom:calc(118px + var(--my))}
+.abt.abt-pc .frase span{font-size:32px;text-shadow:0 2px 14px rgba(0,0,0,.35)}.abt.abt-pc .frase small{font-size:13px}
+.abt.abt-pc .arraste{left:calc(120px + var(--mx));right:calc(120px + var(--mx));bottom:calc(48px + var(--my))}
+.abt.abt-pc .seta{font-size:16px}.abt.abt-pc .dots i{width:8px;height:8px}.abt.abt-pc .dots i.on{width:24px}
+.abt.abt-pc .abt-fundo{display:none}.abt.abt-pc.largo .abt-fundo{display:block}
+/* animações próprias da paisagem larga */
+.abt .voo-pc{animation:abt-voopc linear infinite}@keyframes abt-voopc{from{transform:translateX(0)}to{transform:translateX(1760px)}}
+.abt .travessia-pc{animation:abt-trvpc linear infinite}@keyframes abt-trvpc{from{transform:translateX(0)}to{transform:translateX(1780px)}}
+.abt .ovni-pc{animation:abt-ovnipc 46s linear infinite;transform:translate(-80px,380px)}
+@keyframes abt-ovnipc{0%,60%{transform:translate(-80px,380px)}76%{transform:translate(700px,350px)}80%{transform:translate(760px,344px)}100%{transform:translate(1700px,300px)}}

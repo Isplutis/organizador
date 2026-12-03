@@ -15,8 +15,7 @@ const ARQUIVOS = [
   './fontes/fraunces-latin-wght-normal.woff2', './fontes/inter-latin-400-normal.woff2', './fontes/inter-latin-500-normal.woff2', './fontes/inter-latin-600-normal.woff2',
   './fontes/inter-latin-700-normal.woff2', './fontes/ibm-plex-mono-latin-500-normal.woff2', './fontes/ibm-plex-mono-latin-600-normal.woff2',
   './lib/vue.esm-browser.prod.js', './lib/dexie.mjs',
-  './css/abertura.css', './css/abertura-cenas.css', './js/modulos/abertura.js', './js/modulos/abertura-dados.js', './img/abertura/615e329d8e.webp', './img/abertura/64dbd3dd14.webp', './img/abertura/amanhecer.svg', './img/abertura/amanhecer.webp', './img/abertura/bf6cd6cf82.webp', './img/abertura/dia.svg', './img/abertura/dia.webp', './img/abertura/entardecer.svg', './img/abertura/entardecer.webp', './img/abertura/noite.svg', './img/abertura/noite.webp',
-  './icones/icone-192.png', './icones/icone-512.png'
+  './css/abertura.css', './css/abertura-cenas.css', './js/modulos/abertura.js', './js/modulos/abertura-dados.js', './img/abertura/615e329d8e.webp', './img/abertura/64dbd3dd14.webp', './img/abertura/amanhecer.svg', './img/abertura/amanhecer.webp', './img/abertura/bf6cd6cf82.webp', './img/abertura/dia.svg', './img/abertura/dia.webp', './img/abertura/entardecer.svg', './img/abertura/entardecer.webp', './img/abertura/noite.svg', './img/abertura/noite.webp', './img/abertura/pc-amanhecer.svg', './img/abertura/pc-amanhecer.webp', './img/abertura/pc-dia.svg', './img/abertura/pc-dia.webp', './img/abertura/pc-entardecer.svg', './img/abertura/pc-entardecer.webp', './img/abertura/pc-noite.svg', './img/abertura/pc-noite.webp', './icones/icone-192.png', './icones/icone-512.png'
 ];
 
 self.addEventListener('install', (e) => {
