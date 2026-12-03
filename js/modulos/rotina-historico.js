@@ -178,7 +178,7 @@ export default {
         <p v-else class="dica">Somente leitura.</p>
       </div>
 
-      <div class="entre"><h2 class="rotulo">Dias viajando · {{ totalDias }}</h2><button class="btn" @click="r.abrirViagem({ inicio: r.hoje.value })">✈ Nova viagem</button></div>
+      <div class="entre"><h2 class="rotulo rs-et c-cin">Dias viajando · {{ totalDias }}</h2><button class="btn" @click="r.abrirViagem({ inicio: r.hoje.value })">✈ Nova viagem</button></div>
       <p v-if="!viagens.length" class="suave">Nenhuma viagem registrada.</p>
       <div v-for="x in viagens" :key="x.v.id" class="linha viagem-linha">
         <div class="linha-info"><strong>{{ x.periodo }} · {{ x.dias }} dia{{ x.dias > 1 ? 's' : '' }}</strong><span class="suave">{{ x.ativs }}</span></div>

@@ -113,6 +113,7 @@ export default {
     // tarefas da Casa sem horário ficam num grupo recolhível
     const semHora = semHoraTudo;
     const casaSem = computed(() => semHoraTudo.value.filter((x) => x.o?.a.casa));
+    const semHoraSemCasa = computed(() => semHoraTudo.value.filter((x) => !x.o?.a.casa));
     const casaTot = computed(() => ocs.value.filter((o) => o.a.casa && !o.hora));
     const casaFeitas = computed(() => casaTot.value.filter((o) => o.st === 'f' || o.st === 'o').length);
     const casaAberto = ref(sessionStorage.getItem('rsCasa') === '1');
@@ -177,7 +178,7 @@ export default {
     const fmtData = (x) => R.pd(x).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 
     provide('rsCtx', { r, sel, editavel, marcar, feitoComp, irPasseio, irAgua, litros, cfgDia, duoIdioma, fmtNum });
-    return { posTopo, topo, casaSem, casaTot, casaFeitas, casaAberto, alternarCasa, irCasa: () => { location.hash = 'casa'; }, planoTxt, abrirPlano, abrirRevisao, noite, resolvidas, resAberto, prog, pProg, emTeste, tituloDia, linhaTempo, agoraTxt, ehHoje, menu, vazioTxt, semHora, comHora, feitoComp, irAgua, r, sel, dias, mudarSemana, ehSemanaAtual, pDia, pSemana, pMes, editavel, aviso, ocs, cfgDia, litros, semanais, soAgua,
+    return { semHoraSemCasa, posTopo, topo, casaSem, casaTot, casaFeitas, casaAberto, alternarCasa, irCasa: () => { location.hash = 'casa'; }, planoTxt, abrirPlano, abrirRevisao, noite, resolvidas, resAberto, prog, pProg, emTeste, tituloDia, linhaTempo, agoraTxt, ehHoje, menu, vazioTxt, semHora, comHora, feitoComp, irAgua, r, sel, dias, mudarSemana, ehSemanaAtual, pDia, pSemana, pMes, editavel, aviso, ocs, cfgDia, litros, semanais, soAgua,
       irEstudos: () => { sessionStorage.setItem('estudosAba', 'pos'); location.hash = 'estudos'; }, duoIdioma, hm, marcar, sugerir, viagem, podeViagem, fmtData, fmtHora: R.fmtHora, fmtNum, R };
   },
   template: `
@@ -219,19 +220,26 @@ export default {
       <div v-if="soAgua && editavel" class="cartao-vazio"><p>Nenhuma atividade cadastrada ainda.</p><button class="btn" @click="r.editar()">+ Criar do zero</button></div>
       <p v-if="vazioTxt" class="vazio">{{ vazioTxt }}</p>
 
-      <div v-if="posTopo || topo.length" class="rs-topo-fixo"><div class="rs-sec rs-topo-tit">📌 Não esqueça</div>
+      <div v-if="posTopo || topo.length" class="rs-topo-fixo"><div class="rs-et c-lil">Não esqueça</div>
         <div v-if="posTopo" class="linha rs-linha rs-pos-topo">
           <button class="linha-info" @click="irEstudos"><strong>{{ posTopo.a.nome }}</strong><span class="suave">hoje ainda não · {{ posTopo.feitos }} de {{ posTopo.meta }} dias na semana</span></button>
           <button class="btn primario" @click="irEstudos">Estudar</button>
         </div>
         <Item v-for="it in topo" :key="it.k" :it="it"></Item></div>
-      <template v-if="semHora.length">
-        <h2 class="rotulo">Sem horário — faça quando puder</h2>
-        <Item v-for="it in semHora" :key="it.k" :it="it"></Item>
+      <template v-if="semHoraSemCasa.length">
+        <h2 class="rotulo rs-et c-az">Sem horário <small>faça quando puder</small></h2>
+        <Item v-for="it in semHoraSemCasa" :key="it.k" :it="it"></Item>
+      </template>
+      <template v-if="casaSem.length">
+        <button class="rs-casa-cab" :class="{ aberto: casaAberto }" @click="alternarCasa" :aria-expanded="casaAberto">
+          <span class="rs-casa-ic">🏠</span><span class="cresce"><b>Casa</b><small>{{ casaSem.length }} pendente{{ casaSem.length > 1 ? 's' : '' }} · {{ casaFeitas }} de {{ casaTot.length }} feitas</small></span>
+          <span class="rs-seta">{{ casaAberto ? '▴' : '▾' }}</span>
+        </button>
+        <div v-if="casaAberto" class="rs-casa-lista"><Item v-for="it in casaSem" :key="it.k" :it="it"></Item></div>
       </template>
 
       <template v-if="linhaTempo.l.length">
-        <h2 class="rotulo">Com horário</h2>
+        <h2 class="rotulo rs-et c-lar">Com horário</h2>
         <div class="tl">
           <template v-for="(it, i) in linhaTempo.l" :key="it.k">
             <div v-if="i===linhaTempo.agora" class="tl-agora"><span class="num">{{ agoraTxt }}</span><i></i><small>agora</small></div>
@@ -264,7 +272,7 @@ export default {
 
     <div class="rs-dir">
       <template v-if="semanais.length">
-        <h2 class="rotulo">Nesta semana</h2>
+        <h2 class="rotulo rs-et c-lil">Nesta semana</h2>
         <div v-for="w in semanais" :key="w.a.id" class="linha rs-linha" :class="{ ok: w.feitos >= w.meta }">
           <button class="linha-info" @click="r.editar(w.a)">
             <strong>{{ w.a.nome }}</strong>

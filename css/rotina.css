@@ -1,0 +1,97 @@
+/* Rotina no padrão de widgets do Início (cartões escuros translúcidos, rótulos com bolinha, azul da Rotina). */
+.tela-rotina { --w: rgba(10, 16, 32, .74); --wb: rgba(255, 255, 255, .08); --az: #7FB3FF; --trilho: rgba(255, 255, 255, .09); }
+/* rótulos de seção como no Início */
+.tela-rotina .rs-et { display: flex; align-items: center; gap: 7px; margin: 10px 0 2px; font-size: 12px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--az); }
+.tela-rotina .rs-et::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
+.tela-rotina .rs-et small { font-size: 11px; font-weight: 600; letter-spacing: .02em; text-transform: none; color: var(--suave); }
+.tela-rotina .rs-et.c-lar { color: #FF8A5B; } .tela-rotina .rs-et.c-lil { color: #B58CFF; } .tela-rotina .rs-et.c-cin { color: #9AA3BF; }
+/* faixa da semana */
+.tela-rotina .rs-dia { border-radius: 16px !important; background: var(--w) !important; border: 1px solid var(--wb) !important; }
+.tela-rotina .rs-dia.sel { border-color: var(--az) !important; background: rgba(127, 179, 255, .14) !important; }
+.tela-rotina .rs-dia small { font-size: 10px; font-weight: 700; }
+.tela-rotina .mini-anel { background: conic-gradient(var(--az) calc(var(--p) * 1%), var(--trilho) 0); }
+.tela-rotina .mini-anel.vazio { background: var(--trilho); }
+.tela-rotina .mini-anel.teste { background: conic-gradient(rgba(127, 179, 255, .55) calc(var(--p) * 1%), var(--trilho) 0); }
+.tela-rotina .mini-anel b { background: var(--opaco); }
+/* cartão do dia */
+.tela-rotina .rs-cab, .tela-rotina .rh-resumo { border-radius: 28px; padding: 18px; background: var(--w); border: 1px solid var(--wb); box-shadow: 0 10px 30px rgba(0, 0, 0, .25); gap: 16px; }
+.tela-rotina .anel { width: 96px; height: 96px; background: conic-gradient(var(--az) calc(var(--p) * 1%), var(--trilho) 0); }
+.tela-rotina .anel > div { width: 74px; height: 74px; background: var(--opaco); }
+.tela-rotina .anel b { font-size: 22px; font-weight: 800; }
+.tela-rotina .rs-titdia { font-size: 19px; font-weight: 800; letter-spacing: -.01em; line-height: 1.2; }
+.tela-rotina .rs-plano { border-radius: 12px; }
+.tela-rotina .rs-per b { font-weight: 800; }
+/* "Não esqueça" */
+.tela-rotina .rs-topo-fixo { padding: 12px; border-radius: 24px; border: 1px solid rgba(181, 140, 255, .35); background: linear-gradient(160deg, rgba(60, 40, 110, .55), rgba(20, 14, 44, .7)); display: flex; flex-direction: column; gap: 8px; }
+.tela-rotina .rs-topo-fixo .rs-et { margin: 0 0 2px 4px; }
+/* atividades */
+.tela-rotina .rs-linha { border-radius: 20px; padding: 10px 12px 10px 14px; background: var(--w); border: 1px solid var(--wb); gap: 8px; }
+.tela-rotina .rs-linha .linha-info strong { font-size: 15px; font-weight: 700; }
+.tela-rotina .rs-linha.ok { opacity: .6; }
+.tela-rotina .rs-linha.falhou { opacity: .6; }
+.tela-rotina .btn-st { width: 44px; height: 44px; border-radius: 14px; background: rgba(255, 255, 255, .04); border: 1.5px solid rgba(255, 255, 255, .12); color: var(--suave); }
+.tela-rotina .btn-st.f { border-color: rgba(127, 179, 255, .7); color: var(--az); }
+.tela-rotina .btn-st.f.on { background: var(--az); border-color: var(--az); color: #0B1A2E; }
+.tela-rotina .btn-st.n.on { background: #4A2328; border-color: #FF7D7D; color: #FFB3B3; }
+.tela-rotina .btn-st.o.on { background: #B58CFF; border-color: #B58CFF; color: #1C0E33; }
+.tela-rotina .rs-agua { border-radius: 14px; }
+.tela-rotina .casa-it { border-left: 1px solid var(--wb) !important; background: var(--w) !important; }
+.tela-rotina .casa-it .casa-ic { margin-right: 8px; }
+/* grupo Casa (recolhível) */
+.tela-rotina .rs-casa-cab, .tela-rotina .rs-res-cab { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 6px; padding: 14px 16px; border-radius: 22px; background: var(--w); border: 1px solid var(--wb); color: var(--texto); font: inherit; text-align: left; cursor: pointer; }
+.tela-rotina .rs-casa-cab { border-color: rgba(245, 197, 66, .35); }
+.tela-rotina .rs-casa-cab span.cresce { display: flex; flex-direction: column; gap: 2px; }
+.tela-rotina .rs-casa-cab b { color: #F5C542; font-size: 13px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
+.tela-rotina .rs-casa-cab small, .tela-rotina .rs-res-cab small { font-size: 12px; color: var(--suave); }
+.tela-rotina .rs-casa-ic { width: 36px; height: 36px; flex: none; border-radius: 12px; display: grid; place-items: center; background: rgba(245, 197, 66, .14); font-size: 18px; }
+.tela-rotina .rs-casa-cab.aberto, .tela-rotina .rs-res-cab.aberto { border-bottom-left-radius: 10px; border-bottom-right-radius: 10px; }
+.tela-rotina .rs-casa-lista { display: flex; flex-direction: column; gap: 8px; padding-left: 10px; border-left: 2px solid rgba(245, 197, 66, .3); margin-left: 16px; }
+.tela-rotina .rs-res-cab { border-color: rgba(127, 179, 255, .3); }
+.tela-rotina .rs-res-ico { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--az); color: #0B1A2E; font-weight: 900; flex: none; }
+/* linha do tempo */
+.tela-rotina .tl-item::before { background: var(--trilho); }
+.tela-rotina .tl-ponto { background: #0A1020; border: 3px solid #3F6FB3; width: 14px; height: 14px; }
+.tela-rotina .tl-item.ok .tl-ponto { background: var(--az); border-color: var(--az); }
+.tela-rotina .tl-item.atrasada .tl-ponto { border-color: #FF6B6B; background: rgba(255, 107, 107, .25); }
+.tela-rotina .tl-item.atrasada .linha { border-color: rgba(255, 107, 107, .45); background: linear-gradient(90deg, rgba(255, 107, 107, .12), var(--w) 70%); }
+.tela-rotina .tl-hora { font-weight: 700; }
+.tela-rotina .tl-agora { color: #FF8A5B; }
+.tela-rotina .tl-agora i { background: #FF8A5B; }
+.tela-rotina .tl-agora i::before { background: #FF8A5B !important; border-color: #FF8A5B !important; }
+/* Histórico */
+.tela-rotina .rh-esq { padding: 16px; border-radius: 28px; background: var(--w); border: 1px solid var(--wb); box-shadow: 0 10px 30px rgba(0, 0, 0, .25); }
+.tela-rotina .rh-esq:has(.rh-ano) { background: none; border: 0; box-shadow: none; padding: 0; }
+.tela-rotina .cal { gap: 6px; }
+.tela-rotina .cel { height: 42px; border-radius: 12px; border-width: 2px; font-weight: 700; }
+.tela-rotina .cel.hoje { border-color: var(--az); }
+.tela-rotina .cel.sel { border-color: #fff; }
+.tela-rotina .cel.fut, .tela-rotina .cel.sem, .tela-rotina .cel.antes { background: rgba(255, 255, 255, .05); color: #6F7894; border-style: solid; border-color: transparent; }
+.tela-rotina .cel.antes.sel, .tela-rotina .cel.fut.sel { border-color: #fff; }
+.tela-rotina .rh-legenda i { border-radius: 4px; }
+.tela-rotina .rh-dia, .tela-rotina .rc-card, .tela-rotina .rc-aviso, .tela-rotina .rh-mes { border-radius: 24px; background: var(--w); border: 1px solid var(--wb); box-shadow: 0 8px 24px rgba(0, 0, 0, .2); }
+.tela-rotina .rh-dia { padding: 16px; }
+.tela-rotina .rh-mes { border-radius: 18px; }
+.tela-rotina .rh-item { border-top-color: var(--wb); }
+.tela-rotina .selo-st { font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 99px; background: rgba(255, 255, 255, .06); }
+.tela-rotina .selo-st.f, .tela-rotina .selo-st.o { background: rgba(127, 179, 255, .16); color: var(--az); }
+.tela-rotina .selo-st.n { background: rgba(255, 107, 107, .14); color: #FF9C9C; }
+.tela-rotina .rh-nums b { font-weight: 800; font-size: 24px; }
+.tela-rotina .rh-abrir { border-radius: 14px; border-color: rgba(127, 179, 255, .5); }
+/* Constância */
+.tela-rotina .chips { gap: 6px; }
+.tela-rotina .chip { border-radius: 99px; background: var(--w); border: 1px solid var(--wb); }
+.tela-rotina .chip.ativo { background: rgba(127, 179, 255, .16); border-color: var(--az); color: var(--az); }
+.tela-rotina .rc-card { padding: 14px 16px; }
+.tela-rotina .rc-card.aberto { border-color: rgba(127, 179, 255, .4); }
+.tela-rotina .rc-pct b { font-weight: 800; font-size: 22px; }
+.tela-rotina .rc-barra { background: var(--trilho); }
+.tela-rotina .rc-aviso { padding: 16px; color: #DCE6FF; }
+.tela-rotina .rc-grupo .rotulo { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 800; letter-spacing: .09em; }
+.tela-rotina .rc-grupo .rotulo::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+/* Diário */
+.tela-rotina .di-graf, .tela-rotina .di-ent, .tela-rotina .di-pag > .cartao { border-radius: 24px; background: var(--w); border: 1px solid var(--wb); }
+.tela-rotina .di-busca { border-radius: 14px; background: var(--w); border: 1px solid var(--wb); }
+.tela-rotina .di-busca { background: none; border: 0; }
+.tela-rotina .di-busca input { height: 46px; border-radius: 14px; border: 1px solid var(--wb); background: var(--w); color: var(--texto); padding: 0 14px; box-shadow: none; outline: none; }
+.tela-rotina .di-busca input:focus { border-color: var(--az); }
+.tela-rotina .di-busca .btn { height: 46px; border-radius: 14px; }
