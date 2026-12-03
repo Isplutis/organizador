@@ -37,14 +37,15 @@ export default {
       else if (p.previsto) await DS.salvarPlano(dia.value, { ...p, previsto: false }); // mantém o que foi planejado à noite
       aberto.value = false;
     }
-    const conferir = () => {
+    // abertura=true: na tela de abertura pergunta de novo enquanto o dia não for planejado de fato (pulado conta como pendente)
+    const conferir = (abertura = false) => {
       const h = new Date().getHours(); if (!cfg.value || !planos.value || cfg.value.perguntar === false || h < 4 || h >= 15 || aberto.value) return;
-      const p = planos.value[hojeStr()]; if (!p || p.previsto) abrir();
+      const p = planos.value[hojeStr()]; if (!p || p.previsto || (abertura && p.dispensado)) abrir();
     };
     // avisa a tela de abertura (que espera o questionário terminar para seguir ao Início)
     watch(aberto, (v) => window.dispatchEvent(new CustomEvent('questionario', { detail: { aberto: v, tipo: 'plano' } })));
-    let t = null; const ev = () => abrir(), evc = () => conferir();
-    onMounted(() => { t = setInterval(conferir, 30000); setTimeout(conferir, 1500); window.addEventListener('abrir-plano-dia', ev); window.addEventListener('conferir-questionario', evc); });
+    let t = null; const ev = () => abrir(), evc = (e) => conferir(!!e?.detail?.abertura);
+    onMounted(() => { t = setInterval(() => conferir(), 30000); setTimeout(() => conferir(), 1500); window.addEventListener('abrir-plano-dia', ev); window.addEventListener('conferir-questionario', evc); });
     onUnmounted(() => { clearInterval(t); window.removeEventListener('abrir-plano-dia', ev); window.removeEventListener('conferir-questionario', evc); });
     return { cfg, aberto, f, dia, previsto, passo, PARTES, salvar, agoraNao };
   },

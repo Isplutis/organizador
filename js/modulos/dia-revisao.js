@@ -78,15 +78,16 @@ export default {
     }
     async function depois() { if (!(await DS.lerRevisao(dia.value))) await DS.marcarRevisao(dia.value, { dispensada: true }); aberto.value = false; }
 
-    const conferir = async () => {
+    const conferir = async (abertura = false) => {
       const c = cfg.value; if (!c || c.revisar === false || aberto.value) return;
       const d = new Date(), agoraM = d.getHours() * 60 + d.getMinutes();
       if (agoraM < DS.min(c.revisaoHora || '21:00')) return;
-      if (!(await DS.lerRevisao(R.hojeStr()))) abrir();
+      const r = await DS.lerRevisao(R.hojeStr());
+      if (!r || (abertura && !r.feita)) abrir();
     };
     watch(aberto, (v) => window.dispatchEvent(new CustomEvent('questionario', { detail: { aberto: v, tipo: 'revisao' } })));
-    let t = null; const ev = () => abrir(), evc = () => conferir();
-    onMounted(() => { t = setInterval(conferir, 30000); setTimeout(conferir, 2000); window.addEventListener('abrir-revisao', ev); window.addEventListener('conferir-questionario', evc); });
+    let t = null; const ev = () => abrir(), evc = (e) => conferir(!!e?.detail?.abertura);
+    onMounted(() => { t = setInterval(() => conferir(), 30000); setTimeout(() => conferir(), 2000); window.addEventListener('abrir-revisao', ev); window.addEventListener('conferir-questionario', evc); });
     onUnmounted(() => { clearInterval(t); window.removeEventListener('abrir-revisao', ev); window.removeEventListener('conferir-questionario', evc); });
     return { etapas, etapa, cfg, aberto, passo, dia, amanha, e, f, resumo, pendentes, marcarP, paraAmanha, sonoTxt, estadoDi, deitar, metaSono, irPara, concluir, depois, fmtR, fmtDur };
   },

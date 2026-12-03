@@ -89,8 +89,8 @@ export default {
       try { const f = new Set(marcacoes.value.filter((m) => m.atividadeId === 'duolingo' && (m.valor === 'f' || m.valor === 'o')).map((m) => m.data)); const of = ofensiva(duoBase.value, f, hoje); L.push({ ic: '文', cor: '#7FD38F', t: 'Estudos', v: f.has(hoje) ? 'Duolingo ✓' : 'Duolingo', s: (f.has(hoje) ? '' : 'pendente · ') + 'sequência ' + of + (of === 1 ? ' dia' : ' dias') }); } catch { /* nada */ }
       try { const n = c.ocorrencias(hoje).filter((o) => o.atrasada && c.status(o, hoje) === 'p').length; L.push({ ic: '⌂', cor: '#F5C542', t: 'Casa', v: n ? n + (n === 1 ? ' vencida' : ' vencidas') : 'em dia ✓', s: n ? 'tarefas atrasadas' : 'nenhuma atrasada' }); } catch { /* nada */ }
       const hh = h.value;
-      if (hh >= 19 || hh < 4) L.push({ ic: '✎', cor: '#FF8A5B', t: 'Revisão da noite', v: revisao.value ? 'feita ✓' : 'pendente', s: revisao.value ? 'bom descanso' : 'feche o dia antes de dormir' });
-      else L.push({ ic: '☀', cor: '#FF8A5B', t: 'Planejar o dia', v: planosDia.value?.[hoje] ? 'feito ✓' : 'pendente', s: planosDia.value?.[hoje] ? 'dia planejado' : 'abra o Bom dia' });
+      if (hh >= 19 || hh < 4) L.push({ ic: '✎', cor: '#FF8A5B', t: 'Revisão da noite', v: revisao.value?.feita ? 'feita ✓' : 'pendente', s: revisao.value?.feita ? 'bom descanso' : 'feche o dia antes de dormir' });
+      else L.push({ ic: '☀', cor: '#FF8A5B', t: 'Planejar o dia', v: planosDia.value?.[hoje] && !planosDia.value[hoje].dispensado ? 'feito ✓' : 'pendente', s: planosDia.value?.[hoje] && !planosDia.value[hoje].dispensado ? 'dia planejado' : 'responda o Bom dia' });
       return L;
     });
     // palco 390×844 ajustado à tela (as transições foram desenhadas nessa medida)
@@ -139,7 +139,7 @@ export default {
     onMounted(() => {
       addEventListener('keydown', tecla); addEventListener('questionario', aoQuestionario);
       document.body.classList.add('com-abertura');
-      for (const ms of [400, 1200, 2500]) setTimeout(() => window.dispatchEvent(new Event('conferir-questionario')), ms);
+      for (const ms of [400, 1200, 2500]) setTimeout(() => window.dispatchEvent(new CustomEvent('conferir-questionario', { detail: { abertura: true } })), ms);
     });
     onUnmounted(() => { clearInterval(tm); clearInterval(tm2); clearTimeout(tFim); clearTimeout(tQ); removeEventListener('resize', medir); removeEventListener('keydown', tecla); removeEventListener('questionario', aoQuestionario); document.body.classList.remove('com-abertura'); });
     const estiloIn = computed(() => ({ background: FUNDO[dom.value], transform: fase.value === 'ab' && arrasto.value ? `translateX(${(arrasto.value * 0.35).toFixed(1)}px)` : null, transition: segurando.value ? 'none' : null }));
