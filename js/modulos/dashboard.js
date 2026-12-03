@@ -173,7 +173,7 @@ export default {
           <button v-if="garrafa" class="acao" style="background:#4FD1E0;color:#062A30" @click="addGarrafa"><span v-html="ico('mais', 15)"></span>{{ garrafa.nome }}</button>
         </section>
         <section v-else-if="k==='lua'" class="w2 lua" :class="'t-' + tamanho(k)">
-          <span class="et" style="color:#B58CFF" v-html="ico('lua') + ' ' + lua.nome.toUpperCase()"></span><b class="big">{{ lua.n }}<small> /{{ lua.meta }}</small></b>
+          <span class="et" style="color:#B58CFF"><span v-html="ico('lua')"></span> {{ lua.nome.toUpperCase() }}</span><b class="big">{{ lua.n }}<small> /{{ lua.meta }}</small></b>
           <span class="sub">{{ passeio ? 'passeio em andamento · ' + passeioTxt : lua.alerta || (lua.n >= lua.meta ? 'passeios do dia feitos ✓' : lua.prox ? 'próximo às ' + lua.prox : 'passeios hoje') }}</span>
           <div class="pz2"><i v-for="n in lua.meta" :key="n" :class="{ on: n <= lua.n, meio: passeio && n === lua.n + 1 }"></i></div>
           <button class="acao" :style="passeio ? 'background:#FF8A5B;color:#2A1206' : 'background:#B58CFF;color:#1C0E33'" @click="botaoPasseio">{{ passeio ? '■ Voltei do passeio' : '▶ Começar passeio' }}</button>
