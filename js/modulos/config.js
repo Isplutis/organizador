@@ -6,7 +6,7 @@ import * as LP from '../servicos/limpeza-servico.js';
 import * as B from '../servicos/backup-servico.js';
 import { sync, conectar, resolverPrimeira, desconectar, sincronizar, carregarLogin, ID_FIXO } from '../sync.js';
 
-export const VERSAO = '1.8.0';
+export const VERSAO = '1.9.0';
 
 export default {
   components: { Modal },
@@ -62,10 +62,13 @@ export default {
     const fmtData = (s) => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : 'nunca';
     const sec = ref(sessionStorage.getItem('cfgSec') || '');
     const irSec = (k) => { sec.value = k; sessionStorage.setItem('cfgSec', k); window.scrollTo(0, 0); };
+    const animAbertura = ref(localStorage.getItem('aberturaAnim') !== '0');
+    watch(animAbertura, (v) => { localStorage.setItem('aberturaAnim', v ? '1' : '0'); avisar(v ? 'Animações da abertura ligadas' : 'Animações da abertura desligadas'); });
     const diasBk = computed(() => bkUlt.value ? Math.floor((Date.now() - new Date(bkUlt.value + 'T12:00:00')) / 864e5) : null);
     const secoes = computed(() => [
       { k: 'sync', n: 'Sincronização', ic: '☁️', info: sync.conectado ? estadoTxt.value + ' · último ' + ultimoTxt.value : 'desconectado', st: sync.conectado ? (sync.estado === 'reconectar' || sync.estado === 'erro' ? 'alerta' : 'ok') : 'alerta' },
       { k: 'backup', n: 'Backup manual', ic: '💾', info: diasBk.value == null ? 'nunca feito' : diasBk.value === 0 ? 'feito hoje' : 'há ' + diasBk.value + ' dia(s)', st: diasBk.value == null || diasBk.value > 30 ? 'alerta' : 'ok' },
+      { k: 'abertura', n: 'Tela de abertura', ic: '🏔️', info: animAbertura.value ? 'animações ligadas' : 'animações desligadas (passagem simples)', st: '' },
       { k: 'abas', n: 'Ajustes das abas', ic: '🧭', info: 'Rotina, Finanças e Compras', st: '' },
       { k: 'sobre', n: 'Sobre', ic: 'ℹ️', info: 'versão ' + VERSAO, st: '' }]);
     const tituloSec = computed(() => secoes.value.find((x) => x.k === sec.value)?.n || 'Configurações');
@@ -77,7 +80,7 @@ export default {
       if (!ok) return;
       const of = await LP.limparAntesDeHoje(); avisar('Histórico apagado · ofensiva ' + of);
     }
-    return { recomecar, sec, irSec, secoes, tituloSec, abrirAjustes, bkUlt, bk, baixar, escolherArquivo, restaurar, fmtData, inicioData, salvarInicio, ID_FIXO, persistente, VERSAO, sync, clientId, ocupado, pergunta, ligar, escolher, agora, sair, ultimoTxt, estadoTxt };
+    return { animAbertura, recomecar, sec, irSec, secoes, tituloSec, abrirAjustes, bkUlt, bk, baixar, escolherArquivo, restaurar, fmtData, inicioData, salvarInicio, ID_FIXO, persistente, VERSAO, sync, clientId, ocupado, pergunta, ligar, escolher, agora, sair, ultimoTxt, estadoTxt };
   },
   template: `
   <section class="pilha cfg">
@@ -108,6 +111,11 @@ export default {
       <label class="btn btn-arquivo">Restaurar de um arquivo…<input type="file" accept=".json,application/json" @change="escolherArquivo"></label>
       <p class="dica">O arquivo tem TODOS os seus dados. Finanças vai cifrada (só abre com a sua senha ou a chave de recuperação); o resto vai legível: guarde em local seguro (ex.: uma pasta sua no Drive ou no PC) e não envie a ninguém. Lembrete no Início a cada 30 dias.</p>
       <div class="cfg-recomecar"><b>Recomeçar do zero</b><p class="dica">Apaga o histórico anterior a hoje de Rotina, Saúde, Duolingo, Compras e passeios/refeições da Lua. Finanças fica.</p><button class="btn perigo" @click="recomecar">Apagar histórico anterior a hoje…</button></div>
+    </div>
+
+    <div v-else-if="sec==='abertura'" class="cfg-pag pilha">
+      <label class="cfg-l cfg-chk"><span>Animações da transição</span><i></i><input type="checkbox" v-model="animAbertura"></label>
+      <p class="dica">Ligadas: ao arrastar para o Início toca a animação do horário (manada no amanhecer, veleiro de dia, fogueira no entardecer, aurora à noite). Desligadas: a abertura só esmaece. Desligue se a animação travar neste aparelho.</p>
     </div>
 
     <div v-else-if="sec==='abas'" class="cfg-pag">

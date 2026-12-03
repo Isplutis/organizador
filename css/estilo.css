@@ -1955,3 +1955,4 @@ main.tela-rotina > section { padding-bottom: 84px; }
 .lv-kt-val small { font-size: .7rem; opacity: .7; }
 .lv-kt-val input { width: 76px; text-align: right; font: inherit; font-variant-numeric: tabular-nums; color: inherit; background: transparent; border: 0; border-bottom: 1px dashed rgba(255,255,255,.25); padding: 2px 0; }
 .lv-kt-val input.mudou { border-bottom-color: #E3BF6A; color: #E3BF6A; }
+.cfg-chk{cursor:pointer}.cfg-chk input{width:22px;height:22px;accent-color:#D4AF37;margin:0}
