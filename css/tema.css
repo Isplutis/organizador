@@ -1,0 +1,41 @@
+/* Padrão visual do novo Início aplicado a todas as abas: cartões escuros translúcidos e arredondados sobre o fundo borrado. */
+:root {
+  --fundo: #0B1122; --superficie: rgba(10, 16, 32, .74); --cartao: rgba(255, 255, 255, .06); --cartao-2: rgba(255, 255, 255, .035);
+  --borda: rgba(255, 255, 255, .09); --texto: #EEF2FF; --suave: #9AA3BF;
+  --f-titulo: 'Inter', system-ui, sans-serif; --raio: 16px;
+  --opaco: #10162A;
+}
+body { color: var(--texto); }
+/* títulos no estilo do Início (sem serifa, fortes) */
+.topo h1, .modal h2, .titulo-ed h2, .cab-mes b { font-weight: 800; letter-spacing: -.01em; }
+.marca { font-family: 'Fraunces', Georgia, serif; }
+/* cartões e blocos: arredondados e com sombra suave */
+.cartao, .caixa, .caixa-uni, .cartao-disc, .on-card, .on-grafico, .on-etapas, .on-rastreio, .rs-cab, .rh-resumo, .rh-mes, .rc-card, .hob-card, .sono-acao,
+.sn-sem, .ag-ritmo, .cur-card, .met-card, .treino-op, .conq-p, .sn-kpi, .x-pl, .pos-ses, .ag-item, .mini-cartao, .on-resumo button, .cartao-meta, .pz {
+  border-radius: 22px; border-color: var(--borda); box-shadow: 0 8px 24px rgba(0, 0, 0, .22);
+}
+.cartao, .caixa, .on-card, .rc-card, .hob-card, .sono-acao, .ag-ritmo, .rs-cab, .rh-resumo { padding: 16px; }
+.linha { border-radius: 18px; }
+.mini-cartao, .sn-kpi, .x-pl, .pos-ses, .ag-item, .on-resumo button, .conq-p { border-radius: 16px; box-shadow: none; }
+.btn, .btn-qtd, .btn-st, .btn-engr, .btn-icone, .recip { border-radius: 14px; }
+.btn.primario { border-radius: 14px; }
+input, select, textarea { border-radius: 12px; }
+/* abas segmentadas: pílula como no Início */
+.abas-seg { background: rgba(10, 16, 32, .74); border: 1px solid var(--borda); border-radius: 18px; padding: 4px; backdrop-filter: blur(10px); }
+.abas-seg button { border-radius: 14px; }
+.abas-seg button.ativo { background: rgba(255, 255, 255, .1); }
+/* coisas que ficam por cima precisam de fundo sólido */
+.modal, .rs-menu-lista, .pz { background: var(--opaco); }
+.modal { border: 1px solid var(--borda); border-bottom: 0; border-radius: 26px 26px 0 0; }
+@media (min-width: 900px) { .modal { border-radius: 26px; border-bottom: 1px solid var(--borda); } }
+.modal-fundo, .pz-fundo, .busca-fundo { background: rgba(3, 5, 14, .6); backdrop-filter: blur(3px); }
+.busca, .busca-topo { background: var(--opaco); }
+.uni-anel::before, .anel > div, .mini-anel b { background: var(--opaco); }
+/* textos de seção */
+.vazio, .dica { color: var(--suave); }
+/* abas de Compras e Lua no mesmo formato de pílula das outras abas (mantendo a cor de cada uma) */
+.cm-abas, .lua-abas { display: flex; gap: 4px; border: 1px solid var(--borda) !important; background: rgba(10, 16, 32, .74); border-radius: 18px; padding: 4px; backdrop-filter: blur(10px); }
+.cm-abas button, .lua-abas button { flex: 1 0 auto; border: 0 !important; background: none !important; color: var(--suave); border-radius: 14px !important; padding: 8px 12px; transform: none !important; font-weight: 600; }
+.cm-abas button.on { background: rgba(255, 255, 255, .1) !important; color: var(--cp); }
+.lua-abas button.on { background: rgba(255, 255, 255, .1) !important; color: #C3B1E1; }
+.lua-abas button.on .lua-badge { background: #C3B1E1; color: #1B1426; }
