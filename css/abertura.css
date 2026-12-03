@@ -18,6 +18,7 @@
 .abt .pt{width:7px;height:7px;border-radius:50%;animation:abt-pt 1.6s ease-in-out infinite}@keyframes abt-pt{50%{opacity:.3}}
 .abt .lin{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:6px}.abt .lin b{font-size:16px}.abt .lin span{font-size:12px;text-align:right;color:#5B6B82;white-space:nowrap}
 .abt .frase{position:absolute;left:28px;right:28px;top:600px;background:none;border:0;color:#fff;font-family:inherit;text-align:center;cursor:pointer;display:flex;flex-direction:column;gap:10px;align-items:center}
+.abt .frase em{font-size:13px;font-style:normal;font-weight:600;opacity:.8;margin-top:-4px}
 .abt .frase span{font-size:20px;font-weight:600;line-height:1.35;font-style:italic}.abt .frase small{font-size:11px;opacity:.5}
 .abt .arraste{position:absolute;left:24px;right:24px;bottom:34px;background:none;border:0;color:#fff;font:inherit;cursor:pointer;padding:0;display:flex;justify-content:space-between;align-items:center}
 .abt .dots{display:flex;gap:6px;align-items:center}.abt .dots i{display:block;width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.35)}.abt .dots i.on{width:18px;background:#fff}

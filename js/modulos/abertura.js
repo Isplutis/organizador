@@ -1,5 +1,6 @@
 // Tela de abertura: aparece ao abrir o app. Paisagem que muda com a hora, saudação, próxima atividade e frase do dia.
 // Arrastar para o lado (ou tocar em "Arraste para o Início") toca a transição do horário e revela o Início.
+import { FRASES, fraseDoDia } from '../dados/frases.js';
 import { ref, computed, watch, onMounted, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
 import { criarCalc, hojeStr, lerCfgAgua } from '../servicos/rotina-servico.js';
@@ -9,8 +10,8 @@ import { diasDeEstudo, ofensiva } from '../servicos/estudos-servico.js';
 import * as SO from '../servicos/sono-servico.js';
 import { TRANS } from './abertura-dados.js';
 
-export const FRASES = ['Um passo de cada vez ainda é caminhar.', 'Feito é melhor que perfeito.', 'O dia de hoje é a única coisa que você controla.', 'Pequenas vitórias também contam.',
-  'Comece pelo mais fácil. O resto vem junto.', 'Constância vence intensidade.', 'Você não precisa de motivação, só do primeiro minuto.', 'Cuide de você como cuida das suas coisas.'];
+export { FRASES };
+const hojeLocal = () => { const d = new Date(), z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
 const FUNDO = { amanhecer: '#171A36', dia: '#13283A', entardecer: '#1C1430', noite: '#0B1530' };
 const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
@@ -53,7 +54,7 @@ export default {
     const z = (n) => String(n).padStart(2, '0');
     const dataTxt = computed(() => { const d = agora.value; return `${DIAS[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]} · ${z(d.getHours())}:${z(d.getMinutes())}`; });
     const claro = computed(() => dom.value === 'dia');
-    const fi = ref(Math.floor(Math.random() * FRASES.length));
+    const fi = ref(FRASES.indexOf(fraseDoDia(hojeLocal())));
     const frase = computed(() => FRASES[fi.value % FRASES.length]);
     const outra = () => { fi.value += 1 + Math.floor(Math.random() * (FRASES.length - 1)); };
     // próxima atividade (mesmo cálculo do cartão do Início)
@@ -158,7 +159,7 @@ export default {
         <div v-if="card" class="agora"><div class="lb" :style="{ color: card.cor }"><i class="pt" :style="{ background: card.cor }"></i>{{ card.etiqueta }}</div>
           <div class="lin"><b>{{ card.nome }}</b><span>{{ card.quando }}</span></div></div>
         <div v-if="pc && resumo.length" class="resumo"><div v-for="r in resumo" :key="r.t" class="rs"><span class="rs-t" :style="{ color: r.cor }">{{ r.ic }} {{ r.t }}</span><b>{{ r.v }}</b><small>{{ r.s }}</small></div></div>
-        <button class="frase" @click.stop="outra" @pointerdown.stop aria-label="Mostrar outra frase"><span>“{{ frase }}”</span><small>↻ toque para outra frase</small></button>
+        <button class="frase" @click.stop="outra" @pointerdown.stop aria-label="Mostrar outra frase"><span>“{{ frase.t }}”</span><em v-if="frase.a">— {{ frase.a }}</em><small>↻ toque para outra frase</small></button>
         <button class="arraste" @click.stop="ir" @pointerdown.stop aria-label="Ir para o Início"><span class="dots"><i class="on"></i><i></i></span><span class="seta" v-if="questionario">Responda ou pule para seguir</span><span class="seta" v-else>{{ pc ? 'Arraste ou pressione → para o Início' : 'Arraste para o Início' }} <b>›</b></span></button>
       </div></div>
       <div class="fxs" v-html="fx"></div>

@@ -1,30 +1,30 @@
-// Início: saudação, cartão Hoje (rotina) e cartões com a cor de cada aba (personalizáveis).
-import { ref, reactive, computed, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
+// Início: widgets sobre o fundo borrado (Agora + linha do tempo, frase, anel, água, Lua, frequência, Casa, sono), personalizáveis em ordem, tamanho e o que aparece.
+import { ref, reactive, computed, watch, nextTick, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo, fmtNum } from '../db.js';
 import { avisar, Modal } from '../ui.js';
-import { mapaSaldos } from '../servicos/estoque-servico.js';
-import { criarCalc, hojeStr, lerCfgAgua, beber, ritmoAgua, marcar } from '../servicos/rotina-servico.js';
+import { criarCalc, hojeStr, lerCfgAgua, beber, ritmoAgua, marcar, somaDias, segundaDe, pd } from '../servicos/rotina-servico.js';
 import * as DS from '../servicos/dia-servico.js';
 import { casaVivo } from '../servicos/casa-servico.js';
 import * as A from '../servicos/extras-servico.js';
 import * as S from '../servicos/sono-servico.js';
-import * as XS from '../servicos/xadrez-servico.js';
-import { estado as cripto } from '../servicos/cripto-servico.js';
-import { diasDeEstudo, calcCurso, ofensiva, duoIdioma, hm } from '../servicos/estudos-servico.js';
-import { pendentes as pendIdioma } from '../servicos/idiomas-servico.js';
-import { conferirFlashHoje } from '../servicos/idiomas-rotina.js';
-import { fixasDeHoje, assinaturas } from '../servicos/fin-servico.js';
+import { diasDeEstudo } from '../servicos/estudos-servico.js';
+import { passeio, iniciarPasseio, pedirFim } from './lua-estado.js';
+import { periodo } from './abertura.js';
+import { fraseDoDia } from '../dados/frases.js';
+import { ARTE, PALETA } from './inicio-arte.js';
+const ICO = {
+  agua: '<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>', sono: '<path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z"/>',
+  lua: '<circle cx="7" cy="9" r="2"/><circle cx="12" cy="6.5" r="2"/><circle cx="17" cy="9" r="2"/><path d="M12 12c-3 0-5.5 3-5.5 5.2 0 1.6 1.3 2.3 2.8 2.3 1.1 0 1.8-.6 2.7-.6s1.6.6 2.7.6c1.5 0 2.8-.7 2.8-2.3C17.5 15 15 12 12 12z"/>',
+  casa: '<path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/>', fogo: '<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-6 1 1 2 2 3 1-1-2 0-4 0-5z"/>',
+  check: '<path d="M5 12l5 5 9-10"/>', mais: '<path d="M12 5v14M5 12h14"/>', cfg: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'
+};
 import * as LU from '../servicos/lua-servico.js';
-import { montar as montarOnline, vistos as avisosVistos } from '../servicos/online-servico.js';
 
 export default {
   components: { Modal },
   emits: ['ir'],
-  setup() {
-    const itens = vivo(() => db.itens.filter((i) => !i.excluido).toArray(), []);
-    const saldos = vivo(() => mapaSaldos(), {});
-    const nLista = vivo(() => db.lista.where('status').equals('pendente').filter((l) => !l.excluido).count(), 0);
-    const nZerados = computed(() => itens.value.filter((i) => (saldos.value[i.id] || 0) <= 0).length);
+  setup(props, { emit }) {
+    const hoje = hojeStr();
     const atividades = vivo(() => db.atividades.toArray(), []);
     const marcacoes = vivo(() => db.marcacoes.toArray(), []);
     const agua = vivo(() => db.agua.toArray(), []);
@@ -33,151 +33,160 @@ export default {
     const sessoes = vivo(() => db.sessoes.toArray(), []);
     const inicioCont = vivo(() => db.meta.get('inicioContagem'), null);
     const metasEstudo = vivo(async () => Object.fromEntries((await db.meta.filter((m) => m.chave.startsWith('estudoMeta-')).toArray()).map((m) => [m.chave, m.minutos])), {});
-    const est = vivo(async () => ({ curso: await db.cursos.get('pos-puc'), disciplinas: await db.disciplinas.toArray(), unidades: await db.unidades.toArray(), secoes: await db.secoes.toArray(), aulas: await db.aulas.toArray() }), null);
-    const duoBase = vivo(() => db.meta.get('duoBase'), null);
-    const hoje = hojeStr();
     const casaDados = casaVivo(), planosDia = vivo(() => DS.lerPlanos(), {}), diaCfg = vivo(() => DS.lerCfg(), DS.CFG_PADRAO);
     const calc = computed(() => cfg.value && criarCalc({ casa: casaDados.value, planos: planosDia.value, diaCfg: diaCfg.value, atividades: atividades.value, marcacoes: marcacoes.value, agua: agua.value, cfg: cfg.value, hoje, viagens: viagens.value, estudoDias: diasDeEstudo(sessoes.value, metasEstudo.value), inicio: inicioCont.value?.data || '' }));
-    const pos = computed(() => est.value?.curso ? calcCurso({ ...est.value, sessoes: sessoes.value, hoje }) : null);
-    const duoFeitos = computed(() => new Set(marcacoes.value.filter((m) => m.atividadeId === 'duolingo' && (m.valor === 'f' || m.valor === 'o')).map((m) => m.data)));
-    const lItens = vivo(() => db.lItens.toArray(), []);
-    const duo = computed(() => ({ ofensiva: ofensiva(duoBase.value, duoFeitos.value, hoje), idioma: duoIdioma(hoje), feito: duoFeitos.value.has(hoje), cartas: pendIdioma(lItens.value.filter((i) => !i.excluido), hoje).length }));
-    conferirFlashHoje();
-    const rotina = computed(() => { const d = calc.value?.dia(hoje); if (d?.viagem) return { pct: '–', txt: 'dia de viagem' }; if (d?.antes) { const t = calc.value.ocorrencias(hoje), f = t.filter((o) => calc.value.feito(calc.value.status(o, hoje))).length; return { pct: t.length ? Math.round(f / t.length * 100) : '–', txt: `${f} de ${t.length} feitas`, antes: true, inicio: calc.value.inicio.split('-').reverse().join('/') }; } return d && d.t ? { pct: Math.round(d.f / d.t * 100), txt: `${d.f} de ${d.t} feitas` } : { pct: '–', txt: 'sem atividades' }; });
+    // ---------- relógio e horário (paleta) ----------
+    const agoraMin = ref(new Date().getHours() * 60 + new Date().getMinutes());
+    const tm = setInterval(() => { const d = new Date(); agoraMin.value = d.getHours() * 60 + d.getMinutes(); }, 30000); onUnmounted(() => clearInterval(tm));
+    const per = computed(() => periodo(agoraMin.value));
+    const saudacao = computed(() => { const h = Math.floor(agoraMin.value / 60); return (h >= 5 && h < 12 ? 'Bom dia' : h >= 12 && h < 18 ? 'Boa tarde' : 'Boa noite') + ', Bernardo'; });
+    const dataTxt = computed(() => { const d = new Date(); const z = (n) => String(n).padStart(2, '0'); return d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }) + ' · ' + z(Math.floor(agoraMin.value / 60)) + ':' + z(agoraMin.value % 60); });
+    const hm2 = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+    // ---------- Agora + linha do tempo ----------
+    const ocsHoje = computed(() => calc.value ? calc.value.ocorrencias(hoje).filter((o) => !o.a.agua).map((o) => ({ ...o, st: calc.value.status(o, hoje) })) : []);
+    const pendentesHoje = computed(() => ocsHoje.value.filter((o) => o.st === 'p'));
+    const proxima = computed(() => { const p = pendentesHoje.value; const c = p.filter((o) => o.hora).sort((a, b) => a.hora.localeCompare(b.hora)); const x = c[0] || p[0]; return x ? { ...x, atrasada: !!x.hora && hm2(x.hora) < agoraMin.value } : null; });
+    const proximaTxt = computed(() => { const x = proxima.value; if (!x) return ''; if (!x.hora) return 'sem horário'; const d = hm2(x.hora) - agoraMin.value; if (d < 0) return 'era às ' + x.hora + ' · há ' + (-d < 60 ? -d + ' min' : Math.floor(-d / 60) + 'h'); return x.hora + ' · daqui a ' + (d < 60 ? d + ' min' : Math.floor(d / 60) + 'h' + (d % 60 ? String(d % 60).padStart(2, '0') : '')); });
+    async function feitoProxima() { const x = proxima.value; if (!x) return; await marcar(hoje, x.a.id, x.horaOrig ?? x.hora, 'f'); avisar('✓ ' + x.a.nome); }
+    const compromissos = vivo(() => db.aCompromissos.toArray(), []);
+    const compsHoje = computed(() => A.itensDoDia(hoje, { hoje, compromissos: compromissos.value, fixas: [], lancs: [], cartoes: [], pedidos: [], viagens: [], cursos: [], disciplinas: [], google: [] }).filter((x) => !x.feito));
+    const linha = computed(() => {
+      const L = ocsHoje.value.filter((o) => o.hora).map((o) => ({ h: o.hora, n: o.a.nome, st: calc.value.feito(o.st) ? 'f' : o.st === 'n' ? 'n' : 'p' }));
+      for (const c of compsHoje.value) if (c.hora) L.push({ h: c.hora, n: c.titulo, st: 'c' });
+      L.sort((a, b) => a.h.localeCompare(b.h));
+      const idx = L.filter((x) => hm2(x.h) <= agoraMin.value).length;
+      return { itens: L, agora: 30 + (idx - 0.5) * 76, largura: 60 + L.length * 76 };
+    });
+    const tlRef = ref(null); const setTl = (el) => { if (el && el !== tlRef.value) { tlRef.value = el; el.scrollLeft = Math.max(0, linha.value.agora - el.clientWidth / 2); } };
+    watch(() => linha.value.agora, (x) => nextTick(() => { if (tlRef.value) tlRef.value.scrollLeft = Math.max(0, x - tlRef.value.clientWidth / 2); }), { immediate: true });
+    // ---------- anel do dia ----------
+    const rotina = computed(() => { const d = calc.value?.dia(hoje); if (d?.viagem) return { pct: 0, txt: 'dia de viagem', vazio: true }; if (d?.antes) { const t = ocsHoje.value, f = t.filter((o) => calc.value.feito(o.st)).length; return t.length ? { pct: Math.round(f / t.length * 100), txt: `${f} de ${t.length} hoje` } : { pct: 0, txt: 'sem atividades', vazio: true }; } return d && d.t ? { pct: Math.round(d.f / d.t * 100), txt: `${d.f} de ${d.t} hoje` } : { pct: 0, txt: 'sem atividades', vazio: true }; });
+    // ---------- frase do dia ----------
+    const pulo = ref(0);
+    const frase = computed(() => fraseDoDia(hoje, pulo.value));
+    const arte = computed(() => ARTE[per.value]), paleta = computed(() => PALETA[per.value]);
+    // ---------- água ----------
     const litros = computed(() => calc.value?.litros(hoje) || 0);
     const meta = computed(() => calc.value?.cfgEm(hoje).meta || 3);
     const garrafa = computed(() => cfg.value?.recipientes?.[0]);
     const ritmo = computed(() => {
-      if (!cfg.value || !calc.value) return null;
-      const d = new Date(), regs = agua.value.filter((x) => x.data === hoje && !x.excluido).sort((a, b) => (b.hora || '').localeCompare(a.hora || ''));
-      const r = ritmoAgua({ total: litros.value, meta: meta.value, acorda: cfg.value.acorda || '06:00', dorme: cfg.value.dorme || '22:00', agoraMin: d.getHours() * 60 + d.getMinutes(), ultimaHora: regs[0]?.hora ?? null, ml: garrafa.value?.ml || 500 });
-      return r.estado === 'meta' ? (r.fim ? 'meta batida ✓' : 'meta batida ✓ · bônus ' + String(r.bonus).replace('.', ',') + ' L · próxima ' + r.proxima) : r.estado === 'acima' ? 'acima do ritmo · próxima ' + r.proxima : r.estado === 'abaixo' ? 'abaixo do ritmo · beba agora' : r.estado === 'ritmo' ? 'no ritmo · próxima ' + r.proxima : '';
+      if (!cfg.value || !calc.value) return '';
+      const regs = agua.value.filter((x) => x.data === hoje && !x.excluido).sort((a, b) => (b.hora || '').localeCompare(a.hora || ''));
+      const r = ritmoAgua({ total: litros.value, meta: meta.value, acorda: cfg.value.acorda || '06:00', dorme: cfg.value.dorme || '22:00', agoraMin: agoraMin.value, ultimaHora: regs[0]?.hora ?? null, ml: garrafa.value?.ml || 500 });
+      return r.estado === 'meta' ? 'meta batida ✓' : r.estado === 'acima' ? 'acima do ritmo' : r.estado === 'abaixo' ? 'abaixo do ritmo' : r.estado === 'ritmo' ? 'no ritmo · próxima ' + r.proxima : '';
     });
     async function addGarrafa() { if (!garrafa.value) return; await beber(garrafa.value.ml); avisar(`+${garrafa.value.ml} ml (${garrafa.value.nome})`); }
-    const irRotina = (aba) => { sessionStorage.setItem('rotinaAba', aba); };
-    const dataTxt = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
-    const irEstudos = (aba) => sessionStorage.setItem('estudosAba', aba);
-    const irEstoque = (aba) => sessionStorage.setItem('estoqueAba', aba);
-    const fixasFin = vivo(() => db.fFixas.toArray(), []), lancsFin = vivo(() => db.fLanc.toArray(), []);
-    const contasHoje = computed(() => fixasDeHoje(fixasFin.value, lancsFin.value, hoje).length);
-    const renovam = computed(() => assinaturas(fixasFin.value, lancsFin.value, 5.3, hoje).lista.filter((a) => a.aviso).length);
-    const oDes = vivo(() => db.oDesejos.toArray(), []), oPre = vivo(() => db.oPrecos.toArray(), []), oPed = vivo(() => db.oPedidos.toArray(), []);
-    const online = computed(() => { const m = montarOnline({ desejos: oDes.value, precos: oPre.value, pedidos: oPed.value, hoje }); const v = avisosVistos(); return { avisos: m.avisos.filter((a) => !v.has(a.chave)).length, caminho: m.nCaminho + m.nAtraso, alvo: m.nAlvo }; });
-
-    // ---------- saudação ----------
-    const agoraMin = ref(new Date().getHours() * 60 + new Date().getMinutes());
-    const tm = setInterval(() => { const d = new Date(); agoraMin.value = d.getHours() * 60 + d.getMinutes(); }, 60000); onUnmounted(() => clearInterval(tm));
-    const saudacao = computed(() => { const h = Math.floor(agoraMin.value / 60); return (h >= 5 && h < 12 ? 'Bom dia' : h >= 12 && h < 18 ? 'Boa tarde' : 'Boa noite') + ', Bernardo'; });
-    const hm2 = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
-    // ---------- cartão Hoje ----------
-    const ocsHoje = computed(() => calc.value ? calc.value.ocorrencias(hoje).filter((o) => !o.a.agua).map((o) => ({ ...o, st: calc.value.status(o, hoje) })) : []);
-    const pendentesHoje = computed(() => ocsHoje.value.filter((o) => o.st === 'p'));
-    const proxima = computed(() => { const p = pendentesHoje.value; const c = p.filter((o) => o.hora).sort((a, b) => a.hora.localeCompare(b.hora)); const x = c[0] || p[0]; return x ? { ...x, atrasada: !!x.hora && hm2(x.hora) < agoraMin.value } : null; });
-    async function feitoProxima() { const x = proxima.value; if (!x) return; await marcar(hoje, x.a.id, x.hora, 'f'); avisar('✓ ' + x.a.nome); }
-    const compromissos = vivo(() => db.aCompromissos.toArray(), []);
-    const compsHoje = computed(() => A.itensDoDia(hoje, { hoje, compromissos: compromissos.value, fixas: [], lancs: [], cartoes: [], pedidos: [], viagens: [], cursos: [], disciplinas: [], google: [] }).filter((x) => !x.feito && (!x.hora || hm2(x.hora) >= agoraMin.value - 30)));
-    const resumoDia = computed(() => { const a = pendentesHoje.value.length, c = compsHoje.value.length;
-      if (!a && !c) return ocsHoje.value.length ? 'tudo feito por hoje ✓' : 'dia livre';
-      return [a ? `${a} ${a === 1 ? 'atividade' : 'atividades'}` : '', c ? `${c} ${c === 1 ? 'compromisso' : 'compromissos'}` : ''].filter(Boolean).join(' e ') + ' pela frente'; });
-    const pctAnel = computed(() => typeof rotina.value.pct === 'number' ? rotina.value.pct : 0);
+    // ---------- Lua ----------
+    const luaRegs = vivo(() => db.luaReg.toArray(), []), luaPlanos = vivo(() => db.luaPlanos.toArray(), []), luaVets = vivo(() => db.luaVets.toArray(), []), luaCfg = vivo(() => LU.lerCfg(), LU.CFG_PADRAO), luaPerfil = vivo(() => LU.lerPerfil(), {});
+    const lua = computed(() => { const D = LU.criarLua({ regs: luaRegs.value, planos: luaPlanos.value, vets: luaVets.value, perfil: luaPerfil.value || {}, cfg: luaCfg.value }); const p = luaPerfil.value || {}; const prox = (luaCfg.value.passeios.horarios || []).find((h) => hm2(h) > agoraMin.value); return { n: D.passHoje.length, meta: luaCfg.value.passeios.meta, alerta: D.alertas[0]?.txt || '', nome: p.nome || 'Lua', prox }; });
+    const seg = ref(Date.now()); const ts = setInterval(() => { seg.value = Date.now(); }, 1000); onUnmounted(() => clearInterval(ts));
+    const passeioTxt = computed(() => { if (!passeio.value) return ''; const s = Math.max(0, Math.floor((seg.value - new Date(passeio.value.inicio)) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; });
+    function botaoPasseio() { if (passeio.value) { pedirFim.value = true; sessionStorage.setItem('luaAba', 'hoje'); emit('ir', 'lua'); } else { iniciarPasseio(); avisar('🐾 Passeio começou'); } }
+    // ---------- frequência (semana e mês) ----------
+    const nivel = (p) => (p >= 90 ? 'h4' : p >= 70 ? 'h3' : p >= 50 ? 'h2' : 'h1');
+    const pctDia = (s) => { const c = calc.value; if (!c) return null; const d = c.dia(s, s === hoje); if (d.viagem) return { v: true }; if (d.antes || !d.t) return null; return { p: Math.round(d.f / d.t * 100) }; };
+    const freq = computed(() => {
+      const c = calc.value; if (!c) return null;
+      let seq = 0; for (let i = 1; i < 400; i++) { const r = pctDia(somaDias(hoje, -i)); if (!r || r.v) { if (r?.v) continue; break; } if (r.p >= 80) seq++; else break; }
+      const rh = pctDia(hoje); if (rh && !rh.v && rh.p >= 80) seq++;
+      const segD = segundaDe(hoje), LET = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];
+      const semana = LET.map((l, i) => { const s = somaDias(segD, i), r = s > hoje ? null : pctDia(s); return { l, s, hoje: s === hoje, fut: s > hoje, p: r && !r.v ? r.p : null, cls: s === hoje ? 'andamento' : s > hoje ? 'fut' : r?.v ? 'viagem' : r ? nivel(r.p) : 'vazio' }; });
+      const ini = hoje.slice(0, 8) + '01', vazios = pd(ini).getDay(), nDias = new Date(+hoje.slice(0, 4), +hoje.slice(5, 7), 0).getDate();
+      const mes = Array.from({ length: nDias }, (_, i) => { const s = hoje.slice(0, 8) + String(i + 1).padStart(2, '0'), r = s > hoje ? null : pctDia(s); return { d: i + 1, s, p: r && !r.v ? r.p : null, cls: s === hoje ? 'andamento' : s > hoje ? 'fut' : r?.v ? 'viagem' : r ? nivel(r.p) : 'vazio' }; });
+      return { seq, semana, mes, vazios, mesNome: pd(ini).toLocaleDateString('pt-BR', { month: 'long' }) };
+    });
+    const fqPag = ref(0), fqRef = ref(null); const setFq = (el) => { fqRef.value = el; };
+    const fqRolou = (e) => { fqPag.value = Math.round(e.target.scrollLeft / e.target.clientWidth); };
+    const fqIr = (n) => { fqPag.value = n; fqRef.value?.scrollTo({ left: n * fqRef.value.clientWidth, behavior: 'smooth' }); };
+    const irDia = (s) => { sessionStorage.setItem('rotinaAba', 'semana'); sessionStorage.setItem('rotinaDia', s); emit('ir', 'rotina'); };
+    // ---------- Casa (tarefas de hoje) ----------
+    const casaHoje = computed(() => ocsHoje.value.filter((o) => o.t).map((o) => ({ o, f: calc.value.feito(o.st), n: o.a.nome, q: o.atrasada ? 'venceu há ' + o.atrasada + (o.atrasada === 1 ? ' dia' : ' dias') : (calc.value.feito(o.st) ? 'feito' : o.hora || 'hoje'), venc: !!o.atrasada && !calc.value.feito(o.st) })).sort((a, b) => a.f - b.f));
+    const casaTodos = ref(false);
+    async function marcarCasa(it) { await marcar(hoje, it.o.a.id, it.o.horaOrig ?? it.o.hora, it.f ? null : 'f'); }
     // ---------- sono ----------
     const noites = vivo(() => db.sSono.toArray(), []), cochilos = vivo(() => db.sCochilos.toArray(), []), metaSono = vivo(() => S.lerMeta(), S.META_PADRAO);
     const sono = computed(() => S.analisar(noites.value, cochilos.value, metaSono.value, hoje));
-    // ---------- xadrez ----------
-    const xAb = vivo(() => db.xAberturas.toArray(), []), xPad = vivo(() => XS.lerPadroes(), { liberados: [], srs: {}, proprios: [] });
-    const xadrez = computed(() => ({ ab: XS.linhasPendentes(xAb.value, hoje).length, pad: XS.padroesPendentes(xPad.value, hoje).length }));
-    // ---------- cartões personalizáveis ----------
-    const CARTOES = [['hoje', 'Hoje (destaque)'], ['agua', 'Água'], ['sono', 'Sono'], ['lua', 'Lua (pet)'], ['financas', 'Finanças'], ['duolingo', 'Duolingo'], ['pos', 'Pós'], ['compras', 'Compras (lista, estoque e online)']];
-    const PADRAO_OFF = [];
-    const pref = vivo(() => db.meta.get('inicioCartoes'), null);
-    const ordem = computed(() => { const o = (pref.value?.ordem || []).filter((k) => CARTOES.some((c) => c[0] === k)); return [...o, ...CARTOES.map((c) => c[0]).filter((k) => !o.includes(k))]; });
-    const ocultos = computed(() => new Set(pref.value?.ocultos || PADRAO_OFF));
-    const visiveis = computed(() => ordem.value.filter((k) => !ocultos.value.has(k) && (k !== 'pos' || pos.value)));
-    const pers = reactive({ aberto: false, ordem: [], ocultos: [] });
-    const abrirPers = () => Object.assign(pers, { aberto: true, ordem: [...ordem.value], ocultos: [...ocultos.value] });
-    const nomeCartao = (k) => CARTOES.find((c) => c[0] === k)?.[1] || k;
+    const sonoSemana = computed(() => { const L = []; for (let i = 6; i >= 0; i--) { const s = somaDias(hoje, -i); const n = noites.value.find((x) => !x.excluido && x.levantou && x.data === s); L.push(n ? Math.min(100, S.minutosEntre(n.deitou, n.levantou) / (metaSono.value || 480) * 100) : 4); } return L; });
+    // ---------- widgets personalizáveis (ordem, tamanho, mostrar) ----------
+    const WIDGETS = [['agora', 'Agora + linha do tempo', 'G'], ['frase', 'Frase do dia', 'P'], ['anel', 'Anel do dia', 'P'], ['agua', 'Água', 'P'], ['lua', 'Lua', 'P'], ['freq', 'Frequência da rotina', 'G'], ['casa', 'Casa', 'G'], ['sono', 'Sono', 'P']];
+    const pref = vivo(() => db.meta.get('inicioWidgets'), null);
+    const ordem = computed(() => { const o = (pref.value?.ordem || []).filter((k) => WIDGETS.some((w) => w[0] === k)); return [...o, ...WIDGETS.map((w) => w[0]).filter((k) => !o.includes(k))]; });
+    const tamanho = (k) => pref.value?.tam?.[k] || WIDGETS.find((w) => w[0] === k)[2];
+    const ocultos = computed(() => new Set(pref.value?.ocultos || []));
+    const visiveis = computed(() => ordem.value.filter((k) => !ocultos.value.has(k)));
+    const pers = reactive({ aberto: false, ordem: [], ocultos: [], tam: {} });
+    const abrirPers = () => Object.assign(pers, { aberto: true, ordem: [...ordem.value], ocultos: [...ocultos.value], tam: Object.fromEntries(WIDGETS.map((w) => [w[0], tamanho(w[0])])) });
+    const nomeW = (k) => WIDGETS.find((w) => w[0] === k)?.[1] || k;
     function mover(i, d) { const j = i + d; if (j < 0 || j >= pers.ordem.length) return; const o = [...pers.ordem]; [o[i], o[j]] = [o[j], o[i]]; pers.ordem = o; }
     function alternar(k) { pers.ocultos = pers.ocultos.includes(k) ? pers.ocultos.filter((x) => x !== k) : [...pers.ocultos, k]; }
-    async function salvarPers() { await db.meta.put({ chave: 'inicioCartoes', ordem: [...pers.ordem], ocultos: [...pers.ocultos], atualizadoEm: new Date().toISOString() }); pers.aberto = false; avisar('Início atualizado'); }
-    async function padraoPers() { Object.assign(pers, { ordem: CARTOES.map((c) => c[0]), ocultos: [...PADRAO_OFF] }); }
-    const ICO = {
-      agua: '<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>', sono: '<path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z"/>',
-      financas: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/>', duolingo: '<path d="M4 5h16M7 5c0 6 4 10 10 12M17 5c-1 6-5 10-11 12"/>',
-      pos: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>', compras: '<path d="M3 4h2l2 12h11l2-8H6"/><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/>',
-      xadrez: '<path d="M9 21h6M8 18h8l-1-6h-6zM10 12V9h4v3M12 3v4M10 5h4"/>', estoque: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
-      lista: '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>', online: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a4 4 0 0 1 8 0v2"/>'
-    };
-    const icone = (k) => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k] || ''}</svg>`;
-    const finBloq = computed(() => cripto.ativo && !cripto.aberto);
-    const irSaude = () => sessionStorage.setItem('saudeAba', 'agua');
-    const irSono = () => sessionStorage.setItem('saudeAba', 'sono');
-    const luaRegs = vivo(() => db.luaReg.toArray(), []), luaPlanos = vivo(() => db.luaPlanos.toArray(), []), luaVets = vivo(() => db.luaVets.toArray(), []), luaCfg = vivo(() => LU.lerCfg(), LU.CFG_PADRAO), luaPerfil = vivo(() => LU.lerPerfil(), {});
-    const lua = computed(() => { const D = LU.criarLua({ regs: luaRegs.value, planos: luaPlanos.value, vets: luaVets.value, perfil: luaPerfil.value || {}, cfg: luaCfg.value }); const p = luaPerfil.value || {}; const md = hoje.slice(5); const festa = p.nascimento && p.nascimento.slice(5) === md ? '🎂 Aniversário da ' + (p.nome || 'Lua') + '!' : p.adocao && p.adocao.slice(5) === md ? '🏠 Dia da adoção da ' + (p.nome || 'Lua') + '!' : ''; return { n: D.passHoje.length, meta: luaCfg.value.passeios.meta, alerta: D.alertas[0]?.txt || '', festa, nome: p.nome || 'Lua' }; });
-    const irLua = () => sessionStorage.setItem('luaAba', 'hoje');
-    const irXadrez = () => { sessionStorage.setItem('estudosAba', 'duo'); sessionStorage.setItem('duoAba', 'xadrez'); };
-    return { lua, irLua, irSono, irXadrez, saudacao, proxima, feitoProxima, compsHoje, resumoDia, pctAnel, sono, fmtDur: S.fmtDur, xadrez, visiveis, pers, abrirPers, nomeCartao, mover, alternar, salvarPers, padraoPers, icone, finBloq, irSaude, calc, renovam, ritmo, online, contasHoje, pos, duo, hm, irEstudos, irEstoque, nZerados, nLista, rotina, litros, meta, garrafa, addGarrafa, irRotina, dataTxt, fmtNum };
+    async function salvarPers() { await db.meta.put({ chave: 'inicioWidgets', ordem: [...pers.ordem], ocultos: [...pers.ocultos], tam: { ...pers.tam }, atualizadoEm: new Date().toISOString() }); pers.aberto = false; avisar('Início atualizado'); }
+    const padraoPers = () => Object.assign(pers, { ordem: WIDGETS.map((w) => w[0]), ocultos: [], tam: Object.fromEntries(WIDGETS.map((w) => [w[0], w[2]])) });
+    const ico = (k, n = 14) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k] || ''}</svg>`;
+    return { saudacao, dataTxt, per, proxima, proximaTxt, feitoProxima, linha, setTl, rotina, frase, pulo, arte, paleta, litros, meta, ritmo, garrafa, addGarrafa, lua, passeio, passeioTxt, botaoPasseio,
+      freq, fqPag, setFq, fqRolou, fqIr, irDia, casaHoje, casaTodos, marcarCasa, sono, sonoSemana, fmtDur: S.fmtDur, visiveis, tamanho, pers, abrirPers, nomeW, mover, alternar, salvarPers, padraoPers, ico, fmtNum };
   },
   template: `
-  <section class="pilha inicio">
-    <header class="ini-cab">
-      <div class="pilha-p"><h2 class="ini-saud">{{ saudacao }}</h2><span class="suave">{{ dataTxt }} · {{ resumoDia }}</span></div>
-      <button class="btn-icone" aria-label="Personalizar o Início" @click="abrirPers"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
-    </header>
-    <div class="ini-grade">
-      <div class="ini-esq">
-        <div class="cartoes ini-cartoes">
-          <template v-for="k in visiveis" :key="k">
-            <div v-if="k==='hoje'" class="cartao ini-hoje" role="button" tabindex="0" @click="irRotina('semana'); $emit('ir','rotina')" @keyup.enter="irRotina('semana'); $emit('ir','rotina')">
-              <div class="anel" :style="{ '--p': pctAnel }"><div><b class="num">{{ rotina.pct }}{{ rotina.pct === '–' ? '' : '%' }}</b><small>rotina</small></div></div>
-              <div class="pilha-p cresce">
-                <template v-if="proxima">
-                  <span class="ini-rot">{{ proxima.atrasada ? 'Atrasada' : 'Próxima' }}</span>
-                  <div class="entre"><b class="ini-prox">{{ proxima.a.nome }} <span v-if="proxima.hora" class="num suave">{{ proxima.hora }}</span></b>
-                    <button class="btn-feito" :aria-label="'Marcar ' + proxima.a.nome + ' como feita'" @click.stop="feitoProxima">✓</button></div>
-                </template>
-                <span v-else class="ini-rot">{{ rotina.txt }}</span>
-                <small v-if="compsHoje[0]" class="suave">Compromisso: {{ compsHoje[0].titulo }}{{ compsHoje[0].hora ? ' às ' + compsHoje[0].hora : '' }}</small>
-                <small v-if="rotina.antes" class="suave">em teste · o % conta a partir de {{ rotina.inicio }}</small>
-              </div>
+  <section class="ini2">
+    <header class="ini2-cab"><div><h2>{{ saudacao }}</h2><p>{{ dataTxt }}</p></div>
+      <button class="ini2-pers" aria-label="Personalizar o Início" @click="abrirPers" v-html="ico('cfg', 18)"></button></header>
+    <div class="ini2-grade">
+      <template v-for="k in visiveis" :key="k">
+        <section v-if="k==='agora'" class="w2 agora" :class="'t-' + tamanho(k)">
+          <div class="ag-top" v-if="proxima"><div class="cresce"><span class="et" :style="{ color: proxima.atrasada ? '#FF6B6B' : '#FF8A5B' }"><i></i>{{ proxima.atrasada ? 'ATRASADA' : 'A SEGUIR' }}</span><h3>{{ proxima.a.nome }}</h3><p>{{ proximaTxt }}</p></div>
+            <button class="feito" :aria-label="'Marcar ' + proxima.a.nome + ' como feita'" @click="feitoProxima" v-html="ico('check', 26)"></button></div>
+          <div class="ag-top" v-else><div><span class="et" style="color:#7FB3FF"><i></i>TUDO EM DIA</span><h3>{{ rotina.vazio ? 'Dia livre' : 'Rotina de hoje concluída ✓' }}</h3></div></div>
+          <div v-if="linha.itens.length" class="tl" :ref="setTl"><div class="tl-in" :style="{ width: linha.largura + 'px' }"><div class="tl-l"></div><div class="tl-agora" :style="{ left: linha.agora + 'px' }"><span>agora</span></div>
+            <div v-for="(x, i) in linha.itens" :key="i" class="tl-i" :class="x.st" :style="{ left: (30 + i * 76) + 'px' }"><i></i><b>{{ x.h }}</b><small>{{ x.n }}</small></div></div></div>
+        </section>
+        <section v-else-if="k==='frase'" class="w2 frase" :class="'t-' + tamanho(k)" :style="{ background: paleta.fundo, borderColor: paleta.borda }">
+          <span class="et" :style="{ color: paleta.cor }"><i></i>FRASE DO DIA</span><p class="fr">{{ frase.t }}</p><small v-if="frase.a" class="fr-a" :style="{ color: paleta.cor }">— {{ frase.a }}</small>
+          <div class="fr-arte" v-html="arte"></div><button class="fr-b" :style="{ color: paleta.cor, borderColor: paleta.borda }" aria-label="Outra frase" @click="pulo++">↻</button>
+        </section>
+        <section v-else-if="k==='anel'" class="w2 anel" :class="'t-' + tamanho(k)" role="button" tabindex="0" @click="$emit('ir','rotina')">
+          <svg viewBox="0 0 120 120" class="an" aria-hidden="true"><circle cx="60" cy="60" r="48" stroke="rgba(255,255,255,.08)" stroke-width="14" fill="none"/><circle cx="60" cy="60" r="48" stroke="#7FB3FF" stroke-width="14" fill="none" stroke-linecap="round" :stroke-dasharray="(rotina.pct / 100 * 302).toFixed(0) + ' 302'" transform="rotate(-90 60 60)"/></svg>
+          <div class="an-c"><small>HOJE</small><b class="an-n">{{ rotina.vazio ? '–' : rotina.pct + '%' }}</b><em class="an-s">{{ rotina.txt }}</em></div>
+        </section>
+        <section v-else-if="k==='agua'" class="w2 agua" :class="'t-' + tamanho(k)">
+          <span class="et" style="color:#4FD1E0" v-html="ico('agua') + ' ÁGUA'"></span><b class="big">{{ fmtNum(litros) }}<small> L</small></b><span class="sub">de {{ fmtNum(meta) }} L{{ ritmo ? ' · ' + ritmo : '' }}</span>
+          <div class="bar"><i :style="{ width: Math.min(100, litros / meta * 100) + '%', background: '#4FD1E0' }"></i></div>
+          <button v-if="garrafa" class="acao" style="background:#4FD1E0;color:#062A30" @click="addGarrafa"><span v-html="ico('mais', 15)"></span>{{ garrafa.nome }}</button>
+        </section>
+        <section v-else-if="k==='lua'" class="w2 lua" :class="'t-' + tamanho(k)">
+          <span class="et" style="color:#B58CFF" v-html="ico('lua') + ' ' + lua.nome.toUpperCase()"></span><b class="big">{{ lua.n }}<small> /{{ lua.meta }}</small></b>
+          <span class="sub">{{ passeio ? 'passeio em andamento · ' + passeioTxt : lua.alerta || (lua.n >= lua.meta ? 'passeios do dia feitos ✓' : lua.prox ? 'próximo às ' + lua.prox : 'passeios hoje') }}</span>
+          <div class="pz2"><i v-for="n in lua.meta" :key="n" :class="{ on: n <= lua.n, meio: passeio && n === lua.n + 1 }"></i></div>
+          <button class="acao" :style="passeio ? 'background:#FF8A5B;color:#2A1206' : 'background:#B58CFF;color:#1C0E33'" @click="botaoPasseio">{{ passeio ? '■ Voltei do passeio' : '▶ Começar passeio' }}</button>
+        </section>
+        <section v-else-if="k==='freq' && freq" class="w2 freq" :class="'t-' + tamanho(k)">
+          <div class="fq-esq"><span class="et" style="color:#7FB3FF" v-html="ico('fogo') + ' SEQUÊNCIA'"></span><b class="fq-n">{{ freq.seq }}<small> {{ freq.seq === 1 ? 'dia' : 'dias' }}</small></b><span class="sub">dias acima de 80%</span>
+            <div class="fq-hoje"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="10" stroke="rgba(255,255,255,.12)" stroke-width="4" fill="none"/><circle cx="13" cy="13" r="10" stroke="#7FB3FF" stroke-width="4" fill="none" :stroke-dasharray="(rotina.pct / 100 * 63).toFixed(0) + ' 63'" transform="rotate(-90 13 13)" stroke-linecap="round"/></svg><b>{{ rotina.txt }}</b></div></div>
+          <div class="fq-dir"><div class="fq-tab"><button :class="{ on: fqPag===0 }" @click="fqIr(0)">Semana</button><button :class="{ on: fqPag===1 }" @click="fqIr(1)">{{ freq.mesNome }}</button></div>
+            <div class="fq-rolo" :ref="setFq" @scroll.passive="fqRolou">
+              <div class="fq-p"><div class="sem"><button v-for="d in freq.semana" :key="d.s" class="sd" :disabled="d.fut" @click="irDia(d.s)"><b>{{ d.p != null && !d.hoje ? d.p + '%' : '' }}</b><i :class="d.cls" :style="d.hoje ? { '--p': rotina.pct } : null"></i><small :class="{ hj: d.hoje }">{{ d.l }}</small></button></div></div>
+              <div class="fq-p"><div class="mes-cab"><span v-for="(l, i) in ['D','S','T','Q','Q','S','S']" :key="i">{{ l }}</span></div><div class="mes"><i v-for="n in freq.vazios" :key="'v' + n" class="vz"></i><button v-for="d in freq.mes" :key="d.s" :class="d.cls" :disabled="d.cls==='fut'" :title="d.d + (d.p != null ? ' · ' + d.p + '%' : '')" @click="irDia(d.s)"></button></div></div>
             </div>
-            <div v-else-if="k==='agua'" class="cartao c-saude" role="button" tabindex="0" @click="irSaude(); $emit('ir','saude')" @keyup.enter="irSaude(); $emit('ir','saude')">
-              <span class="ini-tit" v-html="icone('agua') + ' Água'"></span><b class="num">{{ fmtNum(litros) }} L</b><span v-if="ritmo" class="suave">{{ ritmo }}</span>
-              <span class="barra"><i :style="{ width: Math.min(100, litros / meta * 100) + '%' }"></i></span>
-              <button v-if="garrafa" class="btn primario" @click.stop="addGarrafa">+ {{ garrafa.nome }}</button>
-            </div>
-            <button v-else-if="k==='lua'" class="cartao c-lua" @click="irLua(); $emit('ir','lua')">
-              <span class="ini-tit">🐾 {{ lua.nome }}</span>
-              <b class="num">{{ lua.n }}/{{ lua.meta }}</b><span class="suave">{{ lua.festa || lua.alerta || 'passeios hoje' }}</span>
-            </button>
-            <button v-else-if="k==='sono'" class="cartao c-saude" @click="irSono(); $emit('ir','saude')">
-              <span class="ini-tit" v-html="icone('sono') + ' Sono'"></span>
-              <template v-if="sono.aberta"><b class="num">💤</b><span class="suave">dormindo desde {{ sono.aberta.deitou.slice(11, 16) }}</span></template>
-              <template v-else><b class="num">{{ sono.ultima ? fmtDur(sono.ultima.dur) : '—' }}</b><span class="suave">{{ sono.ultima ? 'última noite · média ' + fmtDur(sono.media7) : 'registre sua noite' }}</span></template>
-            </button>
-            <button v-else-if="k==='financas'" class="cartao c-fin" @click="$emit('ir','financas')">
-              <span class="ini-tit" v-html="icone('financas') + ' Finanças' + (finBloq ? ' 🔒' : '')"></span><b class="num">{{ contasHoje }}</b>
-              <span class="suave">{{ contasHoje === 1 ? 'conta vence hoje' : 'contas vencem hoje' }}<template v-if="renovam"> · {{ renovam }} {{ renovam === 1 ? 'assinatura' : 'assinaturas' }} em breve</template></span>
-            </button>
-            <button v-else-if="k==='duolingo'" class="cartao c-desenv" @click="irEstudos('duo'); $emit('ir','estudos')">
-              <span class="ini-tit" v-html="icone('duolingo') + ' Duolingo'"></span><b class="num ofensiva">{{ duo.ofensiva }}</b>
-              <span class="suave">{{ duo.feito ? 'feito hoje ✓' : 'hoje: ' + duo.idioma }}{{ duo.cartas ? ' · ' + duo.cartas + ' cartas' : '' }}{{ xadrez.ab + xadrez.pad ? ' · ' + (xadrez.ab + xadrez.pad) + ' de xadrez' : '' }}</span>
-            </button>
-            <button v-else-if="k==='pos'" class="cartao c-desenv" @click="irEstudos('pos'); $emit('ir','estudos')">
-              <span class="ini-tit" v-html="icone('pos') + ' Pós · semana'"></span><b class="num">{{ hm(pos.semMin) }}</b><span class="suave">meta {{ pos.plano ? hm(pos.plano.metaSem) : '' }} · {{ pos.diasSem }}/5 dias</span>
-            </button>
-            <button v-else-if="k==='compras'" class="cartao c-compras" @click="irEstoque('compras'); $emit('ir','compras')">
-              <span class="ini-tit" v-html="icone('compras') + ' Compras'"></span><b class="num">{{ nLista }}</b>
-              <span class="suave">na lista · {{ nZerados }} {{ nZerados === 1 ? 'zerado' : 'zerados' }} · {{ online.caminho }} a caminho{{ online.avisos ? ' · ' + online.avisos + (online.avisos === 1 ? ' aviso' : ' avisos') : '' }}</span>
-            </button>
-          </template>
-        </div>
-      </div>
+            <div class="fq-dots"><i :class="{ on: fqPag===0 }"></i><i :class="{ on: fqPag===1 }"></i><span>arraste ↔</span></div></div>
+        </section>
+        <section v-else-if="k==='casa'" class="w2 casa" :class="'t-' + tamanho(k)">
+          <div class="cs-top"><span class="et" style="color:#F5C542" v-html="ico('casa') + ' CASA · HOJE'"></span><span class="sub">{{ casaHoje.filter((c) => c.f).length }} de {{ casaHoje.length }}</span></div>
+          <p v-if="!casaHoje.length" class="sub">Nenhuma tarefa da Casa hoje ✓</p>
+          <button v-for="c in casaHoje.slice(0, casaTodos ? 99 : 6)" :key="c.o.id" class="ck" :class="{ ok: c.f }" @click="marcarCasa(c)"><span class="cb">{{ c.f ? '✓' : '' }}</span><span class="ct">{{ c.n }}<small :class="{ venc: c.venc }">{{ c.q }}</small></span></button>
+          <button v-if="casaHoje.length > 6" class="cs-mais" @click="casaTodos = !casaTodos">{{ casaTodos ? 'Mostrar menos' : '+ ' + (casaHoje.length - 6) + ' tarefas' }}</button>
+        </section>
+        <section v-else-if="k==='sono'" class="w2 sono" :class="'t-' + tamanho(k)" role="button" tabindex="0" @click="$emit('ir','saude')">
+          <span class="et" style="color:#9AA8FF" v-html="ico('sono') + ' SONO'"></span>
+          <template v-if="sono.aberta"><b class="big">💤</b><span class="sub">dormindo desde {{ sono.aberta.deitou.slice(11, 16) }}</span></template>
+          <template v-else><b class="big">{{ sono.ultima ? fmtDur(sono.ultima.dur) : '—' }}</b><span class="sub">{{ sono.ultima ? 'última noite' : 'registre sua noite' }}</span></template>
+          <div class="sn"><i v-for="(h, i) in sonoSemana" :key="i" :style="{ height: h + '%' }"></i></div><span class="sub">média {{ fmtDur(sono.media7) }}</span>
+        </section>
+      </template>
     </div>
     <Modal v-if="pers.aberto" titulo="Personalizar o Início" @fechar="pers.aberto=false">
-      <p class="dica">Ligue ou desligue cada cartão e use as setas para mudar a ordem.</p>
-      <div v-for="(k, i) in pers.ordem" :key="k" class="pers-item" :class="{ off: pers.ocultos.includes(k) }">
-        <label class="caixa-linha cresce"><input type="checkbox" :checked="!pers.ocultos.includes(k)" @change="alternar(k)"> {{ nomeCartao(k) }}</label>
-        <button class="btn mini" :disabled="i===0" :aria-label="'Subir ' + nomeCartao(k)" @click="mover(i, -1)">↑</button><button class="btn mini" :disabled="i===pers.ordem.length-1" :aria-label="'Descer ' + nomeCartao(k)" @click="mover(i, 1)">↓</button>
+      <p class="dica">Ligue ou desligue, mude a ordem com as setas e escolha o tamanho: P (quadrado), M (largura toda, baixo) ou G (largo).</p>
+      <div v-for="(k, i) in pers.ordem" :key="k" class="pers-item pers2" :class="{ off: pers.ocultos.includes(k) }">
+        <label class="caixa-linha cresce"><input type="checkbox" :checked="!pers.ocultos.includes(k)" @change="alternar(k)"> {{ nomeW(k) }}</label>
+        <span class="tam"><button v-for="t in ['P','M','G']" :key="t" :class="{ on: pers.tam[k]===t }" @click="pers.tam[k]=t">{{ t }}</button></span>
+        <button class="btn mini" :disabled="i===0" :aria-label="'Subir ' + nomeW(k)" @click="mover(i, -1)">↑</button><button class="btn mini" :disabled="i===pers.ordem.length-1" :aria-label="'Descer ' + nomeW(k)" @click="mover(i, 1)">↓</button>
       </div>
       <div class="acoes"><button class="btn" @click="padraoPers">Restaurar padrão</button><span class="espaco"></span><button class="btn" @click="pers.aberto=false">Cancelar</button><button class="btn primario" @click="salvarPers">Salvar</button></div>
     </Modal>

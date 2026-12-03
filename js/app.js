@@ -19,7 +19,7 @@ import LuaFlutuante from './modulos/lua-flutuante.js';
 import DiaPlano from './modulos/dia-plano.js';
 import DiaRevisao from './modulos/dia-revisao.js';
 import CasaDuplicadas from './modulos/casa-duplicadas.js';
-import Abertura from './modulos/abertura.js';
+import Abertura, { periodo } from './modulos/abertura.js';
 import { garantirAgua, migracoes } from './servicos/rotina-servico.js';
 import { garantirEstudos } from './servicos/estudos-servico.js';
 import { garantirFinancas } from './servicos/fin-servico.js';
@@ -92,9 +92,12 @@ const App = {
     let bx = null, by = 0;
     addEventListener('touchstart', (e) => { const t = e.touches[0]; bx = (aba.value === 'inicio' && !abertura.value && t.clientX < 28) ? t.clientX : null; by = t.clientY; }, { passive: true });
     addEventListener('touchmove', (e) => { if (bx == null) return; const t = e.touches[0]; if (Math.abs(t.clientY - by) > 50) { bx = null; return; } if (t.clientX - bx > 70) { bx = null; abrirAbertura(true); } }, { passive: true });
-    return { aba, ir, menu, atual, ui, online, selo, clicarSelo, buscaAberta, irBusca, recarga, abertura, aberturaEntra };
+    const minAgora = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+    const perFundo = ref(periodo(minAgora())); setInterval(() => { perFundo.value = periodo(minAgora()); }, 60000);
+    return { perFundo, aba, ir, menu, atual, ui, online, selo, clicarSelo, buscaAberta, irBusca, recarga, abertura, aberturaEntra };
   },
   template: `
+  <div class="fundo-app" :class="'p-' + perFundo" aria-hidden="true"></div>
   <div class="casca">
     <nav class="menu" aria-label="Menu principal">
       <span class="marca"><svg class="marca-amp" viewBox="0 0 86 120" aria-hidden="true"><path d="M16 10h54c0 22-18 32-24 50 6 18 24 28 24 50H16c0-22 18-32 24-50-6-18-24-28-24-50z" fill="none" stroke="#D4AF37" stroke-width="7"/><path d="M22 108c2-14 13-20 21-26 8 6 19 12 21 26z" fill="#E8CF7A"/></svg> Organizador</span>
