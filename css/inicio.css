@@ -49,7 +49,7 @@ body { background: #0A0F1E; }
 .ini2 .tl-l { position: absolute; left: 22px; right: 22px; top: 12px; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .12); }
 .ini2 .tl-agora { position: absolute; top: 2px; width: 2px; height: 24px; background: #FF8A5B; border-radius: 1px; }
 .ini2 .tl-agora span { position: absolute; top: -14px; left: -14px; font-size: 9px; font-weight: 800; color: #FF8A5B; letter-spacing: .06em; }
-.ini2 .tl-i { position: absolute; top: 6px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; width: 72px; text-align: center; }
+.ini2 .tl-i { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; position: absolute; top: 6px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; width: 72px; text-align: center; }
 .ini2 .tl-i i { width: 15px; height: 15px; border-radius: 50%; background: #0A1020; border: 3px solid #3F6FB3; box-sizing: border-box; }
 .ini2 .tl-i.f i { background: #7FB3FF; border-color: #7FB3FF; }
 .ini2 .tl-i.n i { border-color: #4A2328; background: #4A2328; }
@@ -142,3 +142,6 @@ body { background: #0A0F1E; }
 }
 .ini2 .frase:not(.t-P) .fr-a { padding-left: 40px; line-height: 30px; margin-top: 4px; }
 .ini2 .frase:not(.t-P) { padding-bottom: 12px; }
+
+.ini2 .agora .feito.pas { border-color: #B58CFF; color: #B58CFF; font-size: 20px; }
+.ini2 .agora .feito.pas.andando { border-color: #FF8A5B; color: #FF8A5B; }

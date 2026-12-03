@@ -47,11 +47,21 @@ export default {
     const pendentesHoje = computed(() => ocsHoje.value.filter((o) => o.st === 'p'));
     const proxima = computed(() => { const p = pendentesHoje.value; const c = p.filter((o) => o.hora).sort((a, b) => a.hora.localeCompare(b.hora)); const x = c[0] || p[0]; return x ? { ...x, atrasada: !!x.hora && hm2(x.hora) < agoraMin.value } : null; });
     const proximaTxt = computed(() => { const x = proxima.value; if (!x) return ''; if (!x.hora) return 'sem horário'; const d = hm2(x.hora) - agoraMin.value; if (d < 0) return 'era às ' + x.hora + ' · há ' + (-d < 60 ? -d + ' min' : Math.floor(-d / 60) + 'h'); return x.hora + ' · daqui a ' + (d < 60 ? d + ' min' : Math.floor(d / 60) + 'h' + (d % 60 ? String(d % 60).padStart(2, '0') : '')); });
-    async function feitoProxima() { const x = proxima.value; if (!x) return; await marcar(hoje, x.a.id, x.horaOrig ?? x.hora, 'f'); avisar('✓ ' + x.a.nome); }
+    const ehPasseio = (o) => o.a.id === LU.ATIV_PASSEIO;
+    async function feitoProxima() { const x = proxima.value; if (!x) return; if (ehPasseio(x)) return botaoPasseio(); await marcar(hoje, x.a.id, x.horaOrig ?? x.hora, 'f'); avisar('✓ ' + x.a.nome + ' · toque nela na linha do tempo para desmarcar'); }
+    // toque num item da linha do tempo: marca/desmarca (passeio e compromisso abrem a aba certa)
+    async function tocarLinha(x) {
+      if (x.o && ehPasseio(x.o)) { sessionStorage.setItem('luaAba', 'hoje'); return emit('ir', 'lua'); }
+      if (!x.o) return emit('ir', 'rotina');
+      const feito = calc.value.feito(x.o.st);
+      await marcar(hoje, x.o.a.id, x.o.horaOrig ?? x.o.hora, feito ? null : 'f');
+      avisar(feito ? '↺ ' + x.n + ' desmarcada' : '✓ ' + x.n);
+    }
+    LU.sincPasseiosRotina(hoje); // passeios da Rotina sempre iguais aos registrados na Lua
     const compromissos = vivo(() => db.aCompromissos.toArray(), []);
     const compsHoje = computed(() => A.itensDoDia(hoje, { hoje, compromissos: compromissos.value, fixas: [], lancs: [], cartoes: [], pedidos: [], viagens: [], cursos: [], disciplinas: [], google: [] }).filter((x) => !x.feito));
     const linha = computed(() => {
-      const L = ocsHoje.value.filter((o) => o.hora).map((o) => ({ h: o.hora, n: o.a.nome, st: calc.value.feito(o.st) ? 'f' : o.st === 'n' ? 'n' : 'p' }));
+      const L = ocsHoje.value.filter((o) => o.hora).map((o) => ({ o, h: o.hora, n: o.a.nome, st: calc.value.feito(o.st) ? 'f' : o.st === 'n' ? 'n' : 'p' }));
       for (const c of compsHoje.value) if (c.hora) L.push({ h: c.hora, n: c.titulo, st: 'c' });
       L.sort((a, b) => a.h.localeCompare(b.h));
       const idx = L.filter((x) => hm2(x.h) <= agoraMin.value).length;
@@ -122,7 +132,7 @@ export default {
     async function salvarPers() { await db.meta.put({ chave: 'inicioWidgets', ordem: [...pers.ordem], ocultos: [...pers.ocultos], tam: { ...pers.tam }, atualizadoEm: new Date().toISOString() }); pers.aberto = false; avisar('Início atualizado'); }
     const padraoPers = () => Object.assign(pers, { ordem: WIDGETS.map((w) => w[0]), ocultos: [], tam: Object.fromEntries(WIDGETS.map((w) => [w[0], w[2]])) });
     const ico = (k, n = 14) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k] || ''}</svg>`;
-    return { saudacao, dataTxt, per, proxima, proximaTxt, feitoProxima, linha, setTl, rotina, frase, pulo, arte, paleta, litros, meta, ritmo, garrafa, addGarrafa, lua, passeio, passeioTxt, botaoPasseio,
+    return { ATIV_PASSEIO: LU.ATIV_PASSEIO, tocarLinha, saudacao, dataTxt, per, proxima, proximaTxt, feitoProxima, linha, setTl, rotina, frase, pulo, arte, paleta, litros, meta, ritmo, garrafa, addGarrafa, lua, passeio, passeioTxt, botaoPasseio,
       freq, fqPag, setFq, fqRolou, fqIr, irDia, casaHoje, casaTodos, marcarCasa, sono, sonoSemana, fmtDur: S.fmtDur, visiveis, tamanho, pers, abrirPers, nomeW, mover, alternar, salvarPers, padraoPers, ico, fmtNum };
   },
   template: `
@@ -133,10 +143,11 @@ export default {
       <template v-for="k in visiveis" :key="k">
         <section v-if="k==='agora'" class="w2 agora" :class="'t-' + tamanho(k)">
           <div class="ag-top" v-if="proxima"><div class="cresce"><span class="et" :style="{ color: proxima.atrasada ? '#FF6B6B' : '#FF8A5B' }"><i></i>{{ proxima.atrasada ? 'ATRASADA' : 'A SEGUIR' }}</span><h3>{{ proxima.a.nome }}</h3><p>{{ proximaTxt }}</p></div>
-            <button class="feito" :aria-label="'Marcar ' + proxima.a.nome + ' como feita'" @click="feitoProxima" v-html="ico('check', 26)"></button></div>
+            <button v-if="proxima.a.id === ATIV_PASSEIO" class="feito pas" :class="{ andando: passeio }" :aria-label="passeio ? 'Voltei do passeio' : 'Começar passeio'" @click="feitoProxima">{{ passeio ? '■' : '▶' }}</button>
+            <button v-else class="feito" :aria-label="'Marcar ' + proxima.a.nome + ' como feita'" @click="feitoProxima" v-html="ico('check', 26)"></button></div>
           <div class="ag-top" v-else><div><span class="et" style="color:#7FB3FF"><i></i>TUDO EM DIA</span><h3>{{ rotina.vazio ? 'Dia livre' : 'Rotina de hoje concluída ✓' }}</h3></div></div>
           <div v-if="linha.itens.length" class="tl" :ref="setTl"><div class="tl-in" :style="{ width: linha.largura + 'px' }"><div class="tl-l"></div><div class="tl-agora" :style="{ left: linha.agora + 'px' }"><span>agora</span></div>
-            <div v-for="(x, i) in linha.itens" :key="i" class="tl-i" :class="x.st" :style="{ left: (30 + i * 76) + 'px' }"><i></i><b>{{ x.h }}</b><small>{{ x.n }}</small></div></div></div>
+            <button v-for="(x, i) in linha.itens" :key="i" class="tl-i" :class="x.st" :style="{ left: (30 + i * 76) + 'px' }" :aria-label="x.n + ' às ' + x.h" @click="tocarLinha(x)"><i></i><b>{{ x.h }}</b><small>{{ x.n }}</small></button></div></div>
         </section>
         <section v-else-if="k==='frase'" class="w2 frase" :class="'t-' + tamanho(k)" :style="{ background: paleta.fundo, borderColor: paleta.borda }">
           <span class="et" :style="{ color: paleta.cor }"><i></i>FRASE DO DIA</span><p class="fr">{{ frase.t }}</p><small v-if="frase.a" class="fr-a" :style="{ color: paleta.cor }">— {{ frase.a }}</small>
