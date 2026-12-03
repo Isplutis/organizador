@@ -159,7 +159,7 @@ export default {
         <div class="ag-graf">
           <em class="ag-lim" :style="{ bottom: linhaLimiar + '%' }"><span>mín. {{ fmtNum(cfgH.limiar) }} L</span></em>
           <em v-if="media30" class="ag-med" :style="{ bottom: linhaMedia + '%' }"></em>
-          <div v-for="b in histG" :key="b.s" class="ag-col" :class="{ ok: b.ok, hoje: b.hoje }" :data-tip="b.tit" role="button" tabindex="0" @click="dia.s = b.s" @keydown.enter="dia.s = b.s"><i :style="{ height: b.h + '%' }"></i><small>{{ b.rot }}</small></div>
+          <div v-for="b in histG" :key="b.s" class="ag-col" :class="{ ok: b.ok, hoje: b.hoje }" :data-tip="b.tit" :aria-label="b.tit" role="button" tabindex="0" @click="dia.s = b.s" @keydown.enter="dia.s = b.s"><i :style="{ height: b.h + '%' }"></i><small>{{ b.rot }}</small></div>
         </div>
         <p class="dica">Verde-água = concluiu o dia · tracejado claro = mínimo · tracejado escuro = média. Toque numa barra para ver o dia.</p>
       </div>

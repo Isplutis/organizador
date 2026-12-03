@@ -9,6 +9,7 @@ import Duolingo from './duolingo.js';
 import Cursos from './estudos-cursos.js';
 import Metas from './estudos-metas.js';
 import Leituras from './estudos-leituras.js';
+import { icone } from '../icones.js';
 
 export default {
   components: { Curso, Disciplina, Duolingo, Cursos, Metas, Leituras },
@@ -44,10 +45,31 @@ export default {
     const tela = ref(null); // { cursoId, disciplinaId } ou { cursoId } (curso livre)
     { const cid = sessionStorage.getItem('estudosAbrirCurso'); if (cid) { sessionStorage.removeItem('estudosAbrirCurso'); tela.value = { cursoId: cid }; } }
     provide('est', { dados, cron, cronSeg, calcDe, hoje, abrir: (x) => { tela.value = x; window.scrollTo(0, 0); }, voltar: () => { tela.value = tela.value?.disciplinaId && tela.value.cursoId !== 'pos-puc' ? { cursoId: tela.value.cursoId } : null; } });
-    return { aba, irAba, tela };
+    // resumo do dia (topo da aba): estudo de hoje, semana e ofensiva do Duolingo
+    const marcDuo = vivo(() => db.marcacoes.where('atividadeId').equals('duolingo').toArray(), []);
+    const duoBase = vivo(() => db.meta.get('duoBase'), null);
+    const metasAtivas = vivo(() => db.pMetas.filter((m) => !m.excluido && (m.estado || 'ativa') === 'ativa').count(), 0);
+    const resumo = computed(() => {
+      const p = pos.value, feitos = new Set(marcDuo.value.filter((m) => m.valor === 'f' || m.valor === 'o').map((m) => m.data));
+      const hojeMin = Math.round(p?.hojeMin || 0), meta = Math.round(p?.metaDia || 0);
+      return { hojeMin, meta, pct: meta ? Math.min(100, Math.round(hojeMin / meta * 100)) : 0, dias: p?.diasSem || 0, ofen: E.ofensiva(duoBase.value, feitos, hoje.value), duoHoje: feitos.has(hoje.value), metas: metasAtivas.value };
+    });
+    const hm = (m) => m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? String(m % 60).padStart(2, '0') : '') : m + ' min';
+    return { aba, irAba, tela, resumo, hm, icone };
   },
   template: `
   <section class="pilha">
+    <section v-if="!tela" class="ev-resumo">
+      <button class="ev-anel" @click="irAba('pos')" aria-label="Estudo da Pós hoje">
+        <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" stroke="rgba(255,255,255,.09)" stroke-width="12" fill="none"/><circle cx="60" cy="60" r="50" stroke="#B58CFF" stroke-width="12" fill="none" stroke-linecap="round" :stroke-dasharray="(resumo.pct / 100 * 314).toFixed(0) + ' 314'" transform="rotate(-90 60 60)"/></svg>
+        <span><small>PÓS HOJE</small><b>{{ hm(resumo.hojeMin) }}</b><em>{{ resumo.meta ? 'de ' + hm(resumo.meta) : 'sem meta' }}</em></span>
+      </button>
+      <div class="ev-nums">
+        <button @click="irAba('pos')"><span class="ev-et" v-html="icone('calendario', 14) + ' SEMANA'"></span><b>{{ resumo.dias }}<small> dia{{ resumo.dias === 1 ? '' : 's' }}</small></b><em>com a meta do dia</em></button>
+        <button @click="irAba('duo')"><span class="ev-et" v-html="icone('fogo', 14) + ' OFENSIVA'"></span><b>{{ resumo.ofen }}<small> dia{{ resumo.ofen === 1 ? '' : 's' }}</small></b><em>{{ resumo.duoHoje ? 'Duolingo feito hoje ✓' : 'Duolingo pendente hoje' }}</em></button>
+        <button @click="irAba('metas')"><span class="ev-et" v-html="icone('alvo', 14) + ' METAS'"></span><b>{{ resumo.metas }}</b><em>ativa{{ resumo.metas === 1 ? '' : 's' }}</em></button>
+      </div>
+    </section>
     <div v-if="!tela" class="abas-seg">
       <button :class="{ ativo: aba==='pos' }" @click="irAba('pos')">Pós</button>
       <button :class="{ ativo: aba==='duo' }" @click="irAba('duo')">Duolingo</button>

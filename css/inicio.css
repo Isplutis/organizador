@@ -145,3 +145,15 @@ body { background: #0A0F1E; }
 
 .ini2 .agora .feito.pas { border-color: #B58CFF; color: #B58CFF; font-size: 20px; }
 .ini2 .agora .feito.pas.andando { border-color: #FF8A5B; color: #FF8A5B; }
+
+/* alvos de toque ≥ 44 px e contraste (revisão de 03/12) */
+.ini2 .fr-b { width: 44px; height: 44px; left: 10px; bottom: 8px; }
+.ini2 .fq-tab button { min-height: 44px; padding: 0 6px; opacity: .72; }
+.ini2 .fq-tab button.on { opacity: 1; }
+.ini2 .fq-tab { margin: -14px -6px -10px 0; }
+.ini2 .w2 .acao { min-height: 42px; }
+.ini2 .cs-mais { min-height: 44px; }
+.ini2 .frase.t-P .fr { -webkit-line-clamp: 3; font-size: 13px; }
+.ini2 .frase.t-P .fr-b { width: 40px; height: 40px; bottom: 6px; left: 8px; }
+.ini2 .frase.t-P .fr { -webkit-line-clamp: 5; font-size: 13px; }
+.ini2 .frase .fr-b { top: 6px; right: 6px; left: auto !important; bottom: auto !important; width: 40px; height: 40px; }

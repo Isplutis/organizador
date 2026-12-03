@@ -1,4 +1,5 @@
 // Compras › Ajustes: índice + páginas (Categorias em árvore com sugeridas; Itens cadastrados com mover em lote).
+import { icone } from '../icones.js';
 import { ref, reactive, computed } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo, fmtNum } from '../db.js';
 import { avisar, Modal, confirmar } from '../ui.js';
@@ -23,8 +24,8 @@ export default {
     const voltar = () => { if (sug.aberto) { sug.aberto = false; return; } if (sec.value) irSec(''); else emit('sair'); };
     const semCat = computed(() => itens.value.filter((i) => !i.categoriaId).length);
     const secoes = computed(() => [
-      { k: 'cats', n: 'Categorias', ic: '🏷️', info: tops.value.length + ' categorias · ' + cats.value.filter((c) => c.paiId).length + ' subcategorias', alerta: tops.value.length ? '' : 'nenhuma categoria — use as sugeridas' },
-      { k: 'itens', n: 'Itens cadastrados', ic: '📦', info: itens.value.length + ' itens', alerta: semCat.value ? semCat.value + ' sem categoria' : '' }]);
+      { k: 'cats', n: 'Categorias', ic: 'etiqueta', info: tops.value.length + ' categorias · ' + cats.value.filter((c) => c.paiId).length + ' subcategorias', alerta: tops.value.length ? '' : 'nenhuma categoria — use as sugeridas' },
+      { k: 'itens', n: 'Itens cadastrados', ic: 'caixa', info: itens.value.length + ' itens', alerta: semCat.value ? semCat.value + ' sem categoria' : '' }]);
     const tituloSec = computed(() => sug.aberto ? 'Categorias sugeridas' : secoes.value.find((x) => x.k === sec.value)?.n || 'Ajustes de Compras');
 
     // editar categoria / subcategoria
@@ -79,7 +80,7 @@ export default {
     }
     const itemEd = ref(null);
     const novoDaSec = () => { if (sec.value === 'cats') abrirCat(null); else if (sec.value === 'itens') itemEd.value = {}; };
-    return { tops, subsDe, nItens, sec, irSec, voltar, secoes, tituloSec, ed, abrirCat, salvarCat, excluirCat, sug, abrirSug, addSub, resumoSug, aplicarSug,
+    return { icone, tops, subsDe, nItens, sec, irSec, voltar, secoes, tituloSec, ed, abrirCat, salvarCat, excluirCat, sug, abrirSug, addSub, resumoSug, aplicarSug,
       grupos, lote, alternar, subsLote, mover, itemEd, saldos, novoDaSec, corCat, emoCat, fmtNum, HUES, cor: (h) => `hsl(${h}, 70%, 62%)` };
   },
   template: `
@@ -88,7 +89,7 @@ export default {
     <div class="cm-cab"><b>{{ tituloSec }}</b><small>{{ sec || sug.aberto ? 'ajustes de compras' : 'cadastros do estoque' }}</small></div>
 
     <section v-if="!sec" class="cm-pag">
-      <button v-for="x in secoes" :key="x.k" class="cm-aj-it" @click="irSec(x.k)"><span class="cm-aj-ic">{{ x.ic }}</span><span class="cm-aj-t"><b>{{ x.n }}</b><small>{{ x.info }}</small><small v-if="x.alerta" class="cm-alerta">● {{ x.alerta }}</small></span><span class="cm-aj-s">›</span></button>
+      <button v-for="x in secoes" :key="x.k" class="cm-aj-it" @click="irSec(x.k)"><span class="cm-aj-ic" v-html="icone(x.ic, 20)"></span><span class="cm-aj-t"><b>{{ x.n }}</b><small>{{ x.info }}</small><small v-if="x.alerta" class="cm-alerta">● {{ x.alerta }}</small></span><span class="cm-aj-s">›</span></button>
     </section>
 
     <template v-else-if="sec==='cats' && sug.aberto">

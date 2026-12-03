@@ -1,4 +1,5 @@
 // Rotina > Semana: faixa da semana (dom–sáb) com anéis, cabeçalho do dia, sem horário, linha do tempo e Nesta semana.
+import { icone } from '../icones.js';
 import { ref, computed, inject, provide, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo, fmtNum } from '../db.js';
 import * as A from '../servicos/extras-servico.js';
@@ -17,7 +18,7 @@ const Item = {
   setup() { return inject('rsCtx'); },
   template: `
  <div v-if="it.passeio" class="linha rs-linha rs-passeio cresce" :class="{ ok: it.passeio.feitos >= it.passeio.meta, falhou: it.passeio.atrasado }">
-    <button class="linha-info" @click="irPasseio" aria-label="Registrar passeio"><strong>🐾 Passear com a Lua</strong><small class="suave">{{ it.passeio.feitos }} de {{ it.passeio.meta }}{{ it.passeio.prox ? ' · próximo ' + it.passeio.prox + (it.passeio.atrasado ? ' (atrasado)' : '') : ' · meta cumprida' }}{{ it.passeio.min ? ' · ' + it.passeio.min + ' min hoje' : '' }}</small></button>
+    <button class="linha-info" @click="irPasseio" aria-label="Registrar passeio"><strong><span v-html="icone('pata', 16)"></span> Passear com a Lua</strong><small class="suave">{{ it.passeio.feitos }} de {{ it.passeio.meta }}{{ it.passeio.prox ? ' · próximo ' + it.passeio.prox + (it.passeio.atrasado ? ' (atrasado)' : '') : ' · meta cumprida' }}{{ it.passeio.min ? ' · ' + it.passeio.min + ' min hoje' : '' }}</small></button>
     <button v-if="editavel" class="btn-st f rs-pas-add" @click="irPasseio" aria-label="Registrar passeio">+</button>
   </div>
   <div v-else-if="it.comp" class="linha rs-linha lembrete-comp cresce" :class="{ ok: it.comp.feito, 'lembrete-lua': it.comp.lua }">
@@ -177,8 +178,8 @@ export default {
     const podeViagem = computed(() => sel.value >= R.somaDias(r.hoje.value, -1));
     const fmtData = (x) => R.pd(x).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 
-    provide('rsCtx', { r, sel, editavel, marcar, feitoComp, irPasseio, irAgua, litros, cfgDia, duoIdioma, fmtNum });
-    return { semHoraSemCasa, posTopo, topo, casaSem, casaTot, casaFeitas, casaAberto, alternarCasa, irCasa: () => { location.hash = 'casa'; }, planoTxt, abrirPlano, abrirRevisao, noite, resolvidas, resAberto, prog, pProg, emTeste, tituloDia, linhaTempo, agoraTxt, ehHoje, menu, vazioTxt, semHora, comHora, feitoComp, irAgua, r, sel, dias, mudarSemana, ehSemanaAtual, pDia, pSemana, pMes, editavel, aviso, ocs, cfgDia, litros, semanais, soAgua,
+    provide('rsCtx', { icone, r, sel, editavel, marcar, feitoComp, irPasseio, irAgua, litros, cfgDia, duoIdioma, fmtNum });
+    return { icone, semHoraSemCasa, posTopo, topo, casaSem, casaTot, casaFeitas, casaAberto, alternarCasa, irCasa: () => { location.hash = 'casa'; }, planoTxt, abrirPlano, abrirRevisao, noite, resolvidas, resAberto, prog, pProg, emTeste, tituloDia, linhaTempo, agoraTxt, ehHoje, menu, vazioTxt, semHora, comHora, feitoComp, irAgua, r, sel, dias, mudarSemana, ehSemanaAtual, pDia, pSemana, pMes, editavel, aviso, ocs, cfgDia, litros, semanais, soAgua,
       irEstudos: () => { sessionStorage.setItem('estudosAba', 'pos'); location.hash = 'estudos'; }, duoIdioma, hm, marcar, sugerir, viagem, podeViagem, fmtData, fmtHora: R.fmtHora, fmtNum, R };
   },
   template: `
@@ -199,7 +200,7 @@ export default {
         <div class="anel rs-anel" :style="{ '--p': pProg }"><div><b class="num">{{ prog.t ? pProg + '%' : '–' }}</b><small>do dia</small></div></div>
         <div class="pilha-p cresce">
           <b class="rs-titdia">{{ tituloDia }}</b>
-          <button v-if="planoTxt" class="rs-plano" @click="abrirPlano">{{ planoTxt.vazio ? '☀️ Planejar o dia' : planoTxt.txt }}</button>
+          <button v-if="planoTxt" class="rs-plano" @click="abrirPlano"><span v-if="planoTxt.vazio" v-html="icone('sol', 16)"></span>{{ planoTxt.vazio ? ' Planejar o dia' : planoTxt.txt }}</button>
           <button v-if="noite" class="rs-plano rs-noite" @click="abrirRevisao">🌙 Revisão da noite</button>
           <span class="suave">{{ prog.t ? prog.f + ' de ' + prog.t + ' feitas' : 'sem atividades' }}</span>
           <span class="rs-per"><span>Semana <b class="num">{{ emTeste ? '—' : pSemana }}</b></span><span>Mês <b class="num">{{ emTeste ? '—' : pMes }}</b></span><small class="suave">{{ sel >= r.hoje.value ? 'até ontem' : '' }}</small></span>

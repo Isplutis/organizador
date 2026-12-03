@@ -48,3 +48,47 @@ input, select, textarea { border-radius: 12px; }
 .lp-g small { color: var(--suave); font-size: 12px; line-height: 1.35; }
 .lp-g small.lp-al { color: #F2B84B; }
 .lp-g.off { opacity: .55; }
+/* ===== Acessibilidade (revisão de 03/12): alvos de toque ≥ 44 px, espaço para o botão +, contraste ===== */
+main { padding-bottom: 104px; }
+@media (min-width: 900px) { main { padding-bottom: 40px; } }
+.cm-q { min-width: 44px !important; min-height: 44px !important; }
+.ag-rec-ed { width: 34px !important; height: 34px !important; top: -8px !important; right: -8px !important; display: grid; place-items: center; }
+.ag-desf { min-width: 44px !important; min-height: 44px !important; }
+.lua-chk-b { width: 44px; height: 44px; color: #A8A8A8; border-color: #8A8A8A; }
+.lua-link { min-height: 44px; display: inline-flex; align-items: center; padding: 0 6px; }
+.btn-mini { min-width: 36px; min-height: 44px; }
+.rs-plano { min-height: 40px; padding: 6px 12px; }
+/* ===== Cor por aba (só como destaque) e fim dos fundos coloridos antigos ===== */
+:root { --m-inicio: #E8C770; --m-rotina: #7FB3FF; --m-estudos: #B58CFF; --m-saude: #4FD1E0; --m-lua: #C3B1E1; --m-casa: #F5C542; --m-financas: #F08DA0; --m-compras: #FFA94D; --m-mais: #C9D2EE; }
+.menu button[data-k=inicio] { --mc: var(--m-inicio); --mf: rgba(232, 199, 112, .14); } .menu button[data-k=rotina] { --mc: var(--m-rotina); --mf: rgba(127, 179, 255, .14); }
+.menu button[data-k=estudos] { --mc: var(--m-estudos); --mf: rgba(181, 140, 255, .14); } .menu button[data-k=saude] { --mc: var(--m-saude); --mf: rgba(79, 209, 224, .13); }
+.menu button[data-k=lua] { --mc: var(--m-lua); --mf: rgba(195, 177, 225, .14); } .menu button[data-k=casa] { --mc: var(--m-casa); --mf: rgba(245, 197, 66, .13); }
+.menu button[data-k=financas] { --mc: var(--m-financas); --mf: rgba(240, 141, 160, .13); } .menu button[data-k=compras] { --mc: var(--m-compras); --mf: rgba(255, 169, 77, .13); }
+.tela-inicio { --mk: var(--m-inicio); } .tela-rotina { --mk: var(--m-rotina); } .tela-estudos { --mk: var(--m-estudos); } .tela-saude { --mk: var(--m-saude); } .tela-lua { --mk: var(--m-lua); }
+.tela-casa { --mk: var(--m-casa); } .tela-financas { --mk: var(--m-financas); } .tela-compras, .tela-estoque { --mk: var(--m-compras); } .tela-mais { --mk: var(--m-mais); }
+.cfg-cab b { font-family: var(--f-texto); font-weight: 800; color: var(--texto); }
+/* fundos "papel" de cada aba viram o cartão translúcido padrão */
+.compras { --cp-papel: var(--superficie); --cp-linha: var(--borda); --cp-fraco: rgba(255, 255, 255, .04); }
+.compras .cm-aj-ic, .compras .cm-q, .compras .cm-sub, .compras .cm-sug input:not([type=checkbox]), .compras .cm-btn-p { background: rgba(255, 255, 255, .05); border-color: var(--borda); }
+.compras .cm-sub, .compras .cm-sug input:not([type=checkbox]) { color: var(--texto); }
+.compras .acabando { background: rgba(255, 169, 77, .08); border-color: rgba(255, 169, 77, .3); }
+.compras .cm-row.zerado, .compras .linha.zerado { background: rgba(255, 107, 107, .08); border-color: rgba(255, 107, 107, .35); }
+.lua { --lu-papel: var(--superficie); --lu-linha: var(--borda); --lu-fraco: rgba(255, 255, 255, .07); }
+.livro { --lv-papel: var(--superficie); --lv-linha: var(--borda); --lv-fraco: rgba(255, 255, 255, .05); }
+.cfg .cfg-pag, .lv-aj .lv-pag { background: var(--superficie); border: 1px solid var(--borda); border-radius: 22px; }
+.ag-topo { background: var(--superficie); border: 1px solid rgba(79, 209, 224, .28); border-radius: 26px; }
+.casa { --ct: #F5C542; --ct2: #C99A1E; --ctf: rgba(245, 197, 66, .10); }
+.casa .abas-seg button.ativo { color: var(--m-casa); }
+/* números grandes na fonte do Início (sem a fonte "de máquina") */
+.ag-anel b, .ag-topo .num, .lua .num, .cron-t, .pos-tempo, .estpos .num { font-family: var(--f-texto); font-weight: 800; letter-spacing: -.02em; }
+/* rótulo de seção padrão (bolinha + caixa alta), para todas as abas */
+.et-sec { display: flex; align-items: center; gap: 7px; margin: 10px 0 2px; font-size: 12px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--mk, var(--suave)); }
+.et-sec::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
+.ic { width: 1.15em; height: 1.15em; vertical-align: -.2em; flex: none; }
+.cfg .cfg-ic, .compras .cm-aj-ic { background: rgba(255, 255, 255, .06); border: 1px solid var(--borda); border-radius: 12px; color: var(--mk, var(--texto)); }
+.cfg .cfg-ic .ic, .compras .cm-aj-ic .ic { width: 20px; height: 20px; vertical-align: 0; }
+.rs-plano .ic, .rs-linha strong .ic { vertical-align: -.2em; }
+.abas-seg button, .cm-abas button, .lua-abas button { min-height: 42px; }
+.btn-engr, .rot-aj-btn, .cm-aj-btn, .lua-aj-btn, main .btn-icone { min-width: 42px; min-height: 42px; }
+.ag-novo, .lua-link, .cs-mais { min-height: 44px; }
+.agua-s .btn-link { min-height: 44px; display: inline-flex; align-items: center; }

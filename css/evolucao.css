@@ -1,0 +1,31 @@
+/* Evolução no padrão de widgets do Início (roxo só como destaque). */
+.tela-estudos { --w: rgba(10, 16, 32, .74); --wb: rgba(255, 255, 255, .08); --ev: #B58CFF; --trilho: rgba(255, 255, 255, .09); }
+/* resumo do dia */
+.ev-resumo { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; }
+.ev-anel { position: relative; aspect-ratio: 1 / 1; border-radius: 28px; background: var(--w); border: 1px solid var(--wb); box-shadow: 0 10px 30px rgba(0, 0, 0, .25); display: grid; place-items: center; color: var(--texto); cursor: pointer; padding: 0; }
+.ev-anel svg { position: absolute; inset: 14px; width: calc(100% - 28px); height: calc(100% - 28px); }
+.ev-anel span { position: relative; display: flex; flex-direction: column; align-items: center; }
+.ev-anel small { font-size: 10px; font-weight: 800; letter-spacing: .1em; color: var(--ev); }
+.ev-anel b { font-size: 24px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+.ev-anel em { font-size: 11px; font-style: normal; color: var(--suave); }
+.ev-nums { display: grid; grid-template-rows: repeat(3, 1fr); gap: 8px; }
+.ev-nums button { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center; text-align: left; padding: 8px 14px; border-radius: 18px; background: var(--w); border: 1px solid var(--wb); color: var(--texto); font: inherit; cursor: pointer; min-height: 44px; }
+.ev-nums .ev-et { grid-column: 1 / -1; display: flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 800; letter-spacing: .09em; color: var(--ev); }
+.ev-nums b { font-size: 20px; font-weight: 800; line-height: 1.1; } .ev-nums b small { font-size: 12px; font-weight: 600; color: var(--suave); }
+.ev-nums em { font-size: 11px; font-style: normal; color: var(--suave); }
+@media (min-width: 900px) { .ev-resumo { grid-template-columns: 180px minmax(0, 1fr); } .ev-nums { grid-template-rows: none; grid-template-columns: repeat(3, 1fr); } .ev-nums button { grid-template-columns: 1fr; align-content: center; } }
+/* cartões: fundo translúcido padrão; roxo só na borda/destaques */
+.tela-estudos .pos-hoje, .tela-estudos .disc-cab, .tela-estudos .cur-card, .tela-estudos .met-card, .tela-estudos .hob-card, .tela-estudos .caixa, .tela-estudos .cartao, .tela-estudos .hob-resumo > div {
+  background: var(--w) !important; border: 1px solid var(--wb) !important; border-radius: 24px; box-shadow: 0 8px 24px rgba(0, 0, 0, .2); }
+.tela-estudos .pos-hoje { border-color: rgba(181, 140, 255, .32) !important; border-radius: 28px; }
+.tela-estudos .estpos .anel, .tela-estudos .disc .anel { background: conic-gradient(var(--ev) calc(var(--p) * 1%), var(--trilho) 0); }
+.tela-estudos .cur-anel::before { background: var(--opaco); }
+.tela-estudos .pos-play.rodando { background: rgba(181, 140, 255, .14); color: var(--ev); }
+.tela-estudos .cur-sit.ok, .tela-estudos .met-est.ritmo, .tela-estudos .met-est.concluida, .tela-estudos .estpos .status-plano.em-dia { background: rgba(181, 140, 255, .16); color: var(--ev); }
+.tela-estudos .hob-tipos button.ativo { background: rgba(181, 140, 255, .16); border-color: var(--ev); }
+.tela-estudos .duo-concluir.feito { background: rgba(181, 140, 255, .16); }
+.tela-estudos .abas-seg button.ativo { color: var(--ev); }
+.tela-estudos .rotulo { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 800; letter-spacing: .09em; color: var(--ev); }
+.tela-estudos .rotulo::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.tela-estudos .btn.primario, .tela-estudos .fab { background: var(--ev); border-color: var(--ev); color: #1C0E33; }
+.ev-nums button { align-content: center; }

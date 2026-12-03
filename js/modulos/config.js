@@ -1,4 +1,5 @@
 // Mais / Configurações: atalhos, sincronização com o Google Drive, sobre.
+import { icone } from '../icones.js';
 import { ref, reactive, computed, watch } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo, agora as agoraISO } from '../db.js';
 import { avisar, confirmar, Modal } from '../ui.js';
@@ -8,7 +9,7 @@ import { hojeStr } from '../servicos/rotina-servico.js';
 import * as F from '../servicos/fin-servico.js';
 import { sync, conectar, resolverPrimeira, desconectar, sincronizar, carregarLogin, ID_FIXO } from '../sync.js';
 
-export const VERSAO = '1.15.1';
+export const VERSAO = '1.16.0';
 
 export default {
   components: { Modal },
@@ -68,11 +69,11 @@ export default {
     watch(animAbertura, (v) => { localStorage.setItem('aberturaAnim', v ? '1' : '0'); avisar(v ? 'Animações da abertura ligadas' : 'Animações da abertura desligadas'); });
     const diasBk = computed(() => bkUlt.value ? Math.floor((Date.now() - new Date(bkUlt.value + 'T12:00:00')) / 864e5) : null);
     const secoes = computed(() => [
-      { k: 'sync', n: 'Sincronização', ic: '☁️', info: sync.conectado ? estadoTxt.value + ' · último ' + ultimoTxt.value : 'desconectado', st: sync.conectado ? (sync.estado === 'reconectar' || sync.estado === 'erro' ? 'alerta' : 'ok') : 'alerta' },
-      { k: 'backup', n: 'Backup manual', ic: '💾', info: diasBk.value == null ? 'nunca feito' : diasBk.value === 0 ? 'feito hoje' : 'há ' + diasBk.value + ' dia(s)', st: diasBk.value == null || diasBk.value > 30 ? 'alerta' : 'ok' },
-      { k: 'inicio', n: 'Início e limpeza', ic: '🗓️', info: inicioData.value ? 'contagem começa em ' + inicioData.value.split('-').reverse().join('/') + ' · apagar histórico' : 'sem data de início · apagar histórico', st: '' },
-      { k: 'abas', n: 'Ajustes das abas', ic: '🧭', info: 'Rotina, Finanças e Compras', st: '' },
-      { k: 'sobre', n: 'Sobre', ic: 'ℹ️', info: 'versão ' + VERSAO, st: '' }]);
+      { k: 'sync', n: 'Sincronização', ic: 'nuvem', info: sync.conectado ? estadoTxt.value + ' · último ' + ultimoTxt.value : 'desconectado', st: sync.conectado ? (sync.estado === 'reconectar' || sync.estado === 'erro' ? 'alerta' : 'ok') : 'alerta' },
+      { k: 'backup', n: 'Backup manual', ic: 'disco', info: diasBk.value == null ? 'nunca feito' : diasBk.value === 0 ? 'feito hoje' : 'há ' + diasBk.value + ' dia(s)', st: diasBk.value == null || diasBk.value > 30 ? 'alerta' : 'ok' },
+      { k: 'inicio', n: 'Início e limpeza', ic: 'calendario', info: inicioData.value ? 'contagem começa em ' + inicioData.value.split('-').reverse().join('/') + ' · apagar histórico' : 'sem data de início · apagar histórico', st: '' },
+      { k: 'abas', n: 'Ajustes das abas', ic: 'bussola', info: 'Rotina, Finanças e Compras', st: '' },
+      { k: 'sobre', n: 'Sobre', ic: 'info', info: 'versão ' + VERSAO, st: '' }]);
     const tituloSec = computed(() => secoes.value.find((x) => x.k === sec.value)?.n || 'Configurações');
     const abrirAjustes = (aba) => { const k = { rotina: ['rotinaAjustes', '1'], financas: ['finAjAberto', '1'], compras: ['compAjAberto', '1'] }[aba]; sessionStorage.setItem(k[0], k[1]); emit('ir', aba); };
     // Apagar histórico: data de corte + abas escolhidas; backup antes; confirmação digitando APAGAR
@@ -100,7 +101,7 @@ export default {
         await contarLp();
       } catch (e) { avisar(e.message); } finally { lp.ocupado = false; }
     }
-    return { lp, GRUPOS: LP.GRUPOS, fmtD, finAberta, totalLp, alternarLp, pedirLimpeza, executarLimpeza, animAbertura, sec, irSec, secoes, tituloSec, abrirAjustes, bkUlt, bk, baixar, escolherArquivo, restaurar, fmtData, inicioData, salvarInicio, ID_FIXO, persistente, VERSAO, sync, clientId, ocupado, pergunta, ligar, escolher, agora, sair, ultimoTxt, estadoTxt };
+    return { icone, lp, GRUPOS: LP.GRUPOS, fmtD, finAberta, totalLp, alternarLp, pedirLimpeza, executarLimpeza, animAbertura, sec, irSec, secoes, tituloSec, abrirAjustes, bkUlt, bk, baixar, escolherArquivo, restaurar, fmtData, inicioData, salvarInicio, ID_FIXO, persistente, VERSAO, sync, clientId, ocupado, pergunta, ligar, escolher, agora, sair, ultimoTxt, estadoTxt };
   },
   template: `
   <section class="pilha cfg">
@@ -108,7 +109,7 @@ export default {
     <div v-if="sec" class="cfg-cab"><b>{{ tituloSec }}</b></div>
 
     <div v-if="!sec" class="cfg-pag">
-      <button v-for="x in secoes" :key="x.k" class="cfg-it" @click="irSec(x.k)"><span class="cfg-ic">{{ x.ic }}</span><span class="cfg-t"><b>{{ x.n }}</b><small :class="{ 'cfg-al': x.st==='alerta', 'cfg-ok': x.st==='ok' }">{{ x.st==='alerta' ? '● ' : x.st==='ok' ? '✓ ' : '' }}{{ x.info }}</small></span><span class="cfg-s">›</span></button>
+      <button v-for="x in secoes" :key="x.k" class="cfg-it" @click="irSec(x.k)"><span class="cfg-ic" v-html="icone(x.ic, 20)"></span><span class="cfg-t"><b>{{ x.n }}</b><small :class="{ 'cfg-al': x.st==='alerta', 'cfg-ok': x.st==='ok' }">{{ x.st==='alerta' ? '● ' : x.st==='ok' ? '✓ ' : '' }}{{ x.info }}</small></span><span class="cfg-s">›</span></button>
     </div>
 
     <template v-else-if="sec==='sync'">
