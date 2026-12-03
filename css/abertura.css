@@ -53,3 +53,7 @@
 .abt .travessia-pc{animation:abt-trvpc linear infinite}@keyframes abt-trvpc{from{transform:translateX(0)}to{transform:translateX(1780px)}}
 .abt .ovni-pc{animation:abt-ovnipc 46s linear infinite;transform:translate(-80px,380px)}
 @keyframes abt-ovnipc{0%,60%{transform:translate(-80px,380px)}76%{transform:translate(700px,350px)}80%{transform:translate(760px,344px)}100%{transform:translate(1700px,300px)}}
+/* Bom dia / Revisão da noite por cima da abertura (vidro sobre a paisagem) */
+body.com-abertura .pz-fundo{z-index:950;background:rgba(4,6,18,.28)}
+body.com-abertura .pz{background:rgba(14,18,34,.86);border-color:rgba(255,255,255,.14);box-shadow:0 20px 60px rgba(0,0,0,.45)}
+@media (min-width:900px) and (min-aspect-ratio:23/20){body.com-abertura .pz-fundo{justify-content:flex-end;padding-right:7vw;background:linear-gradient(90deg,transparent 45%,rgba(4,6,18,.35))}}

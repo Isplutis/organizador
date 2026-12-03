@@ -7,7 +7,7 @@ import * as DS from '../servicos/dia-servico.js';
 import { casaVivo } from '../servicos/casa-servico.js';
 import { diasDeEstudo, ofensiva } from '../servicos/estudos-servico.js';
 import * as SO from '../servicos/sono-servico.js';
-import { TRANS, TRANS_PC } from './abertura-dados.js';
+import { TRANS } from './abertura-dados.js';
 
 export const FRASES = ['Um passo de cada vez ainda é caminhar.', 'Feito é melhor que perfeito.', 'O dia de hoje é a única coisa que você controla.', 'Pequenas vitórias também contam.',
   'Comece pelo mais fácil. O resto vem junto.', 'Constância vence intensidade.', 'Você não precisa de motivação, só do primeiro minuto.', 'Cuide de você como cuida das suas coisas.'];
@@ -106,33 +106,47 @@ export default {
     const anim = animLigada();
     const fase = ref('ab'), trans = ref(dom.value);
     medir(); addEventListener('resize', medir);
-    const TR = computed(() => (pc.value ? TRANS_PC : TRANS));
+    // no PC não há animação de transição: só a paisagem, que esmaece ao seguir
+    const animar = computed(() => anim && !pc.value);
+    const TR = computed(() => TRANS);
     watch(dom, (k) => { if (fase.value === 'ab') trans.value = k; });
     // as peças da transição já ficam prontas (escondidas) e as imagens já carregadas, para não engasgar no início
-    const fx = computed(() => (anim ? TR.value[trans.value].html : ''));
+    const fx = computed(() => (animar.value ? TR.value[trans.value].html : ''));
     const precarregar = (k) => (TR.value[k].html.match(/img\/abertura\/[\w.-]+\.webp/g) || []).concat('img/abertura/' + pre.value + k + '.webp').forEach((u) => { const im = new Image(); im.src = u; im.decode?.().catch(() => {}); });
-    if (anim) precarregar(trans.value); watch([trans, pc], () => anim && precarregar(trans.value));
+    if (animar.value) precarregar(trans.value); watch([trans, pc], () => animar.value && precarregar(trans.value));
     let tFim = null;
     const arrasto = ref(0), segurando = ref(false);
     function ir() {
-      if (fase.value !== 'ab') return;
+      if (fase.value !== 'ab' || questionario.value) return;
+      document.body.classList.remove('com-abertura');
       arrasto.value = 0; segurando.value = false;
       fase.value = 'indo';
-      const dur = anim ? TR.value[trans.value].dur * 1000 : 450;
+      const dur = animar.value ? TR.value[trans.value].dur * 1000 : 450;
       tFim = setTimeout(() => emit('fechar'), dur + 60);
     }
     let x0 = null, y0 = 0;
     const pDown = (e) => { if (fase.value !== 'ab') return; x0 = e.clientX; y0 = e.clientY; segurando.value = true; };
     const pMove = (e) => { if (x0 == null) return; const dx = e.clientX - x0; if (Math.abs(e.clientY - y0) > 60 && Math.abs(dx) < 30) { x0 = null; arrasto.value = 0; segurando.value = false; return; } arrasto.value = Math.min(0, dx) / esc.value; };
     const pUp = () => { if (x0 == null) return; x0 = null; segurando.value = false; if (arrasto.value < -60) ir(); else arrasto.value = 0; };
-    const tecla = (e) => { if (['ArrowRight', 'ArrowLeft', 'Enter', 'Escape', ' '].includes(e.key)) { e.preventDefault(); ir(); } };
-    onMounted(() => addEventListener('keydown', tecla));
-    onUnmounted(() => { clearInterval(tm); clearInterval(tm2); clearTimeout(tFim); removeEventListener('resize', medir); removeEventListener('keydown', tecla); });
+    // Bom dia / Revisão da noite aparecem por cima da abertura; para seguir ao Início é preciso concluir ou pular.
+    const questionario = ref(false); let tQ = null;
+    const aoQuestionario = (e) => {
+      if (e.detail.aberto) { questionario.value = true; return; }
+      if (!questionario.value) return;
+      questionario.value = false; clearTimeout(tQ); tQ = setTimeout(ir, 350);
+    };
+    const tecla = (e) => { if (questionario.value) return; if (['ArrowRight', 'ArrowLeft', 'Enter', 'Escape', ' '].includes(e.key)) { e.preventDefault(); ir(); } };
+    onMounted(() => {
+      addEventListener('keydown', tecla); addEventListener('questionario', aoQuestionario);
+      document.body.classList.add('com-abertura');
+      for (const ms of [400, 1200, 2500]) setTimeout(() => window.dispatchEvent(new Event('conferir-questionario')), ms);
+    });
+    onUnmounted(() => { clearInterval(tm); clearInterval(tm2); clearTimeout(tFim); clearTimeout(tQ); removeEventListener('resize', medir); removeEventListener('keydown', tecla); removeEventListener('questionario', aoQuestionario); document.body.classList.remove('com-abertura'); });
     const estiloIn = computed(() => ({ background: FUNDO[dom.value], transform: fase.value === 'ab' && arrasto.value ? `translateX(${(arrasto.value * 0.35).toFixed(1)}px)` : null, transition: segurando.value ? 'none' : null }));
-    return { pc, largo, pre, resumo, mix, dom, svgs, saud, dataTxt, claro, frase, outra, card, palco, fase, trans, fx, ir, pDown, pMove, pUp, estiloIn, anim, entrando: computed(() => props.entrando) };
+    return { animar, questionario, pc, largo, pre, resumo, mix, dom, svgs, saud, dataTxt, claro, frase, outra, card, palco, fase, trans, fx, ir, pDown, pMove, pUp, estiloIn, anim, entrando: computed(() => props.entrando) };
   },
   template: `
-  <div class="abt" :class="[pc ? 'abt-pc' : 'abt-cel', { largo }, anim ? 'tr-' + trans : 'simples', 'f-' + fase, { entra: entrando }]" role="dialog" aria-label="Tela de abertura"
+  <div class="abt" :class="[pc ? 'abt-pc' : 'abt-cel', { largo }, animar ? 'tr-' + trans : 'simples', 'f-' + fase, { entra: entrando }]" role="dialog" aria-label="Tela de abertura"
        @pointerdown="pDown" @pointermove="pMove" @pointerup="pUp" @pointercancel="pUp">
     <div class="abt-fundo" :style="{ backgroundColor: '#0B1530', backgroundImage: 'url(img/abertura/' + pre + dom + '.webp)' }"></div>
     <div class="abt-palco" :style="palco">
@@ -145,7 +159,7 @@ export default {
           <div class="lin"><b>{{ card.nome }}</b><span>{{ card.quando }}</span></div></div>
         <div v-if="pc && resumo.length" class="resumo"><div v-for="r in resumo" :key="r.t" class="rs"><span class="rs-t" :style="{ color: r.cor }">{{ r.ic }} {{ r.t }}</span><b>{{ r.v }}</b><small>{{ r.s }}</small></div></div>
         <button class="frase" @click.stop="outra" @pointerdown.stop aria-label="Mostrar outra frase"><span>“{{ frase }}”</span><small>↻ toque para outra frase</small></button>
-        <button class="arraste" @click.stop="ir" @pointerdown.stop aria-label="Ir para o Início"><span class="dots"><i class="on"></i><i></i></span><span class="seta">{{ pc ? 'Arraste ou pressione → para o Início' : 'Arraste para o Início' }} <b>›</b></span></button>
+        <button class="arraste" @click.stop="ir" @pointerdown.stop aria-label="Ir para o Início"><span class="dots"><i class="on"></i><i></i></span><span class="seta" v-if="questionario">Responda ou pule para seguir</span><span class="seta" v-else>{{ pc ? 'Arraste ou pressione → para o Início' : 'Arraste para o Início' }} <b>›</b></span></button>
       </div></div>
       <div class="fxs" v-html="fx"></div>
     </div>

@@ -1,6 +1,6 @@
 // "Como vai ser seu dia?" passo a passo: acordei → tipo → extras → ajustes (opcional).
 // Abre na primeira abertura do dia (4h–15h), para confirmar o plano feito na revisão da noite, e pelo botão do To-Do.
-import { ref, reactive, onMounted, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
+import { ref, reactive, watch, onMounted, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
 import { vivo } from '../db.js';
 import { avisar } from '../ui.js';
 import * as DS from '../servicos/dia-servico.js';
@@ -41,9 +41,11 @@ export default {
       const h = new Date().getHours(); if (!cfg.value || !planos.value || cfg.value.perguntar === false || h < 4 || h >= 15 || aberto.value) return;
       const p = planos.value[hojeStr()]; if (!p || p.previsto) abrir();
     };
-    let t = null; const ev = () => abrir();
-    onMounted(() => { t = setInterval(conferir, 30000); setTimeout(conferir, 1500); window.addEventListener('abrir-plano-dia', ev); });
-    onUnmounted(() => { clearInterval(t); window.removeEventListener('abrir-plano-dia', ev); });
+    // avisa a tela de abertura (que espera o questionário terminar para seguir ao Início)
+    watch(aberto, (v) => window.dispatchEvent(new CustomEvent('questionario', { detail: { aberto: v, tipo: 'plano' } })));
+    let t = null; const ev = () => abrir(), evc = () => conferir();
+    onMounted(() => { t = setInterval(conferir, 30000); setTimeout(conferir, 1500); window.addEventListener('abrir-plano-dia', ev); window.addEventListener('conferir-questionario', evc); });
+    onUnmounted(() => { clearInterval(t); window.removeEventListener('abrir-plano-dia', ev); window.removeEventListener('conferir-questionario', evc); });
     return { cfg, aberto, f, dia, previsto, passo, PARTES, salvar, agoraNao };
   },
   template: `

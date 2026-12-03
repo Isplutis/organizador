@@ -1,6 +1,6 @@
 // Revisão da noite: 1) hoje (resumo + pendências) · 2) diário · 3) amanhã (plano previsto + hora de dormir).
 // Abre sozinha na primeira abertura após o horário configurado (padrão 21h) e pelo botão do To-Do.
-import { ref, reactive, computed, onMounted, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
+import { ref, reactive, computed, watch, onMounted, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
 import { avisar, Modal } from '../ui.js';
 import * as DS from '../servicos/dia-servico.js';
@@ -84,9 +84,10 @@ export default {
       if (agoraM < DS.min(c.revisaoHora || '21:00')) return;
       if (!(await DS.lerRevisao(R.hojeStr()))) abrir();
     };
-    let t = null; const ev = () => abrir();
-    onMounted(() => { t = setInterval(conferir, 30000); setTimeout(conferir, 2000); window.addEventListener('abrir-revisao', ev); });
-    onUnmounted(() => { clearInterval(t); window.removeEventListener('abrir-revisao', ev); });
+    watch(aberto, (v) => window.dispatchEvent(new CustomEvent('questionario', { detail: { aberto: v, tipo: 'revisao' } })));
+    let t = null; const ev = () => abrir(), evc = () => conferir();
+    onMounted(() => { t = setInterval(conferir, 30000); setTimeout(conferir, 2000); window.addEventListener('abrir-revisao', ev); window.addEventListener('conferir-questionario', evc); });
+    onUnmounted(() => { clearInterval(t); window.removeEventListener('abrir-revisao', ev); window.removeEventListener('conferir-questionario', evc); });
     return { etapas, etapa, cfg, aberto, passo, dia, amanha, e, f, resumo, pendentes, marcarP, paraAmanha, sonoTxt, estadoDi, deitar, metaSono, irPara, concluir, depois, fmtR, fmtDur };
   },
   template: `
