@@ -1,0 +1,67 @@
+// DEPOIS DA QUEDA — leitura/gravação do jogo e estado ao vivo para as telas.
+import { computed } from '../../lib/vue.esm-browser.prod.js';
+import { db, vivo, uid, agora } from '../db.js';
+import { criarCalc, hojeStr, lerCfgAgua } from '../servicos/rotina-servico.js';
+import * as DS from '../servicos/dia-servico.js';
+import { casaVivo } from '../servicos/casa-servico.js';
+import { diasDeEstudo } from '../servicos/estudos-servico.js';
+import { diasDoJogo, bonusFinancas } from './fontes.js';
+import { simular } from './motor.js';
+import { ESTRUTURAS, CUSTO_NIVEL, CONSERTO, EFEITO } from './config.js';
+
+// meta 'jogo': { inicio: 'AAAA-MM-DD', descansos: [datas] }
+export async function lerJogo() { return (await db.meta.get('jogo')) || { chave: 'jogo', inicio: '', descansos: [] }; }
+export async function salvarJogo(mud) { const j = await lerJogo(); await db.meta.put({ ...j, ...mud, chave: 'jogo', atualizadoEm: agora() }); }
+export const iniciarJogo = (data = hojeStr()) => salvarJogo({ inicio: data });
+export async function alternarDescanso(dia) {
+  const j = await lerJogo(), d = new Set(j.descansos || []);
+  d.has(dia) ? d.delete(dia) : d.add(dia);
+  await salvarJogo({ descansos: [...d].sort() });
+}
+
+// Livro: só eventos exclusivos do jogo. Nunca se apaga de verdade (excluido = true), para a sincronização.
+async function registrar(ev) { const id = uid(); await db.jLivro.put({ excluido: false, data: hojeStr(), ...ev, id, atualizadoEm: agora() }); return id; }
+export const gastar = (recursos, motivo = '') => registrar({ tipo: 'gasto', recursos, motivo });
+export const construir = (estrutura) => registrar({ tipo: 'construir', estrutura });
+export const consertar = (estrutura) => registrar({ tipo: 'consertar', estrutura });
+export const desfazer = (id) => db.jLivro.update(id, { excluido: true, atualizadoEm: agora() });
+
+// O que dá para pagar agora (as telas usam antes de gravar)
+export function podeConstruir(E, k) {
+  const st = E.estruturas[k]; if (!st || st.nivel >= 3) return false;
+  return ESTRUTURAS[k].custo.every((r) => E.recursos[r] >= CUSTO_NIVEL[st.nivel]);
+}
+export function custoConserto(E, k) {
+  const st = E.estruturas[k]; if (!st?.danificada) return 0;
+  const of = E.estruturas.oficina, nOf = of.danificada ? 0 : of.nivel;
+  return Math.round(CUSTO_NIVEL[st.nivel - 1] * CONSERTO * (1 - EFEITO.oficina[nOf]));
+}
+export const podePagar = (E, recursos) => Object.entries(recursos).every(([r, v]) => (E.recursos[r] || 0) >= v);
+
+// Estado ao vivo. Recalcula quando qualquer registro muda.
+export function jogoVivo() {
+  const hoje = hojeStr();
+  const atividades = vivo(() => db.atividades.toArray(), []);
+  const marcacoes = vivo(() => db.marcacoes.toArray(), []);
+  const agua = vivo(() => db.agua.toArray(), []);
+  const cfg = vivo(() => lerCfgAgua(), null);
+  const viagens = vivo(() => db.viagens.toArray(), []);
+  const sessoes = vivo(() => db.sessoes.toArray(), []);
+  const metasEstudo = vivo(async () => Object.fromEntries((await db.meta.filter((m) => m.chave.startsWith('estudoMeta-')).toArray()).map((m) => [m.chave, m.minutos])), {});
+  const casaDados = casaVivo(), planosDia = vivo(() => DS.lerPlanos(), {}), diaCfg = vivo(() => DS.lerCfg(), DS.CFG_PADRAO);
+  const jogo = vivo(() => lerJogo(), null);
+  const livro = vivo(() => db.jLivro.toArray(), []);
+  // só a data dos lançamentos (campo não cifrado); dbCru não é necessário porque 'data' fica em claro
+  const lancDatas = vivo(async () => (await db.fLanc.toArray()).map((l) => ({ data: l.data, excluido: l.excluido })), []);
+
+  const calc = computed(() => cfg.value && criarCalc({ casa: casaDados.value, planos: planosDia.value, diaCfg: diaCfg.value, atividades: atividades.value, marcacoes: marcacoes.value, agua: agua.value, cfg: cfg.value, hoje, viagens: viagens.value, estudoDias: diasDeEstudo(sessoes.value, metasEstudo.value) }));
+  const estado = computed(() => {
+    const j = jogo.value;
+    if (!j?.inicio || !calc.value) return null;
+    try {
+      const dias = diasDoJogo(calc.value, { inicio: j.inicio, hoje, descansos: new Set(j.descansos || []), bonus: bonusFinancas(lancDatas.value) });
+      return simular(dias, livro.value);
+    } catch (e) { console.error('[jogo]', e); return null; }
+  });
+  return { estado, jogo, hoje };
+}
