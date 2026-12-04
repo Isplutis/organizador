@@ -67,6 +67,8 @@ db.version(18).stores({ jHeroi: 'id', jGastos: 'id, data' });
 db.version(19).stores({ jHeroi: null, jGastos: null });
 // v20: DEPOIS DA QUEDA — livro do jogo (gastos, construções, consertos, ganhos). O resto do estado é recalculado dos registros.
 db.version(20).stores({ jLivro: 'id, data' });
+// v21: Chamados do rádio (lista) e registros do jogo (chamado feito, troca, adiamento, lazer)
+db.version(21).stores({ jChamados: 'id', jRegistros: 'id, data, tipo' });
 // IMPORTANTE: novas versões só ACRESCENTAM tabelas/campos. Nada é apagado ao atualizar o app.
 }
 esquema(db); esquema(dbCru);

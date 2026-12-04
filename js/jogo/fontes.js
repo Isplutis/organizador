@@ -1,6 +1,6 @@
 // Converte os registros do app (via criarCalc da Rotina) em "dias do jogo".
 // Puro: não acessa o banco — recebe o calc já montado.
-import { ID_PASSEIO } from './config.js';
+import { ID_PASSEIO, LAZER } from './config.js';
 
 const somaDias = (s, n) => { const d = new Date(s + 'T12:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 
@@ -29,13 +29,15 @@ export function itemDe(o, st) {
 
 // dias: de inicio até hoje (inclusive). descansos: Set de datas marcadas como descanso.
 // bonus: { 'AAAA-MM-DD': [{ id, area }] } — ações que dão XP/recursos mas não pesam na moral (ex.: dia com Finanças registrada)
-export function diasDoJogo(calc, { inicio, hoje, descansos = new Set(), bonus = {} }) {
+export function diasDoJogo(calc, { inicio, hoje, descansos = new Set(), bonus = {}, radios = {}, chamados = [], registros = [] }) {
+  const extras = itensDoJogo({ radios, chamados, registros });
   const r = [];
   if (!calc || !inicio || inicio > hoje) return r;
   for (let s = inicio; s <= hoje; s = somaDias(s, 1)) {
     if (calc.viagemEm(s)) { r.push({ data: s, viagem: true, itens: [] }); continue; }
     const itens = calc.ocorrencias(s).map((o) => itemDe(o, calc.status(o, s)));
     for (const b of bonus[s] || []) itens.push({ id: b.id, area: b.area, feito: true, bonus: true });
+    itens.push(...(extras[s] || []));
     r.push({ data: s, itens, descanso: descansos.has(s), fechado: s < hoje });
   }
   return r;
@@ -45,5 +47,29 @@ export function diasDoJogo(calc, { inicio, hoje, descansos = new Set(), bonus = 
 export function bonusFinancas(lancs) {
   const r = {};
   for (const l of lancs) if (!l.excluido && l.data && !r[l.data]) r[l.data] = [{ id: 'fin|' + l.data, area: 'comercio' }];
+  return r;
+}
+
+// Chamados do rádio e lazer registrados, por dia
+export function itensDoJogo({ radios = {}, chamados = [], registros = [] }) {
+  const porId = Object.fromEntries(chamados.map((c) => [c.id, c]));
+  const regs = registros.filter((r) => !r.excluido);
+  const feito = new Set(regs.filter((r) => r.tipo === 'chamado').map((r) => r.ref));
+  const adiado = new Set(regs.filter((r) => r.tipo === 'adiar').map((r) => r.data + '|' + r.chamadoId));
+  const r = {};
+  for (const [dia, rd] of Object.entries(radios)) {
+    for (const id of rd?.ids || []) {
+      const c = porId[id]; if (!c || adiado.has(dia + '|' + id)) continue;
+      (r[dia] ||= []).push({ id: 'ch|' + dia + '|' + id, area: c.area || 'disciplina', chamado: c.tamanho || 'medio', feito: feito.has(dia + '|' + id) });
+    }
+  }
+  const cont = {};
+  for (const l of regs.filter((x) => x.tipo === 'lazer').sort((a, b) => String(a.atualizadoEm).localeCompare(String(b.atualizadoEm)))) {
+    const L = LAZER[l.sub]; if (!L) continue;
+    const k = l.data + '|' + l.sub; cont[k] = (cont[k] || 0) + 1;
+    if (cont[k] > L.max) continue; // teto por dia
+    const area = l.sub.startsWith('livro') ? 'foco' : l.comLavinia ? 'laco' : 'disciplina';
+    (r[l.data] ||= []).push({ id: 'lz|' + l.id, area, feito: true, bonus: true, xp: L.xp, rec: L.rec, bau: !!L.bau });
+  }
   return r;
 }

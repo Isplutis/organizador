@@ -50,3 +50,32 @@ export const POSTO_MORAL = { base: 60, porRegiao: 2 };
 export const BAU = { rotina: 0.02, passeio: 0.08, rapido: 0.05, medio: 0.10, grande: 0.25, expedicao: 1 };
 export const DESCANSO_SEMANA = 1;
 export const ID_PASSEIO = 'lua-passeio';
+
+// Lazer (bônus: dá XP e recurso, não pesa na moral)
+export const LAZER = {
+  filme: { nome: 'Sessão do projetor', xp: 15, rec: 5, max: 2 },
+  episodio: { nome: 'Rolos do projetor', xp: 5, rec: 2, max: 3 },
+  livro: { nome: 'Páginas à luz de vela', xp: 10, rec: 5, max: 3 },
+  livroFim: { nome: 'Livro terminado', xp: 100, rec: 30, max: 1, bau: true }
+};
+// Rádio do dia: quantos Chamados por dia (dias úteis / fim de semana) e teto
+export const RADIO = { util: 1, fimSemana: 2, max: 3 };
+export const TAMANHOS = { rapido: 'Rápido (5 min)', medio: 'Médio (15–30 min)', grande: 'Grande (1 h+)' };
+
+// Lista combinada em 04/12/2026 (doc 09). Só entra no app se o usuário tocar em "Usar a lista combinada".
+export const CHAMADOS_SUGERIDOS = [
+  ['Ligar para a família', 'Chamar os seus no rádio', 'Do outro lado da serra, alguém espera o seu sinal.', 2, 'semana', 'rapido', 'laco'],
+  ['Arrumar o escritório', 'Bancada da oficina', 'Ferramenta perdida é conserto que não sai.', 1, 'semana', 'medio', 'engenho', [6]],
+  ['Atualizar a lista de compras', 'Inventário da despensa', 'Despensa sem inventário é fome na semana que vem.', 2, 'semana', 'rapido', 'comercio'],
+  ['Revisar os gastos da semana', 'Contar o Combustível', 'Quem não conta o combustível fica parado na estrada.', 1, 'semana', 'medio', 'comercio', [0]],
+  ['Separar dinheiro da lua de mel', 'Baú da viagem ao mar', 'Você e a Lavinia juraram ver o mar quando o mundo acalmar.', 1, 'mes', 'medio', 'comercio'],
+  ['Investir', 'Plantar sementes', 'O que se planta hoje alimenta o inverno.', 1, 'mes', 'medio', 'comercio'],
+  ['Presente para a Lavinia', 'Achado para a Guardiã', 'Nas expedições, você sempre guarda algo para ela.', 1, 'mes', 'medio', 'laco'],
+  ['Puzzles de xadrez', 'Lances do velho Tomé', 'O velho Tomé só entrega mapas a quem lhe dá xeque-mate. Cada tática vencida é um mapa mais perto.', 3, 'semana', 'rapido', 'foco'],
+  ['Treino em casa (15 min)', 'Fortalecer o corpo', 'A subida da serra cobra pernas e pulmão.', 3, 'semana', 'medio', 'vigor'],
+  ['Jogar PC com os amigos', 'Noite no posto de troca', 'Rádios cruzados, conversa fiada, risada. Ninguém sobrevive sozinho.', 1, 'semana', 'medio', 'laco', [5, 6]],
+  ['Melhoria da casa', 'Reforçar o Refúgio', 'Toda torre começou com uma tábua pregada.', 2, 'mes', 'grande', 'engenho'],
+  ['Anotar conquistas do trabalho', 'Diário do mecânico', 'Quem anota o que consertou sabe quanto vale.', 1, 'semana', 'rapido', 'comercio', [5]],
+  ['Sair com a Lavinia', 'Expedição a dois', 'Até no fim do mundo, há lugares para ver juntos.', 2, 'mes', 'grande', 'laco', [5, 6, 0]],
+  ['Pesquisar natação', 'Encontrar o lago limpo', 'Dizem que há um lago sem Névoa perto da serra.', 1, 'mes', 'grande', 'vigor']
+];

@@ -95,14 +95,14 @@ export function simular(dias, livro = []) {
     for (const i of dia.itens) {
       if (!i.feito) continue;
       const area = AREAS[i.area] ? i.area : 'disciplina', rec = AREAS[area].recurso;
-      let x = i.chamado ? XP.chamado[i.chamado] * (i.urgente ? XP.urgente : 1) : XP.rotina;
+      let x = i.xp ?? (i.chamado ? XP.chamado[i.chamado] * (i.urgente ? XP.urgente : 1) : XP.rotina);
       if (area === 'foco') x *= 1 + ef('biblioteca');
-      let r = i.chamado ? REC.chamado[i.chamado] : i.passeio ? REC.passeio : REC.rotina;
+      let r = i.rec ?? (i.chamado ? REC.chamado[i.chamado] : i.passeio ? REC.passeio : REC.rotina);
       if (rec === 'comida') r *= 1 + ef('horta');
       if (rec === 'agua') r *= 1 + ef('filtro');
       x = Math.round(x); r = Math.round(r);
       xpDia += x; E.atributos[area] += x; ganhar(rec, r);
-      const chance = i.chamado ? BAU[i.chamado] : i.passeio ? BAU.passeio + ef('canil') : BAU.rotina;
+      const chance = i.bau ? 1 : i.chamado ? BAU[i.chamado] : i.passeio ? BAU.passeio + ef('canil') : BAU.rotina;
       if (sorte('bau|' + i.id) < chance) {
         const s2 = sorte('conteudo|' + i.id), tipo = s2 < 0.7 ? 'recursos' : s2 < 0.95 ? 'item' : 'lore';
         const recB = RECURSOS[Math.floor(sorte('rec|' + i.id) * RECURSOS.length)];

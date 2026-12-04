@@ -44,3 +44,35 @@
 .tj-btn2 { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid rgba(236, 230, 220, .18); background: transparent; color: #ECE6DC; font-weight: 600; font-size: 14px; cursor: pointer; }
 .tj-btn2.on { border-color: #8FC27A; color: #8FC27A; }
 .tj-hero .tj-av img { width: 34px; height: 34px; }
+/* Rádio de hoje */
+.tj-radio, .tj-lazer { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; border-top: 1px solid rgba(236, 230, 220, .08); }
+.tj-rd-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; }
+.tj-link { min-height: 44px; padding: 0 4px; border: 0; background: none; color: #F2A24A; font-weight: 600; font-size: 13px; cursor: pointer; align-self: flex-start; }
+.tj-ch { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border-radius: 14px; background: rgba(236, 230, 220, .04); border: 1px solid rgba(236, 230, 220, .08); }
+.tj-ch.feito { opacity: .6; }
+.tj-ch.feito b { text-decoration: line-through; }
+.tj-ch.adiado { opacity: .45; }
+.tj-ck { flex: none; width: 44px; height: 44px; margin: -4px 0; border-radius: 12px; border: 2px solid rgba(242, 162, 74, .7); background: transparent; color: #14100A; font-weight: 800; font-size: 18px; cursor: pointer; }
+.tj-ch.feito .tj-ck { background: #F2A24A; border-color: #F2A24A; }
+.tj-ch-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.tj-ch-t b { font-size: 15px; }
+.tj-ch-t span { font-size: 12px; color: #B3AA9C; }
+.tj-ch-t em { font: italic 12px/1.45 ui-monospace, 'Space Mono', monospace; color: #D9CFC0; }
+.tj-mais { flex: none; width: 44px; height: 44px; margin: -6px -6px -6px 0; border: 0; background: none; color: #ECE6DC; font-size: 20px; border-radius: 12px; cursor: pointer; }
+.tj-lavi { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #B3AA9C; min-height: 44px; }
+.tj-lavi input { width: 18px; height: 18px; accent-color: #F2A24A; }
+.tj-lz-bt { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.tj-lz-bt button { position: relative; min-height: 44px; border-radius: 12px; border: 1px solid rgba(236, 230, 220, .14); background: rgba(236, 230, 220, .04); color: #ECE6DC; font-size: 14px; font-weight: 600; cursor: pointer; }
+.tj-lz-bt small { position: absolute; top: 4px; right: 6px; min-width: 18px; height: 18px; border-radius: 9px; background: #F2A24A; color: #14100A; font-size: 11px; font-weight: 800; display: grid; place-items: center; }
+@media (min-width: 700px) { .tj-lz-bt { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* lista de Chamados (modal) */
+.chl-item { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(255, 255, 255, .06); }
+.chl-item.off { opacity: .5; }
+.chl-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: left; background: none; border: 0; color: inherit; padding: 6px 0; min-height: 44px; cursor: pointer; }
+.chl-txt span { font-size: 13px; opacity: .75; }
+.chl-txt small { font-size: 12px; opacity: .6; }
+.chl-sw input { width: 22px; height: 22px; }
+.chl-lin { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.chl-dias { display: flex; gap: 6px; margin-top: 6px; }
+.chl-dias button { width: 40px; height: 40px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .18); background: transparent; color: inherit; font-weight: 700; cursor: pointer; }
+.chl-dias button.on { background: #F2A24A; color: #14100A; border-color: #F2A24A; }

@@ -1,8 +1,11 @@
 // DEPOIS DA QUEDA — widget "Turno de hoje" (topo do Início).
-import { ref, computed } from '../../lib/vue.esm-browser.prod.js';
+import { ref, computed, watch } from '../../lib/vue.esm-browser.prod.js';
 import { avisar, confirmar, Modal } from '../ui.js';
 import { jogoVivo, iniciarJogo, alternarDescanso, salvarJogo } from './jogo-servico.js';
-import { AREAS, faixaMoral, MORAL } from './config.js';
+import { AREAS, faixaMoral, MORAL, TAMANHOS, LAZER } from './config.js';
+import * as CH from './chamados-servico.js';
+import { opcoesTroca } from './radio.js';
+import ChamadosLista from './chamados-lista.js';
 
 const FAIXA = { firme: ['Firme', '#8FC27A'], abalada: ['Abalada', '#F2C14A'], critica: ['Crítica', '#E8695C'] };
 const LUA = { animada: 'A Lua está animada', tranquila: 'A Lua cochila perto do fogo', preocupada: 'A Lua está inquieta', abatida: 'A Lua está abatida' };
@@ -10,11 +13,11 @@ const fmtData = (s) => s.split('-').reverse().join('/');
 const difDias = (a, b) => Math.round((new Date(a + 'T12:00') - new Date(b + 'T12:00')) / 864e5);
 
 export default {
-  components: { Modal },
+  components: { Modal, ChamadosLista },
   props: { calc: { type: Object, default: null } },
   emits: ['ir'],
   setup(props) {
-    const { estado, jogo, hoje } = jogoVivo(computed(() => props.calc));
+    const { estado, jogo, hoje, chamados, registros, radios } = jogoVivo(computed(() => props.calc));
     const E = estado;
     const diaN = computed(() => (jogo.value?.inicio ? difDias(hoje, jogo.value.inicio) + 1 : 0));
     const faixaSem = computed(() => FAIXA[E.value?.faixaSemana] || null);
@@ -49,7 +52,47 @@ export default {
       if (!(await confirmar({ titulo: 'Voltar à apresentação?', texto: 'A jornada fica desligada até você tocar em "Começar a jornada" de novo. Seus registros do app não são apagados.', ok: 'Voltar' }))) return;
       await salvarJogo({ inicio: '', descansos: [] }); cfg.value = null;
     }
-    return { E, jogo, diaN, faixaSem, faixaHoje, lavinia, LUA, recursos, posto, ultimo, descansoHoje, descansoValeu, dash, comecar, descansar, cfg, abrirCfg, salvarCfg, voltarApresentacao, MORAL, fmtData };
+    // ---------- Rádio de hoje ----------
+    const ativos = computed(() => chamados.value.filter((c) => !c.excluido && c.ativo !== false));
+    watch(() => [jogo.value?.inicio, ativos.value.length, radios.value[hoje]], ([ini, n, r]) => { if (ini && n && !r) CH.garantirRadio(hoje); }, { immediate: true });
+    const regsVivos = computed(() => registros.value.filter((r) => !r.excluido));
+    const radioHoje = computed(() => {
+      const ids = radios.value[hoje]?.ids || [];
+      const adiados = new Set(regsVivos.value.filter((r) => r.tipo === 'adiar' && r.data === hoje).map((r) => r.chamadoId));
+      const feitos = new Set(regsVivos.value.filter((r) => r.tipo === 'chamado' && r.data === hoje).map((r) => r.chamadoId));
+      const jaAdiadoParaHoje = new Set(regsVivos.value.filter((r) => r.tipo === 'adiar' && r.para === hoje).map((r) => r.chamadoId));
+      return ids.map((id) => chamados.value.find((c) => c.id === id)).filter(Boolean).map((c) => ({ c, feito: feitos.has(c.id), adiado: adiados.has(c.id), obrigatorio: jaAdiadoParaHoje.has(c.id) }));
+    });
+    const marcarCh = async (x) => { await CH.marcarChamado(hoje, x.c.id, !x.feito); if (!x.feito) avisar('✓ ' + (x.c.jogoNome || x.c.nome)); };
+    const neg = ref(null); // { x, modo: 'menu' | 'troca' }
+    const usadas = computed(() => CH.negociacoesUsadas(registros.value, hoje));
+    const limiteNeg = computed(() => E.value?.negociacao || { dia: 1, semana: 4 });
+    const podeNegociar = computed(() => usadas.value.dia < limiteNeg.value.dia && usadas.value.semana < limiteNeg.value.semana);
+    const custoTxt = (tipo) => { const c = E.value && CH.custoNegociacao(E.value, tipo); if (!c) return 'sem recursos'; const [r, v] = Object.entries(c)[0]; return v + ' ' + (Object.values(AREAS).find((a) => a.recurso === r)?.rnome || r); };
+    const trocas = computed(() => (neg.value ? opcoesTroca(hoje, chamados.value, radios.value[hoje]?.ids || [], regsVivos.value.filter((r) => r.tipo === 'chamado').map((r) => ({ chamadoId: r.chamadoId, data: r.data }))) : []));
+    async function trocar(para) {
+      const custo = CH.custoNegociacao(E.value, 'troca'); if (!custo) { neg.value = null; return avisar('Recursos insuficientes para negociar'); }
+      await CH.trocarChamado(hoje, neg.value.x.c.id, para.id, custo); neg.value = null; avisar('O rádio mudou a transmissão');
+    }
+    async function adiar() {
+      const custo = CH.custoNegociacao(E.value, 'adiar'); if (!custo) { neg.value = null; return avisar('Recursos insuficientes para negociar'); }
+      const ok = await CH.adiarChamado(hoje, neg.value.x.c.id, custo); neg.value = null;
+      avisar(ok ? 'Adiado para amanhã (amanhã não dá para adiar de novo)' : 'Este já foi adiado uma vez: hoje é obrigatório');
+    }
+    const lista = ref(false);
+    // ---------- lazer ----------
+    const lazerHoje = computed(() => { const r = {}; for (const l of regsVivos.value) if (l.tipo === 'lazer' && l.data === hoje) r[l.sub] = (r[l.sub] || 0) + 1; return r; });
+    const comLavi = ref(false);
+    const ultimoLazer = computed(() => regsVivos.value.filter((l) => l.tipo === 'lazer' && l.data === hoje).sort((a, b) => String(b.atualizadoEm).localeCompare(String(a.atualizadoEm)))[0]);
+    async function lazer(sub) {
+      const L = LAZER[sub];
+      if ((lazerHoje.value[sub] || 0) >= L.max) return avisar('Limite de hoje atingido para ' + L.nome.toLowerCase() + ' (ainda vale registrar amanhã)');
+      await CH.registrarLazer(sub, sub === 'filme' || sub === 'episodio' ? comLavi.value : false);
+      avisar('+' + L.xp + ' XP · ' + L.nome + (sub === 'livroFim' ? ' · baú garantido!' : ''));
+    }
+    const desfazerLazer = async () => { if (ultimoLazer.value) { await CH.desfazerRegistro(ultimoLazer.value.id); avisar('Último registro desfeito'); } };
+    return { radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
+      E, jogo, diaN, faixaSem, faixaHoje, lavinia, LUA, recursos, posto, ultimo, descansoHoje, descansoValeu, dash, comecar, descansar, cfg, abrirCfg, salvarCfg, voltarApresentacao, MORAL, fmtData };
   },
   template: `
   <div class="tj">
@@ -93,6 +136,27 @@ export default {
           <small>Cada dia com moral {{ posto.limite }} ou mais conta (não precisam ser seguidos).</small>
         </div>
         <div class="tj-posto" v-else><b>Você chegou ao Farol.</b></div>
+        <div class="tj-radio">
+          <div class="tj-rd-cab"><span class="tj-et">RÁDIO DE HOJE</span><button class="tj-link" @click="lista = true">Chamados ({{ ativos.length }})</button></div>
+          <p v-if="!ativos.length" class="tj-txt">Nenhum Chamado na lista. Toque em "Chamados" para usar a lista combinada ou criar os seus.</p>
+          <p v-else-if="!radioHoje.length" class="tj-txt">Silêncio no rádio hoje. Nada pendente nas metas.</p>
+          <div v-for="x in radioHoje" :key="x.c.id" class="tj-ch" :class="{ feito: x.feito, adiado: x.adiado }">
+            <button class="tj-ck" :aria-label="(x.feito ? 'Desmarcar ' : 'Marcar ') + x.c.nome" :disabled="x.adiado" @click="marcarCh(x)">{{ x.feito ? '✓' : '' }}</button>
+            <div class="tj-ch-t"><b>{{ x.c.jogoNome || x.c.nome }}</b><span>{{ x.c.nome }} · {{ TAMANHOS[x.c.tamanho]?.split(' ')[0] }} · {{ AREAS[x.c.area]?.nome }}{{ x.obrigatorio ? ' · obrigatório' : '' }}{{ x.adiado ? ' · adiado para amanhã' : '' }}</span>
+              <em>"{{ x.c.lore }}"</em></div>
+            <button v-if="!x.feito && !x.adiado" class="tj-mais" :aria-label="'Negociar ' + x.c.nome" @click="neg = { x, modo: 'menu' }">⋯</button>
+          </div>
+        </div>
+        <div class="tj-lazer">
+          <div class="tj-rd-cab"><span class="tj-et">LAZER · BÔNUS</span><label class="tj-lavi"><input type="checkbox" v-model="comLavi"> com a Lavinia</label></div>
+          <div class="tj-lz-bt">
+            <button @click="lazer('filme')">Filme<small v-if="lazerHoje.filme">{{ lazerHoje.filme }}</small></button>
+            <button @click="lazer('episodio')">Episódio<small v-if="lazerHoje.episodio">{{ lazerHoje.episodio }}</small></button>
+            <button @click="lazer('livro')">Leitura<small v-if="lazerHoje.livro">{{ lazerHoje.livro }}</small></button>
+            <button @click="lazer('livroFim')">Terminei um livro</button>
+          </div>
+          <button v-if="ultimoLazer" class="tj-link" @click="desfazerLazer">desfazer último</button>
+        </div>
         <p v-if="ultimo" class="tj-ev">{{ fmtData(ultimo.data) }} · {{ ultimo.texto }}</p>
         <div class="tj-acoes">
           <button class="tj-btn2" :class="{ on: descansoHoje }" @click="descansar">{{ descansoHoje ? (descansoValeu ? 'Descansando hoje ✓' : 'Descanso da semana já usado') : 'Descansar hoje' }}</button>
@@ -100,6 +164,26 @@ export default {
       </div>
     </template>
     <div v-else class="tj-corpo"><p class="tj-txt">Carregando a jornada…</p></div>
+    <ChamadosLista v-if="lista" :chamados="chamados" @fechar="lista = false"/>
+    <Modal v-if="neg" :titulo="neg.x.c.jogoNome || neg.x.c.nome" @fechar="neg = null">
+      <template v-if="neg.modo === 'menu'">
+        <p class="dica">Negociações: {{ usadas.dia }}/{{ limiteNeg.dia }} hoje · {{ usadas.semana }}/{{ limiteNeg.semana }} na semana.</p>
+        <p v-if="!podeNegociar" class="dica">Limite de negociação atingido. Este Chamado fica para hoje.</p>
+        <p v-else-if="custoTxt('troca') === 'sem recursos'" class="dica">Sem recursos para negociar. Combustível vem dos dias com lançamento em Finanças.</p>
+        <p v-else-if="neg.x.obrigatorio" class="dica">Este já foi adiado uma vez: não dá para adiar de novo, só trocar.</p>
+        <div class="acoes" style="flex-wrap:wrap">
+          <button class="btn" :disabled="!podeNegociar || custoTxt('troca') === 'sem recursos'" @click="neg.modo = 'troca'">Trocar por outro ({{ custoTxt('troca') }})</button>
+          <button class="btn" :disabled="!podeNegociar || neg.x.obrigatorio || custoTxt('adiar') === 'sem recursos'" @click="adiar">Adiar para amanhã ({{ custoTxt('adiar') }})</button>
+        </div>
+        <div class="acoes"><span class="espaco"></span><button class="btn" @click="neg = null">Cancelar</button></div>
+      </template>
+      <template v-else>
+        <p class="dica">Escolha o novo Chamado ({{ custoTxt('troca') }}).</p>
+        <button v-for="c in trocas" :key="c.id" class="chl-item chl-txt" style="width:100%" @click="trocar(c)"><b>{{ c.jogoNome || c.nome }}</b><span>{{ c.nome }}</span></button>
+        <p v-if="!trocas.length" class="dica">Nenhum outro Chamado disponível agora.</p>
+        <div class="acoes"><span class="espaco"></span><button class="btn" @click="neg.modo = 'menu'">Voltar</button></div>
+      </template>
+    </Modal>
     <Modal v-if="cfg" titulo="Jornada" @fechar="cfg = null">
       <label class="campo">Início da jornada <input type="date" v-model="cfg.inicio"></label>
       <p class="dica">Mudar a data recalcula o jogo a partir dela. Use na virada para começar em 01/01/2027. Nenhum registro do app é apagado.</p>
