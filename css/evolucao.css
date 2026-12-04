@@ -29,3 +29,5 @@
 .tela-estudos .rotulo::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .tela-estudos .btn.primario, .tela-estudos .fab { background: var(--ev); border-color: var(--ev); color: #1C0E33; }
 .ev-nums button { align-content: center; }
+.tela-estudos .met-lore { margin: -2px 0 4px; font: italic 12px/1.45 ui-monospace, 'Space Mono', monospace; opacity: .75; }
+.tela-estudos .met-comb { width: 100%; min-height: 44px; }

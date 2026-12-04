@@ -10,8 +10,9 @@ import * as F from '../servicos/fin-servico.js';
 import * as P from '../servicos/pessoal-servico.js';
 
 const PERIODOS = { ano: 'Ano', trimestre: 'Trimestre', mes: 'Mês', livre: 'Livre' };
-const ICONES = { estudo: '⏱', duo: '🔥', agua: '💧', rotina: '✅', leituras: '📚', caixinha: '💰', manual: '✍️' };
-const GRUPOS = [['mes', 'Este mês'], ['trimestre', 'Este trimestre'], ['ano', 'Este ano'], ['livre', 'Livres']];
+const ICONES = { estudo: '⏱', duo: '🔥', agua: '💧', rotina: '✅', leituras: '📚', caixinha: '💰', manual: '✍️', pos: '🎓', posDias: '📘', atividade: '✅', chamado: '📻' };
+const GRUPOS = Object.keys(P.PRAZOS); // curto, medio, longo (Encomendas, Contratos, Juramentos)
+const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 export default {
   components: { Modal },
   setup() {
@@ -31,10 +32,29 @@ export default {
     });
     const casaDados = casaVivo(), planosDia = vivo(() => DS.lerPlanos(), {}), diaCfg = vivo(() => DS.lerCfg(), DS.CFG_PADRAO);
     const calc = computed(() => cfg.value && criarCalc({ casa: casaDados.value, planos: planosDia.value, diaCfg: diaCfg.value, atividades: atividades.value, marcacoes: marcacoes.value, agua: agua.value, cfg: cfg.value, hoje, viagens: viagens.value, estudoDias: diasDeEstudo(sessoes.value, metasEstudo.value), inicio: inicioCont.value?.data || '' }));
+    // fontes do jogo: aulas da Pós, dias com meta da Pós, atividades da Rotina, Chamados do rádio
+    const aulas = vivo(() => db.aulas.toArray(), []), unidades = vivo(() => db.unidades.toArray(), []), disciplinas = vivo(() => db.disciplinas.toArray(), []);
+    const jCh = vivo(() => db.jChamados.toArray(), []), jReg = vivo(() => db.jRegistros.toArray(), []);
+    const posAulas = computed(() => {
+      const disc = new Set(disciplinas.value.filter((d) => d.cursoId === 'pos-puc' && !d.excluido).map((d) => d.id));
+      const uni = new Set(unidades.value.filter((u) => disc.has(u.disciplinaId) && !u.excluido).map((u) => u.id));
+      return aulas.value.filter((a) => !a.excluido && a.concluida && a.concluidaEm && uni.has(a.unidadeId)).map((a) => a.concluidaEm);
+    });
+    const posDias = computed(() => diasDeEstudo(sessoes.value, metasEstudo.value));
+    const atividadeDias = (txt) => {
+      const t = norm(txt); if (!t) return new Set();
+      const ids = new Set(atividades.value.filter((a) => !a.excluido && norm(a.nome).includes(t)).map((a) => a.id));
+      return new Set(marcacoes.value.filter((m) => ids.has(m.atividadeId) && (m.valor === 'f' || m.valor === 'o')).map((m) => m.data));
+    };
+    const chamadoDatas = (txt) => {
+      const t = norm(txt); if (!t) return [];
+      const ids = new Set(jCh.value.filter((c) => !c.excluido && (norm(c.nome).includes(t) || norm(c.jogoNome).includes(t))).map((c) => c.id));
+      return jReg.value.filter((r) => !r.excluido && r.tipo === 'chamado' && ids.has(r.chamadoId)).map((r) => r.data);
+    };
     const duoDias = computed(() => new Set(marcacoes.value.filter((m) => m.atividadeId === 'duolingo' && (m.valor === 'f' || m.valor === 'o')).map((m) => m.data)));
     const lista = computed(() => {
       const c = calc.value;
-      return P.calcularMetas(metas.value, { hoje, sessoes: sessoes.value, leituras: leituras.value, duoDias: duoDias.value, caixinhas: caixas.value,
+      return P.calcularMetas(metas.value, { hoje, sessoes: sessoes.value, leituras: leituras.value, duoDias: duoDias.value, caixinhas: caixas.value, posAulas: posAulas.value, posDias: posDias.value, atividadeDias, chamadoDatas,
         aguaDia: (s) => c ? c.litros(s) >= c.cfgEm(s).limiar : false,
         rotinaDia: (s) => { const d = c?.dia(s); return d && !d.viagem && !d.antes ? d : null; } });
     });
@@ -42,7 +62,8 @@ export default {
     const ativas = computed(() => lista.value.filter((m) => m.estado !== 'concluida' && m.estado !== 'encerrada').sort((a, b) => a.fim.localeCompare(b.fim)));
     const concluidas = computed(() => lista.value.filter((m) => m.estado === 'concluida').sort((a, b) => (b.concluidaEm || b.fim).localeCompare(a.concluidaEm || a.fim)));
     const encerradas = computed(() => lista.value.filter((m) => m.estado === 'encerrada').sort((a, b) => b.fim.localeCompare(a.fim)));
-    const grupos = computed(() => GRUPOS.map(([k, nome]) => ({ k, nome, itens: ativas.value.filter((m) => m.periodo === k) })).filter((g) => g.itens.length));
+    const grupos = computed(() => GRUPOS.map((k) => ({ k, ...P.PRAZOS[k], itens: ativas.value.filter((m) => m.prazo === k) })).filter((g) => g.itens.length));
+    async function combinadas() { const n = await P.usarMetasCombinadas(); avisar(n ? `${n} metas de 2027 adicionadas` : 'As metas combinadas já estão aqui'); }
     const visiveis = computed(() => (filtro.value === 'concluidas' ? concluidas.value : encerradas.value));
     // guarda o dia em que a meta foi batida (uma vez)
     watch(lista, (l) => { for (const m of l) if (m.estado === 'concluida' && !m.concluidaEm) db.pMetas.update(m.id, { concluidaEm: hoje, atualizadoEm: new Date().toISOString() }); });
@@ -50,6 +71,7 @@ export default {
     // quanto falta e em que ritmo para bater no prazo
     function ritmo(m) {
       if (m.estado === 'concluida' || m.estado === 'encerrada' || m.estado === 'aguardando' || m.bloqueado) return '';
+      if (m.estado === 'futura') return 'começa em ' + fd(m.inicio).slice(0, 5);
       if (m.fonte === 'rotina') return m.atual >= m.alvo ? 'acima do alvo' : `faltam ${m.alvo - m.atual} pts na média`;
       const falta = Math.max(0, m.alvo - m.atual), dias = Math.max(1, m.restamDias + 1);
       if (m.unidade === 'dias') return falta > dias ? `faltam ${fmtNum(falta)} dias e restam ${dias} no prazo: não dá mais para bater` : `faltam ${fmtNum(falta)} ${falta === 1 ? 'dia' : 'dias'} · restam ${dias} até ${fd(m.fim).slice(0, 5)}`;
@@ -62,13 +84,14 @@ export default {
 
     const ed = reactive({ aberto: false, v: {} });
     const anoAtual = hoje.slice(0, 4), triAtual = String(Math.floor((+hoje.slice(5, 7) - 1) / 3) + 1);
-    function nova() { Object.assign(ed, { aberto: true, v: { nome: '', tipo: 'auto', fonte: 'estudo', caixinhaId: '', filtroTipo: '', alvo: '', unidade: '', periodo: 'ano', ano: anoAtual, tri: triAtual, mes: hoje.slice(0, 7), inicio: hoje, fim: '' } }); }
-    function editar(m) { Object.assign(ed, { aberto: true, v: { id: m.id, nome: m.nome, tipo: m.tipo, fonte: m.fonte || 'estudo', caixinhaId: m.caixinhaId || '', filtroTipo: m.filtroTipo || '', alvo: String(m.alvo).replace('.', ','), unidade: m.unidade, periodo: m.periodo, ano: m.inicio.slice(0, 4), tri: String(Math.floor((+m.inicio.slice(5, 7) - 1) / 3) + 1), mes: m.inicio.slice(0, 7), inicio: m.inicio, fim: m.fim } }); }
+    function nova() { Object.assign(ed, { aberto: true, v: { nome: '', tipo: 'auto', fonte: 'estudo', caixinhaId: '', filtroTipo: '', ref: '', alvo: '', unidade: '', periodo: 'ano', ano: anoAtual, tri: triAtual, mes: hoje.slice(0, 7), inicio: hoje, fim: '' } }); }
+    function editar(m) { Object.assign(ed, { aberto: true, v: { id: m.id, nome: m.nome, tipo: m.tipo, fonte: m.fonte || 'estudo', caixinhaId: m.caixinhaId || '', filtroTipo: m.filtroTipo || '', ref: m.ref || '', alvo: String(m.alvo).replace('.', ','), unidade: m.unidade, periodo: m.periodo, ano: m.inicio.slice(0, 4), tri: String(Math.floor((+m.inicio.slice(5, 7) - 1) / 3) + 1), mes: m.inicio.slice(0, 7), inicio: m.inicio, fim: m.fim } }); }
     async function salvar() {
       const v = ed.v, alvo = lerNumero(v.alvo);
       if (!v.nome.trim()) return avisar('Informe o nome');
       if (!(alvo > 0)) return avisar('Informe o alvo');
       if (v.tipo === 'auto' && v.fonte === 'caixinha' && !v.caixinhaId) return avisar(finLiberado ? 'Escolha a caixinha' : 'Abra Finanças (senha) para escolher a caixinha');
+      if (v.tipo === 'auto' && P.FONTES[v.fonte]?.ref && !String(v.ref || '').trim()) return avisar('Informe o nome da atividade ou do Chamado');
       if (v.periodo === 'livre' && (!v.inicio || !v.fim || v.fim < v.inicio)) return avisar('Datas inválidas');
       await P.salvarMeta({ ...v, alvo }); ed.aberto = false; avisar('Meta salva');
     }
@@ -83,15 +106,17 @@ export default {
     const perTxt = (m) => m.periodo === 'ano' ? 'Ano ' + m.inicio.slice(0, 4) : m.periodo === 'trimestre' ? `${Math.floor((+m.inicio.slice(5, 7) - 1) / 3) + 1}º tri ${m.inicio.slice(0, 4)}` : m.periodo === 'mes' ? new Date(m.inicio + 'T12:00').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }) : `${fd(m.inicio)} a ${fd(m.fim)}`;
     const estTxt = { concluida: 'Concluída 🏆', encerrada: 'Prazo encerrado', futura: 'Ainda não começou', ritmo: 'No ritmo', atrasada: 'Abaixo do ritmo', aguardando: 'Aguardando dados' };
     const caixasOpc = computed(() => caixas.value ? Object.entries(caixas.value).map(([id, x]) => ({ id, nome: x.nome })) : []);
-    return { fd, grupos, ativas, concluidas, encerradas, icone, ritmo, visiveis, filtro, ed, nova, editar, salvar, excluir, pm, abrirProgresso, somar, definir, fmtV, perTxt, estTxt, FONTES: P.FONTES, TIPOS: P.TIPOS_LEIT, PERIODOS, caixasOpc, finLiberado };
+    return { fd, grupos, ativas, concluidas, encerradas, icone, ritmo, visiveis, filtro, ed, nova, editar, salvar, excluir, pm, abrirProgresso, somar, definir, fmtV, perTxt, estTxt, FONTES: P.FONTES, TIPOS: P.TIPOS_LEIT, PERIODOS, caixasOpc, finLiberado, combinadas, temCombinadas: computed(() => metas.value.some((m) => m.id.startsWith('meta27-') && !m.excluido)), nomesAtiv: computed(() => atividades.value.filter((a) => !a.excluido).map((a) => a.nome)), nomesCh: computed(() => jCh.value.filter((c) => !c.excluido).map((c) => c.nome)) };
   },
   template: `
   <div class="pilha metas">
     <div class="seg-visao"><button :class="{ ativo: filtro==='ativas' }" @click="filtro='ativas'">Ativas · {{ ativas.length }}</button><button :class="{ ativo: filtro==='concluidas' }" @click="filtro='concluidas'">Concluídas · {{ concluidas.length }}</button><button :class="{ ativo: filtro==='encerradas' }" @click="filtro='encerradas'">Encerradas · {{ encerradas.length }}</button></div>
     <template v-if="filtro==='ativas'">
+      <button v-if="!temCombinadas" class="btn met-comb" @click="combinadas">Usar as metas combinadas de 2027</button>
       <div v-if="!ativas.length" class="caixa pilha cur-vazio"><span class="cur-vazio-ico">🎯</span><b>Nenhuma meta ativa</b><p class="suave">Metas automáticas contam sozinhas com os dados do app (estudo, Duolingo, água, rotina, leituras, caixinhas). As manuais você atualiza.</p><button class="btn primario" @click="nova">+ Nova meta</button></div>
       <section v-for="g in grupos" :key="g.k" class="pilha-p">
-        <h3 class="rotulo">{{ g.nome }} <span class="suave">· {{ g.itens.length }}</span></h3>
+        <h3 class="rotulo">{{ g.nome }} <span class="suave">· {{ g.sub }} · {{ g.itens.length }}</span></h3>
+        <p class="met-lore">"{{ g.lore }}" · ao concluir: +{{ g.xp }} XP e baú</p>
         <div class="met-grade"><template v-for="m in g.itens" :key="m.id"><div class="met-card" :class="m.estado" role="button" tabindex="0" @click="editar(m)" @keyup.enter="editar(m)">
           <div class="met-topo">
             <span class="anel cur-anel met-anel" :style="{ '--p': m.bloqueado ? 0 : m.pct }"><b>{{ icone(m) }}</b></span>
@@ -130,6 +155,8 @@ export default {
       <template v-if="ed.v.tipo==='auto'">
         <label class="campo">Medir por <select v-model="ed.v.fonte"><option v-for="(f,k) in FONTES" :key="k" :value="k">{{ f.nome }}</option></select></label>
         <label v-if="ed.v.fonte==='caixinha'" class="campo">Caixinha <select v-model="ed.v.caixinhaId" :disabled="!finLiberado"><option value="">{{ finLiberado ? 'Escolha…' : '🔒 abra Finanças (senha)' }}</option><option v-for="c in caixasOpc" :key="c.id" :value="c.id">{{ c.nome }}</option></select></label>
+        <label v-if="FONTES[ed.v.fonte]?.ref" class="campo">{{ FONTES[ed.v.fonte].ref }} <input v-model="ed.v.ref" :list="ed.v.fonte==='atividade' ? 'met-ativ' : 'met-ch'" placeholder="Ex.: Apagar as luzes"></label>
+        <datalist id="met-ativ"><option v-for="n in nomesAtiv" :key="n" :value="n"></option></datalist><datalist id="met-ch"><option v-for="n in nomesCh" :key="n" :value="n"></option></datalist>
         <label v-if="ed.v.fonte==='leituras'" class="campo">Tipo <select v-model="ed.v.filtroTipo"><option value="">Todos</option><option v-for="(n,k) in TIPOS" :key="k" :value="k">{{ n }}</option></select></label>
       </template>
       <div class="grade-2">

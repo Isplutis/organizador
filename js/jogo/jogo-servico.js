@@ -49,12 +49,13 @@ export function jogoVivo(calcExterno = null) {
   const chamados = vivo(() => db.jChamados.toArray(), []);
   const registros = vivo(() => db.jRegistros.toArray(), []);
   const radios = vivo(async () => Object.fromEntries((await db.meta.filter((m) => m.chave.startsWith('radio-')).toArray()).map((m) => [m.chave.slice(6), m])), {});
+  const metas = vivo(() => db.pMetas.toArray(), []);
   const calc = calcExterno || calcProprio(hoje);
   const estado = computed(() => {
     const j = jogo.value;
     if (!j?.inicio || !calc.value) return null;
     try {
-      const dias = diasDoJogo(calc.value, { inicio: j.inicio, hoje, descansos: new Set(j.descansos || []), bonus: bonusFinancas(lancDatas.value), radios: radios.value, chamados: chamados.value.filter((c) => !c.excluido), registros: registros.value });
+      const dias = diasDoJogo(calc.value, { inicio: j.inicio, hoje, descansos: new Set(j.descansos || []), bonus: bonusFinancas(lancDatas.value), radios: radios.value, chamados: chamados.value.filter((c) => !c.excluido), registros: registros.value, metas: metas.value });
       return simular(dias, livro.value);
     } catch (e) { console.error('[jogo]', e); return null; }
   });

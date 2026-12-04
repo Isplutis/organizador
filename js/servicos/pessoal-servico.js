@@ -10,8 +10,21 @@ export const FONTES = {
   rotina: { nome: 'Média de % da rotina', unidade: '%' },
   agua: { nome: 'Dias com a água concluída', unidade: 'dias' },
   duo: { nome: 'Dias de Duolingo feitos', unidade: 'dias' },
-  leituras: { nome: 'Itens concluídos em Hobbies', unidade: 'itens' }
+  leituras: { nome: 'Itens concluídos em Hobbies', unidade: 'itens' },
+  pos: { nome: 'Aulas da Pós concluídas', unidade: 'aulas' },
+  posDias: { nome: 'Dias com a meta de estudo da Pós', unidade: 'dias' },
+  atividade: { nome: 'Dias com uma atividade da Rotina feita', unidade: 'dias', ref: 'Nome da atividade (ou parte dele)' },
+  chamado: { nome: 'Vezes que um Chamado do rádio foi feito', unidade: 'vezes', ref: 'Nome do Chamado (ou parte dele)' }
 };
+
+// Prazos das metas no jogo DEPOIS DA QUEDA (pela duração da meta)
+export const PRAZOS = {
+  curto: { nome: 'Encomendas', sub: 'curto prazo · até 1 mês', lore: 'Os postos vizinhos pedem coisas pelo rádio; quem entrega no prazo ganha confiança.', xp: 300, rec: 40 },
+  medio: { nome: 'Contratos', sub: 'médio prazo · até 3 meses', lore: 'O Farol oferece contratos a quem prova que aguenta uma estação inteira.', xp: 1000, rec: 100 },
+  longo: { nome: 'Juramentos', sub: 'longo prazo · 4 meses ou mais', lore: 'Promessas feitas diante da fogueira, a você e ao grupo. Não se quebram; demoram.', xp: 3000, rec: 250 }
+};
+export function prazoDe(m) { const d = difDias(m.fim, m.inicio) + 1; return d <= 35 ? 'curto' : d <= 100 ? 'medio' : 'longo'; }
+export const areaDaMeta = (m) => (['estudo', 'pos', 'posDias', 'duo', 'leituras'].includes(m.fonte) ? 'foco' : m.fonte === 'caixinha' ? 'comercio' : 'disciplina');
 
 // período → [início, fim]
 export function intervalo(periodo, ref = {}) {
@@ -24,7 +37,7 @@ export function intervalo(periodo, ref = {}) {
 
 export async function salvarMeta(m) {
   const [inicio, fim] = intervalo(m.periodo, m);
-  const base = { nome: m.nome.trim(), tipo: m.tipo, fonte: m.tipo === 'auto' ? m.fonte : null, caixinhaId: m.fonte === 'caixinha' ? m.caixinhaId : null, filtroTipo: m.fonte === 'leituras' ? (m.filtroTipo || '') : '',
+  const base = { nome: m.nome.trim(), tipo: m.tipo, fonte: m.tipo === 'auto' ? m.fonte : null, caixinhaId: m.fonte === 'caixinha' ? m.caixinhaId : null, ref: FONTES[m.fonte]?.ref && m.tipo === 'auto' ? (m.ref || '').trim() : '', filtroTipo: m.fonte === 'leituras' ? (m.filtroTipo || '') : '',
     alvo: m.alvo, unidade: m.tipo === 'auto' ? FONTES[m.fonte].unidade : (m.unidade || '').trim(), periodo: m.periodo, inicio, fim, atualizadoEm: agora(), excluido: false };
   if (m.id) { await db.pMetas.update(m.id, base); return m.id; }
   const id = uid(); await db.pMetas.add({ id, progresso: 0, criadoEm: agora(), ...base }); return id;
@@ -32,7 +45,8 @@ export async function salvarMeta(m) {
 export const progressoManual = (id, valor) => db.pMetas.update(id, { progresso: Math.max(0, valor), atualizadoEm: agora() });
 export const excluirMeta = (id) => db.pMetas.update(id, { excluido: true, atualizadoEm: agora() });
 
-// ctx: { sessoes, leituras, aguaDia(s)->bool, duoDias:Set, rotinaDia(s)->{f,t}|null, caixinhas:{id:{saldo,nome}}|null, hoje }
+// ctx: { sessoes, leituras, aguaDia(s)->bool, duoDias:Set, rotinaDia(s)->{f,t}|null, caixinhas:{id:{saldo,nome}}|null, hoje,
+//        posAulas:[datas], posDias:Set, atividadeDias(texto)->Set, chamadoDatas(texto)->[datas] }
 export function calcularMetas(metas, ctx) {
   const hoje = ctx.hoje || hojeStr();
   return metas.filter((m) => !m.excluido).map((m) => {
@@ -50,7 +64,11 @@ export function calcularMetas(metas, ctx) {
         }
         atual = m.fonte === 'rotina' ? (t ? Math.round(f / t * 100) : 0) : n;
         if (m.fonte === 'rotina' && !t) semDados = true;
-      } else if (m.fonte === 'caixinha') { if (!ctx.caixinhas) bloqueado = true; else atual = ctx.caixinhas[m.caixinhaId]?.saldo || 0; }
+      } else if (m.fonte === 'pos') atual = (ctx.posAulas || []).filter((d) => d >= m.inicio && d <= m.fim).length;
+      else if (m.fonte === 'posDias') atual = [...(ctx.posDias || [])].filter((d) => d >= m.inicio && d <= fimC).length;
+      else if (m.fonte === 'atividade') atual = [...(ctx.atividadeDias?.(m.ref) || [])].filter((d) => d >= m.inicio && d <= fimC).length;
+      else if (m.fonte === 'chamado') atual = (ctx.chamadoDatas?.(m.ref) || []).filter((d) => d >= m.inicio && d <= m.fim).length;
+      else if (m.fonte === 'caixinha') { if (!ctx.caixinhas) bloqueado = true; else atual = ctx.caixinhas[m.caixinhaId]?.saldo || 0; }
     }
     const pct = m.alvo > 0 ? Math.min(100, Math.round(atual / m.alvo * 100)) : 0;
     // meta manual começa do zero ao ser criada: o ritmo conta a partir da criação
@@ -60,7 +78,7 @@ export function calcularMetas(metas, ctx) {
     const concluida = atual >= m.alvo;
     const estado = concluida ? 'concluida' : semDados && m.fim >= hoje ? 'aguardando' : m.fim < hoje ? 'encerrada' : hoje < m.inicio ? 'futura' : m.fonte === 'rotina' ? (atual >= m.alvo ? 'ritmo' : 'atrasada') : atual >= esperado * 0.97 ? 'ritmo' : 'atrasada';
     const restamDias = Math.max(0, difDias(m.fim, hoje));
-    return { ...m, atual, pct, esperado, estado, bloqueado, restamDias, ini, passadosPct: Math.round(passados / total * 100), espPct: m.alvo > 0 ? Math.min(100, Math.round(esperado / m.alvo * 100)) : 0 };
+    return { ...m, prazo: prazoDe(m), atual, pct, esperado, estado, bloqueado, restamDias, ini, passadosPct: Math.round(passados / total * 100), espPct: m.alvo > 0 ? Math.min(100, Math.round(esperado / m.alvo * 100)) : 0 };
   });
 }
 
@@ -83,3 +101,52 @@ export async function avancarPaginas(l, n) {
   return l.paginas && pag >= l.paginas;
 }
 export const excluirLeitura = (id) => db.pLeituras.update(id, { excluido: true, atualizadoEm: agora() });
+
+// Metas combinadas para 2027 (doc 10). ids fixos: dois aparelhos não duplicam; só entram se o usuário tocar no botão.
+const M27 = [
+  // curto (janeiro)
+  ['enc-pos', 'Pós: 40 aulas em janeiro', 'auto', 'pos', '', 40, 'mes', { mes: '2027-01' }],
+  ['enc-disc', 'Cadastrar as 12 disciplinas da Pós', 'manual', null, 'disciplinas', 12, 'mes', { mes: '2027-01' }],
+  ['enc-luzes', '20 noites com o celular fora do quarto', 'auto', 'atividade', 'Apagar as luzes', 20, 'mes', { mes: '2027-01' }],
+  ['enc-acordar', 'Acordar até 06:30 em 18 dias', 'auto', 'atividade', 'Acordar', 18, 'mes', { mes: '2027-01' }],
+  ['enc-manha', 'Estudo da manhã (1 h) em 18 dias', 'auto', 'posDias', '', 18, 'mes', { mes: '2027-01' }],
+  ['enc-ds', 'Data Science: 2 seções do curso', 'manual', null, 'seções', 2, 'mes', { mes: '2027-01' }],
+  ['enc-duo', 'Duolingo todos os dias', 'auto', 'duo', '', 31, 'mes', { mes: '2027-01' }],
+  ['enc-fisica', 'Decidir a atividade física (pesquisar, visitar, matricular)', 'manual', null, 'etapas', 3, 'mes', { mes: '2027-01' }],
+  ['enc-10', 'Separar 10% do salário', 'manual', null, 'vez', 1, 'mes', { mes: '2027-01' }],
+  ['enc-presente', 'Presente do mês para a Lavinia', 'auto', 'chamado', 'Presente para a Lavinia', 1, 'mes', { mes: '2027-01' }],
+  // médio (1º trimestre)
+  ['con-pos', 'Pós: 130 aulas no trimestre', 'auto', 'pos', '', 130, 'trimestre', { ano: '2027', tri: 1 }],
+  ['con-ds', 'Data Science: 30% do curso', 'manual', null, '%', 30, 'trimestre', { ano: '2027', tri: 1 }],
+  ['con-fisica', 'Atividade física: 12 treinos (2×/semana por 6 semanas)', 'manual', null, 'treinos', 12, 'trimestre', { ano: '2027', tri: 1 }],
+  ['con-sono', 'Acordar no horário em 48 dias (rumo a 06:00)', 'auto', 'atividade', 'Acordar', 48, 'trimestre', { ano: '2027', tri: 1 }],
+  ['con-10', '3 meses separando 10% ou mais', 'manual', null, 'meses', 3, 'trimestre', { ano: '2027', tri: 1 }],
+  ['con-alemao', 'Alemão: concluir a Seção 1 do Duolingo', 'manual', null, 'seção', 1, 'trimestre', { ano: '2027', tri: 1 }],
+  ['con-diario', 'Diário do mecânico: 12 semanas', 'auto', 'chamado', 'Anotar conquistas do trabalho', 12, 'trimestre', { ano: '2027', tri: 1 }],
+  // longo (2027)
+  ['jur-pos', 'Terminar a Pós (554 aulas)', 'auto', 'pos', '', 554, 'ano', { ano: '2027' }],
+  ['jur-ds', 'Concluir o curso de Data Science + projeto com meus dados', 'manual', null, '%', 100, 'ano', { ano: '2027' }],
+  ['jur-trafego', 'Concluir o curso de Tráfego Pago', 'manual', null, '%', 100, 'ano', { ano: '2027' }],
+  ['jur-alemao', 'Alemão: Duolingo Score 30 (início do A2)', 'manual', null, 'score', 30, 'ano', { ano: '2027' }, 2],
+  ['jur-xadrez', 'Xadrez: rating 800 no chess.com (sonho: 1000)', 'manual', null, 'rating', 800, 'ano', { ano: '2027' }, 400],
+  ['jur-chile', 'Lua de mel no Chile: R$ 20.000 até setembro', 'manual', null, 'R$', 20000, 'livre', { inicio: '2027-01-01', fim: '2027-09-01' }],
+  ['jur-reserva', 'Reserva de emergência + primeiro investimento', 'manual', null, 'etapas', 2, 'ano', { ano: '2027' }],
+  ['jur-escritorio', 'Escritório gamer/trabalho montado (lista, orçamento, montar)', 'manual', null, 'etapas', 3, 'ano', { ano: '2027' }],
+  ['jur-treinos', 'Shape: 80 treinos no ano', 'manual', null, 'treinos', 80, 'ano', { ano: '2027' }],
+  ['jur-foto', 'Shape: foto e medida da cintura todo mês', 'manual', null, 'meses', 12, 'ano', { ano: '2027' }],
+  ['jur-promocao', 'Promoção ou aumento', 'manual', null, 'vez', 1, 'ano', { ano: '2027' }]
+];
+export async function usarMetasCombinadas() {
+  let n = 0;
+  for (const [k, nome, tipo, fonte, uniOuRef, alvo, periodo, ref, progresso = 0] of M27) {
+    const id = 'meta27-' + k;
+    const ex = await db.pMetas.get(id);
+    if (ex && !ex.excluido) continue;
+    const [inicio, fim] = intervalo(periodo, ref);
+    const auto = tipo === 'auto';
+    await db.pMetas.put({ id, nome, tipo, fonte: auto ? fonte : null, caixinhaId: null, filtroTipo: '', ref: auto && FONTES[fonte]?.ref ? uniOuRef : '',
+      alvo, unidade: auto ? FONTES[fonte].unidade : uniOuRef, periodo, inicio, fim, progresso, criadoEm: agora(), atualizadoEm: agora(), excluido: false });
+    n++;
+  }
+  return n;
+}

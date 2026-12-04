@@ -1,6 +1,7 @@
 // Converte os registros do app (via criarCalc da Rotina) em "dias do jogo".
 // Puro: não acessa o banco — recebe o calc já montado.
 import { ID_PASSEIO, LAZER } from './config.js';
+import { PRAZOS, prazoDe, areaDaMeta } from '../servicos/pessoal-servico.js';
 
 const somaDias = (s, n) => { const d = new Date(s + 'T12:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 
@@ -29,8 +30,8 @@ export function itemDe(o, st) {
 
 // dias: de inicio até hoje (inclusive). descansos: Set de datas marcadas como descanso.
 // bonus: { 'AAAA-MM-DD': [{ id, area }] } — ações que dão XP/recursos mas não pesam na moral (ex.: dia com Finanças registrada)
-export function diasDoJogo(calc, { inicio, hoje, descansos = new Set(), bonus = {}, radios = {}, chamados = [], registros = [] }) {
-  const extras = itensDoJogo({ radios, chamados, registros });
+export function diasDoJogo(calc, { inicio, hoje, descansos = new Set(), bonus = {}, radios = {}, chamados = [], registros = [], metas = [] }) {
+  const extras = itensDoJogo({ radios, chamados, registros, metas });
   const r = [];
   if (!calc || !inicio || inicio > hoje) return r;
   for (let s = inicio; s <= hoje; s = somaDias(s, 1)) {
@@ -51,7 +52,7 @@ export function bonusFinancas(lancs) {
 }
 
 // Chamados do rádio e lazer registrados, por dia
-export function itensDoJogo({ radios = {}, chamados = [], registros = [] }) {
+export function itensDoJogo({ radios = {}, chamados = [], registros = [], metas = [] }) {
   const porId = Object.fromEntries(chamados.map((c) => [c.id, c]));
   const regs = registros.filter((r) => !r.excluido);
   const feito = new Set(regs.filter((r) => r.tipo === 'chamado').map((r) => r.ref));
@@ -70,6 +71,12 @@ export function itensDoJogo({ radios = {}, chamados = [], registros = [] }) {
     if (cont[k] > L.max) continue; // teto por dia
     const area = l.sub.startsWith('livro') ? 'foco' : l.comLavinia ? 'laco' : 'disciplina';
     (r[l.data] ||= []).push({ id: 'lz|' + l.id, area, feito: true, bonus: true, xp: L.xp, rec: L.rec, bau: !!L.bau });
+  }
+  // metas concluídas: Encomenda / Contrato / Juramento (XP pelo prazo + baú garantido)
+  for (const m of metas) {
+    if (m.excluido || !m.concluidaEm) continue;
+    const P = PRAZOS[prazoDe(m)];
+    (r[m.concluidaEm] ||= []).push({ id: 'meta|' + m.id, area: areaDaMeta(m), feito: true, bonus: true, xp: P.xp, rec: P.rec, bau: true });
   }
   return r;
 }
