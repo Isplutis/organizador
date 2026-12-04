@@ -45,7 +45,11 @@ export default {
       if (cfg.value.inicio !== jogo.value?.inicio && !(await confirmar({ titulo: 'Recomeçar a jornada?', texto: `A jornada vai ser recalculada a partir de ${fmtData(cfg.value.inicio)}. Gastos e construções de antes dessa data deixam de contar. Seus registros do app não são apagados.`, ok: 'Recomeçar' }))) return;
       await salvarJogo({ inicio: cfg.value.inicio }); cfg.value = null; avisar('Jornada atualizada');
     }
-    return { E, jogo, diaN, faixaSem, faixaHoje, lavinia, LUA, recursos, posto, ultimo, descansoHoje, descansoValeu, dash, comecar, descansar, cfg, abrirCfg, salvarCfg, MORAL, fmtData };
+    async function voltarApresentacao() {
+      if (!(await confirmar({ titulo: 'Voltar à apresentação?', texto: 'A jornada fica desligada até você tocar em "Começar a jornada" de novo. Seus registros do app não são apagados.', ok: 'Voltar' }))) return;
+      await salvarJogo({ inicio: '', descansos: [] }); cfg.value = null;
+    }
+    return { E, jogo, diaN, faixaSem, faixaHoje, lavinia, LUA, recursos, posto, ultimo, descansoHoje, descansoValeu, dash, comecar, descansar, cfg, abrirCfg, salvarCfg, voltarApresentacao, MORAL, fmtData };
   },
   template: `
   <div class="tj">
@@ -99,7 +103,7 @@ export default {
     <Modal v-if="cfg" titulo="Jornada" @fechar="cfg = null">
       <label class="campo">Início da jornada <input type="date" v-model="cfg.inicio"></label>
       <p class="dica">Mudar a data recalcula o jogo a partir dela. Use na virada para começar em 01/01/2027. Nenhum registro do app é apagado.</p>
-      <div class="acoes"><span class="espaco"></span><button class="btn" @click="cfg = null">Cancelar</button><button class="btn primario" @click="salvarCfg">Salvar</button></div>
+      <div class="acoes"><button class="btn" @click="voltarApresentacao">Voltar à apresentação</button><span class="espaco"></span><button class="btn" @click="cfg = null">Cancelar</button><button class="btn primario" @click="salvarCfg">Salvar</button></div>
     </Modal>
   </div>`
 };
