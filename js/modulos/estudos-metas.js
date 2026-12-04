@@ -35,6 +35,13 @@ export default {
     // fontes do jogo: aulas da Pós, dias com meta da Pós, atividades da Rotina, Chamados do rádio
     const aulas = vivo(() => db.aulas.toArray(), []), unidades = vivo(() => db.unidades.toArray(), []), disciplinas = vivo(() => db.disciplinas.toArray(), []);
     const jCh = vivo(() => db.jChamados.toArray(), []), jReg = vivo(() => db.jRegistros.toArray(), []);
+    // Duolingo/alemão e Chess.com
+    const ccCache = vivo(() => db.meta.get('chesscomCache'), null), xPart = vivo(() => db.xPartidas.toArray(), []);
+    const lUni = vivo(() => db.lUnidades.toArray(), []), lIt = vivo(() => db.lItens.toArray(), []);
+    const ccRating = (ritmo) => ccCache.value?.[ritmo] ?? null;
+    const ccPartidas = computed(() => xPart.value.filter((p) => !p.excluido && p.origem === 'chesscom').map((p) => ({ data: p.data, resultado: p.resultado })));
+    const deUnidades = computed(() => lUni.value.filter((u) => !u.excluido && (u.idioma || 'de') === 'de' && u.status === 'concluida' && u.fim).map((u) => u.fim));
+    const dePalavras = computed(() => lIt.value.filter((x) => !x.excluido && (x.idioma || 'de') === 'de').map((x) => x.dataCriacao || String(x.criadoEm || '').slice(0, 10)));
     const posAulas = computed(() => {
       const disc = new Set(disciplinas.value.filter((d) => d.cursoId === 'pos-puc' && !d.excluido).map((d) => d.id));
       const uni = new Set(unidades.value.filter((u) => disc.has(u.disciplinaId) && !u.excluido).map((u) => u.id));
@@ -54,7 +61,7 @@ export default {
     const duoDias = computed(() => new Set(marcacoes.value.filter((m) => m.atividadeId === 'duolingo' && (m.valor === 'f' || m.valor === 'o')).map((m) => m.data)));
     const lista = computed(() => {
       const c = calc.value;
-      return P.calcularMetas(metas.value, { hoje, sessoes: sessoes.value, leituras: leituras.value, duoDias: duoDias.value, caixinhas: caixas.value, posAulas: posAulas.value, posDias: posDias.value, atividadeDias, chamadoDatas,
+      return P.calcularMetas(metas.value, { hoje, sessoes: sessoes.value, leituras: leituras.value, duoDias: duoDias.value, caixinhas: caixas.value, posAulas: posAulas.value, posDias: posDias.value, atividadeDias, chamadoDatas, ccRating, ccPartidas: ccPartidas.value, deUnidades: deUnidades.value, dePalavras: dePalavras.value,
         aguaDia: (s) => c ? c.litros(s) >= c.cfgEm(s).limiar : false,
         rotinaDia: (s) => { const d = c?.dia(s); return d && !d.viagem && !d.antes ? d : null; } });
     });
@@ -91,6 +98,7 @@ export default {
       if (!v.nome.trim()) return avisar('Informe o nome');
       if (!(alvo > 0)) return avisar('Informe o alvo');
       if (v.tipo === 'auto' && v.fonte === 'caixinha' && !v.caixinhaId) return avisar(finLiberado ? 'Escolha a caixinha' : 'Abra Finanças (senha) para escolher a caixinha');
+      if (v.fonte === 'ccRating' && !v.ref) v.ref = 'rapida';
       if (v.tipo === 'auto' && P.FONTES[v.fonte]?.ref && !String(v.ref || '').trim()) return avisar('Informe o nome da atividade ou do Chamado');
       if (v.periodo === 'livre' && (!v.inicio || !v.fim || v.fim < v.inicio)) return avisar('Datas inválidas');
       await P.salvarMeta({ ...v, alvo }); ed.aberto = false; avisar('Meta salva');
@@ -106,13 +114,13 @@ export default {
     const perTxt = (m) => m.periodo === 'ano' ? 'Ano ' + m.inicio.slice(0, 4) : m.periodo === 'trimestre' ? `${Math.floor((+m.inicio.slice(5, 7) - 1) / 3) + 1}º tri ${m.inicio.slice(0, 4)}` : m.periodo === 'mes' ? new Date(m.inicio + 'T12:00').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }) : `${fd(m.inicio)} a ${fd(m.fim)}`;
     const estTxt = { concluida: 'Concluída 🏆', encerrada: 'Prazo encerrado', futura: 'Ainda não começou', ritmo: 'No ritmo', atrasada: 'Abaixo do ritmo', aguardando: 'Aguardando dados' };
     const caixasOpc = computed(() => caixas.value ? Object.entries(caixas.value).map(([id, x]) => ({ id, nome: x.nome })) : []);
-    return { fd, grupos, ativas, concluidas, encerradas, icone, ritmo, visiveis, filtro, ed, nova, editar, salvar, excluir, pm, abrirProgresso, somar, definir, fmtV, perTxt, estTxt, FONTES: P.FONTES, TIPOS: P.TIPOS_LEIT, PERIODOS, caixasOpc, finLiberado, combinadas, temCombinadas: computed(() => metas.value.some((m) => m.id.startsWith('meta27-') && !m.excluido)), nomesAtiv: computed(() => atividades.value.filter((a) => !a.excluido).map((a) => a.nome)), nomesCh: computed(() => jCh.value.filter((c) => !c.excluido).map((c) => c.nome)) };
+    return { metas, fd, grupos, ativas, concluidas, encerradas, icone, ritmo, visiveis, filtro, ed, nova, editar, salvar, excluir, pm, abrirProgresso, somar, definir, fmtV, perTxt, estTxt, FONTES: P.FONTES, TIPOS: P.TIPOS_LEIT, PERIODOS, caixasOpc, finLiberado, combinadas, temCombinadas: computed(() => P.IDS_COMBINADAS.every((id) => metas.value.some((m) => m.id === id))), novasComb: computed(() => P.IDS_COMBINADAS.filter((id) => !metas.value.some((m) => m.id === id)).length + (metas.value.some((m) => m.id === 'meta27-jur-xadrez' && m.tipo === 'manual' && !m.excluido) ? 1 : 0)), nomesAtiv: computed(() => atividades.value.filter((a) => !a.excluido).map((a) => a.nome)), nomesCh: computed(() => jCh.value.filter((c) => !c.excluido).map((c) => c.nome)) };
   },
   template: `
   <div class="pilha metas">
     <div class="seg-visao"><button :class="{ ativo: filtro==='ativas' }" @click="filtro='ativas'">Ativas · {{ ativas.length }}</button><button :class="{ ativo: filtro==='concluidas' }" @click="filtro='concluidas'">Concluídas · {{ concluidas.length }}</button><button :class="{ ativo: filtro==='encerradas' }" @click="filtro='encerradas'">Encerradas · {{ encerradas.length }}</button></div>
     <template v-if="filtro==='ativas'">
-      <button v-if="!temCombinadas" class="btn met-comb" @click="combinadas">Usar as metas combinadas de 2027</button>
+      <button v-if="!temCombinadas || novasComb" class="btn met-comb" @click="combinadas">{{ metas.some((m) => m.id.startsWith('meta27-')) ? 'Adicionar ' + novasComb + ' metas novas (Duolingo e Chess.com)' : 'Usar as metas combinadas de 2027' }}</button>
       <div v-if="!ativas.length" class="caixa pilha cur-vazio"><span class="cur-vazio-ico">🎯</span><b>Nenhuma meta ativa</b><p class="suave">Metas automáticas contam sozinhas com os dados do app (estudo, Duolingo, água, rotina, leituras, caixinhas). As manuais você atualiza.</p><button class="btn primario" @click="nova">+ Nova meta</button></div>
       <section v-for="g in grupos" :key="g.k" class="pilha-p">
         <h3 class="rotulo">{{ g.nome }} <span class="suave">· {{ g.sub }} · {{ g.itens.length }}</span></h3>
@@ -155,7 +163,8 @@ export default {
       <template v-if="ed.v.tipo==='auto'">
         <label class="campo">Medir por <select v-model="ed.v.fonte"><option v-for="(f,k) in FONTES" :key="k" :value="k">{{ f.nome }}</option></select></label>
         <label v-if="ed.v.fonte==='caixinha'" class="campo">Caixinha <select v-model="ed.v.caixinhaId" :disabled="!finLiberado"><option value="">{{ finLiberado ? 'Escolha…' : '🔒 abra Finanças (senha)' }}</option><option v-for="c in caixasOpc" :key="c.id" :value="c.id">{{ c.nome }}</option></select></label>
-        <label v-if="FONTES[ed.v.fonte]?.ref" class="campo">{{ FONTES[ed.v.fonte].ref }} <input v-model="ed.v.ref" :list="ed.v.fonte==='atividade' ? 'met-ativ' : 'met-ch'" placeholder="Ex.: Apagar as luzes"></label>
+        <label v-if="ed.v.fonte==='ccRating'" class="campo">Ritmo <select v-model="ed.v.ref"><option value="rapida">Rápida</option><option value="blitz">Blitz</option><option value="bullet">Bullet</option></select></label>
+        <label v-else-if="FONTES[ed.v.fonte]?.ref" class="campo">{{ FONTES[ed.v.fonte].ref }} <input v-model="ed.v.ref" :list="ed.v.fonte==='atividade' ? 'met-ativ' : 'met-ch'" placeholder="Ex.: Apagar as luzes"></label>
         <datalist id="met-ativ"><option v-for="n in nomesAtiv" :key="n" :value="n"></option></datalist><datalist id="met-ch"><option v-for="n in nomesCh" :key="n" :value="n"></option></datalist>
         <label v-if="ed.v.fonte==='leituras'" class="campo">Tipo <select v-model="ed.v.filtroTipo"><option value="">Todos</option><option v-for="(n,k) in TIPOS" :key="k" :value="k">{{ n }}</option></select></label>
       </template>

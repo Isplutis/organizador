@@ -14,7 +14,12 @@ export const FONTES = {
   pos: { nome: 'Aulas da Pós concluídas', unidade: 'aulas' },
   posDias: { nome: 'Dias com a meta de estudo da Pós', unidade: 'dias' },
   atividade: { nome: 'Dias com uma atividade da Rotina feita', unidade: 'dias', ref: 'Nome da atividade (ou parte dele)' },
-  chamado: { nome: 'Vezes que um Chamado do rádio foi feito', unidade: 'vezes', ref: 'Nome do Chamado (ou parte dele)' }
+  chamado: { nome: 'Vezes que um Chamado do rádio foi feito', unidade: 'vezes', ref: 'Nome do Chamado (ou parte dele)' },
+  ccRating: { nome: 'Rating do Chess.com (atual)', unidade: 'rating', ref: 'Ritmo: rapida, blitz ou bullet', atual: true },
+  ccPartidas: { nome: 'Partidas jogadas no Chess.com', unidade: 'partidas' },
+  ccVitorias: { nome: 'Vitórias no Chess.com', unidade: 'vitórias' },
+  deUnidades: { nome: 'Unidades de alemão concluídas (aba Alemão)', unidade: 'unidades' },
+  dePalavras: { nome: 'Palavras/frases de alemão cadastradas', unidade: 'itens' }
 };
 
 // Prazos das metas no jogo DEPOIS DA QUEDA (pela duração da meta)
@@ -68,15 +73,19 @@ export function calcularMetas(metas, ctx) {
       else if (m.fonte === 'posDias') atual = [...(ctx.posDias || [])].filter((d) => d >= m.inicio && d <= fimC).length;
       else if (m.fonte === 'atividade') atual = [...(ctx.atividadeDias?.(m.ref) || [])].filter((d) => d >= m.inicio && d <= fimC).length;
       else if (m.fonte === 'chamado') atual = (ctx.chamadoDatas?.(m.ref) || []).filter((d) => d >= m.inicio && d <= m.fim).length;
+      else if (m.fonte === 'ccRating') { const v = ctx.ccRating?.(m.ref || 'rapida'); if (v == null) semDados = true; else atual = v; }
+      else if (m.fonte === 'ccPartidas' || m.fonte === 'ccVitorias') atual = (ctx.ccPartidas || []).filter((p) => p.data >= m.inicio && p.data <= m.fim && (m.fonte === 'ccPartidas' || p.resultado === 'v')).length;
+      else if (m.fonte === 'deUnidades') atual = (ctx.deUnidades || []).filter((d) => d >= m.inicio && d <= m.fim).length;
+      else if (m.fonte === 'dePalavras') atual = (ctx.dePalavras || []).filter((d) => d >= m.inicio && d <= m.fim).length;
       else if (m.fonte === 'caixinha') { if (!ctx.caixinhas) bloqueado = true; else atual = ctx.caixinhas[m.caixinhaId]?.saldo || 0; }
     }
     const pct = m.alvo > 0 ? Math.min(100, Math.round(atual / m.alvo * 100)) : 0;
     // meta manual começa do zero ao ser criada: o ritmo conta a partir da criação
     const ini = m.tipo === 'manual' && m.criadoEm && m.criadoEm.slice(0, 10) > m.inicio ? m.criadoEm.slice(0, 10) : m.inicio;
     const total = Math.max(1, difDias(m.fim, ini) + 1), passados = Math.min(total, Math.max(0, difDias(fimC, ini) + 1));
-    const esperado = m.fonte === 'rotina' ? m.alvo : m.alvo * passados / total;
+    const esperado = m.fonte === 'rotina' || FONTES[m.fonte]?.atual ? m.alvo : m.alvo * passados / total;
     const concluida = atual >= m.alvo;
-    const estado = concluida ? 'concluida' : semDados && m.fim >= hoje ? 'aguardando' : m.fim < hoje ? 'encerrada' : hoje < m.inicio ? 'futura' : m.fonte === 'rotina' ? (atual >= m.alvo ? 'ritmo' : 'atrasada') : atual >= esperado * 0.97 ? 'ritmo' : 'atrasada';
+    const estado = concluida ? 'concluida' : semDados && m.fim >= hoje ? 'aguardando' : m.fim < hoje ? 'encerrada' : hoje < m.inicio ? 'futura' : m.fonte === 'rotina' || FONTES[m.fonte]?.atual ? (atual >= m.alvo ? 'ritmo' : 'atrasada') : atual >= esperado * 0.97 ? 'ritmo' : 'atrasada';
     const restamDias = Math.max(0, difDias(m.fim, hoje));
     return { ...m, prazo: prazoDe(m), atual, pct, esperado, estado, bloqueado, restamDias, ini, passadosPct: Math.round(passados / total * 100), espPct: m.alvo > 0 ? Math.min(100, Math.round(esperado / m.alvo * 100)) : 0 };
   });
@@ -114,6 +123,8 @@ const M27 = [
   ['enc-duo', 'Duolingo todos os dias', 'auto', 'duo', '', 31, 'mes', { mes: '2027-01' }],
   ['enc-fisica', 'Decidir a atividade física (pesquisar, visitar, matricular)', 'manual', null, 'etapas', 3, 'mes', { mes: '2027-01' }],
   ['enc-10', 'Separar 10% do salário', 'manual', null, 'vez', 1, 'mes', { mes: '2027-01' }],
+  ['enc-cc', 'Chess.com: 20 partidas em janeiro', 'auto', 'ccPartidas', '', 20, 'mes', { mes: '2027-01' }],
+  ['enc-de', 'Alemão: concluir 2 unidades em janeiro', 'auto', 'deUnidades', '', 2, 'mes', { mes: '2027-01' }],
   ['enc-presente', 'Presente do mês para a Lavinia', 'auto', 'chamado', 'Presente para a Lavinia', 1, 'mes', { mes: '2027-01' }],
   // médio (1º trimestre)
   ['con-pos', 'Pós: 130 aulas no trimestre', 'auto', 'pos', '', 130, 'trimestre', { ano: '2027', tri: 1 }],
@@ -122,13 +133,16 @@ const M27 = [
   ['con-sono', 'Acordar no horário em 48 dias (rumo a 06:00)', 'auto', 'atividade', 'Acordar', 48, 'trimestre', { ano: '2027', tri: 1 }],
   ['con-10', '3 meses separando 10% ou mais', 'manual', null, 'meses', 3, 'trimestre', { ano: '2027', tri: 1 }],
   ['con-alemao', 'Alemão: concluir a Seção 1 do Duolingo', 'manual', null, 'seção', 1, 'trimestre', { ano: '2027', tri: 1 }],
+  ['con-cc', 'Chess.com: rating 550 (rápida) até março', 'auto', 'ccRating', 'rapida', 550, 'trimestre', { ano: '2027', tri: 1 }],
+  ['con-de', 'Alemão: 6 unidades no trimestre', 'auto', 'deUnidades', '', 6, 'trimestre', { ano: '2027', tri: 1 }],
   ['con-diario', 'Diário do mecânico: 12 semanas', 'auto', 'chamado', 'Anotar conquistas do trabalho', 12, 'trimestre', { ano: '2027', tri: 1 }],
   // longo (2027)
   ['jur-pos', 'Terminar a Pós (554 aulas)', 'auto', 'pos', '', 554, 'ano', { ano: '2027' }],
   ['jur-ds', 'Concluir o curso de Data Science + projeto com meus dados', 'manual', null, '%', 100, 'ano', { ano: '2027' }],
   ['jur-trafego', 'Concluir o curso de Tráfego Pago', 'manual', null, '%', 100, 'ano', { ano: '2027' }],
   ['jur-alemao', 'Alemão: Duolingo Score 30 (início do A2)', 'manual', null, 'score', 30, 'ano', { ano: '2027' }, 2],
-  ['jur-xadrez', 'Xadrez: rating 800 no chess.com (sonho: 1000)', 'manual', null, 'rating', 800, 'ano', { ano: '2027' }, 400],
+  ['jur-xadrez', 'Xadrez: rating 800 no Chess.com (sonho: 1000)', 'auto', 'ccRating', 'rapida', 800, 'ano', { ano: '2027' }, 400],
+  ['jur-duo', 'Duolingo: 365 dias no ano', 'auto', 'duo', '', 365, 'ano', { ano: '2027' }],
   ['jur-chile', 'Lua de mel no Chile: R$ 20.000 até setembro', 'manual', null, 'R$', 20000, 'livre', { inicio: '2027-01-01', fim: '2027-09-01' }],
   ['jur-reserva', 'Reserva de emergência + primeiro investimento', 'manual', null, 'etapas', 2, 'ano', { ano: '2027' }],
   ['jur-escritorio', 'Escritório gamer/trabalho montado (lista, orçamento, montar)', 'manual', null, 'etapas', 3, 'ano', { ano: '2027' }],
@@ -136,12 +150,15 @@ const M27 = [
   ['jur-foto', 'Shape: foto e medida da cintura todo mês', 'manual', null, 'meses', 12, 'ano', { ano: '2027' }],
   ['jur-promocao', 'Promoção ou aumento', 'manual', null, 'vez', 1, 'ano', { ano: '2027' }]
 ];
+export const IDS_COMBINADAS = M27.map((x) => 'meta27-' + x[0]);
 export async function usarMetasCombinadas() {
   let n = 0;
   for (const [k, nome, tipo, fonte, uniOuRef, alvo, periodo, ref, progresso = 0] of M27) {
     const id = 'meta27-' + k;
     const ex = await db.pMetas.get(id);
-    if (ex && !ex.excluido) continue;
+    // a meta de xadrez antiga era manual: passa a ler o rating do Chess.com (mantém o resto)
+    if (ex && !ex.excluido && tipo === 'auto' && ex.tipo === 'manual' && k === 'jur-xadrez') { await db.pMetas.update(id, { tipo, fonte, ref: uniOuRef, unidade: FONTES[fonte].unidade, nome, atualizadoEm: agora() }); n++; continue; }
+    if (ex) continue; // já existe (ou foi excluída por você): não recria
     const [inicio, fim] = intervalo(periodo, ref);
     const auto = tipo === 'auto';
     await db.pMetas.put({ id, nome, tipo, fonte: auto ? fonte : null, caixinhaId: null, filtroTipo: '', ref: auto && FONTES[fonte]?.ref ? uniOuRef : '',

@@ -19,6 +19,7 @@ export default {
     const unidadesDe = vivo(() => db.lUnidades.toArray(), []);
     const metas = vivo(() => db.pMetas.toArray(), []);
     const regs = vivo(() => db.jRegistros.toArray(), []);
+    const cc = vivo(() => db.meta.get('chesscomCache'), null);
 
     // ---------- curva: horas por semana (12 semanas), Pós x cursos ----------
     const curva = computed(() => {
@@ -82,8 +83,9 @@ export default {
       const m = meta('meta27-jur-xadrez');
       // meta em chess.com (atualizada na meta); o rating do Duolingo aparece à parte, com a variação de 30 dias dele
       const duo = rs[rs.length - 1]?.valor ?? null, ha30 = rs.filter((r) => r.data <= somaDias(hoje, -30)).pop()?.valor ?? null;
-      const atual = m ? (m.progresso || null) : duo;
-      return { atual, alvo: m?.alvo || 800, sonho: 1000, duo: m ? duo : null, var30: duo != null && ha30 != null ? duo - ha30 : null, mapas: resolvidos('tome'), fonte: m ? 'chess.com' : 'Duolingo' };
+      const ccR = cc.value?.rapida ?? null;
+      const atual = ccR ?? (m && m.tipo === 'manual' ? m.progresso || null : null) ?? duo;
+      return { atual, alvo: m?.alvo || 800, sonho: 1000, duo: ccR != null || m ? duo : null, ccQuando: cc.value?.quando || null, var30: duo != null && ha30 != null ? duo - ha30 : null, mapas: resolvidos('tome'), fonte: ccR != null ? 'Chess.com (rápida)' : m ? 'Chess.com' : 'Duolingo' };
     });
     const ia = computed(() => { const n = regs.value.filter((r) => !r.excluido && r.tipo === 'maquina').reduce((a, r) => Math.max(a, r.nivel || 0), 0); return { n, prox: MAQUINA.find((m) => m.nivel === n + 1), atual: MAQUINA.find((m) => m.nivel === n) }; });
 
