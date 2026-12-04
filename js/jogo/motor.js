@@ -84,8 +84,10 @@ export function simular(dias, livro = []) {
     const sem = segunda(dia.data);
     let descanso = false;
     if (dia.descanso) {
-      const limite = DESCANSO_SEMANA + (ef('gerador') ? 1 : 0);
-      if ((E.descansosUsados[sem] || 0) < limite) { descanso = true; E.descansosUsados[sem] = (E.descansosUsados[sem] || 0) + 1; }
+      // 1 por semana; o Gerador dá descansos extras por MÊS (+1/+2/+3 conforme o nível)
+      const mes = 'm' + dia.data.slice(0, 7);
+      if ((E.descansosUsados[sem] || 0) < DESCANSO_SEMANA) { descanso = true; E.descansosUsados[sem] = (E.descansosUsados[sem] || 0) + 1; }
+      else if ((E.descansosUsados[mes] || 0) < ef('gerador')) { descanso = true; E.descansosUsados[mes] = (E.descansosUsados[mes] || 0) + 1; }
     }
 
     // ganhos das ações feitas
