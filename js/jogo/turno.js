@@ -7,6 +7,10 @@ import * as CH from './chamados-servico.js';
 import { opcoesTroca } from './radio.js';
 import ChamadosLista from './chamados-lista.js';
 import Rotina2027 from './rotina-2027-ui.js';
+import { DesafioAlemao, DesafioTome, DesafioMaquina } from './desafios-ui.js';
+import * as DZ from './desafios-servico.js';
+import { MAQUINA } from '../dados/desafios.js';
+import { DESAFIO } from './config.js';
 import * as DS from '../servicos/dia-servico.js';
 import { db, vivo } from '../db.js';
 
@@ -16,7 +20,7 @@ const fmtData = (s) => s.split('-').reverse().join('/');
 const difDias = (a, b) => Math.round((new Date(a + 'T12:00') - new Date(b + 'T12:00')) / 864e5);
 
 export default {
-  components: { Modal, ChamadosLista, Rotina2027 },
+  components: { Modal, ChamadosLista, Rotina2027, DesafioAlemao, DesafioTome, DesafioMaquina },
   props: { calc: { type: Object, default: null } },
   emits: ['ir'],
   setup(props) {
@@ -105,7 +109,33 @@ export default {
       avisar(limpar ? 'Noite de volta ao normal' : 'A noite foi reorganizada a partir das ' + (planoHoje.value?.trabalhoFim || ''));
     }
     const r27 = ref(false);
-    return { trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
+    // ---------- desafios de conhecimento ----------
+    const vocab = vivo(async () => (await db.lItens.toArray()).filter((x) => !x.excluido && (x.idioma || 'de') === 'de'), []);
+    const dz = ref(null); // 'alemao' | 'tome' | 'maquina'
+    const desafiosPosto = computed(() => {
+      const e = E.value; if (!e || e.postoInfo.chegou) return [];
+      return e.postoInfo.desafios.map((sub) => {
+        const feito = !e.postoInfo.faltam.includes(sub);
+        const tentou = sub !== 'pos' && DZ.tentouHoje(registros.value, e.posto, sub, hoje);
+        const nome = DESAFIO[sub].nome;
+        const info = sub === 'pos' ? `${DESAFIO.pos.semanas} semanas seguidas com ${DESAFIO.pos.minutosSemana / 60} h de Pós (o cronômetro da aba Evolução conta)` : sub === 'tome' ? `${DESAFIO.tome.puzzles} puzzles de xeque-mate` : `decifrar ${DESAFIO.alemao.acertos} de ${DESAFIO.alemao.perguntas} trechos`;
+        return { sub, nome, feito, tentou, info };
+      });
+    });
+    const MAQ_LORE = 'No porão da torre há um computador de antes da Queda. Ele só responde a quem fala a língua dele: IA e dados.';
+    const maq = computed(() => { const n = E.value?.maquina || 0; const prox = MAQUINA.find((m) => m.nivel === n + 1); return { n, prox, tentou: DZ.tentouHoje(registros.value, -1, 'maquina', hoje) }; });
+    // poderes da máquina (calculados dos seus registros)
+    const poderes = computed(() => {
+      const e = E.value; if (!e) return [];
+      const n = e.maquina || 0, r = [], H = e.historico.filter((h) => h.moral != null && !h.descanso && !h.viagem);
+      if (n >= 1) { const seg = (() => { const d = new Date(hoje + 'T12:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10); })(); const sem = H.filter((h) => h.data >= seg); const m = sem.length ? Math.round(sem.reduce((a, h) => a + h.moral, 0) / sem.length) : null; r.push({ t: 'Moral prevista da semana', v: m == null ? 'sem dados ainda' : (FAIXA[faixaMoral(m)]?.[0] || '') + ' · ' + m }); }
+      if (n >= 2) r.push({ t: 'Névoa', v: e.nevoa ? 'já avançou: reacenda o rádio' : e.seqCritica ? `${e.seqCritica} dia(s) crítico(s) seguidos — mais ${MORAL.nevoaDias - e.seqCritica} e ela avança` : 'longe por enquanto' });
+      if (n >= 3) { const DOW = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']; const g = {}; for (const h of H.filter((x) => !x.aberto)) { const d = new Date(h.data + 'T12:00').getDay(); (g[d] ||= []).push(h.moral); } const piores = Object.entries(g).filter(([, v]) => v.length >= 2).map(([d, v]) => [d, v.reduce((a, b) => a + b, 0) / v.length]).sort((a, b) => a[1] - b[1]); r.push({ t: 'Seu dia mais difícil', v: piores.length ? `${DOW[piores[0][0]]} (moral média ${Math.round(piores[0][1])})` : 'preciso de mais semanas' }); }
+      if (n >= 4) { const ordem = [...radioHoje.value].filter((x) => !x.feito && !x.adiado).sort((a, b) => ['rapido', 'medio', 'grande'].indexOf(a.c.tamanho) - ['rapido', 'medio', 'grande'].indexOf(b.c.tamanho)); r.push({ t: 'Ordem sugerida dos Chamados', v: ordem.length ? ordem.map((x) => x.c.jogoNome || x.c.nome).join(' → ') + ' (comece pelo rápido: embalo)' : 'nada pendente' }); }
+      if (n >= 5) { const mes = hoje.slice(0, 7); const hm = e.historico.filter((h) => h.data.startsWith(mes)); const ms = hm.filter((h) => h.moral != null && !h.descanso); const firmes = ms.filter((h) => h.moral >= MORAL.firme && !h.aberto).length; r.push({ t: 'Relatório do mês', v: `${hm.reduce((a, h) => a + (h.xp || 0), 0)} XP · moral média ${ms.length ? Math.round(ms.reduce((a, h) => a + h.moral, 0) / ms.length) : '–'} · ${firmes} dias firmes · ${regsVivos.value.filter((x) => x.tipo === 'chamado' && x.data.startsWith(mes)).length} Chamados` }); }
+      return r;
+    });
+    return { vocab, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
       E, jogo, diaN, faixaSem, faixaHoje, lavinia, LUA, recursos, posto, ultimo, descansoHoje, descansoValeu, dash, comecar, descansar, cfg, abrirCfg, salvarCfg, voltarApresentacao, MORAL, fmtData };
   },
   template: `
@@ -150,6 +180,20 @@ export default {
           <small>Cada dia com moral {{ posto.limite }} ou mais conta (não precisam ser seguidos).</small>
         </div>
         <div class="tj-posto" v-else><b>Você chegou ao Farol.</b></div>
+        <div v-if="desafiosPosto.length" class="tj-dz">
+          <span class="tj-et">DESAFIO DESTE POSTO</span>
+          <div v-for="d in desafiosPosto" :key="d.sub" class="tj-dz-it" :class="{ ok: d.feito }">
+            <div class="tj-ch-t"><b>{{ d.feito ? '✓ ' : '' }}{{ d.nome }}</b><span>{{ d.info }}</span></div>
+            <button v-if="!d.feito && d.sub !== 'pos'" class="tj-btn2" :disabled="d.tentou" @click="dz = d.sub">{{ d.tentou ? 'Amanhã' : 'Enfrentar' }}</button>
+          </div>
+        </div>
+        <div class="tj-dz tj-maq">
+          <div class="tj-rd-cab"><span class="tj-et">MÁQUINA PENSANTE · NÍVEL {{ maq.n }}/5</span>
+            <button v-if="maq.prox" class="tj-link" :disabled="maq.tentou" @click="dz = 'maquina'">{{ maq.tentou ? 'Volte amanhã' : 'Consertar' }}</button></div>
+          <p v-if="!maq.n" class="tj-txt">{{ MAQ_LORE }} Próximo: <b>{{ maq.prox.nome }}</b> (libera "{{ maq.prox.poder }}").</p>
+          <div v-for="p in poderes" :key="p.t" class="tj-poder"><b>{{ p.t }}</b><span>{{ p.v }}</span></div>
+          <p v-if="maq.n && maq.prox" class="tj-txt">Próximo nível: <b>{{ maq.prox.nome }}</b> → {{ maq.prox.poder }}.</p>
+        </div>
         <div class="tj-radio">
           <div class="tj-rd-cab"><span class="tj-et">RÁDIO DE HOJE</span><button class="tj-link" @click="lista = true">Chamados ({{ ativos.length }})</button></div>
           <p v-if="!ativos.length" class="tj-txt">Nenhum Chamado na lista. Toque em "Chamados" para usar a lista combinada ou criar os seus.</p>
@@ -180,6 +224,9 @@ export default {
     </template>
     <div v-else class="tj-corpo"><p class="tj-txt">Carregando a jornada…</p></div>
     <Rotina2027 v-if="r27" @fechar="r27 = false"/>
+    <DesafioAlemao v-if="dz === 'alemao'" :regiao="posto.regiao" :posto="E.posto" :vocab="vocab" @fechar="dz = null"/>
+    <DesafioTome v-if="dz === 'tome'" :regiao="posto.regiao" :posto="E.posto" @fechar="dz = null"/>
+    <DesafioMaquina v-if="dz === 'maquina'" :nivel="maq.n + 1" @fechar="dz = null"/>
     <Modal v-if="trab" titulo="Trabalho estendeu" @fechar="trab = null">
       <p class="dica">A noite se reorganiza a partir da hora em que você parou: o estudo da noite encolhe (abaixo de 20 min sai do dia, sem contar falha) e o tempo com a Lavinia fica protegido.</p>
       <label class="campo">Parei de trabalhar às <input type="time" v-model="trab.fim"></label>

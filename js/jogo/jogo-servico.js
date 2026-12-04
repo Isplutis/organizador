@@ -9,6 +9,7 @@ import { diasDoJogo, bonusFinancas } from './fontes.js';
 import { simular } from './motor.js';
 import { ESTRUTURAS, CUSTO_NIVEL, CONSERTO, EFEITO } from './config.js';
 import { ROTINA_2027 } from './lore.js';
+import { desafiosResolvidos, niveisMaquina } from './desafios-servico.js';
 
 // meta 'jogo': { inicio: 'AAAA-MM-DD', descansos: [datas] }
 export async function lerJogo() { return (await db.meta.get('jogo')) || { chave: 'jogo', inicio: '', descansos: [] }; }
@@ -51,13 +52,16 @@ export function jogoVivo(calcExterno = null) {
   const registros = vivo(() => db.jRegistros.toArray(), []);
   const radios = vivo(async () => Object.fromEntries((await db.meta.filter((m) => m.chave.startsWith('radio-')).toArray()).map((m) => [m.chave.slice(6), m])), {});
   const metas = vivo(() => db.pMetas.toArray(), []);
+  // minutos de Pós por semana (segunda-feira), para a trava da passagem de região
+  const sessoesPos = vivo(async () => (await db.sessoes.toArray()).filter((x) => !x.excluido && x.cursoId === 'pos-puc'), []);
+  const posSemanas = computed(() => { const r = {}; for (const x of sessoesPos.value) { const d = new Date(x.data + 'T12:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); const k = d.toISOString().slice(0, 10); r[k] = (r[k] || 0) + (x.minutos || 0); } return r; });
   const calc = calcExterno || calcProprio(hoje);
   const estado = computed(() => {
     const j = jogo.value;
     if (!j?.inicio || !calc.value) return null;
     try {
       const dias = diasDoJogo(calc.value, { inicio: j.inicio, hoje, descansos: new Set(j.descansos || []), bonus: bonusFinancas(lancDatas.value), radios: radios.value, chamados: chamados.value.filter((c) => !c.excluido), registros: registros.value, metas: metas.value });
-      return simular(dias, livro.value);
+      return simular(dias, livro.value, { desafios: desafiosResolvidos(registros.value), posSemanas: posSemanas.value, maquina: niveisMaquina(registros.value) });
     } catch (e) { console.error('[jogo]', e); return null; }
   });
   return { estado, jogo, hoje, chamados, registros, radios };

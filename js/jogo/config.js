@@ -79,3 +79,14 @@ export const CHAMADOS_SUGERIDOS = [
   ['Sair com a Lavinia', 'Expedição a dois', 'Até no fim do mundo, há lugares para ver juntos.', 2, 'mes', 'grande', 'laco', [5, 6, 0]],
   ['Pesquisar natação', 'Encontrar o lago limpo', 'Dizem que há um lago sem Névoa perto da serra.', 1, 'mes', 'grande', 'vigor']
 ];
+
+// Desafios de conhecimento por posto (índice dentro da região, 0–9)
+export const DESAFIO_POSTO = { 3: ['alemao'], 6: ['alemao'], 9: ['tome', 'pos'] };
+export const DESAFIO = {
+  alemao: { nome: 'Transmissão em alemão', perguntas: 5, acertos: 4 },
+  tome: { nome: 'Partida com o velho Tomé', puzzles: 3 },
+  pos: { nome: 'Manuais do Instituto em dia', semanas: 2, minutosSemana: 300 },
+  maquina: { perguntas: 5, acertos: 4 }
+};
+// puzzles do Tomé por região: 'm1' = mate em 1, 'm2' = mate em 2
+export const TOME_REGIAO = (r) => (r < 3 ? ['m1', 'm1', 'm1'] : r < 6 ? ['m1', 'm1', 'm2'] : ['m1', 'm2', 'm2']);

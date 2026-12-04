@@ -1,7 +1,7 @@
 // DEPOIS DA QUEDA — motor do jogo. Puro e determinístico: o mesmo histórico gera o mesmo estado em qualquer aparelho.
 // Entrada: dias (de fontes.js) + livro (eventos exclusivos do jogo: gastos, construções, consertos, descansos).
 import { AREAS, RECURSOS, XP, NIVEL, ATRIB, REC, MORAL, faixaMoral, NEGOC, FALHA, ESTRUTURAS, CUSTO_NIVEL, CONSERTO, EFEITO,
-  POSTO_DIAS, POSTO_MORAL, BAU, DESCANSO_SEMANA, REGIOES, POSTOS_VALE } from './config.js';
+  POSTO_DIAS, POSTO_MORAL, BAU, DESCANSO_SEMANA, REGIOES, POSTOS_VALE, DESAFIO_POSTO, DESAFIO } from './config.js';
 
 // Número 0–1 estável a partir de um texto (mesmo sorteio em qualquer aparelho)
 export function sorte(t) { let h = 2166136261; for (const c of String(t)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; }
@@ -42,7 +42,9 @@ export function infoPosto(p) {
 }
 
 // ---------- Simulação ----------
-export function simular(dias, livro = []) {
+// opcoes: { desafios: [{ posto, sub, data }], posSemanas: { 'segunda AAAA-MM-DD': minutos } | null, maquina: [{ nivel, data }] }
+export function simular(dias, livro = [], opcoes = {}) {
+  const { desafios = [], posSemanas = null, maquina = [] } = opcoes;
   const E = {
     xp: 0, atributos: Object.fromEntries(Object.keys(AREAS).map((k) => [k, 0])),
     recursos: Object.fromEntries(RECURSOS.map((r) => [r, 0])),
@@ -51,6 +53,24 @@ export function simular(dias, livro = []) {
     baus: [], historico: [], eventos: [], descansosUsados: {}, murDanos: {}, gastos: 0
   };
   const ev = (data, tipo, texto, extra = {}) => E.eventos.push({ data, tipo, texto, ...extra });
+  // desafios: o que falta para conquistar o posto atual (até a data)
+  const resolvido = (posto, sub, data) => desafios.some((d) => d.posto === posto && d.sub === sub && d.data <= data);
+  const posOk = (data) => {
+    if (!posSemanas) return true; // sem dados da Pós: não bloqueia
+    const seg = segunda(data); let ok = 0;
+    for (let i = 1; i <= DESAFIO.pos.semanas; i++) { const d = new Date(seg + 'T12:00'); d.setDate(d.getDate() - 7 * i); if ((posSemanas[d.toISOString().slice(0, 10)] || 0) >= DESAFIO.pos.minutosSemana) ok++; }
+    return ok >= DESAFIO.pos.semanas;
+  };
+  const faltando = (P, data) => (DESAFIO_POSTO[P.idx] || []).filter((sub) => (sub === 'pos' ? !posOk(data) : !resolvido(P.global, sub, data)));
+  let xpConquista = 0;
+  const tentarConquistar = (data) => {
+    if (E.posto >= 100 || E.nevoa) return;
+    const P = infoPosto(E.posto);
+    if (E.progresso < P.dias) return;
+    const f = faltando(P, data);
+    if (f.length) { E.bloqueio = { posto: E.posto, faltam: f }; return; }
+    E.bloqueio = null; xpConquista += XP.posto; ev(data, 'posto', `Posto conquistado: ${P.nome}`, { posto: E.posto }); E.posto++; E.progresso = 0;
+  };
   const ganhar = (rec, v) => { E.recursos[rec] = Math.max(0, E.recursos[rec] + v); };
   const nv = (k) => (E.estruturas[k].danificada ? 0 : E.estruturas[k].nivel);
   const ef = (k) => EFEITO[k]?.[nv(k)] || 0;
@@ -147,16 +167,15 @@ export function simular(dias, livro = []) {
             const ini = Math.floor(E.posto / 10) * 10; E.posto = Math.max(ini, E.posto - 1);
             ev(dia.data, 'nevoa', 'A Névoa avançou: você recuou um posto');
           } else if (E.posto < 100) {
-            // progresso do posto (dias não precisam ser seguidos)
+            // progresso do posto (dias não precisam ser seguidos); com desafio pendente, fica esperando no máximo
             const P = infoPosto(E.posto);
-            if (moral >= P.limite) {
-              E.progresso++;
-              if (E.progresso >= P.dias) { xpDia += XP.posto; ev(dia.data, 'posto', `Posto conquistado: ${P.nome}`, { posto: E.posto }); E.posto++; E.progresso = 0; }
-            }
+            if (moral >= P.limite && E.progresso < P.dias) E.progresso++;
           }
         }
       }
     }
+    tentarConquistar(dia.data); // vale também no dia de hoje (desafio resolvido agora conquista na hora)
+    xpDia += xpConquista; xpConquista = 0;
     E.xp += xpDia;
     E.historico[E.historico.length - 1].xp = xpDia;
     (livroPorDia[dia.data] || []).forEach(aplicarLivro);
@@ -174,7 +193,9 @@ export function simular(dias, livro = []) {
   E.moralHoje = hojeH?.moral ?? null;
   E.nivel = nivel(E.xp);
   E.atrib = Object.fromEntries(Object.entries(E.atributos).map(([k, v]) => [k, { xp: v, ...nivelAtributo(v) }]));
-  E.postoInfo = { ...infoPosto(E.posto), progresso: E.progresso };
+  const PI = infoPosto(E.posto);
+  E.postoInfo = { ...PI, progresso: E.progresso, desafios: DESAFIO_POSTO[PI.idx] || [], faltam: E.posto < 100 ? faltando(PI, dias[dias.length - 1]?.data || '9999') : [] };
+  E.maquina = maquina.reduce((m, x) => Math.max(m, x.nivel || 0), 0);
   E.negociacao = limitesNegociacao(E);
   E.luaHumor = E.nevoa ? 'abatida' : E.faixaSemana === 'firme' ? 'animada' : E.faixaSemana === 'critica' ? 'preocupada' : 'tranquila';
   return E;
