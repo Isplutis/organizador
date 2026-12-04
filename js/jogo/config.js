@@ -91,3 +91,36 @@ export const DESAFIO = {
 };
 // puzzles do Tomé por região: 'm1' = mate em 1, 'm2' = mate em 2
 export const TOME_REGIAO = (r) => (r < 3 ? ['m1', 'm1', 'm1'] : r < 6 ? ['m1', 'm1', 'm2'] : ['m1', 'm2', 'm2']);
+
+// ---------- Refúgio: lore e descrição dos efeitos ----------
+export const ESTRUTURA_INFO = {
+  horta: { lore: 'Terra boa ao pé da torre. O que nasce aqui não precisa ser saqueado.', efeito: (n) => `+${[0, 10, 20, 30][n]}% de Comida` },
+  filtro: { lore: 'Areia, carvão e paciência: água limpa todo dia.', efeito: (n) => `+${[0, 10, 20, 30][n]}% de Água` },
+  gerador: { lore: 'Um motor velho que ainda gira. Energia é tempo livre.', efeito: (n) => `+${n} dia(s) de descanso extra por mês` },
+  enfermaria: { lore: 'Gaze, álcool e remédios contados. Ninguém fica para trás.', efeito: (n) => `−${[0, 25, 35, 50][n]}% nas perdas quando os Ocos chegam` },
+  oficina: { lore: 'Ferramentas no lugar certo consertam o que os Ocos quebram.', efeito: (n) => `consertos ${[0, 25, 50, 75][n]}% mais baratos` },
+  radio: { lore: 'Mais alcance, mais vozes, mais acordos com os outros refúgios.', efeito: (n) => (n >= 3 ? '3 negociações de Chamado por dia' : n >= 2 ? '2 negociações de Chamado por dia' : 'antena montada (nível 2 libera mais negociações)') },
+  biblioteca: { lore: 'Livros salvos da cidade. Cada um ensina algo que o mundo esqueceu.', efeito: (n) => `+${[0, 10, 20, 30][n]}% de XP de Foco` },
+  canil: { lore: 'Um canto quente para a Lua. Farejadora descansada acha mais coisas.', efeito: (n) => `+${[0, 2, 4, 6][n]} pontos de chance de baú nos passeios` },
+  muralha: { lore: 'Tábuas, sucata e arame. Os Ocos batem e voltam.', efeito: (n) => `segura ${[0, 1, 1, 2][n]} dano(s) por semana` }
+};
+
+// ---------- Mercador: itens simbólicos ----------
+export const MERCADOR = [
+  { id: 't-batedor', tipo: 'titulo', nome: 'Batedor do Vale', preco: {}, lore: 'Quem sai primeiro e volta por último.' },
+  { id: 't-insone', tipo: 'titulo', nome: 'Insone', preco: { conhecimento: 25 }, lore: 'Lê à luz de vela quando todos dormem.' },
+  { id: 't-fogueira', tipo: 'titulo', nome: 'Guardião da Fogueira', preco: { laco: 40 }, lore: 'O fogo nunca apagou no seu turno.' },
+  { id: 't-mecanico', tipo: 'titulo', nome: 'Mecânico de Rádio', preco: { sucata: 40 }, lore: 'Todo chiado tem conserto.' },
+  { id: 't-leitor', tipo: 'titulo', nome: 'Leitor das Ruínas', preco: { conhecimento: 50 }, lore: 'Entende os manuais de antes da Queda.' },
+  { id: 't-serra', tipo: 'titulo', nome: 'Corredor da Serra', preco: { agua: 50 }, lore: 'Sobe a trilha sem parar para respirar.' },
+  { id: 't-negociante', tipo: 'titulo', nome: 'Negociante do Posto', preco: { combustivel: 60 }, lore: 'Ninguém sai perdendo numa troca com você.' },
+  { id: 'l-coleira', tipo: 'lua', nome: 'Coleira de couro para a Lua', preco: { laco: 40 }, lore: 'Com a plaquinha "LUA MARIA" polida.' },
+  { id: 'l-cobertor', tipo: 'lua', nome: 'Cobertor de lã para a Lua', preco: { laco: 30, sucata: 10 }, lore: 'As noites na torre são frias.' },
+  { id: 'l-osso', tipo: 'lua', nome: 'Osso de verdade', preco: { comida: 25 }, lore: 'Ela vai enterrar no canto da horta.' },
+  { id: 'e-lanterna', tipo: 'equip', nome: 'Lanterna do batedor', preco: { combustivel: 45 }, lore: 'Luz curta e baixa, para não chamar os Ocos.' },
+  { id: 'e-mochila', tipo: 'equip', nome: 'Mochila reforçada', preco: { sucata: 60 }, lore: 'Cabe o mapa, o cantil e a ração da Lua.' },
+  { id: 'e-binoculo', tipo: 'equip', nome: 'Binóculo da torre', preco: { conhecimento: 30, sucata: 30 }, lore: 'Dá para ver a Névoa chegando.' }
+];
+export const TIPOS_MERCADOR = { titulo: 'Títulos', lua: 'Para a Lua', equip: 'Equipamento' };
+// recompensas reais: preço em recursos (qualquer tipo); referência R$ 1 ≈ 2 recursos
+export const REAL_POR_REAL = 2;

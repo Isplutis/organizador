@@ -24,7 +24,7 @@ export async function alternarDescanso(dia) {
 
 // Livro: só eventos exclusivos do jogo. Nunca se apaga de verdade (excluido = true), para a sincronização.
 async function registrar(ev) { const id = uid(); await db.jLivro.put({ excluido: false, data: hojeStr(), ...ev, id, atualizadoEm: agora() }); return id; }
-export const gastar = (recursos, motivo = '') => registrar({ tipo: 'gasto', recursos, motivo });
+export const gastar = (recursos, motivo = '', item = null) => registrar({ tipo: 'gasto', recursos, motivo, ...(item ? { item } : {}) });
 export const construir = (estrutura) => registrar({ tipo: 'construir', estrutura });
 export const consertar = (estrutura) => registrar({ tipo: 'consertar', estrutura });
 export const desfazer = (id) => db.jLivro.update(id, { excluido: true, atualizadoEm: agora() });
@@ -78,7 +78,7 @@ export function jogoVivo(calcExterno = null) {
       return simular(dias, livro.value, { desafios: desafiosResolvidos(registros.value), posSemanas: posSemanas.value, maquina: niveisMaquina(registros.value), posConcluida: posConcluida.value });
     } catch (e) { console.error('[jogo]', e); return null; }
   });
-  return { estado, jogo, hoje, chamados, registros, radios };
+  return { estado, jogo, hoje, chamados, registros, radios, livro };
 }
 
 function calcProprio(hoje) {
@@ -118,3 +118,29 @@ export async function criarRotina2027(chaves, loreEm = {}) {
 export async function limparDuplicadasLua() {
   for (const id of ['r27-coracao', 'r27-pressao']) { const a = await db.atividades.get(id); if (a && !a.excluido) await db.atividades.update(id, { excluido: true, atualizadoEm: agora() }); }
 }
+
+// ---------- Mercador ----------
+export const itensComprados = (livro) => new Set(livro.filter((l) => !l.excluido && l.tipo === 'gasto' && l.item).map((l) => l.item));
+export const comprarItem = (item) => gastar(item.preco, 'Mercador: ' + item.nome, item.id);
+export const equiparTitulo = (nome) => salvarJogo({ titulo: nome });
+// paga um total em recursos tirando primeiro dos que você tem mais (null se não der)
+export function custoTotal(E, total) {
+  const soma = Object.values(E.recursos).reduce((a, b) => a + b, 0); if (soma < total) return null;
+  const r = {}; let falta = total;
+  const ordem = Object.entries(E.recursos).sort((a, b) => b[1] - a[1]);
+  while (falta > 0) { // tira em fatias para equilibrar entre os maiores
+    ordem.sort((a, b) => (b[1] - (r[b[0]] || 0)) - (a[1] - (r[a[0]] || 0)));
+    const [k, v] = ordem[0]; const disp = v - (r[k] || 0); if (disp <= 0) break;
+    const tira = Math.min(disp, Math.max(1, Math.ceil(falta / 4)), falta); r[k] = (r[k] || 0) + tira; falta -= tira;
+  }
+  return falta > 0 ? null : r;
+}
+export async function lerMercador() { return (await db.meta.get('jogoMercador')) || { chave: 'jogoMercador', reais: [] }; }
+export async function salvarReal(x) {
+  const m = await lerMercador(), id = x.id || uid();
+  const item = { id, nome: x.nome.trim(), valor: Number(x.valor) || 0, preco: Math.max(1, Math.round(Number(x.preco) || 0)), excluido: false };
+  const reais = m.reais.filter((r) => r.id !== id).concat(item);
+  await db.meta.put({ ...m, chave: 'jogoMercador', reais, atualizadoEm: agora() }); return id;
+}
+export async function excluirReal(id) { const m = await lerMercador(); await db.meta.put({ ...m, chave: 'jogoMercador', reais: m.reais.map((r) => (r.id === id ? { ...r, excluido: true } : r)), atualizadoEm: agora() }); }
+export const comprarReal = (real, custo) => gastar(custo, 'Recompensa real: ' + real.nome, 'real:' + real.id + ':' + Date.now());

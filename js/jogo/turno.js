@@ -8,6 +8,8 @@ import * as CH from './chamados-servico.js';
 import { opcoesTroca } from './radio.js';
 import ChamadosLista from './chamados-lista.js';
 import Rotina2027 from './rotina-2027-ui.js';
+import Refugio from './refugio.js';
+import Mercador from './mercador.js';
 import { DesafioAlemao, DesafioTome, DesafioMaquina } from './desafios-ui.js';
 import * as DZ from './desafios-servico.js';
 import { MAQUINA } from '../dados/desafios.js';
@@ -24,11 +26,11 @@ const fmtData = (s) => s.split('-').reverse().join('/');
 const difDias = (a, b) => Math.round((new Date(a + 'T12:00') - new Date(b + 'T12:00')) / 864e5);
 
 export default {
-  components: { Modal, ChamadosLista, Rotina2027, DesafioAlemao, DesafioTome, DesafioMaquina, MetasVigia },
+  components: { Modal, ChamadosLista, Rotina2027, DesafioAlemao, DesafioTome, DesafioMaquina, MetasVigia, Refugio, Mercador },
   props: { calc: { type: Object, default: null } },
   emits: ['ir'],
   setup(props) {
-    const { estado, jogo, hoje, chamados, registros, radios } = jogoVivo(computed(() => props.calc));
+    const { estado, jogo, hoje, chamados, registros, radios, livro } = jogoVivo(computed(() => props.calc));
     const E = estado;
     const diaN = computed(() => (jogo.value?.inicio ? difDias(hoje, jogo.value.inicio) + 1 : 0));
     const faixaSem = computed(() => FAIXA[E.value?.faixaSemana] || null);
@@ -113,6 +115,10 @@ export default {
       avisar(limpar ? 'Noite de volta ao normal' : 'A noite foi reorganizada a partir das ' + (planoHoje.value?.trabalhoFim || ''));
     }
     const r27 = ref(false);
+    // telas do jogo (tela cheia por cima do app)
+    const tela = ref(null);
+    const abrirTela = (t) => { tela.value = t; document.body.style.overflow = 'hidden'; };
+    const fecharTela = () => { tela.value = null; document.body.style.overflow = ''; };
     limparDuplicadasLua();
     // ---------- aleatórias da Rotina → Chamados ----------
     const atividadesTodas = vivo(() => db.atividades.toArray(), []);
@@ -162,7 +168,7 @@ export default {
       if (n >= 5) { const mes = hoje.slice(0, 7); const hm = e.historico.filter((h) => h.data.startsWith(mes)); const ms = hm.filter((h) => h.moral != null && !h.descanso); const firmes = ms.filter((h) => h.moral >= MORAL.firme && !h.aberto).length; r.push({ t: 'Relatório do mês', v: `${hm.reduce((a, h) => a + (h.xp || 0), 0)} XP · moral média ${ms.length ? Math.round(ms.reduce((a, h) => a + h.moral, 0) / ms.length) : '–'} · ${firmes} dias firmes · ${regsVivos.value.filter((x) => x.tipo === 'chamado' && x.data.startsWith(mes)).length} Chamados` }); }
       return r;
     });
-    return { aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, vocab, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
+    return { livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, vocab, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
       E, jogo, diaN, faixaSem, faixaHoje, lavinia, LUA, recursos, posto, ultimo, descansoHoje, descansoValeu, dash, comecar, descansar, cfg, abrirCfg, salvarCfg, voltarApresentacao, MORAL, fmtData };
   },
   template: `
@@ -198,6 +204,10 @@ export default {
       </div></div>
       <div class="tj-corpo">
         <div v-if="E.nevoa" class="tj-nevoa"><b>A Névoa avançou.</b> Faça 3 dias seguidos com moral {{ MORAL.resgateMin }} ou mais para reacender o rádio e recuperar o posto.</div>
+        <nav class="tj-nav" aria-label="Telas do jogo">
+          <button @click="abrirTela('refugio')"><b>Refúgio</b><small>{{ Object.values(E.estruturas).filter((x) => x.nivel).length }}/9 estruturas{{ Object.values(E.estruturas).some((x) => x.danificada) ? ' · dano!' : '' }}</small></button>
+          <button @click="abrirTela('mercador')"><b>Mercador</b><small>{{ Object.values(E.recursos).reduce((a, b) => a + b, 0) }} recursos</small></button>
+        </nav>
         <div class="tj-rec"><span v-for="r in recursos" :key="r.n" class="tj-chip"><i :style="{ background: r.cor }"></i><b>{{ r.v }}</b>{{ r.n }}</span></div>
         <div class="tj-nivel"><div class="tj-nv-l"><b>Nível {{ E.nivel.nivel }}</b><span>{{ E.nivel.xpNoNivel }} / {{ E.nivel.xpProx }} XP</span></div>
           <div class="tj-bar"><i :style="{ width: E.nivel.pct + '%' }"></i></div></div>
@@ -252,6 +262,12 @@ export default {
     </template>
     <div v-else class="tj-corpo"><p class="tj-txt">Carregando a jornada…</p></div>
     <MetasVigia v-if="vigiar && jogo && jogo.inicio"/>
+    <div v-if="tela && E" class="tl-over" role="dialog" :aria-label="tela === 'refugio' ? 'Refúgio' : 'Mercador'">
+      <header class="tl-cab"><button class="tl-voltar" @click="fecharTela">‹ Turno</button>
+        <div class="tl-rec"><span v-for="r in recursos" :key="r.n" :title="r.n"><i :style="{ background: r.cor }"></i>{{ r.v }}</span></div></header>
+      <Refugio v-if="tela === 'refugio'" :E="E"/>
+      <Mercador v-else :E="E" :livro="livro" :jogo="jogo"/>
+    </div>
     <Modal v-if="hob" :titulo="hob.tipo === 'filme' ? 'Vi um filme' : 'Terminei'" @fechar="hob = null">
       <div v-if="hob.tipo !== 'filme'" class="seg-visao"><button :class="{ ativo: hob.tipo === 'livro' }" @click="hob.tipo = 'livro'">Livro</button><button :class="{ ativo: hob.tipo === 'serie' }" @click="hob.tipo = 'serie'">Série</button></div>
       <label class="campo">Nome <input v-model="hob.titulo" list="tj-hob" placeholder="Escolha da sua lista ou digite"></label>

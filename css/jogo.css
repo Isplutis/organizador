@@ -100,3 +100,32 @@
 .dz-exp { font-size: 13px; opacity: .8; margin: 6px 0; }
 .dz-res { font-size: 20px; font-weight: 800; margin: 6px 0; }
 .dz-msg { min-height: 22px; text-align: center; font-weight: 700; color: #F2A24A; }
+/* atalhos para as telas do jogo */
+.tj-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tj-nav button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 56px; padding: 10px 12px; border-radius: 14px; border: 1px solid rgba(242, 162, 74, .35); background: rgba(242, 162, 74, .08); color: #ECE6DC; text-align: left; cursor: pointer; }
+.tj-nav b { font-size: 15px; } .tj-nav small { font-size: 12px; color: #B3AA9C; }
+/* telas cheias (Refúgio, Mercador) */
+.tl-over { position: fixed; inset: 0; z-index: 60; overflow-y: auto; overscroll-behavior: contain; color: #ECE6DC;
+  background: linear-gradient(180deg, rgba(11, 13, 16, .55) 0, rgba(11, 13, 16, .95) 320px, #0B0D10 520px), url(../img/jogo/vale.webp) center top / 100% auto no-repeat, #0B0D10; }
+.tl-cab { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; background: rgba(11, 13, 16, .82); backdrop-filter: blur(8px); border-bottom: 1px solid rgba(236, 230, 220, .08); }
+.tl-voltar { min-height: 44px; padding: 0 12px; border: 0; background: none; color: #F2A24A; font-weight: 700; font-size: 15px; cursor: pointer; }
+.tl-rec { display: flex; gap: 8px; overflow-x: auto; font-size: 12px; font-weight: 700; scrollbar-width: none; }
+.tl-rec span { display: flex; align-items: center; gap: 4px; white-space: nowrap; } .tl-rec i { width: 8px; height: 8px; border-radius: 50%; }
+.tl-pg { max-width: 1100px; margin: 0 auto; padding: 16px 16px 48px; display: flex; flex-direction: column; gap: 14px; }
+.tl-hero { padding: 120px 2px 4px; display: flex; flex-direction: column; gap: 6px; }
+.tl-hero h2 { margin: 0; font-size: 32px; font-weight: 800; }
+.tl-sec { display: flex; flex-direction: column; gap: 8px; }
+.tl-grade { display: grid; gap: 10px; grid-template-columns: 1fr; }
+@media (min-width: 700px) { .tl-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1050px) { .tl-grade { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.tl-card { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 16px; background: rgba(18, 21, 26, .88); border: 1px solid rgba(236, 230, 220, .1); }
+.tl-card.zero { border-style: dashed; } .tl-card.dano { border-color: rgba(232, 105, 92, .55); } .tl-card.tem { border-color: rgba(143, 194, 122, .4); }
+.tl-card b { font-size: 16px; }
+.tl-card .tj-btn2 { align-self: flex-start; margin-top: 4px; }
+.tl-card .tj-btn2:disabled { opacity: .45; cursor: default; }
+.tl-lore { font: italic 12px/1.45 ui-monospace, 'Space Mono', monospace; color: #D9CFC0; }
+.tl-ef { font-size: 13px; color: #8FC27A; } .tl-alerta { font-size: 13px; color: #E8695C; } .tl-sub { font-size: 12px; color: #B3AA9C; } .tl-max { font-size: 12px; color: #F2A24A; }
+.tl-pips { display: flex; gap: 4px; } .tl-pips i { width: 14px; height: 6px; border-radius: 3px; background: rgba(236, 230, 220, .15); } .tl-pips i.on { background: #F2A24A; }
+.tl-custo { display: flex; gap: 6px; flex-wrap: wrap; font-size: 12px; } .tl-custo span { padding: 3px 8px; border-radius: 8px; background: rgba(236, 230, 220, .06); } .tl-custo span.falta { color: #E8695C; }
+.tl-pg .seg-visao { align-self: flex-start; }
+.tl-pg .tj-btn { align-self: flex-start; padding: 0 18px; }
