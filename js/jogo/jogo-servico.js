@@ -39,22 +39,14 @@ export function custoConserto(E, k) {
 export const podePagar = (E, recursos) => Object.entries(recursos).every(([r, v]) => (E.recursos[r] || 0) >= v);
 
 // Estado ao vivo. Recalcula quando qualquer registro muda.
-export function jogoVivo() {
+// calcExterno: o computed criarCalc que a tela já tem (evita carregar tudo de novo)
+export function jogoVivo(calcExterno = null) {
   const hoje = hojeStr();
-  const atividades = vivo(() => db.atividades.toArray(), []);
-  const marcacoes = vivo(() => db.marcacoes.toArray(), []);
-  const agua = vivo(() => db.agua.toArray(), []);
-  const cfg = vivo(() => lerCfgAgua(), null);
-  const viagens = vivo(() => db.viagens.toArray(), []);
-  const sessoes = vivo(() => db.sessoes.toArray(), []);
-  const metasEstudo = vivo(async () => Object.fromEntries((await db.meta.filter((m) => m.chave.startsWith('estudoMeta-')).toArray()).map((m) => [m.chave, m.minutos])), {});
-  const casaDados = casaVivo(), planosDia = vivo(() => DS.lerPlanos(), {}), diaCfg = vivo(() => DS.lerCfg(), DS.CFG_PADRAO);
   const jogo = vivo(() => lerJogo(), null);
   const livro = vivo(() => db.jLivro.toArray(), []);
-  // só a data dos lançamentos (campo não cifrado); dbCru não é necessário porque 'data' fica em claro
+  // só a data dos lançamentos (campo não cifrado)
   const lancDatas = vivo(async () => (await db.fLanc.toArray()).map((l) => ({ data: l.data, excluido: l.excluido })), []);
-
-  const calc = computed(() => cfg.value && criarCalc({ casa: casaDados.value, planos: planosDia.value, diaCfg: diaCfg.value, atividades: atividades.value, marcacoes: marcacoes.value, agua: agua.value, cfg: cfg.value, hoje, viagens: viagens.value, estudoDias: diasDeEstudo(sessoes.value, metasEstudo.value) }));
+  const calc = calcExterno || calcProprio(hoje);
   const estado = computed(() => {
     const j = jogo.value;
     if (!j?.inicio || !calc.value) return null;
@@ -64,4 +56,17 @@ export function jogoVivo() {
     } catch (e) { console.error('[jogo]', e); return null; }
   });
   return { estado, jogo, hoje };
+}
+
+function calcProprio(hoje) {
+  const atividades = vivo(() => db.atividades.toArray(), []);
+  const marcacoes = vivo(() => db.marcacoes.toArray(), []);
+  const agua = vivo(() => db.agua.toArray(), []);
+  const cfg = vivo(() => lerCfgAgua(), null);
+  const viagens = vivo(() => db.viagens.toArray(), []);
+  const sessoes = vivo(() => db.sessoes.toArray(), []);
+  const metasEstudo = vivo(async () => Object.fromEntries((await db.meta.filter((m) => m.chave.startsWith('estudoMeta-')).toArray()).map((m) => [m.chave, m.minutos])), {});
+  const casaDados = casaVivo(), planosDia = vivo(() => DS.lerPlanos(), {}), diaCfg = vivo(() => DS.lerCfg(), DS.CFG_PADRAO);
+
+  return computed(() => cfg.value && criarCalc({ casa: casaDados.value, planos: planosDia.value, diaCfg: diaCfg.value, atividades: atividades.value, marcacoes: marcacoes.value, agua: agua.value, cfg: cfg.value, hoje, viagens: viagens.value, estudoDias: diasDeEstudo(sessoes.value, metasEstudo.value) }));
 }

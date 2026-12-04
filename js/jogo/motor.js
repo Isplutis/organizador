@@ -59,8 +59,9 @@ export function simular(dias, livro = []) {
   for (const l of livro) if (!l.excluido) (livroPorDia[l.data] ||= []).push(l);
   for (const k in livroPorDia) livroPorDia[k].sort((a, b) => String(a.atualizadoEm || '').localeCompare(String(b.atualizadoEm || '')));
 
-  // eventos do livro sem dia correspondente (ex.: antes do início) entram no primeiro dia
+  // eventos do livro de antes do início da jornada são ignorados (reiniciar a jornada começa do zero)
   const primeiro = dias[0]?.data;
+  for (const d of Object.keys(livroPorDia)) if (!primeiro || d < primeiro) delete livroPorDia[d];
   const aplicarLivro = (l) => {
     if (l.tipo === 'gasto') { for (const [r, v] of Object.entries(l.recursos || {})) ganhar(r, -v); E.gastos++; }
     else if (l.tipo === 'ganho') for (const [r, v] of Object.entries(l.recursos || {})) ganhar(r, v);
@@ -74,7 +75,6 @@ export function simular(dias, livro = []) {
       st.danificada = false; ev(l.data, 'conserto', `${ESTRUTURAS[l.estrutura].nome} consertada`);
     }
   };
-  for (const [d, ls] of Object.entries(livroPorDia)) if (primeiro && d < primeiro) ls.forEach(aplicarLivro);
 
   // o livro de cada dia entra no FIM do dia (gasta-se o que já foi ganho; estruturas valem a partir do dia seguinte)
   for (const dia of dias) {
@@ -112,7 +112,7 @@ export function simular(dias, livro = []) {
     }
 
     const fechado = dia.fechado !== false;
-    const moral = moralDia(dia.itens, { soMarcadas: !fechado });
+    const moral = moralDia(dia.itens); // hoje: o pendente conta como ainda não feito (a moral sobe ao longo do dia)
     E.historico.push({ data: dia.data, moral, descanso, aberto: !fechado });
 
     if (fechado) {
