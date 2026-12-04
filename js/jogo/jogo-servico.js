@@ -8,6 +8,7 @@ import { diasDeEstudo } from '../servicos/estudos-servico.js';
 import { diasDoJogo, bonusFinancas } from './fontes.js';
 import { simular } from './motor.js';
 import { ESTRUTURAS, CUSTO_NIVEL, CONSERTO, EFEITO } from './config.js';
+import { ROTINA_2027 } from './lore.js';
 
 // meta 'jogo': { inicio: 'AAAA-MM-DD', descansos: [datas] }
 export async function lerJogo() { return (await db.meta.get('jogo')) || { chave: 'jogo', inicio: '', descansos: [] }; }
@@ -73,4 +74,24 @@ function calcProprio(hoje) {
   const casaDados = casaVivo(), planosDia = vivo(() => DS.lerPlanos(), {}), diaCfg = vivo(() => DS.lerCfg(), DS.CFG_PADRAO);
 
   return computed(() => cfg.value && criarCalc({ casa: casaDados.value, planos: planosDia.value, diaCfg: diaCfg.value, atividades: atividades.value, marcacoes: marcacoes.value, agua: agua.value, cfg: cfg.value, hoje, viagens: viagens.value, estudoDias: diasDeEstudo(sessoes.value, metasEstudo.value) }));
+}
+
+// Rotina combinada de 2027: cria as atividades escolhidas (valem a partir de 01/01/2027 ou da data de entrada gradual).
+// Ids fixos (r27-*): dois aparelhos não duplicam. loreEm: { chave: idDaAtividadeExistente } só dá nome/lore à que já existe.
+export async function criarRotina2027(chaves, loreEm = {}) {
+  let criadas = 0, comLore = 0;
+  for (const it of ROTINA_2027) {
+    const jogo = { jogoNome: it.jn, jogoLore: it.lore, jogoArea: it.area, noite: it.noite || '' };
+    if (loreEm[it.k]) { await db.atividades.update(loreEm[it.k], { ...jogo, atualizadoEm: agora() }); comLore++; continue; }
+    if (!chaves.includes(it.k)) continue;
+    const id = 'r27-' + it.k;
+    const ex = await db.atividades.get(id);
+    if (ex && !ex.excluido) continue;
+    const desde = it.desde || '2027-01-01', horarios = {};
+    for (const [dias, hs] of it.horas) for (const d of dias) horarios[d] = [...(horarios[d] || []), ...hs].sort();
+    await db.atividades.put({ id, nome: it.nome, tipo: 'fixo', modoHora: it.modo || 'ate', agua: false, outraPessoa: '', aguaMl: it.aguaMl || 0,
+      versoes: [{ desde, horarios }], criadoEm: desde, desativadoEm: null, atualizadoEm: agora(), excluido: false, ...jogo });
+    criadas++;
+  }
+  return { criadas, comLore };
 }

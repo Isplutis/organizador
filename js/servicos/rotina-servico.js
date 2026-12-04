@@ -252,14 +252,16 @@ export async function salvarAtividade(dados) {
   const versao = dados.tipo === 'semanal' ? { desde: hoje, vezes: dados.vezes, aleatoria: !!dados.aleatoria } : { desde: hoje, horarios: dados.horarios };
   const outraPessoa = (dados.outraPessoa || '').trim();
   const aguaMl = Math.max(0, Math.round(Number(dados.aguaMl) || 0));
+  // jogo DEPOIS DA QUEDA: nome, lore, área e papel na noite (não criam versão nova)
+  const jogo = {}; for (const k of ['jogoNome', 'jogoLore', 'jogoArea', 'noite']) if (dados[k] !== undefined) jogo[k] = dados[k];
   if (dados.id) {
     const a = await db.atividades.get(dados.id);
     const versoes = (a.versoes || []).filter((v) => v.desde !== hoje).concat(a.agua ? [] : [versao]);
-    await db.atividades.update(a.id, { nome: dados.nome.trim(), modoHora: dados.modoHora, outraPessoa, aguaMl, versoes: a.agua ? a.versoes : versoes, atualizadoEm: agora() });
+    await db.atividades.update(a.id, { nome: dados.nome.trim(), modoHora: dados.modoHora, outraPessoa, aguaMl, versoes: a.agua ? a.versoes : versoes, ...jogo, atualizadoEm: agora() });
   } else {
     await db.atividades.add({
       id: uid(), nome: dados.nome.trim(), tipo: dados.tipo, modoHora: dados.modoHora || 'ate', agua: false, outraPessoa, aguaMl,
-      versoes: [versao], criadoEm: hoje, desativadoEm: null, atualizadoEm: agora(), excluido: false
+      versoes: [versao], criadoEm: hoje, desativadoEm: null, atualizadoEm: agora(), excluido: false, ...jogo
     });
   }
 }

@@ -2,6 +2,9 @@
 import { reactive, computed } from '../../lib/vue.esm-browser.prod.js';
 import { avisar, confirmar } from '../ui.js';
 import * as R from '../servicos/rotina-servico.js';
+import { loreSugerida } from '../jogo/lore.js';
+import { AREAS } from '../jogo/config.js';
+import { areaDe } from '../jogo/fontes.js';
 
 const LETRAS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 
@@ -19,6 +22,7 @@ export default {
       nome: a?.nome || '', tipo: a?.tipo || 'fixo', modoHora: a?.modoHora || 'ate', vezes: v?.vezes || 1, dias,
       aleatoria: !!v?.aleatoria, outraPessoa: a?.outraPessoa || '', temOutra: !!a?.outraPessoa,
       temAgua: (a?.aguaMl || 0) > 0, aguaMl: String(a?.aguaMl || 500),
+      jogoNome: a?.jogoNome || '', jogoLore: a?.jogoLore || '', jogoArea: a?.jogoArea || '', noite: a?.noite || '',
       mesmo: unicos.size <= 1,
       horarios: [...(lista([0, 1, 2, 3, 4, 5, 6].find((d) => hor[d]) ?? 0))],
       porDia: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, [...lista(d)]]))
@@ -39,13 +43,20 @@ export default {
       if (f.mesmo) { const hs = limpa(f.horarios); return hs.length ? `${nomeDias[0].toUpperCase() + nomeDias.slice(1)} ${pre} ${lst(hs)}` + (hs.length > 1 ? ` (${hs.length} marcações por dia).` : '.') : `${nomeDias[0].toUpperCase() + nomeDias.slice(1)}, sem horário (1 marcação por dia).`; }
       return ds.map((d) => { const hs = limpa(f.porDia[d]); return R.DIAS[d].slice(0, 3) + ' ' + (hs.length ? pre + ' ' + lst(hs) : 'sem horário'); }).join(' · ') + '.';
     });
+    // jogo: sugestão de nome/lore/área pelo nome da atividade
+    const areaAuto = computed(() => areaDe({ id: a?.id || '', a: { ...(a || {}), nome: f.nome, jogoArea: '' } }));
+    const sugestao = computed(() => loreSugerida(f.nome, areaAuto.value));
+    const sugerir = () => { const x = sugestao.value; f.jogoNome = x.jogoNome; f.jogoLore = x.jogoLore; f.jogoArea = x.jogoArea; };
     const add = (arr) => arr.push('');
     const rem = (arr, i) => arr.splice(i, 1);
     const limpa = (arr) => [...new Set(arr.filter(Boolean))].sort();
 
     async function salvar() {
       if (!f.nome.trim()) return avisar('Informe o nome');
-      const dados = { id: a?.id, nome: f.nome, tipo: f.tipo, modoHora: f.modoHora, outraPessoa: f.temOutra ? f.outraPessoa : '', aguaMl: f.temAgua ? parseInt(f.aguaMl, 10) : 0 };
+      // sem nome/lore no jogo: usa a sugestão (toda atividade tem lore)
+      if (!f.jogoNome.trim() || !f.jogoLore.trim()) { const x = sugestao.value; if (!f.jogoNome.trim()) f.jogoNome = x.jogoNome; if (!f.jogoLore.trim()) f.jogoLore = x.jogoLore; }
+      const dados = { id: a?.id, nome: f.nome, tipo: f.tipo, modoHora: f.modoHora, outraPessoa: f.temOutra ? f.outraPessoa : '', aguaMl: f.temAgua ? parseInt(f.aguaMl, 10) : 0,
+        jogoNome: f.jogoNome.trim(), jogoLore: f.jogoLore.trim(), jogoArea: f.jogoArea || '', noite: f.noite || '' };
       if (f.temAgua && !(parseInt(f.aguaMl, 10) > 0)) return avisar('Informe os ml de água');
       if (f.temOutra && !f.outraPessoa.trim()) return avisar('Informe o nome da outra pessoa');
       if (!ehAgua) {
@@ -67,7 +78,7 @@ export default {
       if (!(await confirmar({ titulo: `Pausar “${a.nome}”?`, texto: 'Ela sai da rotina a partir de hoje. O histórico fica guardado e você pode reativar nos Ajustes.', ok: 'Pausar' }))) return;
       await R.desativar(a.id); avisar('Atividade pausada'); emit('fechar');
     }
-    return { previa, a, f, ehAgua, resumo, diasSel, add, rem, salvar, desativar, LETRAS, DIAS: R.DIAS };
+    return { sugestao, sugerir, areaAuto, AREAS, previa, a, f, ehAgua, resumo, diasSel, add, rem, salvar, desativar, LETRAS, DIAS: R.DIAS };
   },
   template: `
   <div class="pilha aj aj-form">
@@ -123,6 +134,15 @@ export default {
         <p v-if="f.temOutra" class="dica">Aparece um 3º botão com a inicial. Conta como feita.</p>
         <label class="entre"><span>Ao concluir, somar água</span><input type="checkbox" v-model="f.temAgua" class="check-g"></label>
         <label v-if="f.temAgua" class="entre"><span>Quantidade (ml)</span><input v-model="f.aguaMl" inputmode="numeric" class="qtd"></label>
+      </section>
+      <section class="aj-card">
+        <h3>No jogo (Depois da Queda)</h3>
+        <p class="dica">Toda atividade tem nome e lore. Se deixar em branco, uso a sugestão: <b>{{ sugestao.jogoNome }}</b>.</p>
+        <label class="campo">Nome no jogo <input v-model="f.jogoNome" :placeholder="sugestao.jogoNome"></label>
+        <label class="campo">Lore <textarea v-model="f.jogoLore" rows="2" :placeholder="sugestao.jogoLore"></textarea></label>
+        <label class="campo">Área <select v-model="f.jogoArea"><option value="">Automática ({{ AREAS[areaAuto]?.nome }})</option><option v-for="(x, k) in AREAS" :key="k" :value="k">{{ x.nome }} ({{ x.rnome }})</option></select></label>
+        <label class="campo">Se o trabalho estender <select v-model="f.noite"><option value="">Não muda</option><option value="estudo">É o estudo da noite (encolhe)</option><option value="fogueira">É o tempo com a Lavinia (protegido)</option><option value="fim">É o fim do trabalho (vai para a hora em que parei)</option></select></label>
+        <button type="button" class="btn" @click="sugerir">Usar a sugestão</button>
       </section>
 
       <div class="aj-previa"><b>Vai aparecer:</b> {{ previa }}<template v-if="a"> Vale de hoje em diante; o histórico não muda.</template></div>

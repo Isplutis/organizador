@@ -6,6 +6,9 @@ import { AREAS, faixaMoral, MORAL, TAMANHOS, LAZER } from './config.js';
 import * as CH from './chamados-servico.js';
 import { opcoesTroca } from './radio.js';
 import ChamadosLista from './chamados-lista.js';
+import Rotina2027 from './rotina-2027-ui.js';
+import * as DS from '../servicos/dia-servico.js';
+import { db, vivo } from '../db.js';
 
 const FAIXA = { firme: ['Firme', '#8FC27A'], abalada: ['Abalada', '#F2C14A'], critica: ['Crítica', '#E8695C'] };
 const LUA = { animada: 'A Lua está animada', tranquila: 'A Lua cochila perto do fogo', preocupada: 'A Lua está inquieta', abatida: 'A Lua está abatida' };
@@ -13,7 +16,7 @@ const fmtData = (s) => s.split('-').reverse().join('/');
 const difDias = (a, b) => Math.round((new Date(a + 'T12:00') - new Date(b + 'T12:00')) / 864e5);
 
 export default {
-  components: { Modal, ChamadosLista },
+  components: { Modal, ChamadosLista, Rotina2027 },
   props: { calc: { type: Object, default: null } },
   emits: ['ir'],
   setup(props) {
@@ -91,7 +94,18 @@ export default {
       avisar('+' + L.xp + ' XP · ' + L.nome + (sub === 'livroFim' ? ' · baú garantido!' : ''));
     }
     const desfazerLazer = async () => { if (ultimoLazer.value) { await CH.desfazerRegistro(ultimoLazer.value.id); avisar('Último registro desfeito'); } };
-    return { radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
+    // ---------- trabalho estendeu ----------
+    const planoHoje = vivo(() => db.meta.get('diaPlano-' + hoje), null);
+    const trabFim = computed(() => planoHoje.value?.trabalhoFim || '');
+    const trab = ref(null);
+    const agoraHM = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+    const abrirTrab = () => { trab.value = { fim: trabFim.value || agoraHM() }; };
+    async function salvarTrab(limpar = false) {
+      await DS.trabalhoEstendeu(hoje, limpar ? null : trab.value.fim); trab.value = null;
+      avisar(limpar ? 'Noite de volta ao normal' : 'A noite foi reorganizada a partir das ' + (planoHoje.value?.trabalhoFim || ''));
+    }
+    const r27 = ref(false);
+    return { trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
       E, jogo, diaN, faixaSem, faixaHoje, lavinia, LUA, recursos, posto, ultimo, descansoHoje, descansoValeu, dash, comecar, descansar, cfg, abrirCfg, salvarCfg, voltarApresentacao, MORAL, fmtData };
   },
   template: `
@@ -159,11 +173,18 @@ export default {
         </div>
         <p v-if="ultimo" class="tj-ev">{{ fmtData(ultimo.data) }} · {{ ultimo.texto }}</p>
         <div class="tj-acoes">
+          <button class="tj-btn2" :class="{ on: !!trabFim }" @click="abrirTrab">{{ trabFim ? 'Parei às ' + trabFim : 'Trabalho estendeu' }}</button>
           <button class="tj-btn2" :class="{ on: descansoHoje }" @click="descansar">{{ descansoHoje ? (descansoValeu ? 'Descansando hoje ✓' : 'Descanso da semana já usado') : 'Descansar hoje' }}</button>
         </div>
       </div>
     </template>
     <div v-else class="tj-corpo"><p class="tj-txt">Carregando a jornada…</p></div>
+    <Rotina2027 v-if="r27" @fechar="r27 = false"/>
+    <Modal v-if="trab" titulo="Trabalho estendeu" @fechar="trab = null">
+      <p class="dica">A noite se reorganiza a partir da hora em que você parou: o estudo da noite encolhe (abaixo de 20 min sai do dia, sem contar falha) e o tempo com a Lavinia fica protegido.</p>
+      <label class="campo">Parei de trabalhar às <input type="time" v-model="trab.fim"></label>
+      <div class="acoes"><button v-if="trabFim" class="btn" @click="salvarTrab(true)">Voltar ao normal</button><span class="espaco"></span><button class="btn" @click="trab = null">Cancelar</button><button class="btn primario" :disabled="!trab.fim" @click="salvarTrab()">Salvar</button></div>
+    </Modal>
     <ChamadosLista v-if="lista" :chamados="chamados" @fechar="lista = false"/>
     <Modal v-if="neg" :titulo="neg.x.c.jogoNome || neg.x.c.nome" @fechar="neg = null">
       <template v-if="neg.modo === 'menu'">
@@ -187,6 +208,7 @@ export default {
     <Modal v-if="cfg" titulo="Jornada" @fechar="cfg = null">
       <label class="campo">Início da jornada <input type="date" v-model="cfg.inicio"></label>
       <p class="dica">Mudar a data recalcula o jogo a partir dela. Use na virada para começar em 01/01/2027. Nenhum registro do app é apagado.</p>
+      <button class="btn" style="width:100%;margin:6px 0" @click="cfg = null; r27 = true">Montar a rotina de 2027</button>
       <div class="acoes"><button class="btn" @click="voltarApresentacao">Voltar à apresentação</button><span class="espaco"></span><button class="btn" @click="cfg = null">Cancelar</button><button class="btn primario" @click="salvarCfg">Salvar</button></div>
     </Modal>
   </div>`
