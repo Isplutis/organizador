@@ -55,13 +55,22 @@ export function jogoVivo(calcExterno = null) {
   // minutos de Pós por semana (segunda-feira), para a trava da passagem de região
   const sessoesPos = vivo(async () => (await db.sessoes.toArray()).filter((x) => !x.excluido && x.cursoId === 'pos-puc'), []);
   const posSemanas = computed(() => { const r = {}; for (const x of sessoesPos.value) { const d = new Date(x.data + 'T12:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); const k = d.toISOString().slice(0, 10); r[k] = (r[k] || 0) + (x.minutos || 0); } return r; });
+  // Pós concluída (todas as disciplinas cadastradas e todas as aulas feitas): a trava da Pós deixa de existir
+  const posConcluida = vivo(async () => {
+    const c = await db.cursos.get('pos-puc'); if (!c) return false;
+    const ds = (await db.disciplinas.toArray()).filter((d) => d.cursoId === 'pos-puc' && !d.excluido);
+    if (!ds.length || ds.length < (c.totalDisciplinas || 0)) return false;
+    const ids = new Set(ds.map((d) => d.id)), us = new Set((await db.unidades.toArray()).filter((u) => ids.has(u.disciplinaId) && !u.excluido).map((u) => u.id));
+    const au = (await db.aulas.toArray()).filter((a) => us.has(a.unidadeId) && !a.excluido);
+    return au.length > 0 && au.every((a) => a.concluida);
+  }, false);
   const calc = calcExterno || calcProprio(hoje);
   const estado = computed(() => {
     const j = jogo.value;
     if (!j?.inicio || !calc.value) return null;
     try {
       const dias = diasDoJogo(calc.value, { inicio: j.inicio, hoje, descansos: new Set(j.descansos || []), bonus: bonusFinancas(lancDatas.value), radios: radios.value, chamados: chamados.value.filter((c) => !c.excluido), registros: registros.value, metas: metas.value });
-      return simular(dias, livro.value, { desafios: desafiosResolvidos(registros.value), posSemanas: posSemanas.value, maquina: niveisMaquina(registros.value) });
+      return simular(dias, livro.value, { desafios: desafiosResolvidos(registros.value), posSemanas: posSemanas.value, maquina: niveisMaquina(registros.value), posConcluida: posConcluida.value });
     } catch (e) { console.error('[jogo]', e); return null; }
   });
   return { estado, jogo, hoje, chamados, registros, radios };

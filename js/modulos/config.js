@@ -9,7 +9,7 @@ import { hojeStr } from '../servicos/rotina-servico.js';
 import * as F from '../servicos/fin-servico.js';
 import { sync, conectar, resolverPrimeira, desconectar, sincronizar, carregarLogin, ID_FIXO } from '../sync.js';
 
-export const VERSAO = '1.24.0';
+export const VERSAO = '1.25.0';
 
 export default {
   components: { Modal },
@@ -65,8 +65,6 @@ export default {
     const fmtData = (s) => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : 'nunca';
     const sec = ref(sessionStorage.getItem('cfgSec') || '');
     const irSec = (k) => { sec.value = k; sessionStorage.setItem('cfgSec', k); window.scrollTo(0, 0); };
-    const animAbertura = ref(localStorage.getItem('aberturaAnim') !== '0');
-    watch(animAbertura, (v) => { localStorage.setItem('aberturaAnim', v ? '1' : '0'); avisar(v ? 'Animações da abertura ligadas' : 'Animações da abertura desligadas'); });
     const diasBk = computed(() => bkUlt.value ? Math.floor((Date.now() - new Date(bkUlt.value + 'T12:00:00')) / 864e5) : null);
     const secoes = computed(() => [
       { k: 'sync', n: 'Sincronização', ic: 'nuvem', info: sync.conectado ? estadoTxt.value + ' · último ' + ultimoTxt.value : 'desconectado', st: sync.conectado ? (sync.estado === 'reconectar' || sync.estado === 'erro' ? 'alerta' : 'ok') : 'alerta' },
@@ -101,7 +99,7 @@ export default {
         await contarLp();
       } catch (e) { avisar(e.message); } finally { lp.ocupado = false; }
     }
-    return { icone, lp, GRUPOS: LP.GRUPOS, fmtD, finAberta, totalLp, alternarLp, pedirLimpeza, executarLimpeza, animAbertura, sec, irSec, secoes, tituloSec, abrirAjustes, bkUlt, bk, baixar, escolherArquivo, restaurar, fmtData, inicioData, salvarInicio, ID_FIXO, persistente, VERSAO, sync, clientId, ocupado, pergunta, ligar, escolher, agora, sair, ultimoTxt, estadoTxt };
+    return { icone, lp, GRUPOS: LP.GRUPOS, fmtD, finAberta, totalLp, alternarLp, pedirLimpeza, executarLimpeza, sec, irSec, secoes, tituloSec, abrirAjustes, bkUlt, bk, baixar, escolherArquivo, restaurar, fmtData, inicioData, salvarInicio, ID_FIXO, persistente, VERSAO, sync, clientId, ocupado, pergunta, ligar, escolher, agora, sair, ultimoTxt, estadoTxt };
   },
   template: `
   <section class="pilha cfg">

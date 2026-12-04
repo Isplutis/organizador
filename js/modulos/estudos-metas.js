@@ -8,6 +8,7 @@ import { casaVivo } from '../servicos/casa-servico.js';
 import { diasDeEstudo } from '../servicos/estudos-servico.js';
 import * as F from '../servicos/fin-servico.js';
 import * as P from '../servicos/pessoal-servico.js';
+import { metasVivas } from '../servicos/metas-vivas.js';
 
 const PERIODOS = { ano: 'Ano', trimestre: 'Trimestre', mes: 'Mês', livre: 'Livre' };
 const ICONES = { estudo: '⏱', duo: '🔥', agua: '💧', rotina: '✅', leituras: '📚', caixinha: '💰', manual: '✍️', pos: '🎓', posDias: '📘', atividade: '✅', chamado: '📻' };
@@ -16,55 +17,7 @@ const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0
 export default {
   components: { Modal },
   setup() {
-    const hoje = hojeStr();
-    const metas = vivo(() => db.pMetas.toArray(), []);
-    const leituras = vivo(() => db.pLeituras.toArray(), []);
-    const sessoes = vivo(() => db.sessoes.toArray(), []);
-    const atividades = vivo(() => db.atividades.toArray(), []), marcacoes = vivo(() => db.marcacoes.toArray(), []), agua = vivo(() => db.agua.toArray(), []);
-    const viagens = vivo(() => db.viagens.toArray(), []), cfg = vivo(() => lerCfgAgua(), null), inicioCont = vivo(() => db.meta.get('inicioContagem'), null);
-    const metasEstudo = vivo(async () => Object.fromEntries((await db.meta.filter((m) => m.chave.startsWith('estudoMeta-')).toArray()).map((m) => [m.chave, m.minutos])), {});
-    const finLiberado = F.desbloqueadoRecente();
-    const finRaw = vivo(async () => finLiberado ? { contas: await db.fContas.toArray(), cartoes: await db.fCartoes.toArray(), categorias: await db.fCategorias.toArray(), caixinhas: await db.fCaixinhas.toArray(), fixas: await db.fFixas.toArray(), lancs: await db.fLanc.toArray(), inicio: await db.meta.get('finInicio') } : null, null);
-    const caixas = computed(() => {
-      const r = finRaw.value; if (!r) return null;
-      const f = F.criarFin({ ...r, cotacao: 5.3, hoje, inicio: r.inicio?.data || '' }, 'tudo');
-      return Object.fromEntries(f.metas.map((x) => [x.id, { saldo: x.saldo, nome: x.nome }]));
-    });
-    const casaDados = casaVivo(), planosDia = vivo(() => DS.lerPlanos(), {}), diaCfg = vivo(() => DS.lerCfg(), DS.CFG_PADRAO);
-    const calc = computed(() => cfg.value && criarCalc({ casa: casaDados.value, planos: planosDia.value, diaCfg: diaCfg.value, atividades: atividades.value, marcacoes: marcacoes.value, agua: agua.value, cfg: cfg.value, hoje, viagens: viagens.value, estudoDias: diasDeEstudo(sessoes.value, metasEstudo.value), inicio: inicioCont.value?.data || '' }));
-    // fontes do jogo: aulas da Pós, dias com meta da Pós, atividades da Rotina, Chamados do rádio
-    const aulas = vivo(() => db.aulas.toArray(), []), unidades = vivo(() => db.unidades.toArray(), []), disciplinas = vivo(() => db.disciplinas.toArray(), []);
-    const jCh = vivo(() => db.jChamados.toArray(), []), jReg = vivo(() => db.jRegistros.toArray(), []);
-    // Duolingo/alemão e Chess.com
-    const ccCache = vivo(() => db.meta.get('chesscomCache'), null), xPart = vivo(() => db.xPartidas.toArray(), []);
-    const lUni = vivo(() => db.lUnidades.toArray(), []), lIt = vivo(() => db.lItens.toArray(), []);
-    const ccRating = (ritmo) => ccCache.value?.[ritmo] ?? null;
-    const ccPartidas = computed(() => xPart.value.filter((p) => !p.excluido && p.origem === 'chesscom').map((p) => ({ data: p.data, resultado: p.resultado })));
-    const deUnidades = computed(() => lUni.value.filter((u) => !u.excluido && (u.idioma || 'de') === 'de' && u.status === 'concluida' && u.fim).map((u) => u.fim));
-    const dePalavras = computed(() => lIt.value.filter((x) => !x.excluido && (x.idioma || 'de') === 'de').map((x) => x.dataCriacao || String(x.criadoEm || '').slice(0, 10)));
-    const posAulas = computed(() => {
-      const disc = new Set(disciplinas.value.filter((d) => d.cursoId === 'pos-puc' && !d.excluido).map((d) => d.id));
-      const uni = new Set(unidades.value.filter((u) => disc.has(u.disciplinaId) && !u.excluido).map((u) => u.id));
-      return aulas.value.filter((a) => !a.excluido && a.concluida && a.concluidaEm && uni.has(a.unidadeId)).map((a) => a.concluidaEm);
-    });
-    const posDias = computed(() => diasDeEstudo(sessoes.value, metasEstudo.value));
-    const atividadeDias = (txt) => {
-      const t = norm(txt); if (!t) return new Set();
-      const ids = new Set(atividades.value.filter((a) => !a.excluido && norm(a.nome).includes(t)).map((a) => a.id));
-      return new Set(marcacoes.value.filter((m) => ids.has(m.atividadeId) && (m.valor === 'f' || m.valor === 'o')).map((m) => m.data));
-    };
-    const chamadoDatas = (txt) => {
-      const t = norm(txt); if (!t) return [];
-      const ids = new Set(jCh.value.filter((c) => !c.excluido && (norm(c.nome).includes(t) || norm(c.jogoNome).includes(t))).map((c) => c.id));
-      return jReg.value.filter((r) => !r.excluido && r.tipo === 'chamado' && ids.has(r.chamadoId)).map((r) => r.data);
-    };
-    const duoDias = computed(() => new Set(marcacoes.value.filter((m) => m.atividadeId === 'duolingo' && (m.valor === 'f' || m.valor === 'o')).map((m) => m.data)));
-    const lista = computed(() => {
-      const c = calc.value;
-      return P.calcularMetas(metas.value, { hoje, sessoes: sessoes.value, leituras: leituras.value, duoDias: duoDias.value, caixinhas: caixas.value, posAulas: posAulas.value, posDias: posDias.value, atividadeDias, chamadoDatas, ccRating, ccPartidas: ccPartidas.value, deUnidades: deUnidades.value, dePalavras: dePalavras.value,
-        aguaDia: (s) => c ? c.litros(s) >= c.cfgEm(s).limiar : false,
-        rotinaDia: (s) => { const d = c?.dia(s); return d && !d.viagem && !d.antes ? d : null; } });
-    });
+    const { hoje, metas, lista, caixas, finLiberado, atividades, jCh } = metasVivas();
     const filtro = ref('ativas');
     const ativas = computed(() => lista.value.filter((m) => m.estado !== 'concluida' && m.estado !== 'encerrada').sort((a, b) => a.fim.localeCompare(b.fim)));
     const concluidas = computed(() => lista.value.filter((m) => m.estado === 'concluida').sort((a, b) => (b.concluidaEm || b.fim).localeCompare(a.concluidaEm || a.fim)));
@@ -72,8 +25,6 @@ export default {
     const grupos = computed(() => GRUPOS.map((k) => ({ k, ...P.PRAZOS[k], itens: ativas.value.filter((m) => m.prazo === k) })).filter((g) => g.itens.length));
     async function combinadas() { const n = await P.usarMetasCombinadas(); avisar(n ? `${n} metas de 2027 adicionadas` : 'As metas combinadas já estão aqui'); }
     const visiveis = computed(() => (filtro.value === 'concluidas' ? concluidas.value : encerradas.value));
-    // guarda o dia em que a meta foi batida (uma vez)
-    watch(lista, (l) => { for (const m of l) if (m.estado === 'concluida' && !m.concluidaEm) db.pMetas.update(m.id, { concluidaEm: hoje, atualizadoEm: new Date().toISOString() }); });
     const icone = (m) => (m.tipo === 'manual' ? ICONES.manual : ICONES[m.fonte] || '🎯');
     // quanto falta e em que ritmo para bater no prazo
     function ritmo(m) {

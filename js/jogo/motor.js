@@ -44,7 +44,7 @@ export function infoPosto(p) {
 // ---------- Simulação ----------
 // opcoes: { desafios: [{ posto, sub, data }], posSemanas: { 'segunda AAAA-MM-DD': minutos } | null, maquina: [{ nivel, data }] }
 export function simular(dias, livro = [], opcoes = {}) {
-  const { desafios = [], posSemanas = null, maquina = [] } = opcoes;
+  const { desafios = [], posSemanas = null, maquina = [], posConcluida = false } = opcoes;
   const E = {
     xp: 0, atributos: Object.fromEntries(Object.keys(AREAS).map((k) => [k, 0])),
     recursos: Object.fromEntries(RECURSOS.map((r) => [r, 0])),
@@ -56,7 +56,7 @@ export function simular(dias, livro = [], opcoes = {}) {
   // desafios: o que falta para conquistar o posto atual (até a data)
   const resolvido = (posto, sub, data) => desafios.some((d) => d.posto === posto && d.sub === sub && d.data <= data);
   const posOk = (data) => {
-    if (!posSemanas) return true; // sem dados da Pós: não bloqueia
+    if (!posSemanas || posConcluida) return true; // sem dados da Pós ou Pós concluída: não bloqueia
     const seg = segunda(data); let ok = 0;
     for (let i = 1; i <= DESAFIO.pos.semanas; i++) { const d = new Date(seg + 'T12:00'); d.setDate(d.getDate() - 7 * i); if ((posSemanas[d.toISOString().slice(0, 10)] || 0) >= DESAFIO.pos.minutosSemana) ok++; }
     return ok >= DESAFIO.pos.semanas;

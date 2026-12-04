@@ -10,6 +10,9 @@ import Rotina2027 from './rotina-2027-ui.js';
 import { DesafioAlemao, DesafioTome, DesafioMaquina } from './desafios-ui.js';
 import * as DZ from './desafios-servico.js';
 import { MAQUINA } from '../dados/desafios.js';
+import { metasVivas } from '../servicos/metas-vivas.js';
+// roda em segundo plano no Início: registra metas concluídas (o XP entra mesmo sem abrir a aba Metas)
+const MetasVigia = { setup() { metasVivas(); return {}; }, template: '<span hidden></span>' };
 import { DESAFIO } from './config.js';
 import * as DS from '../servicos/dia-servico.js';
 import { db, vivo } from '../db.js';
@@ -20,7 +23,7 @@ const fmtData = (s) => s.split('-').reverse().join('/');
 const difDias = (a, b) => Math.round((new Date(a + 'T12:00') - new Date(b + 'T12:00')) / 864e5);
 
 export default {
-  components: { Modal, ChamadosLista, Rotina2027, DesafioAlemao, DesafioTome, DesafioMaquina },
+  components: { Modal, ChamadosLista, Rotina2027, DesafioAlemao, DesafioTome, DesafioMaquina, MetasVigia },
   props: { calc: { type: Object, default: null } },
   emits: ['ir'],
   setup(props) {
@@ -109,6 +112,7 @@ export default {
       avisar(limpar ? 'Noite de volta ao normal' : 'A noite foi reorganizada a partir das ' + (planoHoje.value?.trabalhoFim || ''));
     }
     const r27 = ref(false);
+    const vigiar = ref(false); setTimeout(() => { vigiar.value = true; }, 4000); // depois que o Início carregou
     // ---------- desafios de conhecimento ----------
     const vocab = vivo(async () => (await db.lItens.toArray()).filter((x) => !x.excluido && (x.idioma || 'de') === 'de'), []);
     const dz = ref(null); // 'alemao' | 'tome' | 'maquina'
@@ -135,7 +139,7 @@ export default {
       if (n >= 5) { const mes = hoje.slice(0, 7); const hm = e.historico.filter((h) => h.data.startsWith(mes)); const ms = hm.filter((h) => h.moral != null && !h.descanso); const firmes = ms.filter((h) => h.moral >= MORAL.firme && !h.aberto).length; r.push({ t: 'Relatório do mês', v: `${hm.reduce((a, h) => a + (h.xp || 0), 0)} XP · moral média ${ms.length ? Math.round(ms.reduce((a, h) => a + h.moral, 0) / ms.length) : '–'} · ${firmes} dias firmes · ${regsVivos.value.filter((x) => x.tipo === 'chamado' && x.data.startsWith(mes)).length} Chamados` }); }
       return r;
     });
-    return { vocab, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
+    return { vigiar, vocab, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
       E, jogo, diaN, faixaSem, faixaHoje, lavinia, LUA, recursos, posto, ultimo, descansoHoje, descansoValeu, dash, comecar, descansar, cfg, abrirCfg, salvarCfg, voltarApresentacao, MORAL, fmtData };
   },
   template: `
@@ -223,6 +227,7 @@ export default {
       </div>
     </template>
     <div v-else class="tj-corpo"><p class="tj-txt">Carregando a jornada…</p></div>
+    <MetasVigia v-if="vigiar && jogo && jogo.inicio"/>
     <Rotina2027 v-if="r27" @fechar="r27 = false"/>
     <DesafioAlemao v-if="dz === 'alemao'" :regiao="posto.regiao" :posto="E.posto" :vocab="vocab" @fechar="dz = null"/>
     <DesafioTome v-if="dz === 'tome'" :regiao="posto.regiao" :posto="E.posto" @fechar="dz = null"/>

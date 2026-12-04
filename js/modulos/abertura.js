@@ -8,14 +8,12 @@ import * as DS from '../servicos/dia-servico.js';
 import { casaVivo } from '../servicos/casa-servico.js';
 import { diasDeEstudo, ofensiva } from '../servicos/estudos-servico.js';
 import * as SO from '../servicos/sono-servico.js';
-import { TRANS } from './abertura-dados.js';
 
 export { FRASES };
 const hojeLocal = () => { const d = new Date(), z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
 const FUNDO = { amanhecer: '#171A36', dia: '#13283A', entardecer: '#1C1430', noite: '#0B1530' };
 const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-export const animLigada = () => localStorage.getItem('aberturaAnim') !== '0';
 // Viradas do dia (minutos): a troca entre cenas leva 1 hora, centrada na virada.
 const VIRADAS = [[300, 'noite', 'amanhecer'], [480, 'amanhecer', 'dia'], [1020, 'dia', 'entardecer'], [1140, 'entardecer', 'noite']];
 export const periodo = (m) => (m >= 1140 || m < 300) ? 'noite' : m < 480 ? 'amanhecer' : m < 1020 ? 'dia' : 'entardecer';
@@ -104,17 +102,11 @@ export default {
     };
     const palco = computed(() => ({ transform: `translate(-50%,-50%) scale(${esc.value})`, '--e': esc.value, '--mx': mx.value + 'px', '--my': my.value + 'px' }));
     // transição
-    const anim = false; // animações de transição removidas a pedido (03/12/2026): só esmaece, no celular e no PC
+    // animações de transição removidas a pedido (03/12/2026): só esmaece, no celular e no PC
+    const anim = false, animar = computed(() => false), fx = computed(() => '');
     const fase = ref('ab'), trans = ref(dom.value);
     medir(); addEventListener('resize', medir);
-    // no PC não há animação de transição: só a paisagem, que esmaece ao seguir
-    const animar = computed(() => anim && !pc.value);
-    const TR = computed(() => TRANS);
     watch(dom, (k) => { if (fase.value === 'ab') trans.value = k; });
-    // as peças da transição já ficam prontas (escondidas) e as imagens já carregadas, para não engasgar no início
-    const fx = computed(() => (animar.value ? TR.value[trans.value].html : ''));
-    const precarregar = (k) => (TR.value[k].html.match(/img\/abertura\/[\w.-]+\.webp/g) || []).concat('img/abertura/' + pre.value + k + '.webp').forEach((u) => { const im = new Image(); im.src = u; im.decode?.().catch(() => {}); });
-    if (animar.value) precarregar(trans.value); watch([trans, pc], () => animar.value && precarregar(trans.value));
     let tFim = null;
     const arrasto = ref(0), segurando = ref(false);
     function ir() {
@@ -122,7 +114,7 @@ export default {
       document.body.classList.remove('com-abertura');
       arrasto.value = 0; segurando.value = false;
       fase.value = 'indo';
-      const dur = animar.value ? TR.value[trans.value].dur * 1000 : 450;
+      const dur = 450;
       tFim = setTimeout(() => emit('fechar'), dur + 60);
     }
     let x0 = null, y0 = 0;
