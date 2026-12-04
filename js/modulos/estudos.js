@@ -9,10 +9,11 @@ import Duolingo from './duolingo.js';
 import Cursos from './estudos-cursos.js';
 import Metas from './estudos-metas.js';
 import Leituras from './estudos-leituras.js';
+import Ano from './estudos-2027.js';
 import { icone } from '../icones.js';
 
 export default {
-  components: { Curso, Disciplina, Duolingo, Cursos, Metas, Leituras },
+  components: { Curso, Disciplina, Duolingo, Cursos, Metas, Leituras, Ano },
   setup() {
     const dados = {
       cursos: vivo(() => db.cursos.filter((c) => !c.excluido).toArray(), []),
@@ -40,7 +41,7 @@ export default {
     // guarda a meta da semana para a rotina "Estudar a Pós"
     watch(() => pos.value?.plano?.metaSem, (m) => { if (m) E.registrarMetaSemana(pos.value.seg, m); }, { immediate: true });
 
-    const aba = ref(sessionStorage.getItem('estudosAba') || 'pos');
+    const aba = ref(sessionStorage.getItem('estudosAba') || 'ano');
     const irAba = (k) => { aba.value = k; sessionStorage.setItem('estudosAba', k); tela.value = null; };
     const tela = ref(null); // { cursoId, disciplinaId } ou { cursoId } (curso livre)
     { const cid = sessionStorage.getItem('estudosAbrirCurso'); if (cid) { sessionStorage.removeItem('estudosAbrirCurso'); tela.value = { cursoId: cid }; } }
@@ -71,6 +72,7 @@ export default {
       </div>
     </section>
     <div v-if="!tela" class="abas-seg">
+      <button :class="{ ativo: aba==='ano' }" @click="irAba('ano')">2027</button>
       <button :class="{ ativo: aba==='pos' }" @click="irAba('pos')">Pós</button>
       <button :class="{ ativo: aba==='duo' }" @click="irAba('duo')">Duolingo</button>
       <button :class="{ ativo: aba==='cursos' }" @click="irAba('cursos')">Cursos</button>
@@ -79,6 +81,7 @@ export default {
     </div>
     <Disciplina v-if="tela && tela.disciplinaId" :curso-id="tela.cursoId" :disciplina-id="tela.disciplinaId"></Disciplina>
     <Curso v-else-if="tela && tela.cursoId" :curso-id="tela.cursoId" :voltar="true"></Curso>
+    <Ano v-else-if="aba==='ano'" :ofensiva="resumo.ofen" @ir="irAba"></Ano>
     <Curso v-else-if="aba==='pos'" curso-id="pos-puc"></Curso>
     <Duolingo v-else-if="aba==='duo'"></Duolingo>
     <Metas v-else-if="aba==='metas'"></Metas>
