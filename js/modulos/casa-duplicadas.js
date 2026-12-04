@@ -9,7 +9,9 @@ const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-
 const PARE = new Set(['a', 'o', 'as', 'os', 'de', 'da', 'do', 'das', 'dos', 'e', 'no', 'na']);
 const pal = (n) => new Set(n.split(' ').filter((w) => w && !PARE.has(w)).map((w) => (w.length > 3 ? w.replace(/s$/, '') : w)));
 // iguais (ignorando plural e artigos) ou uma contida na outra com pelo menos 2 palavras em comum
-const parecido = (a, b) => { const A = pal(a), B = pal(b); const [p, g] = A.size <= B.size ? [A, B] : [B, A]; return p.size > 0 && [...p].every((w) => g.has(w)) && (p.size === g.size || p.size >= 2); };
+// a ação (1ª palavra) precisa ser a mesma: "Café da manhã" não é "Lavar louça (café da manhã)"
+const acao = (n) => [...pal(n)][0] || '';
+const parecido = (a, b) => { if (acao(a) !== acao(b)) return false; const A = pal(a), B = pal(b); const [p, g] = A.size <= B.size ? [A, B] : [B, A]; return p.size > 0 && [...p].every((w) => g.has(w)) && (p.size === g.size || p.size >= 2); };
 
 export default {
   components: { Modal },

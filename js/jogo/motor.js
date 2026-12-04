@@ -185,7 +185,8 @@ export function simular(dias, livro = [], opcoes = {}) {
   for (const [d, ls] of Object.entries(livroPorDia)) if (ultimo && d > ultimo) ls.forEach(aplicarLivro);
 
   // resumo
-  const contam = E.historico.filter((h) => h.moral != null && !h.descanso && !h.viagem);
+  // moral da semana: só dias fechados (o dia de hoje em andamento não derruba a média)
+  const contam = E.historico.filter((h) => h.moral != null && !h.descanso && !h.viagem && !h.aberto);
   const ult7 = contam.slice(-7);
   E.moralSemana = ult7.length ? Math.round(ult7.reduce((s, h) => s + h.moral, 0) / ult7.length) : null;
   E.faixaSemana = faixaMoral(E.moralSemana);
