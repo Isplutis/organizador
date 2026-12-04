@@ -1,7 +1,8 @@
 // DEPOIS DA QUEDA — widget "Turno de hoje" (topo do Início).
 import { ref, computed, watch } from '../../lib/vue.esm-browser.prod.js';
 import { avisar, confirmar, Modal } from '../ui.js';
-import { jogoVivo, iniciarJogo, alternarDescanso, salvarJogo } from './jogo-servico.js';
+import { jogoVivo, iniciarJogo, alternarDescanso, salvarJogo, limparDuplicadasLua } from './jogo-servico.js';
+import { salvarLeitura } from '../servicos/pessoal-servico.js';
 import { AREAS, faixaMoral, MORAL, TAMANHOS, LAZER } from './config.js';
 import * as CH from './chamados-servico.js';
 import { opcoesTroca } from './radio.js';
@@ -112,6 +113,28 @@ export default {
       avisar(limpar ? 'Noite de volta ao normal' : 'A noite foi reorganizada a partir das ' + (planoHoje.value?.trabalhoFim || ''));
     }
     const r27 = ref(false);
+    limparDuplicadasLua();
+    // ---------- aleatórias da Rotina → Chamados ----------
+    const atividadesTodas = vivo(() => db.atividades.toArray(), []);
+    const aleatorias = computed(() => CH.aleatoriasAtivas(atividadesTodas.value, hoje));
+    async function migrarAleatorias() {
+      const n = aleatorias.value.length;
+      if (!(await confirmar({ titulo: `Virar ${n} aleatória(s) em Chamados?`, texto: aleatorias.value.map((a) => a.nome).join(', ') + '. Cada uma vira um Chamado com a mesma frequência por semana e sai da Rotina a partir de hoje (o histórico continua).', ok: 'Virar Chamados' }))) return;
+      const feitos = await CH.aleatoriasParaChamados(atividadesTodas.value); avisar(`${feitos} Chamado(s) criados a partir das aleatórias`);
+    }
+    // ---------- lazer unificado com Hobbies (filme / livro / série terminados) ----------
+    const leiturasHob = vivo(() => db.pLeituras.toArray(), []);
+    const hob = ref(null); // { tipo, titulo, comLavinia }
+    const opcoesHob = computed(() => (hob.value ? leiturasHob.value.filter((l) => !l.excluido && l.tipo === hob.value.tipo && l.status !== 'concluido').map((l) => l.titulo) : []));
+    const abrirHob = (tipo) => { hob.value = { tipo, titulo: '', comLavinia: comLavi.value }; };
+    async function salvarHob() {
+      const h = hob.value, t = h.titulo.trim(); if (!t) return avisar('Dê o nome');
+      const ex = leiturasHob.value.find((l) => !l.excluido && l.tipo === h.tipo && l.titulo.trim().toLowerCase() === t.toLowerCase());
+      const id = await salvarLeitura({ ...(ex ? JSON.parse(JSON.stringify(ex)) : {}), titulo: t, tipo: h.tipo, status: 'concluido' });
+      await db.pLeituras.update(id, { comLavinia: !!h.comLavinia });
+      const L = LAZER[{ livro: 'livroFim', filme: 'filme', serie: 'serieFim' }[h.tipo]];
+      hob.value = null; avisar(`+${L.xp} XP · ${t} entrou em Hobbies como concluído` + (L.bau ? ' · baú garantido!' : ''));
+    }
     const vigiar = ref(false); setTimeout(() => { vigiar.value = true; }, 4000); // depois que o Início carregou
     // ---------- desafios de conhecimento ----------
     const vocab = vivo(async () => (await db.lItens.toArray()).filter((x) => !x.excluido && (x.idioma || 'de') === 'de'), []);
@@ -139,7 +162,7 @@ export default {
       if (n >= 5) { const mes = hoje.slice(0, 7); const hm = e.historico.filter((h) => h.data.startsWith(mes)); const ms = hm.filter((h) => h.moral != null && !h.descanso); const firmes = ms.filter((h) => h.moral >= MORAL.firme && !h.aberto).length; r.push({ t: 'Relatório do mês', v: `${hm.reduce((a, h) => a + (h.xp || 0), 0)} XP · moral média ${ms.length ? Math.round(ms.reduce((a, h) => a + h.moral, 0) / ms.length) : '–'} · ${firmes} dias firmes · ${regsVivos.value.filter((x) => x.tipo === 'chamado' && x.data.startsWith(mes)).length} Chamados` }); }
       return r;
     });
-    return { vigiar, vocab, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
+    return { aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, vocab, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
       E, jogo, diaN, faixaSem, faixaHoje, lavinia, LUA, recursos, posto, ultimo, descansoHoje, descansoValeu, dash, comecar, descansar, cfg, abrirCfg, salvarCfg, voltarApresentacao, MORAL, fmtData };
   },
   template: `
@@ -200,6 +223,7 @@ export default {
         </div>
         <div class="tj-radio">
           <div class="tj-rd-cab"><span class="tj-et">RÁDIO DE HOJE</span><button class="tj-link" @click="lista = true">Chamados ({{ ativos.length }})</button></div>
+          <div v-if="aleatorias.length" class="tj-dz-it"><div class="tj-ch-t"><b>{{ aleatorias.length }} aleatória(s) na Rotina</b><span>Agora elas viram Chamados do rádio.</span></div><button class="tj-btn2" @click="migrarAleatorias">Virar Chamados</button></div>
           <p v-if="!ativos.length" class="tj-txt">Nenhum Chamado na lista. Toque em "Chamados" para usar a lista combinada ou criar os seus.</p>
           <p v-else-if="!radioHoje.length" class="tj-txt">Silêncio no rádio hoje. Nada pendente nas metas.</p>
           <div v-for="x in radioHoje" :key="x.c.id" class="tj-ch" :class="{ feito: x.feito, adiado: x.adiado }">
@@ -212,10 +236,10 @@ export default {
         <div class="tj-lazer">
           <div class="tj-rd-cab"><span class="tj-et">LAZER · BÔNUS</span><label class="tj-lavi"><input type="checkbox" v-model="comLavi"> com a Lavinia</label></div>
           <div class="tj-lz-bt">
-            <button @click="lazer('filme')">Filme<small v-if="lazerHoje.filme">{{ lazerHoje.filme }}</small></button>
+            <button @click="abrirHob('filme')">Filme</button>
             <button @click="lazer('episodio')">Episódio<small v-if="lazerHoje.episodio">{{ lazerHoje.episodio }}</small></button>
             <button @click="lazer('livro')">Leitura<small v-if="lazerHoje.livro">{{ lazerHoje.livro }}</small></button>
-            <button @click="lazer('livroFim')">Terminei um livro</button>
+            <button @click="abrirHob('livro')">Terminei livro/série</button>
           </div>
           <button v-if="ultimoLazer" class="tj-link" @click="desfazerLazer">desfazer último</button>
         </div>
@@ -228,6 +252,14 @@ export default {
     </template>
     <div v-else class="tj-corpo"><p class="tj-txt">Carregando a jornada…</p></div>
     <MetasVigia v-if="vigiar && jogo && jogo.inicio"/>
+    <Modal v-if="hob" :titulo="hob.tipo === 'filme' ? 'Vi um filme' : 'Terminei'" @fechar="hob = null">
+      <div v-if="hob.tipo !== 'filme'" class="seg-visao"><button :class="{ ativo: hob.tipo === 'livro' }" @click="hob.tipo = 'livro'">Livro</button><button :class="{ ativo: hob.tipo === 'serie' }" @click="hob.tipo = 'serie'">Série</button></div>
+      <label class="campo">Nome <input v-model="hob.titulo" list="tj-hob" placeholder="Escolha da sua lista ou digite"></label>
+      <datalist id="tj-hob"><option v-for="t in opcoesHob" :key="t" :value="t"></option></datalist>
+      <label v-if="hob.tipo !== 'livro'" class="tj-lavi"><input type="checkbox" v-model="hob.comLavinia"> com a Lavinia</label>
+      <p class="dica">Entra em Evolução › Hobbies como concluído e dá o bônus no jogo ({{ hob.tipo === 'livro' ? 'Páginas à luz de vela: baú garantido' : hob.tipo === 'serie' ? 'baú garantido' : 'Sessão do projetor' }}).</p>
+      <div class="acoes"><span class="espaco"></span><button class="btn" @click="hob = null">Cancelar</button><button class="btn primario" @click="salvarHob">Salvar</button></div>
+    </Modal>
     <Rotina2027 v-if="r27" @fechar="r27 = false"/>
     <DesafioAlemao v-if="dz === 'alemao'" :regiao="posto.regiao" :posto="E.posto" :vocab="vocab" @fechar="dz = null"/>
     <DesafioTome v-if="dz === 'tome'" :regiao="posto.regiao" :posto="E.posto" @fechar="dz = null"/>

@@ -30,8 +30,9 @@ export function itemDe(o, st) {
 
 // dias: de inicio até hoje (inclusive). descansos: Set de datas marcadas como descanso.
 // bonus: { 'AAAA-MM-DD': [{ id, area }] } — ações que dão XP/recursos mas não pesam na moral (ex.: dia com Finanças registrada)
-export function diasDoJogo(calc, { inicio, hoje, descansos = new Set(), bonus = {}, radios = {}, chamados = [], registros = [], metas = [] }) {
-  const extras = itensDoJogo({ radios, chamados, registros, metas });
+// luaDia(s): itens da aba Lua no dia (remédios, refeições, cuidados) [{ k, feito }] · leituras: Hobbies (concluídos dão bônus)
+export function diasDoJogo(calc, { inicio, hoje, descansos = new Set(), bonus = {}, radios = {}, chamados = [], registros = [], metas = [], luaDia = null, leituras = [] }) {
+  const extras = itensDoJogo({ radios, chamados, registros, metas, leituras });
   const r = [];
   if (!calc || !inicio || inicio > hoje) return r;
   for (let s = inicio; s <= hoje; s = somaDias(s, 1)) {
@@ -39,6 +40,7 @@ export function diasDoJogo(calc, { inicio, hoje, descansos = new Set(), bonus = 
     const itens = calc.ocorrencias(s).map((o) => itemDe(o, calc.status(o, s)));
     for (const b of bonus[s] || []) itens.push({ id: b.id, area: b.area, feito: true, bonus: true });
     itens.push(...(extras[s] || []));
+    if (luaDia) for (const x of luaDia(s)) itens.push({ id: x.k, area: 'laco', feito: !!x.feito, pendente: !x.feito && s === hoje });
     r.push({ data: s, itens, descanso: descansos.has(s), fechado: s < hoje });
   }
   return r;
@@ -52,7 +54,7 @@ export function bonusFinancas(lancs) {
 }
 
 // Chamados do rádio e lazer registrados, por dia
-export function itensDoJogo({ radios = {}, chamados = [], registros = [], metas = [] }) {
+export function itensDoJogo({ radios = {}, chamados = [], registros = [], metas = [], leituras = [] }) {
   const porId = Object.fromEntries(chamados.map((c) => [c.id, c]));
   const regs = registros.filter((r) => !r.excluido);
   const feito = new Set(regs.filter((r) => r.tipo === 'chamado').map((r) => r.ref));
@@ -71,6 +73,13 @@ export function itensDoJogo({ radios = {}, chamados = [], registros = [], metas 
     if (cont[k] > L.max) continue; // teto por dia
     const area = l.sub.startsWith('livro') ? 'foco' : l.comLavinia ? 'laco' : 'disciplina';
     (r[l.data] ||= []).push({ id: 'lz|' + l.id, area, feito: true, bonus: true, xp: L.xp, rec: L.rec, bau: !!L.bau });
+  }
+  // Hobbies concluídos (livro, filme, série) dão o bônus de lazer no dia em que terminaram
+  const FIM = { livro: 'livroFim', filme: 'filme', serie: 'serieFim' };
+  for (const l of leituras) {
+    if (l.excluido || l.status !== 'concluido' || !l.fim || !FIM[l.tipo]) continue;
+    const L = LAZER[FIM[l.tipo]];
+    (r[l.fim] ||= []).push({ id: 'hob|' + l.id, area: l.tipo === 'livro' ? 'foco' : l.comLavinia ? 'laco' : 'disciplina', feito: true, bonus: true, xp: L.xp, rec: L.rec, bau: !!L.bau });
   }
   // metas concluídas: Encomenda / Contrato / Juramento (XP pelo prazo + baú garantido)
   for (const m of metas) {

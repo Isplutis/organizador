@@ -133,15 +133,16 @@ export default {
     const pref = vivo(() => db.meta.get('inicioWidgets'), null);
     const ordem = computed(() => { const o = (pref.value?.ordem || []).filter((k) => WIDGETS.some((w) => w[0] === k)); const novos = WIDGETS.map((w) => w[0]).filter((k) => !o.includes(k)); return [...novos.filter((k) => k === 'turno'), ...o, ...novos.filter((k) => k !== 'turno')]; }); // o Turno do jogo entra no topo mesmo com ordem salva
     const tamanho = (k) => pref.value?.tam?.[k] || WIDGETS.find((w) => w[0] === k)[2];
-    const ocultos = computed(() => new Set(pref.value?.ocultos || []));
+    // v2 (04/12): o Anel do dia fica escondido por padrão (o anel de Moral do Turno faz o papel); quem religar em Personalizar mantém
+    const ocultos = computed(() => new Set([...(pref.value?.ocultos || []), ...(pref.value?.v2 ? [] : ['anel'])]));
     const visiveis = computed(() => ordem.value.filter((k) => !ocultos.value.has(k)));
     const pers = reactive({ aberto: false, ordem: [], ocultos: [], tam: {} });
     const abrirPers = () => Object.assign(pers, { aberto: true, ordem: [...ordem.value], ocultos: [...ocultos.value], tam: Object.fromEntries(WIDGETS.map((w) => [w[0], tamanho(w[0])])) });
     const nomeW = (k) => WIDGETS.find((w) => w[0] === k)?.[1] || k;
     function mover(i, d) { const j = i + d; if (j < 0 || j >= pers.ordem.length) return; const o = [...pers.ordem]; [o[i], o[j]] = [o[j], o[i]]; pers.ordem = o; }
     function alternar(k) { pers.ocultos = pers.ocultos.includes(k) ? pers.ocultos.filter((x) => x !== k) : [...pers.ocultos, k]; }
-    async function salvarPers() { await db.meta.put({ chave: 'inicioWidgets', ordem: [...pers.ordem], ocultos: [...pers.ocultos], tam: { ...pers.tam }, atualizadoEm: new Date().toISOString() }); pers.aberto = false; avisar('Início atualizado'); }
-    const padraoPers = () => Object.assign(pers, { ordem: WIDGETS.map((w) => w[0]), ocultos: [], tam: Object.fromEntries(WIDGETS.map((w) => [w[0], w[2]])) });
+    async function salvarPers() { await db.meta.put({ chave: 'inicioWidgets', v2: true, ordem: [...pers.ordem], ocultos: [...pers.ocultos], tam: { ...pers.tam }, atualizadoEm: new Date().toISOString() }); pers.aberto = false; avisar('Início atualizado'); }
+    const padraoPers = () => Object.assign(pers, { ordem: WIDGETS.map((w) => w[0]), ocultos: ['anel'], tam: Object.fromEntries(WIDGETS.map((w) => [w[0], w[2]])) });
     const ico = (k, n = 14) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k] || ''}</svg>`;
     return { calc, ATIV_PASSEIO: LU.ATIV_PASSEIO, tocarLinha, saudacao, dataTxt, per, proxima, proximaTxt, feitoProxima, linha, setTl, rotina, frase, pulo, arte, paleta, litros, meta, ritmo, garrafa, addGarrafa, lua, passeio, passeioTxt, botaoPasseio,
       freq, fqPag, setFq, fqRolou, fqIr, irDia, casaHoje, casaTodos, marcarCasa, sono, sonoSemana, fmtDur: S.fmtDur, visiveis, tamanho, pers, abrirPers, nomeW, mover, alternar, salvarPers, padraoPers, ico, fmtNum };

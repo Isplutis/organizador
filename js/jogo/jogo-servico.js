@@ -10,6 +10,7 @@ import { simular } from './motor.js';
 import { ESTRUTURAS, CUSTO_NIVEL, CONSERTO, EFEITO } from './config.js';
 import { ROTINA_2027 } from './lore.js';
 import { desafiosResolvidos, niveisMaquina } from './desafios-servico.js';
+import * as LU from '../servicos/lua-servico.js';
 
 // meta 'jogo': { inicio: 'AAAA-MM-DD', descansos: [datas] }
 export async function lerJogo() { return (await db.meta.get('jogo')) || { chave: 'jogo', inicio: '', descansos: [] }; }
@@ -64,12 +65,16 @@ export function jogoVivo(calcExterno = null) {
     const au = (await db.aulas.toArray()).filter((a) => us.has(a.unidadeId) && !a.excluido);
     return au.length > 0 && au.every((a) => a.concluida);
   }, false);
+  // aba Lua (remédios, refeições, cuidados) e Hobbies
+  const luaRegs = vivo(() => db.luaReg.toArray(), []), luaPlanos = vivo(() => db.luaPlanos.toArray(), []), luaCfg = vivo(() => LU.lerCfg(), LU.CFG_PADRAO);
+  const leituras = vivo(() => db.pLeituras.toArray(), []);
   const calc = calcExterno || calcProprio(hoje);
   const estado = computed(() => {
     const j = jogo.value;
     if (!j?.inicio || !calc.value) return null;
     try {
-      const dias = diasDoJogo(calc.value, { inicio: j.inicio, hoje, descansos: new Set(j.descansos || []), bonus: bonusFinancas(lancDatas.value), radios: radios.value, chamados: chamados.value.filter((c) => !c.excluido), registros: registros.value, metas: metas.value });
+      const dias = diasDoJogo(calc.value, { inicio: j.inicio, hoje, descansos: new Set(j.descansos || []), bonus: bonusFinancas(lancDatas.value), radios: radios.value, chamados: chamados.value.filter((c) => !c.excluido), registros: registros.value, metas: metas.value, leituras: leituras.value,
+        luaDia: (d) => LU.itensRotina(d, { regs: luaRegs.value, planos: luaPlanos.value, cfg: luaCfg.value, hoje }) });
       return simular(dias, livro.value, { desafios: desafiosResolvidos(registros.value), posSemanas: posSemanas.value, maquina: niveisMaquina(registros.value), posConcluida: posConcluida.value });
     } catch (e) { console.error('[jogo]', e); return null; }
   });
@@ -107,4 +112,9 @@ export async function criarRotina2027(chaves, loreEm = {}) {
     criadas++;
   }
   return { criadas, comLore };
+}
+
+// Limpeza única: os remédios da Lua vêm da aba Lua (decisão de 04/12); some com os duplicados da rotina 2027
+export async function limparDuplicadasLua() {
+  for (const id of ['r27-coracao', 'r27-pressao']) { const a = await db.atividades.get(id); if (a && !a.excluido) await db.atividades.update(id, { excluido: true, atualizadoEm: agora() }); }
 }

@@ -3,6 +3,9 @@ import { db, uid, agora } from '../db.js';
 import { hojeStr } from '../servicos/rotina-servico.js';
 import { CHAMADOS_SUGERIDOS, NEGOC, RECURSOS } from './config.js';
 import { sortearRadio, segundaDe } from './radio.js';
+import { loreSugerida } from './lore.js';
+import { areaDe } from './fontes.js';
+import { desativar, versaoEm } from '../servicos/rotina-servico.js';
 import { gastar } from './jogo-servico.js';
 
 const somaDias = (s, n) => { const d = new Date(s + 'T12:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
@@ -90,3 +93,19 @@ export async function adiarChamado(dia, chamadoId, custo) {
 // ---------- lazer ----------
 export const registrarLazer = (sub, comLavinia = false, dia = hojeStr()) => registrar({ tipo: 'lazer', sub, comLavinia, data: dia });
 export const desfazerRegistro = (id) => db.jRegistros.update(id, { excluido: true, atualizadoEm: agora() });
+
+// ---------- aleatórias da Rotina → Chamados (decisão de 04/12) ----------
+export function aleatoriasAtivas(atividades, dia = hojeStr()) {
+  return atividades.filter((a) => !a.excluido && !a.desativadoEm && a.tipo === 'semanal' && versaoEm(a.versoes, dia)?.aleatoria);
+}
+// cria um Chamado para cada aleatória (mesma frequência) e pausa a aleatória na Rotina (o histórico continua)
+export async function aleatoriasParaChamados(atividades) {
+  const lista = aleatoriasAtivas(atividades); let n = 0;
+  for (const a of lista) {
+    const v = versaoEm(a.versoes, hojeStr()) || {};
+    const L = loreSugerida(a.nome);
+    await salvarChamado({ id: 'ale-' + a.id, nome: a.nome, jogoNome: a.jogoNome || L.jogoNome, lore: a.jogoLore || L.jogoLore, vezes: v.vezes || 1, periodo: 'semana', tamanho: 'medio', area: a.jogoArea || (L.jogoNome !== a.nome ? L.jogoArea : areaDe({ id: a.id, a })), dias: [], origem: a.id });
+    await desativar(a.id); n++;
+  }
+  return n;
+}

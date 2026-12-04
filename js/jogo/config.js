@@ -56,7 +56,8 @@ export const LAZER = {
   filme: { nome: 'Sessão do projetor', xp: 15, rec: 5, max: 2 },
   episodio: { nome: 'Rolos do projetor', xp: 5, rec: 2, max: 3 },
   livro: { nome: 'Páginas à luz de vela', xp: 10, rec: 5, max: 3 },
-  livroFim: { nome: 'Livro terminado', xp: 100, rec: 30, max: 1, bau: true }
+  livroFim: { nome: 'Livro terminado', xp: 100, rec: 30, max: 1, bau: true },
+  serieFim: { nome: 'Série terminada', xp: 50, rec: 15, max: 2, bau: true }
 };
 // Rádio do dia: quantos Chamados por dia (dias úteis / fim de semana) e teto
 export const RADIO = { util: 1, fimSemana: 2, max: 3 };
