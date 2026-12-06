@@ -13,7 +13,7 @@ const HUES = [0, 20, 35, 45, 55, 75, 95, 120, 150, 160, 175, 190, 210, 220, 240,
 
 export default {
   components: { Modal, Seguranca, BancoConexoes },
-  emits: ['sair'],
+  emits: ['sair', 'aba'],
   setup(props, { emit }) {
     const { fin, D } = inject('fin');
     const sec = ref(sessionStorage.getItem('finAjSec') || '');
@@ -126,6 +126,10 @@ export default {
     <section v-if="!sec" class="lv-pag lv-aj-ind">
       <button v-for="x in secoes" :key="x.k" class="lv-aj-it" @click="irSec(x.k)">
         <span class="lv-aj-ic">{{ x.ic }}</span><span class="lv-aj-t"><b>{{ x.n }}</b><small>{{ x.info }}</small><small v-if="x.alerta" class="lv-med">● {{ x.alerta }}</small></span><span class="lv-aj-s">›</span>
+      </button>
+      <h3 class="f3-tit" style="margin:14px 0 6px">Telas de acompanhamento</h3>
+      <button v-for="x in [['cartoes', '💳', 'Faturas dos cartões', 'compras e faturas por cartão'], ['cat', '🏷️', 'Gastos por categoria', 'o mês por categoria e subcategoria'], ['metas', '🐷', 'Caixinhas', 'guardar para objetivos'], ['assin', '🔁', 'Assinaturas', 'serviços recorrentes'], ['banco', '🔗', 'Banco: revisar lançamentos', 'o que veio do banco espera sua confirmação']]" :key="x[0]" class="lv-aj-it" @click="$emit('aba', x[0])">
+        <span class="lv-aj-ic">{{ x[1] }}</span><span class="lv-aj-t"><b>{{ x[2] }}</b><small>{{ x[3] }}</small></span><span class="lv-aj-s">›</span>
       </button>
     </section>
 

@@ -274,3 +274,5 @@ a { color: var(--acento); }
 .livro .fab { background: #F2A24A !important; color: #14100A !important; }
 .f3-alvo button { text-transform: none; }
 .f3-alvo button::first-letter { text-transform: uppercase; }
+.f3-voltaj { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+.f3-voltaj b { font: 700 16px var(--f-jogo); text-transform: uppercase; letter-spacing: .03em; }

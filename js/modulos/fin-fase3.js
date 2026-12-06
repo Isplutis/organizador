@@ -26,6 +26,7 @@ export const FinHoje = {
     const { finDe, visao, D, hoje, mesAtual, plano, finAtual, rendaPadrao } = usarPlano();
     const { irAba } = inject('fin');
     const invest = vivo(async () => (await db.fInvest.toArray()).filter((i) => !i.excluido), []);
+    const pendBanco = vivo(() => db.fImport.where('status').equals('pendente').count().catch(() => 0), 0);
     const h = computed(() => P.calcHoje(finAtual.value, plano.value, hoje, rendaPadrao.value));
     const lim = computed(() => P.limites(finAtual.value));
     const finAnt = computed(() => finDe(F.addMes(mesAtual, -1)));
@@ -37,10 +38,11 @@ export const FinHoje = {
     const planoAnt = vivo(async () => (await db.fPlanos.get(P.idPlano(F.addMes(mesAtual, -1), visao.value))) || null, null);
     watch([finAnt, planoAnt], () => { P.registrarMes(finAnt.value, planoAnt.value).catch(() => {}); }, { immediate: true });
     const anel = (v, max = 100) => (v / max * 264).toFixed(0) + ' 264';
-    return { h, lim, sd, prox, R, irAba, plano, anel, nomeMes: F.nomeMes, mesAtual };
+    return { pendBanco, h, lim, sd, prox, R, irAba, plano, anel, nomeMes: F.nomeMes, mesAtual };
   },
   template: `
   <div class="f3">
+    <button v-if="pendBanco" class="tj-triagem" @click="irAba('banco')"><span class="tj-et">BANCO CONECTADO</span><b>{{ pendBanco }} lançamento{{ pendBanco > 1 ? 's' : '' }} esperando sua confirmação</b><small>Nada do banco entra em Finanças sem você revisar.</small></button>
     <section v-if="h && !h.semRenda" class="f3-card f3-posso" :class="{ neg: h.resta < 0 }">
       <span class="tj-et">QUANTO POSSO GASTAR HOJE</span>
       <b class="f3-grande">{{ R(Math.max(0, h.resta)) }}</b>

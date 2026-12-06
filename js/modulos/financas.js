@@ -63,10 +63,14 @@ export default {
     const mudarMes = (n) => { mes.value = F.addMes(mes.value, n); };
     const inicioTxt = computed(() => { const d = D.inicio.value?.data; return d && hojeStr() < d ? d.split('-').reverse().join('/') : ''; });
     // Compras dentro de Finanças: lista e despensa funcionam sem a senha; o limite de Mercado aparece quando Finanças está aberta
-    const ABAS = [['hoje', 'Hoje'], ['lanc', 'Lançamentos'], ['planejar', 'Planejar'], ['analises', 'Análises'], ['invest', 'Investimentos'], ['compras', 'Compras'], ['cartoes', 'Cartões'], ['cat', 'Categorias'], ['metas', 'Caixinhas'], ['assin', 'Assinaturas'], ['banco', 'Banco']];
+    const ABAS = [['hoje', 'Hoje'], ['lanc', 'Lançamentos'], ['planejar', 'Planejar'], ['analises', 'Análises'], ['invest', 'Investimentos'], ['compras', 'Compras']];
+    // 06/12: Faturas, Categorias, Caixinhas, Assinaturas e Banco moram em Ajustes de Finanças (abrem com '‹ Ajustes')
+    const NOS_AJUSTES = { cartoes: 'Faturas dos cartões', cat: 'Gastos por categoria', metas: 'Caixinhas', assin: 'Assinaturas', banco: 'Banco: revisar lançamentos' };
+    const abrirDosAjustes = (k) => { config.value = false; aba.value = k; sessionStorage.setItem('finAba', k); window.scrollTo(0, 0); };
+    const voltarAjustes = () => { aba.value = 'hoje'; sessionStorage.setItem('finAba', 'hoje'); config.value = true; };
     const comMes = computed(() => ['lanc', 'cat', 'analises'].includes(aba.value));
     const mercado = computed(() => { if (!liberado.value) return null; const f = F.mesDe(hojeStr()) === mes.value ? fin.value : null; const c = f?.categoriasV.find((x) => /mercado|supermercado/i.test(x.nome) && x.orcamento > 0); return c ? { usado: c.total, limite: c.orcamento, sobra: c.orcamento - c.total } : null; });
-    return { ABAS, comMes, mercado, fmtR: F.fmtR, alertaAj, pendBanco, inicioTxt, AMP, liberado, visao, mudarVisao, aba, irAba, fin, mes, mudarMes, nomeMes: F.nomeMes, form, abrirLanc, config, avisar };
+    return { NOS_AJUSTES, abrirDosAjustes, voltarAjustes, ABAS, comMes, mercado, fmtR: F.fmtR, alertaAj, pendBanco, inicioTxt, AMP, liberado, visao, mudarVisao, aba, irAba, fin, mes, mudarMes, nomeMes: F.nomeMes, form, abrirLanc, config, avisar };
   },
   template: `
   <section v-if="!liberado && aba === 'compras'" class="pilha fin livro">
@@ -76,16 +80,17 @@ export default {
   <template v-else-if="!liberado"><Senha :amp="AMP"></Senha><p class="f3-semsenha"><button class="fc-link" @click="irAba('compras')">Abrir Compras (lista e despensa) sem senha</button></p></template>
 
   <section v-else-if="config" class="pilha fin livro">
-    <Config @sair="config=false"></Config>
+    <Config @sair="config=false" @aba="abrirDosAjustes"></Config>
   </section>
 
   <section v-else class="pilha fin livro">
     <div class="lv-topo">
       <div class="lv-visao"><button v-for="[k, n] in [['pf','Pessoal'],['pj','Empresa'],['tudo','Tudo']]" :key="k" :class="{ on: visao===k }" @click="mudarVisao(k)">{{ n }}</button></div>
-      <span class="topo-acoes"><button class="btn-engr lv-aj-btn" @click="config=true" aria-label="Ajustes de Finanças"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="7" cy="18" r="2"/></svg><i v-if="alertaAj" class="dot-aviso"></i></button></span>
+      <span class="topo-acoes"><button class="btn-engr lv-aj-btn" @click="config=true" aria-label="Ajustes de Finanças"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="7" cy="18" r="2"/></svg><i v-if="alertaAj || pendBanco" class="dot-aviso"></i></button></span>
     </div>
     <p v-if="inicioTxt" class="aviso-inicio">Os registros começam em {{ inicioTxt }}. Lançamentos com data anterior não aparecem (altere em Ajustes › Geral).</p>
-    <nav class="lv-marc" aria-label="Seções de Finanças">
+    <div v-if="NOS_AJUSTES[aba]" class="f3-voltaj"><button class="btn-voltar" @click="voltarAjustes">‹ Ajustes de Finanças</button><b>{{ NOS_AJUSTES[aba] }}</b></div>
+    <nav v-else class="lv-marc" aria-label="Seções de Finanças">
       <button v-for="[k, n] in ABAS" :key="k" :class="{ on: aba===k }" @click="irAba(k)">{{ n }}<b v-if="k==='banco' && pendBanco" class="lv-badge">{{ pendBanco }}</b></button>
     </nav>
     <div v-if="comMes" class="lv-folha-cab"><button class="lv-seta" @click="mudarMes(-1)" aria-label="Mês anterior">‹</button><div class="lv-mes"><b>{{ nomeMes(mes) }}</b><small>folha {{ +mes.slice(5, 7) }} · {{ ({ pf: 'livro pessoal', pj: 'livro da empresa', tudo: 'livro consolidado' })[visao] }}</small></div><button class="lv-seta" @click="mudarMes(1)" aria-label="Próximo mês">›</button></div>
