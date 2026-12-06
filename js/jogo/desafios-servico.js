@@ -3,6 +3,7 @@ import { db, uid, agora } from '../db.js';
 import { hojeStr } from '../servicos/rotina-servico.js';
 import { DE_FRASES, DE_PALAVRAS, MAQUINA } from '../dados/desafios.js';
 import { MATE1, MATE2 } from '../dados/tome.js';
+import { TRANS_DE } from '../dados/transmissoes.js';
 import { DESAFIO, TOME_REGIAO } from './config.js';
 import { sorte } from './motor.js';
 
@@ -46,3 +47,11 @@ export function montarMaquina(nivel, dia = hojeStr()) {
   const qs = embaralhar(N.perguntas, `maq|${nivel}|${dia}`).slice(0, DESAFIO.maquina.perguntas);
   return { ...N, perguntas: qs.map(([p, ops, c, exp], i) => { const ordem = embaralhar(ops.map((o, k) => k), `maq${nivel}${dia}${i}`); return { p, opcoes: ordem.map((k) => ops[k]), certa: ordem.indexOf(c), exp }; }) };
 }
+
+// ---------- transmissão da Anna: mensagem inteira em alemão + perguntas de compreensão em português ----------
+export function montarDecifrar(regiao, dia = hojeStr()) {
+  const T = TRANS_DE[Math.max(0, Math.min(TRANS_DE.length - 1, regiao))];
+  return { ...T, regiao, perguntas: T.perguntas.map(([p, ops, c], i) => { const ordem = embaralhar(ops.map((o, k) => k), `dec|${regiao}|${dia}|${i}`); return { p, opcoes: ordem.map((k) => ops[k]), certa: ordem.indexOf(c) }; }) };
+}
+// regiões cuja transmissão já foi decifrada (o posto 9, 19, 29… guarda o registro)
+export const decifradas = (registros) => [...new Set(registros.filter((r) => !r.excluido && r.tipo === 'desafio' && r.sub === 'decifrar').map((r) => Math.floor(r.posto / 10)))].sort((a, b) => a - b);

@@ -12,7 +12,7 @@ const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-
 export default {
   props: { ofensiva: { type: Number, default: 0 } },
   emits: ['ir'],
-  setup() {
+  setup(props) {
     const est = inject('est');
     const hoje = est.hoje.value || est.hoje;
     const ratings = vivo(() => db.duoRating.toArray(), []);
@@ -20,6 +20,8 @@ export default {
     const metas = vivo(() => db.pMetas.toArray(), []);
     const regs = vivo(() => db.jRegistros.toArray(), []);
     const cc = vivo(() => db.meta.get('chesscomCache'), null);
+    const notasN = vivo(async () => (await db.eNotas.toArray()).filter((n) => !n.excluido).length, 0);
+    const desDias = vivo(async () => (await db.eDesafio.toArray()).filter((d) => !d.excluido).length, 0);
 
     // ---------- curva: horas por semana (12 semanas), Pós x cursos ----------
     const curva = computed(() => {
@@ -89,62 +91,53 @@ export default {
     });
     const ia = computed(() => { const n = regs.value.filter((r) => !r.excluido && r.tipo === 'maquina').reduce((a, r) => Math.max(a, r.nivel || 0), 0); return { n, prox: MAQUINA.find((m) => m.nivel === n + 1), atual: MAQUINA.find((m) => m.nivel === n) }; });
 
+    // tudo o que os estudos mexem na história (Fase 5): estado atual e o que libera
+    const lore = computed(() => {
+      const anna = resolvidos('decifrar'), al = resolvidos('alemao'), frag = Math.floor(notasN.value / 10);
+      return [
+        { ico: '📘', cor: '#F2A24A', t: 'Pós · Manuais do Instituto', estado: `${semanasPos.value} de 2 semanas seguidas com 5 h`, efeito: 'Trava do último posto de cada região: sem a Pós em dia, a estrada para a próxima zona não abre.' },
+        { ico: '📓', cor: '#B49BE0', t: 'Caderno · Arquivo do Farol', estado: `${notasN.value} página${notasN.value === 1 ? '' : 's'} · ${Math.min(frag, 10)} de 10 fragmentos`, efeito: 'Cada página rende Conhecimento; a cada 10, um baú e um fragmento da história do Farol no Arquivo do Rádio.' },
+        { ico: '📻', cor: '#6FB3C8', t: 'Alemão · transmissões', estado: `${al} trecho${al === 1 ? '' : 's'} nos postos 4 e 7 · ${anna} de 10 mensagens da Anna`, efeito: 'Postos 4 e 7 de cada região pedem trechos em alemão; o último posto pede a mensagem inteira da Anna, que abre a próxima zona.' },
+        { ico: '♟', cor: '#8FC27A', t: 'Xadrez · velho Tomé', estado: `${xadrez.value.mapas} mapa${xadrez.value.mapas === 1 ? '' : 's'} · ${desDias.value} desafio${desDias.value === 1 ? '' : 's'} diário${desDias.value === 1 ? '' : 's'}`, efeito: 'O Tomé entrega o mapa da próxima zona com 3 xeque-mates; o desafio diário rende um baú a cada 7 dias seguidos.' },
+        { ico: '🤖', cor: '#8C9EF0', t: 'IA e dados · máquina pensante', estado: `nível ${ia.value.n} de 5`, efeito: ia.value.prox ? `Próximo: ${ia.value.prox.nome} (${ia.value.prox.poder}). Conserte pelo Refúgio, 1 tentativa por dia.` : 'Máquina acordada.' },
+        { ico: '🔥', cor: '#E0A458', t: 'Duolingo · ofensiva', estado: `${props.ofensiva} dias seguidos`, efeito: 'Troféus de constância (como "Cem transmissões") e missão diária do Turno.' }
+      ];
+    });
     const pctBar = (v, max) => Math.max(0, Math.min(100, Math.round((v || 0) / (max || 1) * 100)));
-    return { curva, pos, cursos, temDS, temTrafego, semanasPos, alemao, xadrez, ia, hm, fdm, fmtNum, pctBar, abrir: est.abrir, difDias, hoje };
+    return { lore, notasN, curva, pos, cursos, temDS, temTrafego, semanasPos, alemao, xadrez, ia, hm, fdm, fmtNum, pctBar, abrir: est.abrir, difDias, hoje };
   },
   template: `
-  <div class="pilha e27">
-    <section class="e27-curva">
-      <div class="entre"><div><span class="e27-et">CURVA DE APRENDIZAGEM</span><b class="e27-big">{{ hm(curva.media4) }}<small> por semana</small></b><small class="suave">média das últimas 4 semanas · {{ hm(curva.noAno) }} no ano</small></div>
-        <span class="e27-tend" :class="curva.tend > 0 ? 'sobe' : curva.tend < 0 ? 'desce' : ''">{{ curva.tend > 0 ? '▲ subindo' : curva.tend < 0 ? '▼ caindo' : '— estável' }}</span></div>
-      <div class="e27-graf" role="img" :aria-label="'Horas de estudo por semana nas últimas 12 semanas; média ' + hm(curva.media4)">
-        <div v-for="s in curva.semanas" :key="s.ini" class="e27-col" :class="{ atual: s.atual }" :title="hm(s.total)">
-          <i class="o" :style="{ height: pctBar(s.outros, curva.max) + '%' }"></i><i class="p" :style="{ height: pctBar(s.pos, curva.max) + '%' }"></i>
-        </div>
-        <span class="e27-meta" :style="{ bottom: pctBar(curva.metaPos, curva.max) + '%' }"><em>5h Pós</em></span>
-      </div>
-      <div class="e27-leg"><span><i class="p"></i>Pós</span><span><i class="o"></i>Cursos</span><span class="suave">12 semanas · a mais à direita é esta</span></div>
+  <div class="f3 e5y">
+    <section class="f3-card">
+      <div class="f3-cab"><span class="tj-et">CURVA DE APRENDIZAGEM · 2027</span><em class="es5-tag" :style="{ '--c': curva.tend > 0 ? '#8FC27A' : curva.tend < 0 ? '#E8695C' : '#B3AA9C' }">{{ curva.tend > 0 ? '▲ subindo' : curva.tend < 0 ? '▼ caindo' : '— estável' }}</em></div>
+      <div class="e5y-nums"><div><b>{{ hm(curva.media4) }}</b><small>por semana (média de 4)</small></div><div><b>{{ hm(curva.noAno) }}</b><small>no ano</small></div><div><b>{{ notasN }}</b><small>páginas no caderno</small></div></div>
+      <div class="e5y-graf" role="img" :aria-label="'Horas de estudo por semana nas últimas 12 semanas; média ' + hm(curva.media4)">
+        <div v-for="s in curva.semanas" :key="s.ini" class="e5y-col" :class="{ atual: s.atual }" :title="hm(s.total)"><i class="o" :style="{ height: pctBar(s.outros, curva.max) + '%' }"></i><i class="p" :style="{ height: pctBar(s.pos, curva.max) + '%' }"></i></div>
+        <span class="e5y-meta" :style="{ bottom: pctBar(curva.metaPos, curva.max) + '%' }"><em>5h Pós</em></span></div>
+      <small><span class="e5y-leg p"></span> Pós <span class="e5y-leg o"></span> Cursos · 12 semanas (domingo a sábado), a da direita é esta</small>
     </section>
 
-    <section v-if="pos" class="e27-tr" role="button" tabindex="0" @click="$emit('ir', 'pos')">
-      <div class="entre"><b>Pós · {{ pos.jogo.nome }}</b><span class="e27-pct">{{ pos.pct }}%</span></div>
-      <span class="e27-bar"><i :style="{ width: pos.pct + '%' }"></i></span>
-      <small class="suave">{{ pos.feitas }} de {{ pos.total }} aulas{{ pos.estimado ? ' (estimado)' : '' }} · ritmo atual {{ fmtNum(Math.round(pos.ritmo * 10) / 10) }} aulas/sem{{ pos.necessario ? ' · precisa de ' + pos.necessario + '/sem' : '' }}</small>
-      <small :class="pos.prev && pos.prazo && pos.prev > pos.prazo ? 'e27-alerta' : 'suave'">{{ pos.prev ? 'Nesse ritmo, termina em ' + fdm(pos.prev) : 'Sem aulas nas últimas 4 semanas: sem previsão' }}{{ pos.prazo ? ' · prazo ' + fdm(pos.prazo) : '' }}</small>
-      <small class="e27-jogo">Jogo: {{ semanasPos }} de 2 semanas com 5 h (libera a próxima região)</small>
+    <section class="f3-card"><span class="tj-et">TRILHAS DO ANO</span>
+      <button v-if="pos" class="e5y-tr" @click="$emit('ir', 'pos')">
+        <span class="f3-cab"><b>Pós · Analytics e BI</b><b class="e5y-pct">{{ pos.pct }}%</b></span><span class="e5y-bar"><i :style="{ width: pos.pct + '%' }"></i></span>
+        <small>{{ pos.feitas }} de {{ pos.total }} aulas{{ pos.estimado ? ' (estimado)' : '' }} · ritmo {{ fmtNum(Math.round(pos.ritmo * 10) / 10) }}/sem{{ pos.necessario ? ' · precisa de ' + pos.necessario + '/sem' : '' }}</small>
+        <small :class="{ neg: pos.prev && pos.prazo && pos.prev > pos.prazo }">{{ pos.prev ? 'Nesse ritmo, termina em ' + fdm(pos.prev) : 'Sem aulas nas últimas 4 semanas: sem previsão' }}{{ pos.prazo ? ' · prazo ' + fdm(pos.prazo) : '' }}</small></button>
+      <button v-for="c in cursos" :key="c.id" class="e5y-tr" @click="abrir({ cursoId: c.id })">
+        <span class="f3-cab"><b>{{ c.nome }}</b><b class="e5y-pct">{{ c.pct }}%</b></span><span class="e5y-bar"><i :style="{ width: c.pct + '%' }"></i></span>
+        <small>{{ c.feitas }} de {{ c.total }} aulas · ritmo {{ fmtNum(Math.round(c.ritmo * 10) / 10) }}/sem · {{ c.prev ? 'termina em ' + fdm(c.prev) : 'sem previsão' }}</small></button>
+      <button v-if="!temDS" class="e5y-tr cta" @click="$emit('ir', 'cursos')"><b>Formação Cientista de Dados (Udemy) · 7%</b><small>Cadastre em Cursos (nome e nº de aulas) para acompanhar o ritmo.</small></button>
+      <button v-if="!temTrafego" class="e5y-tr cta" @click="$emit('ir', 'cursos')"><b>Gestor de Tráfego Pago (Udemy) · 1%</b><small>Entra quando a Pós estiver em dia.</small></button>
+      <button class="e5y-tr" @click="$emit('ir', 'alemao')"><span class="f3-cab"><b>Alemão</b><b class="e5y-pct">{{ alemao.score != null ? pctBar(alemao.score, alemao.alvo) + '%' : '' }}</b></span>
+        <span v-if="alemao.score != null" class="e5y-bar"><i :style="{ width: pctBar(alemao.score, alemao.alvo) + '%' }"></i></span>
+        <small>{{ alemao.atual }} · ofensiva {{ ofensiva }} dias · {{ alemao.concluidas }} unidades concluídas{{ alemao.score != null ? ' · Score ' + fmtNum(alemao.score) + ' de ' + alemao.alvo + ' (A2)' : '' }}</small></button>
+      <button class="e5y-tr" @click="$emit('ir', 'xadrez')"><span class="f3-cab"><b>Xadrez</b><b class="e5y-pct">{{ xadrez.atual || '–' }}</b></span>
+        <span v-if="xadrez.atual" class="e5y-bar"><i :style="{ width: pctBar(xadrez.atual, xadrez.alvo) + '%' }"></i></span>
+        <small>{{ xadrez.atual ? xadrez.fonte + ' · meta ' + xadrez.alvo + ' (sonho ' + xadrez.sonho + ')' : 'Sem rating ainda' }}{{ xadrez.var30 != null ? ' · ' + (xadrez.var30 >= 0 ? '+' : '') + xadrez.var30 + ' em 30 dias' : '' }}</small></button>
     </section>
 
-    <section v-for="c in cursos" :key="c.id" class="e27-tr" role="button" tabindex="0" @click="abrir({ cursoId: c.id })">
-      <div class="entre"><b>{{ c.nome }}</b><span class="e27-pct">{{ c.pct }}%</span></div>
-      <span class="e27-bar"><i :style="{ width: c.pct + '%' }"></i></span>
-      <small class="suave">{{ c.feitas }} de {{ c.total }} aulas · ritmo {{ fmtNum(Math.round(c.ritmo * 10) / 10) }}/sem · {{ c.prev ? 'termina em ' + fdm(c.prev) : 'sem previsão' }}</small>
-      <small class="e27-jogo">Jogo: {{ c.jogo.nome }} — {{ c.jogo.lore }}</small>
+    <section class="f3-card f3-jogo"><span class="tj-et">O QUE OS ESTUDOS DESBLOQUEIAM NO JOGO</span>
+      <div v-for="l in lore" :key="l.t" class="e5y-lore"><span class="e5y-ico" :style="{ '--c': l.cor }">{{ l.ico }}</span>
+        <span><b>{{ l.t }}</b><small>{{ l.estado }}</small><em>{{ l.efeito }}</em></span></div>
     </section>
-    <section v-if="!temDS" class="e27-tr e27-cta" role="button" tabindex="0" @click="$emit('ir', 'cursos')">
-      <b>Formação Cientista de Dados (Udemy) · 7%</b><small class="suave">Cadastre em Cursos (nome e nº de aulas) para acompanhar o ritmo e a previsão. No jogo, ele conserta a máquina pensante.</small></section>
-    <section v-if="!temTrafego" class="e27-tr e27-cta" role="button" tabindex="0" @click="$emit('ir', 'cursos')">
-      <b>Gestor de Tráfego Pago (Udemy) · 1%</b><small class="suave">Entra quando a Pós estiver em dia. Cadastre em Cursos quando começar.</small></section>
-
-    <div class="e27-grade">
-      <section class="e27-tr" role="button" tabindex="0" @click="$emit('ir', 'duo')">
-        <span class="e27-et">ALEMÃO · FREQUÊNCIA ESTRANGEIRA</span><b>{{ alemao.atual }}</b>
-        <small class="suave">ofensiva {{ ofensiva }} dias · {{ alemao.concluidas }} unidades concluídas</small>
-        <template v-if="alemao.score != null"><span class="e27-bar"><i :style="{ width: pctBar(alemao.score, alemao.alvo) + '%' }"></i></span><small class="suave">Duolingo Score {{ fmtNum(alemao.score) }} de {{ alemao.alvo }} (A2)</small></template>
-        <small class="e27-jogo">{{ alemao.transmissoes }} transmissões decifradas</small>
-      </section>
-      <section class="e27-tr" role="button" tabindex="0" @click="$emit('ir', 'duo')">
-        <span class="e27-et">XADREZ · VELHO TOMÉ</span><b>{{ xadrez.atual ? 'Rating ' + xadrez.atual : 'Sem rating ainda' }}</b>
-        <template v-if="xadrez.atual"><span class="e27-bar"><i :style="{ width: pctBar(xadrez.atual, xadrez.alvo) + '%' }"></i></span>
-          <small class="suave">{{ xadrez.fonte }} · meta {{ xadrez.alvo }} (sonho {{ xadrez.sonho }})</small></template>
-        <small v-if="xadrez.duo != null || xadrez.var30 != null" class="suave">Duolingo: {{ xadrez.duo ?? xadrez.atual }}{{ xadrez.var30 != null ? ' (' + (xadrez.var30 >= 0 ? '+' : '') + xadrez.var30 + ' em 30 dias)' : '' }}</small>
-        <small class="e27-jogo">{{ xadrez.mapas }} mapas conquistados</small>
-      </section>
-      <section class="e27-tr">
-        <span class="e27-et">IA · MÁQUINA PENSANTE</span><b>Nível {{ ia.n }}/5{{ ia.atual ? ' · ' + ia.atual.nome : '' }}</b>
-        <span class="e27-bar"><i :style="{ width: ia.n * 20 + '%' }"></i></span>
-        <small class="suave">{{ ia.prox ? 'Próximo: ' + ia.prox.nome + ' (' + ia.prox.poder + ')' : 'Máquina acordada.' }}</small>
-        <small class="e27-jogo">Conserte pelo Turno, no Início (1 tentativa por dia).</small>
-      </section>
-    </div>
   </div>`
 };

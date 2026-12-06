@@ -90,10 +90,12 @@ export const CHAMADOS_NOVOS = [
 ];
 
 // Desafios de conhecimento por posto (índice dentro da região, 0–9)
-export const DESAFIO_POSTO = { 3: ['alemao'], 6: ['alemao'], 9: ['tome', 'pos'] };
+// último posto de cada região: mapa do Tomé + Pós em dia + transmissão da Anna (alemão) decifrada
+export const DESAFIO_POSTO = { 3: ['alemao'], 6: ['alemao'], 9: ['tome', 'pos', 'decifrar'] };
 export const DESAFIO = {
   alemao: { nome: 'Transmissão em alemão', perguntas: 5, acertos: 4 },
   tome: { nome: 'Partida com o velho Tomé', puzzles: 3 },
+  decifrar: { nome: 'Transmissão da Anna (alemão)', perguntas: 5, acertos: 4 },
   pos: { nome: 'Manuais do Instituto em dia', semanas: 2, minutosSemana: 300 },
   maquina: { perguntas: 5, acertos: 4 }
 };

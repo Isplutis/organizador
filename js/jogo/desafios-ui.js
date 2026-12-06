@@ -5,6 +5,7 @@ import { Chess } from '../../lib/chess.mjs';
 import Tabuleiro from '../modulos/xadrez-tabuleiro.js';
 import * as D from './desafios-servico.js';
 import { DESAFIO } from './config.js';
+import { Falar } from '../modulos/duo-comum.js';
 
 // ---------- alemão ----------
 export const DesafioAlemao = {
@@ -112,6 +113,45 @@ export const DesafioMaquina = {
     <template v-else>
       <p class="dz-res">{{ st.acertos }} de {{ N.perguntas.length }}.</p>
       <p class="dica">{{ st.acertos >= DESAFIO.maquina.acertos ? 'Os circuitos acenderam. Novo poder: ' + N.poder + '.' : 'Faíscas e silêncio. Estude o curso e volte amanhã.' }}</p>
+      <div class="acoes"><span class="espaco"></span><button class="btn primario" @click="$emit('fechar')">Fechar</button></div>
+    </template>
+  </Modal>`
+};
+
+// ---------- transmissão da Anna (último posto de cada região) ----------
+export const DesafioDecifrar = {
+  components: { Modal, Falar },
+  props: { regiao: Number, posto: Number },
+  emits: ['fechar'],
+  setup(props) {
+    const T = D.montarDecifrar(props.regiao);
+    const st = reactive({ i: 0, escolha: null, acertos: 0, fim: false, lendo: true });
+    const q = computed(() => T.perguntas[st.i]);
+    function escolher(k) { if (st.escolha != null) return; st.escolha = k; if (k === q.value.certa) st.acertos++; }
+    async function proxima() {
+      if (st.i < T.perguntas.length - 1) { st.i++; st.escolha = null; return; }
+      st.fim = true; const ok = st.acertos >= DESAFIO.decifrar.acertos;
+      await D.registrarDesafio(props.posto, 'decifrar', ok);
+      avisar(ok ? 'Transmissão decifrada! A tradução foi para o Arquivo do Rádio.' : 'Chiado demais. A Anna repete amanhã.');
+    }
+    return { T, st, q, escolher, proxima, DESAFIO, texto: T.de.join(' ') };
+  },
+  template: `
+  <Modal :titulo="'Transmissão da Anna · ' + T.nivel" @fechar="$emit('fechar')">
+    <p class="dica">A antena pegou a voz da Anna, só em alemão. Leia (ou ouça) e responda {{ DESAFIO.decifrar.acertos }} de {{ T.perguntas.length }} perguntas. A tradução só aparece depois de decifrar.</p>
+    <div class="dz-radio dz-trans">{{ texto }} <Falar :texto="texto"></Falar></div>
+    <template v-if="st.lendo"><div class="acoes"><span class="espaco"></span><button class="btn primario" @click="st.lendo = false">Responder</button></div></template>
+    <template v-else-if="!st.fim">
+      <p class="dz-perg"><b>{{ st.i + 1 }}/{{ T.perguntas.length }} · {{ q.p }}</b></p>
+      <button v-for="(o, k) in q.opcoes" :key="k" class="dz-op" :class="{ certa: st.escolha != null && k === q.certa, errada: st.escolha === k && k !== q.certa }" @click="escolher(k)">{{ o }}</button>
+      <div class="acoes"><span class="espaco"></span><button class="btn primario" :disabled="st.escolha == null" @click="proxima">{{ st.i < T.perguntas.length - 1 ? 'Próxima' : 'Terminar' }}</button></div>
+    </template>
+    <template v-else>
+      <p class="dz-res">{{ st.acertos }} de {{ T.perguntas.length }} certas.</p>
+      <template v-if="st.acertos >= DESAFIO.decifrar.acertos">
+        <div class="dz-trad"><p>{{ T.pt.join(" ") }}</p></div>
+        <p class="dica">Decifrada. Com ela, o mapa do Tomé e a Pós em dia, a estrada para a próxima zona abre.</p></template>
+      <p v-else class="dica">A Anna repete a transmissão amanhã. Treine na aba Alemão (palavras e gramática) e tente de novo.</p>
       <div class="acoes"><span class="espaco"></span><button class="btn primario" @click="$emit('fechar')">Fechar</button></div>
     </template>
   </Modal>`

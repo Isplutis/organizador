@@ -11,7 +11,8 @@ import ChamadosLista from './chamados-lista.js';
 import Rotina2027 from './rotina-2027-ui.js';
 import Refugio from './refugio.js';
 import Mercador from './mercador.js';
-import { DesafioAlemao, DesafioTome, DesafioMaquina } from './desafios-ui.js';
+import { DesafioAlemao, DesafioTome, DesafioMaquina, DesafioDecifrar } from './desafios-ui.js';
+import ArquivoRadio from './arquivo.js';
 import * as DZ from './desafios-servico.js';
 import { MAQUINA } from '../dados/desafios.js';
 import { metasVivas } from '../servicos/metas-vivas.js';
@@ -41,7 +42,7 @@ const fmtData = (s) => s.split('-').reverse().join('/');
 const difDias = (a, b) => Math.round((new Date(a + 'T12:00') - new Date(b + 'T12:00')) / 864e5);
 
 export default {
-  components: { Modal, ChamadosLista, Rotina2027, DesafioAlemao, DesafioTome, DesafioMaquina, MetasVigia, Refugio, Mercador },
+  components: { Modal, ChamadosLista, Rotina2027, DesafioAlemao, DesafioTome, DesafioMaquina, DesafioDecifrar, ArquivoRadio, MetasVigia, Refugio, Mercador },
   props: { calc: { type: Object, default: null }, secao: { type: String, default: 'refugio' } },
   emits: ['ir'],
   setup(props, { emit }) {
@@ -168,7 +169,7 @@ export default {
         const feito = !e.postoInfo.faltam.includes(sub);
         const tentou = sub !== 'pos' && DZ.tentouHoje(registros.value, e.posto, sub, hoje);
         const nome = DESAFIO[sub].nome;
-        const info = sub === 'pos' ? `${DESAFIO.pos.semanas} semanas seguidas com ${DESAFIO.pos.minutosSemana / 60} h de Pós (o cronômetro da aba Evolução conta)` : sub === 'tome' ? `${DESAFIO.tome.puzzles} puzzles de xeque-mate` : `decifrar ${DESAFIO.alemao.acertos} de ${DESAFIO.alemao.perguntas} trechos`;
+        const info = sub === 'pos' ? `${DESAFIO.pos.semanas} semanas seguidas com ${DESAFIO.pos.minutosSemana / 60} h de Pós (o cronômetro da aba Evolução conta)` : sub === 'tome' ? `${DESAFIO.tome.puzzles} puzzles de xeque-mate` : sub === 'decifrar' ? `ler a mensagem inteira em alemão e acertar ${DESAFIO.decifrar.acertos} de ${DESAFIO.decifrar.perguntas} perguntas sobre ela` : `decifrar ${DESAFIO.alemao.acertos} de ${DESAFIO.alemao.perguntas} trechos`;
         return { sub, nome, feito, tentou, info };
       });
     });
@@ -349,6 +350,7 @@ export default {
             <button v-if="!x.feito && !x.adiado" class="tj-mais" :aria-label="'Negociar ' + x.c.nome" @click="neg = { x, modo: 'menu' }">⋯</button>
           </div>
         </div>
+        <ArquivoRadio v-if="secao === 'radio'"></ArquivoRadio>
         <template v-if="secao === 'refugio'">
         <div class="tj-lazer">
           <div class="tj-rd-cab"><span class="tj-et">LAZER · BÔNUS</span><label class="tj-lavi"><input type="checkbox" v-model="comLavi"> com a Lavinia</label></div>
@@ -387,6 +389,7 @@ export default {
     <Rotina2027 v-if="r27" @fechar="r27 = false"/>
     <DesafioAlemao v-if="dz === 'alemao'" :regiao="posto.regiao" :posto="E.posto" :vocab="vocab" @fechar="dz = null"/>
     <DesafioTome v-if="dz === 'tome'" :regiao="posto.regiao" :posto="E.posto" @fechar="dz = null"/>
+    <DesafioDecifrar v-if="dz === 'decifrar'" :regiao="posto.regiao" :posto="E.posto" @fechar="dz = null"/>
     <DesafioMaquina v-if="dz === 'maquina'" :nivel="maq.n + 1" @fechar="dz = null"/>
     <Modal v-if="trab" titulo="Trabalho estendeu" @fechar="trab = null">
       <p class="dica">A noite se reorganiza a partir da hora em que você parou: o estudo da noite encolhe (abaixo de 20 min sai do dia, sem contar falha) e o tempo com a Lavinia fica protegido.</p>
