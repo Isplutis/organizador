@@ -136,9 +136,11 @@ const App = {
       <main :class="'tela-' + aba"><component :is="atual.comp" :key="aba + recarga" @ir="ir"></component></main>
       <CronFlutuante v-if="aba!=='estudos'" @abrir="ir('estudos')"></CronFlutuante>
       <LuaFlutuante v-if="aba!=='lua'" @abrir="ir('lua')"></LuaFlutuante>
-      <DiaPlano></DiaPlano>
-      <DiaRevisao></DiaRevisao>
-      <CasaDuplicadas></CasaDuplicadas>
+      <template v-if="!abertura"><!-- avisos do dia só depois da tela de abertura -->
+        <DiaPlano></DiaPlano>
+        <DiaRevisao></DiaRevisao>
+        <CasaDuplicadas></CasaDuplicadas>
+      </template>
     </div>
     <Busca v-if="buscaAberta" @fechar="buscaAberta=false" @ir="irBusca"></Busca>
     <div v-if="ui.toast" class="toast" role="status">{{ ui.toast }}</div>

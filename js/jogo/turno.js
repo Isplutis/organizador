@@ -29,6 +29,13 @@ import { VALE, REGIOES_LORE } from '../dados/lore-postos.js';
 
 const FAIXA = { firme: ['Firme', '#8FC27A'], abalada: ['Abalada', '#F2C14A'], critica: ['Crítica', '#E8695C'] };
 const LUA = { animada: 'A Lua está animada', tranquila: 'A Lua cochila perto do fogo', preocupada: 'A Lua está inquieta', abatida: 'A Lua está abatida' };
+// O que a Lavinia está fazendo (depende da moral da semana; sorteada por dia)
+const FRASES_LAVI = {
+  nevoa: ['Lavinia reforçou a porta da torre.', 'Lavinia passou a noite de vigia na janela.', 'Lavinia racionou a lenha: a Névoa está perto.'],
+  critica: ['Lavinia está preocupada com você.', 'Lavinia deixou um bilhete: "um passo de cada vez".', 'Lavinia sentou do seu lado em silêncio.', 'Lavinia guardou o último pedaço de pão para você.'],
+  abalada: ['Lavinia guardou sua parte do jantar.', 'Lavinia remendou seu casaco.', 'Lavinia pediu ajuda para buscar água amanhã cedo.', 'Lavinia escreveu no diário: "dias melhores vêm".'],
+  firme: ['Lavinia acendeu a fogueira.', 'Lavinia está cantarolando enquanto cozinha.', 'Lavinia achou ervas novas perto do lago.', 'Lavinia marcou no mapa o próximo posto.', 'Lavinia consertou o rádio sozinha e está orgulhosa.', 'Lavinia separou um livro para vocês lerem juntos.']
+};
 const fmtData = (s) => s.split('-').reverse().join('/');
 const difDias = (a, b) => Math.round((new Date(a + 'T12:00') - new Date(b + 'T12:00')) / 864e5);
 
@@ -44,8 +51,9 @@ export default {
     const faixaHoje = computed(() => FAIXA[faixaMoral(E.value?.moralHoje)] || null);
     const lavinia = computed(() => {
       const e = E.value; if (!e) return '';
-      if (e.nevoa) return 'Lavinia reforçou a porta da torre.';
-      return e.faixaSemana === 'critica' ? 'Lavinia está preocupada com você.' : e.faixaSemana === 'abalada' ? 'Lavinia guardou sua parte do jantar.' : 'Lavinia acendeu a fogueira.';
+      const L = FRASES_LAVI[e.nevoa ? 'nevoa' : e.faixaSemana || 'firme'] || FRASES_LAVI.firme;
+      let h = 0; for (const ch of hoje + (e.faixaSemana || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+      return L[h % L.length]; // muda a cada dia e com a moral da semana
     });
     const recursos = computed(() => Object.values(AREAS).map((a) => ({ n: a.rnome, v: E.value?.recursos[a.recurso] ?? 0, cor: a.cor })));
     const posto = computed(() => E.value?.postoInfo);

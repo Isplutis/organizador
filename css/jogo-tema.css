@@ -157,3 +157,14 @@ a { color: var(--acento); }
 .menu button .m-ic { overflow: visible !important; max-width: none !important; }
 @media (max-width: 899px) { .menu button span:not(.m-ic) { font-size: 11px !important; } }
 @media (min-width: 900px) { .menu button span:not(.m-ic) { font-size: 14px !important; } }
+/* mapa: Lavinia e a Lua juntas no posto atual */
+.mp-pt.atual { width: 64px; margin-left: -32px; }
+.mp-pt .mp-grupo { width: auto; height: auto; border: 0; background: none; display: flex; border-radius: 0; }
+.mp-pt .mp-grupo img { width: 32px; height: 32px; }
+.mp-pt .mp-grupo img + img { margin-left: -10px; }
+.tl-conselho { display: flex; flex-direction: column; gap: 6px; margin: 0 0 14px; padding: 16px; border-radius: 16px; background: linear-gradient(135deg, rgba(226, 182, 196, .14), rgba(18, 21, 26, .92)); border: 1px solid rgba(226, 182, 196, .35); }
+.tl-conselho .tj-et { color: #E2B6C4; }
+.tl-conselho b { font: 700 18px var(--f-jogo); text-transform: uppercase; letter-spacing: .03em; }
+.tl-conselho p { margin: 0; font-size: 14px; line-height: 1.45; }
+.tl-conselho small { font-size: 12px; color: var(--suave); }
+.tl-conselho .tj-btn { align-self: flex-start; min-height: 44px; padding: 0 18px; }

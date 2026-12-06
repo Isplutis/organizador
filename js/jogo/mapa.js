@@ -47,10 +47,10 @@ export default {
       <img src="img/jogo/mapa-vale.webp" alt="Mapa ilustrado do Vale: a torre ao sul, o lago, a estrada, a vila em ruínas, a antena e a serra coberta pela Névoa ao norte">
       <button v-for="p in postos" :key="p.i" class="mp-pt" :class="[p.st, { sel: sel === p.i }]" :style="{ left: p.x + '%', top: p.y + '%' }"
         :aria-label="'Posto ' + (p.i + 1) + ': ' + p.nome" :aria-pressed="sel === p.i" @click="sel = p.i">
-        <img v-if="p.st === 'atual'" src="img/jogo/lua.webp" alt=""><span v-else>{{ p.i + 1 }}</span>
+        <span v-if="p.st === 'atual'" class="mp-grupo"><img src="img/jogo/lavinia.webp" alt=""><img src="img/jogo/lua.webp" alt=""></span><span v-else>{{ p.i + 1 }}</span>
       </button>
     </div>
-    <div class="mp-leg"><span><i class="feito"></i>Conquistado</span><span><i class="atual"></i>Você e a Lua</span><span><i class="bloq"></i>A explorar</span></div>
+    <div class="mp-leg"><span><i class="feito"></i>Conquistado</span><span><i class="atual"></i>Você, Lavinia e a Lua</span><span><i class="bloq"></i>A explorar</span></div>
     <section class="mp-info">
       <div class="fc-cab"><span class="tj-et" :style="{ color: info.cor }">POSTO {{ info.i + 1 }} · {{ info.estado }}</span><small>toque nos postos</small></div>
       <h3>{{ info.nome }}</h3>
