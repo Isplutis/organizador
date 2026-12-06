@@ -1,4 +1,4 @@
-// Início: widgets sobre o fundo borrado (Agora + linha do tempo, frase, anel, água, Lua, frequência, Casa, sono), personalizáveis em ordem, tamanho e o que aparece.
+// Resumo (antigo Início, agora em Mais): widgets sobre o fundo borrado (Agora + linha do tempo, frase, anel, água, Lua, frequência, Casa, sono), personalizáveis em ordem, tamanho e o que aparece.
 import { ref, reactive, computed, watch, nextTick, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo, fmtNum } from '../db.js';
 import { avisar, confirmar, Modal } from '../ui.js';
@@ -12,7 +12,6 @@ import { passeio, iniciarPasseio, pedirFim } from './lua-estado.js';
 import { periodo } from './abertura.js';
 import { fraseDoDia } from '../dados/frases.js';
 import { ARTE, PALETA } from './inicio-arte.js';
-import TurnoJogo from '../jogo/turno.js';
 const ICO = {
   agua: '<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>', sono: '<path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z"/>',
   lua: '<circle cx="7" cy="9" r="2"/><circle cx="12" cy="6.5" r="2"/><circle cx="17" cy="9" r="2"/><path d="M12 12c-3 0-5.5 3-5.5 5.2 0 1.6 1.3 2.3 2.8 2.3 1.1 0 1.8-.6 2.7-.6s1.6.6 2.7.6c1.5 0 2.8-.7 2.8-2.3C17.5 15 15 12 12 12z"/>',
@@ -22,7 +21,7 @@ const ICO = {
 import * as LU from '../servicos/lua-servico.js';
 
 export default {
-  components: { Modal, TurnoJogo },
+  components: { Modal },
   emits: ['ir'],
   setup(props, { emit }) {
     const hoje = hojeStr();
@@ -129,9 +128,9 @@ export default {
     const sono = computed(() => S.analisar(noites.value, cochilos.value, metaSono.value, hoje));
     const sonoSemana = computed(() => { const L = []; for (let i = 6; i >= 0; i--) { const s = somaDias(hoje, -i); const n = noites.value.find((x) => !x.excluido && x.levantou && x.data === s); L.push(n ? Math.min(100, S.minutosEntre(n.deitou, n.levantou) / (metaSono.value || 480) * 100) : 4); } return L; });
     // ---------- widgets personalizáveis (ordem, tamanho, mostrar) ----------
-    const WIDGETS = [['turno', 'Depois da Queda · Turno de hoje', 'G'], ['agora', 'Agora + linha do tempo', 'G'], ['frase', 'Frase do dia', 'P'], ['anel', 'Anel do dia', 'P'], ['agua', 'Água', 'P'], ['lua', 'Lua', 'P'], ['freq', 'Frequência da rotina', 'G'], ['casa', 'Casa', 'G'], ['sono', 'Sono', 'P']];
+    const WIDGETS = [['agora', 'Agora + linha do tempo', 'G'], ['frase', 'Frase do dia', 'P'], ['anel', 'Anel do dia', 'P'], ['agua', 'Água', 'P'], ['lua', 'Lua', 'P'], ['freq', 'Frequência da rotina', 'G'], ['casa', 'Casa', 'G'], ['sono', 'Sono', 'P']];
     const pref = vivo(() => db.meta.get('inicioWidgets'), null);
-    const ordem = computed(() => { const o = (pref.value?.ordem || []).filter((k) => WIDGETS.some((w) => w[0] === k)); const novos = WIDGETS.map((w) => w[0]).filter((k) => !o.includes(k)); return [...novos.filter((k) => k === 'turno'), ...o, ...novos.filter((k) => k !== 'turno')]; }); // o Turno do jogo entra no topo mesmo com ordem salva
+    const ordem = computed(() => { const o = (pref.value?.ordem || []).filter((k) => WIDGETS.some((w) => w[0] === k)); return [...o, ...WIDGETS.map((w) => w[0]).filter((k) => !o.includes(k))]; }); // o jogo agora mora na barra de baixo
     const tamanho = (k) => pref.value?.tam?.[k] || WIDGETS.find((w) => w[0] === k)[2];
     // v2 (04/12): o Anel do dia fica escondido por padrão (o anel de Moral do Turno faz o papel); quem religar em Personalizar mantém
     const ocultos = computed(() => new Set([...(pref.value?.ocultos || []), ...(pref.value?.v2 ? [] : ['anel'])]));
@@ -141,7 +140,7 @@ export default {
     const nomeW = (k) => WIDGETS.find((w) => w[0] === k)?.[1] || k;
     function mover(i, d) { const j = i + d; if (j < 0 || j >= pers.ordem.length) return; const o = [...pers.ordem]; [o[i], o[j]] = [o[j], o[i]]; pers.ordem = o; }
     function alternar(k) { pers.ocultos = pers.ocultos.includes(k) ? pers.ocultos.filter((x) => x !== k) : [...pers.ocultos, k]; }
-    async function salvarPers() { await db.meta.put({ chave: 'inicioWidgets', v2: true, ordem: [...pers.ordem], ocultos: [...pers.ocultos], tam: { ...pers.tam }, atualizadoEm: new Date().toISOString() }); pers.aberto = false; avisar('Início atualizado'); }
+    async function salvarPers() { await db.meta.put({ chave: 'inicioWidgets', v2: true, ordem: [...pers.ordem], ocultos: [...pers.ocultos], tam: { ...pers.tam }, atualizadoEm: new Date().toISOString() }); pers.aberto = false; avisar('Resumo atualizado'); }
     const padraoPers = () => Object.assign(pers, { ordem: WIDGETS.map((w) => w[0]), ocultos: ['anel'], tam: Object.fromEntries(WIDGETS.map((w) => [w[0], w[2]])) });
     const ico = (k, n = 14) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k] || ''}</svg>`;
     return { calc, ATIV_PASSEIO: LU.ATIV_PASSEIO, tocarLinha, saudacao, dataTxt, per, proxima, proximaTxt, feitoProxima, linha, setTl, rotina, frase, pulo, arte, paleta, litros, meta, ritmo, garrafa, addGarrafa, lua, passeio, passeioTxt, botaoPasseio,
@@ -150,11 +149,10 @@ export default {
   template: `
   <section class="ini2">
     <header class="ini2-cab"><div><h2>{{ saudacao }}</h2><p>{{ dataTxt }}</p></div>
-      <button class="ini2-pers" aria-label="Personalizar o Início" @click="abrirPers" v-html="ico('cfg', 18)"></button></header>
+      <button class="ini2-pers" aria-label="Personalizar o Resumo" @click="abrirPers" v-html="ico('cfg', 18)"></button></header>
     <div class="ini2-grade">
       <template v-for="k in visiveis" :key="k">
-        <section v-if="k==='turno'" class="w2 turno" :class="'t-' + tamanho(k)"><TurnoJogo :calc="calc" @ir="$emit('ir', $event)"/></section>
-        <section v-else-if="k==='agora'" class="w2 agora" :class="'t-' + tamanho(k)">
+        <section v-if="k==='agora'" class="w2 agora" :class="'t-' + tamanho(k)">
           <div class="ag-top" v-if="proxima"><div class="cresce"><span class="et" :style="{ color: proxima.atrasada ? '#FF6B6B' : '#FF8A5B' }"><i></i>{{ proxima.atrasada ? 'ATRASADA' : 'A SEGUIR' }}</span><h3>{{ proxima.a.nome }}</h3><p>{{ proximaTxt }}</p></div>
             <button v-if="proxima.a.id === ATIV_PASSEIO" class="feito pas" :class="{ andando: passeio }" :aria-label="passeio ? 'Voltei do passeio' : 'Começar passeio'" @click="feitoProxima">{{ passeio ? '■' : '▶' }}</button>
             <button v-else class="feito" :aria-label="'Marcar ' + proxima.a.nome + ' como feita'" @click="feitoProxima" v-html="ico('check', 26)"></button></div>
@@ -205,7 +203,7 @@ export default {
         </section>
       </template>
     </div>
-    <Modal v-if="pers.aberto" titulo="Personalizar o Início" @fechar="pers.aberto=false">
+    <Modal v-if="pers.aberto" titulo="Personalizar o Resumo" @fechar="pers.aberto=false">
       <p class="dica">Ligue ou desligue, mude a ordem com as setas e escolha o tamanho: P (quadrado), M (largura toda, baixo) ou G (largo).</p>
       <div v-for="(k, i) in pers.ordem" :key="k" class="pers-item pers2" :class="{ off: pers.ocultos.includes(k) }">
         <label class="caixa-linha cresce"><input type="checkbox" :checked="!pers.ocultos.includes(k)" @change="alternar(k)"> {{ nomeW(k) }}</label>

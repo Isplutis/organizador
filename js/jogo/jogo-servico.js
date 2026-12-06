@@ -78,7 +78,7 @@ export function jogoVivo(calcExterno = null) {
       return simular(dias, livro.value, { desafios: desafiosResolvidos(registros.value), posSemanas: posSemanas.value, maquina: niveisMaquina(registros.value), posConcluida: posConcluida.value });
     } catch (e) { console.error('[jogo]', e); return null; }
   });
-  return { estado, jogo, hoje, chamados, registros, radios, livro };
+  return { estado, jogo, hoje, chamados, registros, radios, livro, calc };
 }
 
 function calcProprio(hoje) {

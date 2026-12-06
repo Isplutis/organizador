@@ -19,6 +19,10 @@ import LuaFlutuante from './modulos/lua-flutuante.js';
 import DiaPlano from './modulos/dia-plano.js';
 import DiaRevisao from './modulos/dia-revisao.js';
 import CasaDuplicadas from './modulos/casa-duplicadas.js';
+import { TelaRefugio, TelaRadio } from './jogo/telas.js';
+import Mapa from './jogo/mapa.js';
+import Ficha from './jogo/ficha.js';
+import Areas, { EmBreve } from './modulos/areas.js';
 import Abertura, { periodo } from './modulos/abertura.js';
 import { garantirAgua, migracoes } from './servicos/rotina-servico.js';
 import { garantirEstudos } from './servicos/estudos-servico.js';
@@ -27,41 +31,56 @@ import { garantirCasa } from './servicos/casa-servico.js';
 import * as LUA from './servicos/lua-servico.js';
 import { iniciarCripto } from './servicos/cripto-servico.js';
 
-const EmBreve = (nome) => ({ template: `<p class="vazio">${nome}: módulo de uma etapa futura.</p>` });
 
 // Para adicionar um módulo: importe-o e inclua uma linha aqui.
+// jogo: nome da área no jogo (aparece pequeno acima do título). preset: sub-aba aberta ao entrar pela grade do Mais.
+// Barra de baixo (05/12): só o jogo. Todo o resto mora em Mais (grade de áreas).
 const MODULOS = {
-  inicio:     { titulo: 'Início',   comp: Dashboard, menu: true },
-  rotina:     { titulo: 'Rotina',   comp: Rotina, menu: true },
-  estudos:    { titulo: 'Evolução', comp: Estudos, menu: true }, // Pós, Duolingo, Cursos, Metas, Hobbies
-  saude:      { titulo: 'Saúde', comp: Saude, menu: true }, // Água e Sono
-  lua:        { titulo: 'Lua', comp: Lua, menu: true }, // pet: passeios, saúde, rotina, vet
-  casa:       { titulo: 'Casa', comp: Casa, menu: true }, // tarefas domésticas
-  financas:   { titulo: 'Finanças', comp: Financas, menu: true },
-  compras:    { titulo: 'Compras',  comp: Estoque, menu: true }, // abas: Estoque | Lista | Categorias
-  estoque:    { titulo: 'Compras',  comp: Estoque },            // endereço antigo
-  mais:       { titulo: 'Configurações', comp: Config }
+  refugio:    { titulo: 'O Refúgio', jogo: 'Depois da Queda', comp: TelaRefugio, nav: true },
+  radio:      { titulo: 'Rádio', jogo: 'Canal 7 · Chamados', comp: TelaRadio, nav: true },
+  mapa:       { titulo: 'Mapa', jogo: 'A jornada até o Farol', comp: Mapa, nav: true },
+  ficha:      { titulo: 'Ficha', jogo: 'Sobrevivente', comp: Ficha, nav: true },
+  areas:      { titulo: 'Mais', jogo: 'Áreas do app', comp: Areas, nav: true },
+  resumo:     { titulo: 'Resumo', jogo: 'Mural da torre', comp: Dashboard },
+  rotina:     { titulo: 'Rotina', jogo: 'Escala de turnos', comp: Rotina },
+  estudar:    { titulo: 'Estudos', jogo: 'Biblioteca da torre', comp: Estudos, preset: ['estudosAba', 'ano'] },
+  metas:      { titulo: 'Metas', jogo: 'Juramentos', comp: Estudos, preset: ['estudosAba', 'metas'] },
+  hobbies:    { titulo: 'Hobbies', jogo: 'Projetor da vila', comp: Estudos, preset: ['estudosAba', 'leit'] },
+  estudos:    { titulo: 'Evolução', jogo: 'Registro do sobrevivente', comp: Estudos }, // Pós, Duolingo, Cursos, Metas, Hobbies
+  diario:     { titulo: 'Diário', jogo: 'Diário de bordo', comp: Rotina, preset: ['rotinaAba', 'diario'] },
+  saude:      { titulo: 'Saúde', jogo: 'Enfermaria', comp: Saude }, // Água e Sono
+  treino:     { titulo: 'Treino', jogo: 'Campo de treino', comp: EmBreve('treino') },
+  lua:        { titulo: 'Lua', jogo: 'Canil da Farejadora', comp: Lua }, // pet: passeios, saúde, rotina, vet
+  viagens:    { titulo: 'Viagens', jogo: 'Rumo ao mar', comp: EmBreve('viagens') },
+  casa:       { titulo: 'Casa', jogo: 'Tarefas do lar', comp: Casa }, // vira Chamados na Fase 2
+  financas:   { titulo: 'Finanças', jogo: 'Posto de troca', comp: Financas },
+  compras:    { titulo: 'Compras', jogo: 'Despensa', comp: Estoque }, // abas: Estoque | Lista | Categorias (entra em Finanças na Fase 3)
+  estoque:    { titulo: 'Compras', jogo: 'Despensa', comp: Estoque },            // endereço antigo
+  mais:       { titulo: 'Ajustes', jogo: 'Oficina do rádio', comp: Config }
 };
+const ALIAS = { inicio: 'refugio' }; // endereços antigos
 
 const ICONES = {
-  lua: '<circle cx="7" cy="9" r="2"/><circle cx="12" cy="6.5" r="2"/><circle cx="17" cy="9" r="2"/><path d="M12 12c-3 0-5.5 3-5.5 5.2 0 1.6 1.3 2.3 2.8 2.3 1.1 0 1.8-.6 2.7-.6s1.6.6 2.7.6c1.5 0 2.8-.7 2.8-2.3C17.5 15 15 12 12 12z"/>',
-  casa: '<path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/><path d="M16 6V4h2v4"/>',
-  inicio: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
-  estudos: '<path d="M2 7l10-4 10 4-10 4z"/><path d="M6 9v5c0 1.7 2.7 3 6 3s6-1.3 6-3V9"/>',
-  rotina: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
-  saude: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
-  financas: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
-  compras: '<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h9.6a1 1 0 0 0 1-.8L21 7H6"/>',
+  refugio: '<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-6 1 1 2 2 3 1-1-2 0-4 0-5z"/>',
+  radio: '<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M7 8l9-5M7 14h4"/><circle cx="16" cy="14" r="2"/>',
+  mapa: '<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
+  ficha: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+  areas: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
 };
 
 const App = {
   components: { Busca, Confirmacao, CronFlutuante, LuaFlutuante, DiaPlano, DiaRevisao, CasaDuplicadas, Abertura },
   setup() {
-    const inicial = location.hash.slice(1);
-    const aba = ref(MODULOS[inicial] ? inicial : 'inicio');
-    const ir = (k) => { aba.value = k; location.hash = k; window.scrollTo(0, 0); };
-    window.addEventListener('hashchange', () => { const k = location.hash.slice(1); if (MODULOS[k]) aba.value = k; });
-    const menu = Object.entries(MODULOS).filter(([, m]) => m.menu).map(([k, m]) => ({ k, nome: m.curto || m.titulo, longo: m.titulo, icone: ICONES[k] }));
+    const rota = (k) => ALIAS[k] || k;
+    const inicial = rota(location.hash.slice(1));
+    const preset = (k) => { const p = MODULOS[k]?.preset; if (p) sessionStorage.setItem(p[0], p[1]); };
+    const aba = ref(MODULOS[inicial] ? inicial : 'refugio'); preset(aba.value);
+    const ir = (k) => { k = rota(k); if (!MODULOS[k]) return; preset(k); aba.value = k; location.hash = k; window.scrollTo(0, 0); };
+    window.addEventListener('hashchange', () => { const k = rota(location.hash.slice(1)); if (MODULOS[k] && k !== aba.value) { preset(k); aba.value = k; } });
+    const NOMES_NAV = { refugio: 'Refúgio', radio: 'Rádio', mapa: 'Mapa', ficha: 'Ficha', areas: 'Mais' };
+    const menu = Object.entries(MODULOS).filter(([, m]) => m.nav).map(([k]) => ({ k, nome: NOMES_NAV[k], icone: ICONES[k] }));
+    const navAtiva = computed(() => (MODULOS[aba.value]?.nav ? aba.value : 'areas'));
+    const pendRadio = ref(0); window.addEventListener('radio-pendentes', (e) => { pendRadio.value = e.detail || 0; });
     const atual = computed(() => MODULOS[aba.value]);
     const online = ref(navigator.onLine);
     addEventListener('online', () => { online.value = true; });
@@ -82,36 +101,36 @@ const App = {
     // (em testes automáticos a abertura fica desligada, a menos que o teste peça)
     const semAbertura = navigator.webdriver && !localStorage.getItem('testarAbertura');
     const abertura = ref(!semAbertura), aberturaEntra = ref(false);
-    if (abertura.value && aba.value !== 'inicio') ir('inicio');
-    const abrirAbertura = (entra) => { if (abertura.value) return; aberturaEntra.value = entra; abertura.value = true; if (!entra && aba.value !== 'inicio') ir('inicio'); };
+    if (abertura.value && aba.value !== 'refugio') ir('refugio');
+    const abrirAbertura = (entra) => { if (abertura.value) return; aberturaEntra.value = entra; abertura.value = true; if (!entra && aba.value !== 'refugio') ir('refugio'); };
     let escondidoEm = 0;
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) escondidoEm = Date.now();
       else if (escondidoEm && Date.now() - escondidoEm >= 30 * 60000) abrirAbertura(false);
     });
     let bx = null, by = 0;
-    addEventListener('touchstart', (e) => { const t = e.touches[0]; bx = (aba.value === 'inicio' && !abertura.value && t.clientX < 28) ? t.clientX : null; by = t.clientY; }, { passive: true });
+    addEventListener('touchstart', (e) => { const t = e.touches[0]; bx = (aba.value === 'refugio' && !abertura.value && t.clientX < 28) ? t.clientX : null; by = t.clientY; }, { passive: true });
     addEventListener('touchmove', (e) => { if (bx == null) return; const t = e.touches[0]; if (Math.abs(t.clientY - by) > 50) { bx = null; return; } if (t.clientX - bx > 70) { bx = null; abrirAbertura(true); } }, { passive: true });
     const minAgora = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
     const perFundo = ref(periodo(minAgora())); setInterval(() => { perFundo.value = periodo(minAgora()); }, 60000);
-    return { perFundo, aba, ir, menu, atual, ui, online, selo, clicarSelo, buscaAberta, irBusca, recarga, abertura, aberturaEntra };
+    return { perFundo, aba, ir, menu, navAtiva, pendRadio, atual, ui, online, selo, clicarSelo, buscaAberta, irBusca, recarga, abertura, aberturaEntra };
   },
   template: `
   <div class="fundo-app" :class="'p-' + perFundo" aria-hidden="true"></div>
   <div class="casca">
     <nav class="menu" aria-label="Menu principal">
-      <span class="marca"><svg class="marca-amp" viewBox="0 0 86 120" aria-hidden="true"><path d="M16 10h54c0 22-18 32-24 50 6 18 24 28 24 50H16c0-22 18-32 24-50-6-18-24-28-24-50z" fill="none" stroke="#D4AF37" stroke-width="7"/><path d="M22 108c2-14 13-20 21-26 8 6 19 12 21 26z" fill="#E8CF7A"/></svg> Organizador</span>
-      <button v-for="m in menu" :key="m.k" :data-k="m.k" :class="{ ativo: aba===m.k }" @click="ir(m.k)" :aria-current="aba===m.k ? 'page' : null">
-        <svg viewBox="0 0 24 24" aria-hidden="true" v-html="m.icone"></svg><span class="m-curto">{{ m.nome }}</span><span class="m-longo">{{ m.longo }}</span>
+      <span class="marca">Depois da Queda</span>
+      <button v-for="m in menu" :key="m.k" :data-k="m.k" :class="{ ativo: navAtiva===m.k }" @click="ir(m.k)" :aria-current="aba===m.k ? 'page' : null">
+        <span class="m-ic"><svg viewBox="0 0 24 24" aria-hidden="true" v-html="m.icone"></svg><i v-if="m.k==='radio' && pendRadio" class="m-badge" :aria-label="pendRadio + ' Chamados pendentes'">{{ pendRadio }}</i></span><span>{{ m.nome }}</span>
       </button>
     </nav>
     <div class="conteudo">
       <header class="topo">
-        <h1><svg class="marca-amp" viewBox="0 0 86 120" aria-hidden="true"><path d="M16 10h54c0 22-18 32-24 50 6 18 24 28 24 50H16c0-22 18-32 24-50-6-18-24-28-24-50z" fill="none" stroke="#D4AF37" stroke-width="7"/><path d="M22 108c2-14 13-20 21-26 8 6 19 12 21 26z" fill="#E8CF7A"/></svg>{{ atual.titulo }}</h1>
+        <div class="topo-tit"><small v-if="atual.jogo" class="topo-jogo">{{ atual.jogo }}</small><h1>{{ atual.titulo }}</h1></div>
         <div class="topo-acoes">
           <button class="selo" :class="selo.cls" @click="clicarSelo">{{ selo.txt }}</button>
           <button class="btn-engr" @click="buscaAberta=true" aria-label="Buscar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
-          <button class="btn-engr" @click="ir('mais')" aria-label="Configurações"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+          <button class="btn-engr" @click="ir('mais')" aria-label="Ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
         </div>
       </header>
       <main :class="'tela-' + aba"><component :is="atual.comp" :key="aba + recarga" @ir="ir"></component></main>

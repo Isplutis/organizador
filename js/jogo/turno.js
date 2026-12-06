@@ -1,5 +1,6 @@
-// DEPOIS DA QUEDA — widget "Turno de hoje" (topo do Início).
-import { ref, computed, watch } from '../../lib/vue.esm-browser.prod.js';
+// DEPOIS DA QUEDA — telas do jogo na barra de baixo: secao='refugio' (tela inicial: Agora, Turno de hoje, a base, desafios, lazer)
+// e secao='radio' (Chamados do dia, lista, negociação). Refúgio e Mercador abrem em tela cheia por cima.
+import { ref, computed, watch, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
 import { avisar, confirmar, Modal } from '../ui.js';
 import { jogoVivo, iniciarJogo, alternarDescanso, salvarJogo, limparDuplicadasLua } from './jogo-servico.js';
 import { salvarLeitura } from '../servicos/pessoal-servico.js';
@@ -19,6 +20,12 @@ const MetasVigia = { setup() { metasVivas(); return {}; }, template: '<span hidd
 import { DESAFIO } from './config.js';
 import * as DS from '../servicos/dia-servico.js';
 import { db, vivo } from '../db.js';
+import { marcar } from '../servicos/rotina-servico.js';
+import { ATIV_PASSEIO } from '../servicos/lua-servico.js';
+import { areaDe } from './fontes.js';
+import { loreSugerida } from './lore.js';
+import { ESTRUTURAS } from './config.js';
+import { VALE, REGIOES_LORE } from '../dados/lore-postos.js';
 
 const FAIXA = { firme: ['Firme', '#8FC27A'], abalada: ['Abalada', '#F2C14A'], critica: ['Crítica', '#E8695C'] };
 const LUA = { animada: 'A Lua está animada', tranquila: 'A Lua cochila perto do fogo', preocupada: 'A Lua está inquieta', abatida: 'A Lua está abatida' };
@@ -27,10 +34,10 @@ const difDias = (a, b) => Math.round((new Date(a + 'T12:00') - new Date(b + 'T12
 
 export default {
   components: { Modal, ChamadosLista, Rotina2027, DesafioAlemao, DesafioTome, DesafioMaquina, MetasVigia, Refugio, Mercador },
-  props: { calc: { type: Object, default: null } },
+  props: { calc: { type: Object, default: null }, secao: { type: String, default: 'refugio' } },
   emits: ['ir'],
-  setup(props) {
-    const { estado, jogo, hoje, chamados, registros, radios, livro } = jogoVivo(computed(() => props.calc));
+  setup(props, { emit }) {
+    const { estado, jogo, hoje, chamados, registros, radios, livro, calc } = jogoVivo(props.calc ? computed(() => props.calc) : null);
     const E = estado;
     const diaN = computed(() => (jogo.value?.inicio ? difDias(hoje, jogo.value.inicio) + 1 : 0));
     const faixaSem = computed(() => FAIXA[E.value?.faixaSemana] || null);
@@ -168,7 +175,48 @@ export default {
       if (n >= 5) { const mes = hoje.slice(0, 7); const hm = e.historico.filter((h) => h.data.startsWith(mes)); const ms = hm.filter((h) => h.moral != null && !h.descanso); const firmes = ms.filter((h) => h.moral >= MORAL.firme && !h.aberto).length; r.push({ t: 'Relatório do mês', v: `${hm.reduce((a, h) => a + (h.xp || 0), 0)} XP · moral média ${ms.length ? Math.round(ms.reduce((a, h) => a + h.moral, 0) / ms.length) : '–'} · ${firmes} dias firmes · ${regsVivos.value.filter((x) => x.tipo === 'chamado' && x.data.startsWith(mes)).length} Chamados` }); }
       return r;
     });
-    return { livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, vocab, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
+    // ---------- Agora e Turno de hoje (a Rotina do dia como missões) ----------
+    const agoraMin = ref(new Date().getHours() * 60 + new Date().getMinutes());
+    const tmr = setInterval(() => { const d = new Date(); agoraMin.value = d.getHours() * 60 + d.getMinutes(); }, 30000);
+    onUnmounted(() => clearInterval(tmr));
+    const hm2 = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+    const missao = (o) => {
+      const c = calc.value, a = o.a, sug = (!a.jogoNome || !a.jogoLore) ? loreSugerida(a.nome, areaDe(o)) : null;
+      const area = AREAS[areaDe(o)];
+      return { o, id: o.id || (a.id + '|' + (o.hora || '')), nome: a.jogoNome || sug.jogoNome, real: a.nome, lore: a.jogoLore || sug.jogoLore, hora: o.hora || '', nota: o.nota || '',
+        feito: c.feito(o.st), falhou: o.st === 'n', area: area?.nome || '', cor: area?.cor || '#F2A24A', passeio: a.id === ATIV_PASSEIO, estudo: a.noite === 'estudo' || areaDe(o) === 'foco' };
+    };
+    const ocsHoje = computed(() => (calc.value ? calc.value.ocorrencias(hoje).filter((o) => !o.a.agua).map((o) => ({ ...o, st: calc.value.status(o, hoje) })) : []));
+    const missoes = computed(() => ocsHoje.value.map(missao));
+    const turnoHoje = computed(() => {
+      const g = [['Manhã', []], ['Tarde', []], ['Noite', []], ['Ao longo do dia', []]];
+      for (const m of [...missoes.value].sort((a, b) => (a.hora || '99').localeCompare(b.hora || '99'))) {
+        const h = m.hora ? hm2(m.hora) : null; g[h == null ? 3 : h < 720 ? 0 : h < 1080 ? 1 : 2][1].push(m);
+      }
+      return g.filter((x) => x[1].length);
+    });
+    const feitosHoje = computed(() => missoes.value.filter((m) => m.feito).length);
+    const agora = computed(() => {
+      const p = missoes.value.filter((m) => !m.feito && !m.falhou); const c = p.filter((m) => m.hora).sort((a, b) => a.hora.localeCompare(b.hora));
+      const x = c[0] || p[0]; return x ? { ...x, atrasada: !!x.hora && hm2(x.hora) < agoraMin.value - 30 } : null;
+    });
+    async function cumprir(m) {
+      if (m.passeio) { sessionStorage.setItem('luaAba', 'hoje'); return emit('ir', 'lua'); }
+      await marcar(hoje, m.o.a.id, m.o.horaOrig ?? m.o.hora, m.feito ? null : 'f');
+      avisar(m.feito ? '↺ ' + m.nome + ' desmarcada' : '✓ ' + m.nome);
+    }
+    const focar = () => { sessionStorage.setItem('estudosAba', 'pos'); emit('ir', 'estudos'); };
+    // ---------- a base ----------
+    const base = computed(() => Object.entries(E.value?.estruturas || {}).filter(([, x]) => x.nivel).map(([k, x]) => ({ k, nome: ESTRUTURAS[k]?.nome || k, nivel: x.nivel, dano: !!x.danificada })));
+    // ---------- Diário do Vale ----------
+    const capitulo = computed(() => {
+      const e = E.value; if (!e) return null; const p = e.postoInfo;
+      if (p.regiao === 0) return { n: p.idx + 1, titulo: p.nome, texto: VALE[p.idx]?.diario, radio: VALE[p.idx]?.radio, trad: VALE[p.idx]?.trad, prox: p.idx < 9 ? 'Próximo capítulo ao conquistar o posto ' + (p.idx + 2) + '.' : 'O próximo capítulo está depois da Passagem do Norte.' };
+      return { n: p.idx + 1, titulo: p.regiaoNome, texto: REGIOES_LORE[p.regiao], prox: '' };
+    });
+    // ---------- Rádio: pendentes (selo na barra de baixo) ----------
+    watch(() => radioHoje.value.filter((x) => !x.feito && !x.adiado).length, (n) => window.dispatchEvent(new CustomEvent('radio-pendentes', { detail: n })), { immediate: true });
+    return { agora, turnoHoje, feitosHoje, nMissoes: computed(() => missoes.value.length), cumprir, focar, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, vocab, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
       E, jogo, diaN, faixaSem, faixaHoje, lavinia, LUA, recursos, posto, ultimo, descansoHoje, descansoValeu, dash, comecar, descansar, cfg, abrirCfg, salvarCfg, voltarApresentacao, MORAL, fmtData };
   },
   template: `
@@ -191,7 +239,7 @@ export default {
           <button class="tj-cfg" aria-label="Configurar a jornada" @click="abrirCfg">⋯</button></div>
         <div class="tj-linha">
           <div class="tj-esq">
-            <h3>Turno de hoje</h3>
+            <h3>{{ posto.nome }}</h3>
             <span class="tj-sub" v-if="faixaSem">Moral da semana: <b :style="{ color: faixaSem[1] }">{{ faixaSem[0] }} · {{ E.moralSemana }}</b></span>
             <span class="tj-sub" v-else>A moral da semana aparece após o primeiro dia.</span>
             <span class="tj-grupo"><span class="tj-av"><img src="img/jogo/lavinia.webp" alt="Lavinia"><img src="img/jogo/lua.webp" alt="A Lua"></span>{{ lavinia }} {{ LUA[E.luaHumor] }}.</span>
@@ -204,11 +252,39 @@ export default {
       </div></div>
       <div class="tj-corpo">
         <div v-if="E.nevoa" class="tj-nevoa"><b>A Névoa avançou.</b> Faça 3 dias seguidos com moral {{ MORAL.resgateMin }} ou mais para reacender o rádio e recuperar o posto.</div>
-        <nav class="tj-nav" aria-label="Telas do jogo">
-          <button @click="abrirTela('refugio')"><b>Refúgio</b><small>{{ Object.values(E.estruturas).filter((x) => x.nivel).length }}/9 estruturas{{ Object.values(E.estruturas).some((x) => x.danificada) ? ' · dano!' : '' }}</small></button>
-          <button @click="abrirTela('mercador')"><b>Mercador</b><small>{{ Object.values(E.recursos).reduce((a, b) => a + b, 0) }} recursos</small></button>
-        </nav>
         <div class="tj-rec"><span v-for="r in recursos" :key="r.n" class="tj-chip"><i :style="{ background: r.cor }"></i><b>{{ r.v }}</b>{{ r.n }}</span></div>
+        <template v-if="secao === 'refugio'">
+        <section v-if="agora" class="tj-agora" :class="{ atras: agora.atrasada }">
+          <span class="tj-et">{{ agora.atrasada ? 'ATRASADA' : 'AGORA' }}{{ agora.hora ? ' · ' + agora.hora : '' }}{{ agora.area ? ' · ' + agora.area.toUpperCase() : '' }}</span>
+          <h3>{{ agora.nome }}</h3>
+          <p class="tj-ag-real">{{ agora.real }}{{ agora.nota ? ' · ' + agora.nota : '' }}</p>
+          <em>"{{ agora.lore }}"</em>
+          <div class="tj-ag-bt">
+            <button class="tj-btn" @click="cumprir(agora)">{{ agora.passeio ? 'Abrir o passeio' : '✓ Cumprir' }}</button>
+            <button v-if="agora.estudo" class="tj-btn2" @click="focar">Começar foco</button>
+          </div>
+        </section>
+        <section v-else-if="nMissoes" class="tj-agora feito"><span class="tj-et">TURNO COMPLETO</span><h3>Tudo cumprido hoje.</h3><em>"A fogueira está acesa e a Lua dorme tranquila."</em></section>
+        <section v-if="nMissoes" class="tj-turno">
+          <div class="tj-nv-l"><h3>Turno de hoje</h3><span>{{ feitosHoje }} DE {{ nMissoes }}</span></div>
+          <div class="tj-bar"><i :style="{ width: (feitosHoje / nMissoes * 100) + '%' }"></i></div>
+          <div v-for="g in turnoHoje" :key="g[0]" class="tj-per"><span class="tj-per-n">{{ g[0].toUpperCase() }}</span>
+            <button v-for="m in g[1]" :key="m.id" class="tj-ms" :class="{ ok: m.feito, falhou: m.falhou }" :aria-pressed="m.feito" @click="cumprir(m)">
+              <span class="tj-ck2">{{ m.feito ? '✓' : m.falhou ? '×' : '' }}</span>
+              <span class="tj-ms-t"><b>{{ m.nome }}</b><small>{{ m.real }}{{ m.hora ? ' · ' + m.hora : '' }}</small></span>
+            </button>
+          </div>
+        </section>
+        <section class="tj-base">
+          <div class="tj-nv-l"><h3>A base</h3><span>{{ base.length }} DE 9 ESTRUTURAS</span></div>
+          <div class="tj-base-l">
+            <span v-for="b in base" :key="b.k" class="tj-est" :class="{ dano: b.dano }"><b>{{ b.nome }}</b><small>{{ b.dano ? 'danificada!' : 'nível ' + b.nivel }}</small></span>
+            <span v-if="!base.length" class="tj-txt">Nenhuma estrutura ainda. Junte recursos e construa a primeira.</span>
+          </div>
+          <div class="tj-ag-bt"><button class="tj-btn2" @click="abrirTela('refugio')">Construir</button><button class="tj-btn2 verde" @click="abrirTela('mercador')">Mercador</button></div>
+        </section>
+        </template>
+        <template v-if="secao === 'refugio'">
         <div class="tj-nivel"><div class="tj-nv-l"><b>Nível {{ E.nivel.nivel }}</b><span>{{ E.nivel.xpNoNivel }} / {{ E.nivel.xpProx }} XP</span></div>
           <div class="tj-bar"><i :style="{ width: E.nivel.pct + '%' }"></i></div></div>
         <div class="tj-posto" v-if="!posto.chegou">
@@ -231,7 +307,10 @@ export default {
           <div v-for="p in poderes" :key="p.t" class="tj-poder"><b>{{ p.t }}</b><span>{{ p.v }}</span></div>
           <p v-if="maq.n && maq.prox" class="tj-txt">Próximo nível: <b>{{ maq.prox.nome }}</b> → {{ maq.prox.poder }}.</p>
         </div>
-        <div class="tj-radio">
+        <section v-if="capitulo" class="tj-diario"><span class="tj-et" style="color:#6FB3C8">DIÁRIO DO VALE · CAPÍTULO {{ capitulo.n }}</span><h3>{{ capitulo.titulo }}</h3>
+          <p>"{{ capitulo.texto }}"</p><small v-if="capitulo.prox">{{ capitulo.prox }}</small></section>
+        </template>
+        <div v-if="secao === 'radio'" class="tj-radio">
           <div class="tj-rd-cab"><span class="tj-et">RÁDIO DE HOJE</span><button class="tj-link" @click="lista = true">Chamados ({{ ativos.length }})</button></div>
           <div v-if="aleatorias.length" class="tj-dz-it"><div class="tj-ch-t"><b>{{ aleatorias.length }} aleatória(s) na Rotina</b><span>Agora elas viram Chamados do rádio.</span></div><button class="tj-btn2" @click="migrarAleatorias">Virar Chamados</button></div>
           <p v-if="!ativos.length" class="tj-txt">Nenhum Chamado na lista. Toque em "Chamados" para usar a lista combinada ou criar os seus.</p>
@@ -243,6 +322,7 @@ export default {
             <button v-if="!x.feito && !x.adiado" class="tj-mais" :aria-label="'Negociar ' + x.c.nome" @click="neg = { x, modo: 'menu' }">⋯</button>
           </div>
         </div>
+        <template v-if="secao === 'refugio'">
         <div class="tj-lazer">
           <div class="tj-rd-cab"><span class="tj-et">LAZER · BÔNUS</span><label class="tj-lavi"><input type="checkbox" v-model="comLavi"> com a Lavinia</label></div>
           <div class="tj-lz-bt">
@@ -258,12 +338,13 @@ export default {
           <button class="tj-btn2" :class="{ on: !!trabFim }" @click="abrirTrab">{{ trabFim ? 'Parei às ' + trabFim : 'Trabalho estendeu' }}</button>
           <button class="tj-btn2" :class="{ on: descansoHoje }" @click="descansar">{{ descansoHoje ? (descansoValeu ? 'Descansando hoje ✓' : 'Descanso da semana já usado') : 'Descansar hoje' }}</button>
         </div>
+        </template>
       </div>
     </template>
     <div v-else class="tj-corpo"><p class="tj-txt">Carregando a jornada…</p></div>
-    <MetasVigia v-if="vigiar && jogo && jogo.inicio"/>
+    <MetasVigia v-if="secao === 'refugio' && vigiar && jogo && jogo.inicio"/>
     <div v-if="tela && E" class="tl-over" role="dialog" :aria-label="tela === 'refugio' ? 'Refúgio' : 'Mercador'">
-      <header class="tl-cab"><button class="tl-voltar" @click="fecharTela">‹ Turno</button>
+      <header class="tl-cab"><button class="tl-voltar" @click="fecharTela">‹ Voltar</button>
         <div class="tl-rec"><span v-for="r in recursos" :key="r.n" :title="r.n"><i :style="{ background: r.cor }"></i>{{ r.v }}</span></div></header>
       <Refugio v-if="tela === 'refugio'" :E="E"/>
       <Mercador v-else :E="E" :livro="livro" :jogo="jogo"/>
