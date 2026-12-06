@@ -232,6 +232,7 @@ export default {
   },
   template: `
   <div class="tj">
+    <button v-if="!casaInfo.triagem && casaInfo.tarefas" class="tj-triagem" @click="$emit('ir', 'triagem')"><span class="tj-et">TRIAGEM DA CASA · PENDENTE</span><b>Escolha o que é seu agora</b><small>{{ casaInfo.tarefas }} tarefas: o que for da Lavinia ou ficar para depois vai para a Reserva, sem cobrar nada.</small></button>
     <template v-if="jogo && !jogo.inicio">
       <div class="tj-hero"><div class="tj-hero-in">
         <span class="tj-et">DEPOIS DA QUEDA</span>
@@ -263,7 +264,6 @@ export default {
       </div></div>
       <div class="tj-corpo">
         <div v-if="E.nevoa" class="tj-nevoa"><b>A Névoa avançou.</b> Faça 3 dias seguidos com moral {{ MORAL.resgateMin }} ou mais para reacender o rádio e recuperar o posto.</div>
-        <button v-if="!casaInfo.triagem && casaInfo.tarefas" class="tj-triagem" @click="$emit('ir', 'triagem')"><span class="tj-et">TRIAGEM DA CASA · PENDENTE</span><b>Escolha o que é seu agora</b><small>{{ casaInfo.tarefas }} tarefas: o que for da Lavinia ou ficar para depois vai para a Reserva, sem cobrar nada.</small></button>
         <div class="tj-rec"><span v-for="r in recursos" :key="r.n" class="tj-chip"><i :style="{ background: r.cor }"></i><b>{{ r.v }}</b>{{ r.n }}</span></div>
         <template v-if="secao === 'refugio'">
         <section v-if="agora" class="tj-agora" :class="{ atras: agora.atrasada }">

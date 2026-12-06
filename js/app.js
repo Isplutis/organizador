@@ -25,7 +25,7 @@ import { Triagem, Reserva } from './jogo/triagem.js';
 import { garantirChamadosNovos } from './jogo/chamados-servico.js';
 import Ficha from './jogo/ficha.js';
 import Areas, { EmBreve } from './modulos/areas.js';
-import Abertura, { periodo } from './modulos/abertura.js';
+import { periodo } from './modulos/abertura.js';
 import { garantirAgua, migracoes } from './servicos/rotina-servico.js';
 import { garantirEstudos } from './servicos/estudos-servico.js';
 import { garantirFinancas } from './servicos/fin-servico.js';
@@ -77,7 +77,7 @@ const ICONES = {
 };
 
 const App = {
-  components: { Busca, Confirmacao, CronFlutuante, LuaFlutuante, DiaPlano, DiaRevisao, CasaDuplicadas, Abertura },
+  components: { Busca, Confirmacao, CronFlutuante, LuaFlutuante, DiaPlano, DiaRevisao, CasaDuplicadas },
   setup() {
     const rota = (k) => ALIAS[k] || k;
     const inicial = rota(location.hash.slice(1));
@@ -105,20 +105,8 @@ const App = {
     const clicarSelo = () => { if (selo.value.acao) sincronizar({ interativo: true }); else ir('mais'); };
     const buscaAberta = ref(false), recarga = ref(0);
     const irBusca = (k) => { recarga.value++; ir(k); }; // recria a tela para aplicar a aba escolhida
-    // Tela de abertura: ao abrir o app, ao voltar depois de 30 min e arrastando da borda esquerda no Início
-    // (em testes automáticos a abertura fica desligada, a menos que o teste peça)
-    const semAbertura = navigator.webdriver && !localStorage.getItem('testarAbertura');
-    const abertura = ref(!semAbertura), aberturaEntra = ref(false);
-    if (abertura.value && aba.value !== 'refugio') ir('refugio');
-    const abrirAbertura = (entra) => { if (abertura.value) return; aberturaEntra.value = entra; abertura.value = true; if (!entra && aba.value !== 'refugio') ir('refugio'); };
-    let escondidoEm = 0;
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) escondidoEm = Date.now();
-      else if (escondidoEm && Date.now() - escondidoEm >= 30 * 60000) abrirAbertura(false);
-    });
-    let bx = null, by = 0;
-    addEventListener('touchstart', (e) => { const t = e.touches[0]; bx = (aba.value === 'refugio' && !abertura.value && t.clientX < 28) ? t.clientX : null; by = t.clientY; }, { passive: true });
-    addEventListener('touchmove', (e) => { if (bx == null) return; const t = e.touches[0]; if (Math.abs(t.clientY - by) > 50) { bx = null; return; } if (t.clientX - bx > 70) { bx = null; abrirAbertura(true); } }, { passive: true });
+    // Tela de abertura removida em 06/12 (pedido do Bernardo): o app abre direto no Refúgio
+    const abertura = ref(false), aberturaEntra = ref(false);
     const minAgora = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
     const perFundo = ref(periodo(minAgora())); setInterval(() => { perFundo.value = periodo(minAgora()); }, 60000);
     return { perFundo, aba, ir, menu, navAtiva, pendRadio, atual, ui, online, selo, clicarSelo, buscaAberta, irBusca, recarga, abertura, aberturaEntra };
@@ -153,7 +141,6 @@ const App = {
     <Busca v-if="buscaAberta" @fechar="buscaAberta=false" @ir="irBusca"></Busca>
     <div v-if="ui.toast" class="toast" role="status">{{ ui.toast }}</div>
     <Confirmacao></Confirmacao>
-    <Abertura v-if="abertura" :entrando="aberturaEntra" @fechar="abertura=false"></Abertura>
   </div>`
 };
 
