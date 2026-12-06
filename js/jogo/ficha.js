@@ -10,15 +10,18 @@ import { AREAS, MORAL } from './config.js';
 import { areaDe } from './fontes.js';
 import { somaDias, segundaDe } from '../servicos/rotina-servico.js';
 import { metasVivas } from '../servicos/metas-vivas.js';
+import { CATS_CONQ } from './conquistas.js';
+import { imagensVivas, ImagemPicker } from '../servicos/imagens-servico.js';
+const ARTE_CAT = { 'Constância': ['#F2A24A', 'img/jogo/vale.webp'], Jornada: ['#C9B48A', 'img/jogo/mapa-vale.webp'], 'Rádio': ['#B49BE0', 'img/jogo/vale-borrado.webp'], Mente: ['#8C9EF0', 'img/jogo/vale-borrado.webp'], Corpo: ['#6FB3C8', 'img/jogo/vale.webp'], 'Laços': ['#E2B6C4', 'img/jogo/vale.webp'], 'Finanças': ['#8FC27A', 'img/jogo/vale-borrado.webp'] };
 
 const PILARES = [['disciplina', 'Disciplina'], ['vigor', 'Corpo'], ['foco', 'Mente'], ['engenho', 'Lar'], ['laco', 'Laços'], ['comercio', 'Finanças']];
 const virg = (n, d = 1) => (n == null ? '–' : n.toFixed(d).replace('.', ','));
 
 export default {
-  components: { Modal },
+  components: { Modal, ImagemPicker },
   emits: ['ir'],
   setup() {
-    const { estado: E, jogo, hoje, chamados, registros, radios, calc } = jogoVivo();
+    const { estado: E, jogo, hoje, chamados, registros, radios, calc, conquistas } = jogoVivo();
     const lancDatas = vivo(async () => (await db.fLanc.toArray()).filter((l) => !l.excluido).map((l) => l.data), []);
     const sessoes = vivo(() => db.sessoes.toArray(), []);
     const seg = segundaDe(hoje), segAnt = somaDias(seg, -7);
@@ -87,11 +90,36 @@ export default {
     const fmtSonho = (m) => { const R = m.fonte === 'caixinha'; const f = (v) => (R ? 'R$ ' + fmtNum(Math.round(v)) : fmtNum(v)); return f(m.atual || 0) + ' de ' + f(m.alvo || 0); };
     const trocando = ref(false);
     async function escolher(m) { await db.meta.put({ chave: 'fichaSonho', metaId: m.id, atualizadoEm: new Date().toISOString() }); trocando.value = false; avisar('Sonho atualizado'); }
-    return { E, jogo, pilares, radar, maiorEvol, focar, score, difScore, faixa, numeros, sonho, fmtSonho, ativas, trocando, escolher, virg };
+    // ---------- conquistas ----------
+    const imgs = imagensVivas();
+    const vendo = ref(''); const cat = ref('Todas'); const trofeu = ref(null); const picker = ref('');
+    const nFeitas = computed(() => conquistas.value.filter((k) => k.feita).length);
+    const proxima = computed(() => [...conquistas.value].filter((k) => !k.feita).sort((a, b) => b.pct - a.pct)[0] || null);
+    const cats = computed(() => [['Todas', conquistas.value.length], ...CATS_CONQ.map((c) => [c, conquistas.value.filter((k) => k.cat === c).length])]);
+    const lista = computed(() => conquistas.value.filter((k) => cat.value === 'Todas' || k.cat === cat.value).sort((a, b) => (b.feita - a.feita) || (b.pct - a.pct)));
+    const arte = (k) => { const img = imgs.value['trofeu:' + k.id]; const [cor, pad] = ARTE_CAT[k.cat] || ['#F2A24A', 'img/jogo/vale.webp']; return { img: img || pad, cor, propria: !!img }; };
+    const fmtD = (d) => (d ? d.split('-').reverse().slice(0, 2).join('/') : '');
+    const faltaTxt = (k) => (k.alvo > 1 ? Math.round(k.v) + ' de ' + k.alvo : 'ainda não');
+    const imgSonho = computed(() => (sonho.value ? imgs.value['meta:' + sonho.value.id] || '' : ''));
+    return { vendo, cat, cats, lista, trofeu, picker, arte, fmtD, faltaTxt, nFeitas, proxima, conquistas, imgSonho, E, jogo, pilares, radar, maiorEvol, focar, score, difScore, faixa, numeros, sonho, fmtSonho, ativas, trocando, escolher, virg };
   },
   template: `
   <section class="fc">
-    <p v-if="jogo && !jogo.inicio" class="vazio">A ficha começa a contar quando a jornada começa (toque em Refúgio › Começar a jornada).</p>
+    <template v-if="vendo === 'conquistas'">
+      <button class="btn-voltar" @click="vendo = ''">‹ Ficha</button>
+      <div class="cq-chips"><button v-for="c in cats" :key="c[0]" :class="{ on: cat === c[0] }" @click="cat = c[0]">{{ c[0] }} <small>{{ c[1] }}</small></button></div>
+      <div class="cq-grade">
+        <button v-for="k in lista" :key="k.id" class="cq-card" :class="{ ok: k.feita }" @click="trofeu = k">
+          <span v-if="k.feita" class="cq-img" :style="{ backgroundImage: 'linear-gradient(180deg,rgba(11,13,16,0),rgba(11,13,16,.55)),url(' + arte(k).img + ')' }"><i>🏆</i></span>
+          <span v-else class="cq-img cq-bloq">🔒</span>
+          <b>{{ k.nome }}</b><small>{{ k.crit }}</small>
+          <em v-if="k.feita" class="cq-data">conquistada em {{ fmtD(k.data) }}</em>
+          <span v-else class="cq-prog"><span class="tj-bar"><i :style="{ width: Math.round(k.pct * 100) + '%' }"></i></span><small>{{ Math.round(k.pct * 100) }}%</small></span>
+        </button>
+      </div>
+      <p class="dica">Cada troféu tem uma imagem do jogo. Ao conquistar, toque nele para trocar pela sua.</p>
+    </template>
+    <p v-else-if="jogo && !jogo.inicio" class="vazio">A ficha começa a contar quando a jornada começa (toque em Refúgio › Começar a jornada).</p>
     <template v-else>
     <section class="fc-score">
       <div class="fc-anel" role="img" :aria-label="'Score da semana ' + virg(score)">
@@ -116,17 +144,30 @@ export default {
         <span class="fc-foco" v-if="focar">● Pilar a focar: <b>{{ focar.n }}</b></span>
       </div>
     </section>
+    <button class="fc-conq" @click="vendo = 'conquistas'">
+      <span class="fc-conq-ic">🏆</span>
+      <span class="fc-conq-t"><span class="tj-et">CONQUISTAS · {{ nFeitas }} DE {{ conquistas.length }}</span><b>{{ proxima ? 'Próxima: ' + proxima.nome : 'Todas conquistadas!' }}</b><small v-if="proxima">{{ proxima.crit }} · {{ Math.round(proxima.pct * 100) }}%</small></span><span class="cfg-s">›</span>
+    </button>
     <section class="fc-sec"><span class="tj-et">SEMANA EM NÚMEROS</span>
       <div class="fc-nums"><div v-for="(x, i) in numeros" :key="i"><b>{{ x[0] }}</b><small>{{ x[1] }}</small></div></div></section>
-    <section v-if="sonho" class="fc-sonho">
+    <section v-if="sonho" class="fc-sonho" :style="imgSonho ? { backgroundImage: 'linear-gradient(180deg, rgba(11, 13, 16, .05), rgba(11, 13, 16, .88)), url(' + imgSonho + ')' } : null">
       <div class="fc-sonho-in"><span class="tj-et" style="color:#5BC0BE">MEU SONHO · {{ sonho.prazo === 'longo' ? 'JURAMENTO' : sonho.prazo === 'medio' ? 'CONTRATO' : 'ENCOMENDA' }}</span>
         <b class="fc-sonho-n">{{ sonho.nome }}</b>
         <div class="fc-sonho-bar"><span><i :style="{ width: Math.min(100, sonho.pct || 0) + '%' }"></i></span><b>{{ Math.round(sonho.pct || 0) }}%</b></div>
         <small>{{ fmtSonho(sonho) }}{{ sonho.restamDias ? ' · faltam ' + sonho.restamDias + ' dias' : '' }} · <button class="fc-link" @click="trocando = true">trocar o sonho</button></small>
-        <small class="fc-obs">A foto do seu sonho chega na próxima fase (imagens personalizadas).</small></div>
+        <button class="fc-link fc-foto" @click="picker = 'meta:' + sonho.id">{{ imgSonho ? 'trocar a foto' : '+ colocar uma foto do seu sonho' }}</button></div>
     </section>
     <p v-else class="vazio">Crie uma meta em Mais › Metas para ela virar o seu cartão "Meu sonho".</p>
     </template>
+    <Modal v-if="trofeu" :titulo="trofeu.nome" @fechar="trofeu = null">
+      <div class="cq-det" :class="{ bloq: !trofeu.feita }" :style="trofeu.feita ? { backgroundImage: 'linear-gradient(180deg,rgba(11,13,16,0) 40%,rgba(11,13,16,.85)),url(' + arte(trofeu).img + ')' } : null">
+        <span class="cq-selo">{{ trofeu.feita ? '🏆 CONQUISTADA EM ' + fmtD(trofeu.data) : '🔒 ' + faltaTxt(trofeu) }}</span></div>
+      <span class="tj-et">{{ trofeu.cat.toUpperCase() }}</span>
+      <p class="cq-lore">"{{ trofeu.lore }}"</p>
+      <p class="dica">Critério: {{ trofeu.crit }} · recompensa: +{{ trofeu.xp }} XP</p>
+      <div class="acoes"><button v-if="trofeu.feita" class="btn" @click="picker = 'trofeu:' + trofeu.id">{{ arte(trofeu).propria ? 'Trocar a imagem' : 'Usar uma foto minha' }}</button><span class="espaco"></span><button class="btn" @click="trofeu = null">Fechar</button></div>
+    </Modal>
+    <ImagemPicker v-if="picker" :chave="picker" :tem-imagem="!!(picker.startsWith('trofeu:') ? (trofeu && arte(trofeu).propria) : imgSonho)" @fechar="picker = ''"/>
     <Modal v-if="trocando" titulo="Qual é o seu sonho?" @fechar="trocando = false">
       <button v-for="m in ativas" :key="m.id" class="chl-item chl-txt" style="width:100%" @click="escolher(m)"><b>{{ m.nome }}</b><span>{{ Math.round(m.pct || 0) }}% · {{ fmtSonho(m) }}</span></button>
       <div class="acoes"><span class="espaco"></span><button class="btn" @click="trocando = false">Cancelar</button></div>

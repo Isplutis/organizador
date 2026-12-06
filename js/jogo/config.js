@@ -60,7 +60,7 @@ export const LAZER = {
   serieFim: { nome: 'Série terminada', xp: 50, rec: 15, max: 2, bau: true }
 };
 // Rádio do dia: quantos Chamados por dia (dias úteis / fim de semana) e teto
-export const RADIO = { util: 1, fimSemana: 2, max: 3 };
+export const RADIO = { util: 2, fimSemana: 2, max: 3 }; // 06/12: dias úteis de 1 para 2 (aprovado)
 export const TAMANHOS = { rapido: 'Rápido (5 min)', medio: 'Médio (15–30 min)', grande: 'Grande (1 h+)' };
 
 // Lista combinada em 04/12/2026 (doc 09). Só entra no app se o usuário tocar em "Usar a lista combinada".
@@ -79,6 +79,14 @@ export const CHAMADOS_SUGERIDOS = [
   ['Anotar conquistas do trabalho', 'Diário do mecânico', 'Quem anota o que consertou sabe quanto vale.', 1, 'semana', 'rapido', 'comercio', [5]],
   ['Sair com a Lavinia', 'Expedição a dois', 'Até no fim do mundo, há lugares para ver juntos.', 2, 'mes', 'grande', 'laco', [5, 6, 0]],
   ['Pesquisar natação', 'Encontrar o lago limpo', 'Dizem que há um lago sem Névoa perto da serra.', 1, 'mes', 'grande', 'vigor']
+];
+// Chamados novos (06/12). vezesDepois: sobe sozinho depois de 4 semanas seguidas cumprindo a frequência atual.
+export const CHAMADOS_NOVOS = [
+  { id: 'sug-colorir', nome: 'Colorir', jogoNome: 'Mapas a lápis', lore: 'Colorir os mapas velhos acalma a cabeça. E um mapa colorido é um mapa que ninguém esquece.', vezes: 1, vezesDepois: 2, periodo: 'semana', tamanho: 'rapido', area: 'foco', dias: [] },
+  { id: 'sug-ler', nome: 'Ler', jogoNome: 'Páginas à luz de vela', lore: 'Cada página salva da cidade é um pedaço do mundo que não se perdeu.', vezes: 2, vezesDepois: 3, periodo: 'semana', tamanho: 'rapido', area: 'foco', dias: [] },
+  { id: 'sug-cafeteira', nome: 'Limpar a cafeteira', jogoNome: 'Café sem ferrugem', lore: 'Café de verdade é luxo. Máquina limpa, café sem gosto de ferrugem.', vezes: 1, periodo: 'semana', tamanho: 'rapido', area: 'engenho', dias: [6, 0] },
+  { id: 'sug-aspirador', nome: 'Limpar o aspirador', jogoNome: 'Respiro do motor', lore: 'Motor entupido puxa menos. Filtro limpo, casa limpa.', vezes: 1, periodo: 'semana', tamanho: 'rapido', area: 'engenho', dias: [6, 0] },
+  { id: 'sug-roupa-de-cama', nome: 'Trocar lençóis, fronhas e toalhas', jogoNome: 'Roupa de cama limpa', lore: 'Lençol limpo era luxo de antes da Queda. Aqui, é escolha.', vezes: 1, periodo: 'semana', tamanho: 'medio', area: 'engenho', dias: [1] }
 ];
 
 // Desafios de conhecimento por posto (índice dentro da região, 0–9)

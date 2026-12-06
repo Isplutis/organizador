@@ -21,6 +21,7 @@ import DiaRevisao from './modulos/dia-revisao.js';
 import CasaDuplicadas from './modulos/casa-duplicadas.js';
 import { TelaRefugio, TelaRadio } from './jogo/telas.js';
 import Mapa from './jogo/mapa.js';
+import { garantirChamadosNovos } from './jogo/chamados-servico.js';
 import Ficha from './jogo/ficha.js';
 import Areas, { EmBreve } from './modulos/areas.js';
 import Abertura, { periodo } from './modulos/abertura.js';
@@ -154,7 +155,7 @@ const App = {
 };
 
 // Dados automáticos (ids fixos, não duplicam entre aparelhos)
-iniciarCripto().then(garantirAgua).then(migracoes).then(garantirEstudos).then(garantirFinancas).then(garantirCasa).then(() => db.meta.bulkDelete(['jogoCfg', 'jogoRevisao', 'jogoRiqueza'])).then(async () => { const c = await db.meta.get('luaCfg'); if (c) await LUA.garantirPasseio(); }).catch((e) => console.error(e));
+iniciarCripto().then(garantirAgua).then(migracoes).then(garantirEstudos).then(garantirFinancas).then(garantirCasa).then(garantirChamadosNovos).then(() => db.meta.bulkDelete(['jogoCfg', 'jogoRevisao', 'jogoRiqueza'])).then(async () => { const c = await db.meta.get('luaCfg'); if (c) await LUA.garantirPasseio(); }).catch((e) => console.error(e));
 
 const app = createApp(App);
 // Erros aparecem na tela (com botão copiar) para facilitar o diagnóstico

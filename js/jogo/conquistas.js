@@ -1,0 +1,85 @@
+// DEPOIS DA QUEDA — Conquistas (troféus). Tudo é calculado dos seus registros a partir do início da jornada.
+// Quando um troféu é alcançado, a data fica gravada (meta 'jConquistas', por jornada): ele não some se uma sequência quebrar depois.
+// Recompensa: o XP do troféu entra no nível do sobrevivente.
+
+export const CATS_CONQ = ['Constância', 'Jornada', 'Rádio', 'Mente', 'Corpo', 'Laços', 'Finanças'];
+const somaDia = (s, n) => { const d = new Date(s + 'T12:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+const segunda = (s) => { const d = new Date(s + 'T12:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
+// maior sequência de dias seguidos dentro de um conjunto de datas
+function seqMax(datas) {
+  const L = [...new Set(datas)].sort(); let m = 0, c = 0, ant = '';
+  for (const d of L) { c = ant && somaDia(ant, 1) === d ? c + 1 : 1; m = Math.max(m, c); ant = d; }
+  return m;
+}
+const firmes = (x) => x.H.filter((h) => !h.aberto && !h.descanso && !h.viagem && h.moral != null && h.moral >= 70).map((h) => h.data);
+
+// [id, categoria, nome, critério, lore, xp, alvo, valor(ctx)]
+export const CONQUISTAS = [
+  ['fogueira-1', 'Constância', 'Primeira fogueira', '1 dia com moral firme', 'O primeiro dia em que o fogo durou até de manhã.', 50, 1, (x) => firmes(x).length],
+  ['fogueira-7', 'Constância', 'Sete noites de fogueira', '7 dias firmes seguidos', 'Sete noites sem deixar o fogo apagar. A Lavinia gravou um risco na viga para cada uma.', 150, 7, (x) => seqMax(firmes(x))],
+  ['mes-de-pe', 'Constância', 'Um mês de pé', '20 dias firmes no mesmo mês', 'Um mês inteiro em que o Refúgio não balançou.', 300, 20, (x) => { const g = {}; for (const d of firmes(x)) g[d.slice(0, 7)] = (g[d.slice(0, 7)] || 0) + 1; return Math.max(0, ...Object.values(g)); }],
+  ['semana-perfeita', 'Constância', 'Semana perfeita', '7 dias seguidos com moral 90 ou mais', 'Nem a Lua lembra de uma semana assim.', 300, 7, (x) => seqMax(x.H.filter((h) => !h.aberto && h.moral >= 90).map((h) => h.data))],
+  ['longe-da-nevoa', 'Constância', 'Longe da Névoa', '60 dias seguidos sem a Névoa avançar', 'A Névoa ficou lá no alto da serra, onde é o lugar dela.', 250, 60, (x) => { const ult = x.E.eventos.filter((e) => e.tipo === 'nevoa').map((e) => e.data).sort().pop() || x.inicio; return x.H.filter((h) => !h.aberto && h.data > ult).length; }],
+  ['resgate', 'Constância', 'O rádio reacendeu', 'recuperar um posto depois da Névoa', 'Três dias de teimosia e o rádio voltou a chiar.', 150, 1, (x) => x.E.eventos.filter((e) => e.tipo === 'resgate').length],
+  ['cem-dias', 'Constância', 'Cem dias de jornada', '100 dias de jornada', 'Cem riscos na viga. A Lavinia parou de contar e começou a acreditar.', 400, 100, (x) => x.H.filter((h) => !h.aberto).length],
+  ['posto-1', 'Jornada', 'Primeiro posto', 'conquistar a Fogueira do Lago', 'Alguém deixou peixe seco na pedra grande. Bom sinal.', 100, 1, (x) => x.postos],
+  ['posto-5', 'Jornada', 'Metade do Vale', 'chegar ao posto 5', 'A ponte caiu, mas vocês passaram.', 200, 5, (x) => x.postos],
+  ['vale', 'Jornada', 'Passagem do Norte', 'sair do Vale (10 postos)', 'Pela primeira vez, o Refúgio ficou para trás no horizonte.', 500, 10, (x) => x.postos],
+  ['cidade', 'Jornada', 'Cidade Afundada', 'chegar à 3ª região', 'Prédios com água até o terceiro andar. Vocês aprenderam a remar.', 600, 20, (x) => x.postos],
+  ['farol', 'Jornada', 'O Farol', 'chegar ao Farol', 'A luz estava acesa esse tempo todo. Esperando vocês.', 2000, 100, (x) => x.postos],
+  ['construtor', 'Jornada', 'Construtor', 'erguer a 1ª estrutura', 'Uma tábua pregada. Toda torre começa assim.', 50, 1, (x) => x.construidas],
+  ['refugio-de-pe', 'Jornada', 'Refúgio de pé', 'ter as 9 estruturas', 'Horta, filtro, rádio, muralha… O Refúgio virou casa.', 500, 9, (x) => x.construidas],
+  ['fortaleza', 'Jornada', 'Fortaleza', 'as 9 estruturas no nível máximo', 'Os Ocos olham de longe e desistem.', 1000, 27, (x) => x.niveis],
+  ['chamado-1', 'Rádio', 'Primeiro Chamado', 'cumprir um Chamado do rádio', 'Alguém pediu ajuda. Você respondeu.', 50, 1, (x) => x.chamados.length],
+  ['chamado-50', 'Rádio', 'Voz no rádio', 'cumprir 50 Chamados', 'Nos outros refúgios, já sabem o seu nome.', 300, 50, (x) => x.chamados.length],
+  ['grandes-10', 'Rádio', 'Expedicionário', 'cumprir 10 Chamados grandes', 'As missões que ninguém queria, você trouxe de volta.', 300, 10, (x) => x.chamados.filter((r) => x.chamadoPorId[r.chamadoId]?.tamanho === 'grande').length],
+  ['semana-limpa', 'Rádio', 'Semana limpa', 'cumprir todos os Chamados de uma semana', 'Nenhum pedido ficou sem resposta.', 200, 1, (x) => x.semanasLimpas],
+  ['duo-30', 'Mente', 'Frequência estrangeira', '30 dias seguidos de Duolingo', 'Agora você entende metade do que o Farol transmite.', 250, 30, (x) => seqMax(x.duoDias)],
+  ['duo-100', 'Mente', 'Cem transmissões', '100 dias de Duolingo', 'O alemão do rádio já não assusta.', 400, 100, (x) => x.duoDias.length],
+  ['pos-4', 'Mente', 'Academia do Farol', '4 semanas seguidas com 4 h de Pós', 'Quatro semanas de lamparina acesa até tarde.', 300, 4, (x) => x.posSeq],
+  ['pos-40', 'Mente', 'Quarenta horas', '40 horas de Pós', 'Quarenta horas debruçado nos manuais de antes da Queda.', 300, 2400, (x) => x.posMin],
+  ['pos-fim', 'Mente', 'Diploma', 'concluir a Pós', 'O velho certificado ainda vale algo neste mundo: prova que você não desistiu.', 1500, 1, (x) => (x.posConcluida ? 1 : 0)],
+  ['maquina-1', 'Mente', 'Máquina desperta', 'consertar a máquina pensante (nível 1)', 'A tela piscou. Ela respondeu.', 150, 1, (x) => x.E.maquina || 0],
+  ['maquina-5', 'Mente', 'A máquina fala', 'máquina pensante no nível 5', 'Ela agora prevê a Névoa melhor que o velho Tomé.', 600, 5, (x) => x.E.maquina || 0],
+  ['tome', 'Mente', 'Lances do Tomé', 'vencer o desafio do velho Tomé', 'Xeque-mate. O velho riu e entregou o mapa.', 300, 1, (x) => x.desafios.filter((d) => d.sub === 'tome').length],
+  ['livro-1', 'Mente', 'Páginas à luz de vela', 'terminar um livro', 'Um livro inteiro, à luz de vela, com a Lua no pé.', 100, 1, (x) => x.livros],
+  ['agua-7', 'Corpo', 'Cantil cheio', 'meta de água 7 dias seguidos', 'Sete dias de cantil cheio. O corpo agradece na subida.', 150, 7, (x) => seqMax(x.aguaDias)],
+  ['agua-30', 'Corpo', 'Fonte limpa', '30 dias com a meta de água', 'Você conhece cada fonte limpa do Vale.', 250, 30, (x) => x.aguaDias.length],
+  ['folego', 'Corpo', 'Fôlego de batedor', '1.500 XP de Vigor', 'A serra já não parece tão alta.', 300, 1500, (x) => x.E.atributos.vigor || 0],
+  ['passeios-60', 'Laços', 'Ronda da Farejadora', '60 passeios com a Lua', 'Sessenta rondas. A Lua conhece cada pedra do caminho.', 250, 60, (x) => x.passeios],
+  ['sessao-a-dois', 'Laços', 'Sessão a dois', '10 filmes ou episódios com a Lavinia', 'O projetor velho, um cobertor e a Lavinia rindo das cenas.', 200, 10, (x) => x.comLavi],
+  ['laco-forte', 'Laços', 'Laço forte', '1.500 XP de Laço', 'Ninguém sobrevive sozinho. Vocês três, muito menos.', 300, 1500, (x) => x.E.atributos.laco || 0],
+  ['chamar-os-seus', 'Laços', 'Chamar os seus', '20 Chamados de Laço', 'Do outro lado da serra, sempre alguém atende.', 200, 20, (x) => x.chamados.filter((r) => x.chamadoPorId[r.chamadoId]?.area === 'laco').length],
+  ['lanc-30', 'Finanças', 'Posto de troca', '30 dias com lançamento em Finanças', 'Quem anota o combustível nunca fica parado na estrada.', 200, 30, (x) => x.lancDias],
+  ['lanc-100', 'Finanças', 'Contador do Vale', '100 dias com lançamento', 'Os mercadores confiam nos seus números.', 400, 100, (x) => x.lancDias],
+  ['bau-cheio', 'Finanças', 'Baú cheio', 'concluir uma meta de caixinha', 'O baú da viagem pesa. Do jeito bom.', 300, 1, (x) => x.metasCaixa]
+].map(([id, cat, nome, crit, lore, xp, alvo, valor]) => ({ id, cat, nome, crit, lore, xp, alvo, valor }));
+
+// ctx: { E, inicio, hoje, registros, chamados, radios, lancDatas, sessoesPos, posSemanas, posConcluida, leituras, luaRegs, metas, duoDias, aguaDias, desafios }
+export function avaliarConquistas(c) {
+  const ini = c.inicio, E = c.E, depois = (d) => d && d >= ini && d <= c.hoje;
+  const regs = c.registros.filter((r) => !r.excluido && depois(r.data));
+  const chamados = regs.filter((r) => r.tipo === 'chamado');
+  const chamadoPorId = Object.fromEntries(c.chamados.map((x) => [x.id, x]));
+  // semanas fechadas em que todos os Chamados sorteados foram cumpridos (pelo menos 3)
+  const feitos = new Set(chamados.map((r) => r.data + '|' + r.chamadoId)); const sem = {};
+  for (const [d, r] of Object.entries(c.radios || {})) { if (!depois(d) || segunda(d) === segunda(c.hoje)) continue; const s = (sem[segunda(d)] ||= { t: 0, f: 0 }); for (const id of r.ids || []) { s.t++; if (feitos.has(d + '|' + id)) s.f++; } }
+  const posS = Object.entries(c.posSemanas || {}).filter(([s]) => s >= segunda(ini)).sort();
+  let posSeq = 0, cur = 0, ant = ''; for (const [s, m] of posS) { cur = m >= 240 && (!ant || somaDia(ant, 7) === s) ? cur + 1 : m >= 240 ? 1 : 0; ant = s; posSeq = Math.max(posSeq, cur); }
+  const x = {
+    E, inicio: ini, H: E.historico.filter((h) => depois(h.data)),
+    postos: E.eventos.filter((e) => e.tipo === 'posto').length,
+    construidas: Object.values(E.estruturas).filter((s) => s.nivel > 0).length,
+    niveis: Object.values(E.estruturas).reduce((a, s) => a + s.nivel, 0),
+    chamados, chamadoPorId, semanasLimpas: Object.values(sem).filter((s) => s.t >= 3 && s.f === s.t).length,
+    duoDias: c.duoDias.filter(depois), aguaDias: c.aguaDias.filter(depois),
+    posSeq, posMin: c.sessoesPos.filter((s) => depois(s.data)).reduce((a, s) => a + (s.minutos || 0), 0), posConcluida: c.posConcluida,
+    desafios: c.desafios.filter((d) => depois(d.data)),
+    livros: c.leituras.filter((l) => !l.excluido && l.tipo === 'livro' && l.status === 'concluido' && depois(l.fim)).length,
+    passeios: c.luaRegs.filter((r) => !r.excluido && r.tipo === 'passeio' && depois(r.data)).length,
+    comLavi: regs.filter((r) => r.tipo === 'lazer' && r.comLavinia && (r.sub === 'filme' || r.sub === 'episodio')).length + c.leituras.filter((l) => !l.excluido && l.comLavinia && l.tipo !== 'livro' && l.status === 'concluido' && depois(l.fim)).length,
+    lancDias: new Set(c.lancDatas.filter(depois)).size,
+    metasCaixa: c.metas.filter((m) => !m.excluido && m.fonte === 'caixinha' && depois(m.concluidaEm)).length
+  };
+  return CONQUISTAS.map((k) => { let v = 0; try { v = k.valor(x) || 0; } catch { v = 0; } return { ...k, v, pct: Math.min(1, v / k.alvo) }; });
+}

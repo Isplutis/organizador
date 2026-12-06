@@ -9,14 +9,16 @@ import { diasDeEstudo } from '../servicos/estudos-servico.js';
 import * as F from '../servicos/fin-servico.js';
 import * as P from '../servicos/pessoal-servico.js';
 import { metasVivas } from '../servicos/metas-vivas.js';
+import { imagensVivas, ImagemPicker } from '../servicos/imagens-servico.js';
 
 const PERIODOS = { ano: 'Ano', trimestre: 'Trimestre', mes: 'Mês', livre: 'Livre' };
 const ICONES = { estudo: '⏱', duo: '🔥', agua: '💧', rotina: '✅', leituras: '📚', caixinha: '💰', manual: '✍️', pos: '🎓', posDias: '📘', atividade: '✅', chamado: '📻' };
 const GRUPOS = Object.keys(P.PRAZOS); // curto, medio, longo (Encomendas, Contratos, Juramentos)
 const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 export default {
-  components: { Modal },
+  components: { Modal, ImagemPicker },
   setup() {
+    const imgs = imagensVivas(), picker = ref(null); // foto da meta (cartão no estilo "Meu sonho")
     const { hoje, metas, lista, caixas, finLiberado, atividades, jCh } = metasVivas();
     const filtro = ref('ativas');
     const ativas = computed(() => lista.value.filter((m) => m.estado !== 'concluida' && m.estado !== 'encerrada').sort((a, b) => a.fim.localeCompare(b.fim)));
@@ -65,7 +67,7 @@ export default {
     const perTxt = (m) => m.periodo === 'ano' ? 'Ano ' + m.inicio.slice(0, 4) : m.periodo === 'trimestre' ? `${Math.floor((+m.inicio.slice(5, 7) - 1) / 3) + 1}º tri ${m.inicio.slice(0, 4)}` : m.periodo === 'mes' ? new Date(m.inicio + 'T12:00').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }) : `${fd(m.inicio)} a ${fd(m.fim)}`;
     const estTxt = { concluida: 'Concluída 🏆', encerrada: 'Prazo encerrado', futura: 'Ainda não começou', ritmo: 'No ritmo', atrasada: 'Abaixo do ritmo', aguardando: 'Aguardando dados' };
     const caixasOpc = computed(() => caixas.value ? Object.entries(caixas.value).map(([id, x]) => ({ id, nome: x.nome })) : []);
-    return { metas, fd, grupos, ativas, concluidas, encerradas, icone, ritmo, visiveis, filtro, ed, nova, editar, salvar, excluir, pm, abrirProgresso, somar, definir, fmtV, perTxt, estTxt, FONTES: P.FONTES, TIPOS: P.TIPOS_LEIT, PERIODOS, caixasOpc, finLiberado, combinadas, temCombinadas: computed(() => P.IDS_COMBINADAS.every((id) => metas.value.some((m) => m.id === id))), novasComb: computed(() => P.IDS_COMBINADAS.filter((id) => !metas.value.some((m) => m.id === id)).length + (metas.value.some((m) => m.id === 'meta27-jur-xadrez' && m.tipo === 'manual' && !m.excluido) ? 1 : 0)), nomesAtiv: computed(() => atividades.value.filter((a) => !a.excluido).map((a) => a.nome)), nomesCh: computed(() => jCh.value.filter((c) => !c.excluido).map((c) => c.nome)) };
+    return { imgs, picker, metas, fd, grupos, ativas, concluidas, encerradas, icone, ritmo, visiveis, filtro, ed, nova, editar, salvar, excluir, pm, abrirProgresso, somar, definir, fmtV, perTxt, estTxt, FONTES: P.FONTES, TIPOS: P.TIPOS_LEIT, PERIODOS, caixasOpc, finLiberado, combinadas, temCombinadas: computed(() => P.IDS_COMBINADAS.every((id) => metas.value.some((m) => m.id === id))), novasComb: computed(() => P.IDS_COMBINADAS.filter((id) => !metas.value.some((m) => m.id === id)).length + (metas.value.some((m) => m.id === 'meta27-jur-xadrez' && m.tipo === 'manual' && !m.excluido) ? 1 : 0)), nomesAtiv: computed(() => atividades.value.filter((a) => !a.excluido).map((a) => a.nome)), nomesCh: computed(() => jCh.value.filter((c) => !c.excluido).map((c) => c.nome)) };
   },
   template: `
   <div class="pilha metas">
@@ -77,6 +79,7 @@ export default {
         <h3 class="rotulo">{{ g.nome }} <span class="suave">· {{ g.sub }} · {{ g.itens.length }}</span></h3>
         <p class="met-lore">"{{ g.lore }}" · ao concluir: +{{ g.xp }} XP e baú</p>
         <div class="met-grade"><template v-for="m in g.itens" :key="m.id"><div class="met-card" :class="m.estado" role="button" tabindex="0" @click="editar(m)" @keyup.enter="editar(m)">
+          <div v-if="imgs['meta:' + m.id]" class="met-img" :style="{ backgroundImage: 'linear-gradient(180deg,rgba(11,13,16,0) 40%,rgba(11,13,16,.6)),url(' + imgs['meta:' + m.id] + ')' }"><button class="met-img-bt" @click.stop="picker = m">trocar foto</button></div>
           <div class="met-topo">
             <span class="anel cur-anel met-anel" :style="{ '--p': m.bloqueado ? 0 : m.pct }"><b>{{ icone(m) }}</b></span>
             <span class="cresce pilha-p"><b>{{ m.nome }}</b><small class="suave">{{ perTxt(m) }} · {{ m.tipo==='auto' ? 'automática' : 'manual' }}{{ m.tipo==='manual' && m.ini > m.inicio ? ' · desde ' + fd(m.ini).slice(0, 5) : '' }}</small></span>
@@ -94,6 +97,7 @@ export default {
     <template v-else>
       <p v-if="!visiveis.length" class="vazio">{{ filtro==='concluidas' ? 'Nenhuma meta concluída ainda.' : 'Nenhuma meta encerrada sem bater.' }}</p>
       <div class="met-grade"><template v-for="m in visiveis" :key="m.id"><div class="met-card" :class="m.estado" role="button" tabindex="0" @click="editar(m)" @keyup.enter="editar(m)">
+          <div v-if="imgs['meta:' + m.id]" class="met-img" :style="{ backgroundImage: 'linear-gradient(180deg,rgba(11,13,16,0) 40%,rgba(11,13,16,.6)),url(' + imgs['meta:' + m.id] + ')' }"><button class="met-img-bt" @click.stop="picker = m">trocar foto</button></div>
           <div class="met-topo">
             <span class="anel cur-anel met-anel" :style="{ '--p': m.bloqueado ? 0 : m.pct }"><b>{{ icone(m) }}</b></span>
             <span class="cresce pilha-p"><b>{{ m.nome }}</b><small class="suave">{{ perTxt(m) }} · {{ m.tipo==='auto' ? 'automática' : 'manual' }}{{ m.tipo==='manual' && m.ini > m.inicio ? ' · desde ' + fd(m.ini).slice(0, 5) : '' }}</small></span>
@@ -131,8 +135,10 @@ export default {
         <label v-if="ed.v.periodo==='livre'" class="campo">Início <input type="date" v-model="ed.v.inicio"></label>
         <label v-if="ed.v.periodo==='livre'" class="campo">Fim <input type="date" v-model="ed.v.fim"></label>
       </div>
+      <button v-if="ed.v.id" class="btn" style="width:100%;margin-top:6px" @click="picker = ed.v">{{ imgs['meta:' + ed.v.id] ? 'Trocar a foto da meta' : '+ Foto da meta' }}</button>
       <div class="acoes"><button v-if="ed.v.id" class="btn perigo" @click="excluir">Excluir</button><span class="espaco"></span><button class="btn" @click="ed.aberto=false">Cancelar</button><button class="btn primario" @click="salvar">Salvar</button></div>
     </Modal>
+    <ImagemPicker v-if="picker" :chave="'meta:' + picker.id" titulo="Foto da meta" :tem-imagem="!!imgs['meta:' + picker.id]" @fechar="picker = null"/>
     <Modal v-if="pm.aberto" :titulo="pm.m.nome" @fechar="pm.aberto=false">
       <div class="acoes"><button class="btn" @click="somar(-1)">− 1</button><button class="btn primario" @click="somar(1)">+ 1</button></div>
       <label class="campo">Ou defina o total ({{ pm.m.unidade || 'número' }}) <input v-model="pm.valor" inputmode="decimal"></label>

@@ -69,6 +69,8 @@ db.version(19).stores({ jHeroi: null, jGastos: null });
 db.version(20).stores({ jLivro: 'id, data' });
 // v21: Chamados do rádio (lista) e registros do jogo (chamado feito, troca, adiamento, lazer)
 db.version(21).stores({ jChamados: 'id', jRegistros: 'id, data, tipo' });
+// v22: imagens personalizadas (troféus, metas): id = 'trofeu:<id>' | 'meta:<id>'; src = imagem reduzida (data:) ou link
+db.version(22).stores({ jImagens: 'id' });
 // IMPORTANTE: novas versões só ACRESCENTAM tabelas/campos. Nada é apagado ao atualizar o app.
 }
 esquema(db); esquema(dbCru);

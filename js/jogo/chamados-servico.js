@@ -1,7 +1,7 @@
 // Chamados do rádio: lista, rádio do dia, feito, troca, adiamento e lazer.
 import { db, uid, agora } from '../db.js';
 import { hojeStr } from '../servicos/rotina-servico.js';
-import { CHAMADOS_SUGERIDOS, NEGOC, RECURSOS } from './config.js';
+import { CHAMADOS_SUGERIDOS, CHAMADOS_NOVOS, NEGOC, RECURSOS } from './config.js';
 import { sortearRadio, segundaDe } from './radio.js';
 import { loreSugerida } from './lore.js';
 import { areaDe } from './fontes.js';
@@ -30,6 +30,35 @@ export async function usarListaCombinada() {
   return n;
 }
 
+// Chamados novos de 06/12: entram uma vez (id fixo; se você excluir, não voltam)
+export async function garantirChamadosNovos() {
+  if (await db.meta.get('mig-chamadosNovos-1')) return 0;
+  const atuais = await db.jChamados.toArray(); let n = 0;
+  for (const c of CHAMADOS_NOVOS) {
+    if (atuais.some((x) => x.id === c.id || (!x.excluido && x.nome.toLowerCase() === c.nome.toLowerCase()))) continue;
+    await db.jChamados.put({ ...c, ativo: true, excluido: false, atualizadoEm: agora() }); n++;
+  }
+  await db.meta.put({ chave: 'mig-chamadosNovos-1', valor: true, atualizadoEm: agora() });
+  return n;
+}
+// Frequência gradual: 4 semanas seguidas (fechadas) cumprindo a frequência atual → sobe para vezesDepois
+export async function progredirChamados(dia = hojeStr()) {
+  const chs = (await db.jChamados.toArray()).filter((c) => !c.excluido && c.vezesDepois && c.vezes < c.vezesDepois && c.periodo === 'semana');
+  if (!chs.length) return;
+  const regs = (await db.jRegistros.toArray()).filter((r) => !r.excluido && r.tipo === 'chamado');
+  const seg = segundaDe(dia);
+  for (const c of chs) {
+    const desde = String(c.subiuEm || c.criadoEm || c.atualizadoEm || '').slice(0, 10);
+    let ok = 0;
+    for (let k = 1; k <= 4; k++) {
+      const ini = somaDias(seg, -7 * k), fim = somaDias(ini, 6);
+      if (desde && ini < desde) break;
+      if (regs.filter((r) => r.chamadoId === c.id && r.data >= ini && r.data <= fim).length >= c.vezes) ok++; else break;
+    }
+    if (ok === 4) await db.jChamados.update(c.id, { vezes: c.vezesDepois, vezesDepois: null, subiuEm: dia, atualizadoEm: agora() });
+  }
+}
+
 // ---------- rádio do dia ----------
 const chaveRadio = (dia) => 'radio-' + dia;
 export async function lerRadios() {
@@ -42,6 +71,7 @@ export async function garantirRadio(dia = hojeStr()) {
   if (!j?.inicio || dia < j.inicio) return null;
   const atual = await db.meta.get(chaveRadio(dia));
   if (atual) return atual;
+  await garantirChamadosNovos(); await progredirChamados(dia);
   const chamados = (await db.jChamados.toArray()).filter((c) => !c.excluido && c.ativo !== false);
   if (!chamados.length) return null;
   const regs = (await db.jRegistros.toArray()).filter((r) => !r.excluido);

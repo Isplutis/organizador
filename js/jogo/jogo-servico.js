@@ -1,18 +1,20 @@
 // DEPOIS DA QUEDA — leitura/gravação do jogo e estado ao vivo para as telas.
-import { computed } from '../../lib/vue.esm-browser.prod.js';
+import { computed, watch } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo, uid, agora } from '../db.js';
 import { criarCalc, hojeStr, lerCfgAgua } from '../servicos/rotina-servico.js';
 import * as DS from '../servicos/dia-servico.js';
 import { casaVivo } from '../servicos/casa-servico.js';
 import { diasDeEstudo } from '../servicos/estudos-servico.js';
 import { diasDoJogo, bonusFinancas } from './fontes.js';
-import { simular } from './motor.js';
+import { simular, nivel } from './motor.js';
+import { avaliarConquistas } from './conquistas.js';
 import { ESTRUTURAS, CUSTO_NIVEL, CONSERTO, EFEITO } from './config.js';
 import { ROTINA_2027 } from './lore.js';
 import { desafiosResolvidos, niveisMaquina } from './desafios-servico.js';
 import * as LU from '../servicos/lua-servico.js';
 
 // meta 'jogo': { inicio: 'AAAA-MM-DD', descansos: [datas] }
+const somaDiaJ = (s, n) => { const d = new Date(s + 'T12:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 export async function lerJogo() { return (await db.meta.get('jogo')) || { chave: 'jogo', inicio: '', descansos: [] }; }
 export async function salvarJogo(mud) { const j = await lerJogo(); await db.meta.put({ ...j, ...mud, chave: 'jogo', atualizadoEm: agora() }); }
 export const iniciarJogo = (data = hojeStr()) => salvarJogo({ inicio: data });
@@ -69,7 +71,7 @@ export function jogoVivo(calcExterno = null) {
   const luaRegs = vivo(() => db.luaReg.toArray(), []), luaPlanos = vivo(() => db.luaPlanos.toArray(), []), luaCfg = vivo(() => LU.lerCfg(), LU.CFG_PADRAO);
   const leituras = vivo(() => db.pLeituras.toArray(), []);
   const calc = calcExterno || calcProprio(hoje);
-  const estado = computed(() => {
+  const base = computed(() => {
     const j = jogo.value;
     if (!j?.inicio || !calc.value) return null;
     try {
@@ -78,7 +80,35 @@ export function jogoVivo(calcExterno = null) {
       return simular(dias, livro.value, { desafios: desafiosResolvidos(registros.value), posSemanas: posSemanas.value, maquina: niveisMaquina(registros.value), posConcluida: posConcluida.value });
     } catch (e) { console.error('[jogo]', e); return null; }
   });
-  return { estado, jogo, hoje, chamados, registros, radios, livro, calc };
+  // ---------- conquistas (troféus): calculadas dos registros; a data de cada uma fica gravada por jornada ----------
+  const duoDias = vivo(async () => (await db.marcacoes.where('atividadeId').equals('duolingo').toArray()).filter((m) => m.valor === 'f' || m.valor === 'o').map((m) => m.data), []);
+  const salvas = vivo(async () => (await db.meta.get('jConquistas')) || null, 'carregando'); // 'carregando' até ler: nunca gravar por cima antes disso
+  const aguaDias = computed(() => {
+    const c = calc.value, ini = jogo.value?.inicio; if (!c || !ini) return [];
+    const r = []; try { for (let d = ini; d <= hoje; d = somaDiaJ(d, 1)) { const m = c.cfgEm(d)?.meta; if (m && c.litros(d) >= m) r.push(d); } } catch { /* sem dados de água */ }
+    return r;
+  });
+  const conquistas = computed(() => {
+    const E = base.value, ini = jogo.value?.inicio; if (!E || !ini) return [];
+    const L = avaliarConquistas({ E, inicio: ini, hoje, registros: registros.value, chamados: chamados.value, radios: radios.value, lancDatas: lancDatas.value.filter((l) => !l.excluido).map((l) => l.data),
+      sessoesPos: sessoesPos.value, posSemanas: posSemanas.value, posConcluida: posConcluida.value, leituras: leituras.value, luaRegs: luaRegs.value, metas: metas.value, duoDias: duoDias.value, aguaDias: aguaDias.value, desafios: desafiosResolvidos(registros.value) });
+    const sv = salvas.value === 'carregando' ? null : salvas.value;
+    const g = sv?.inicio === ini ? sv.lista || {} : {};
+    return L.map((k) => ({ ...k, data: g[k.id] || (k.pct >= 1 ? hoje : ''), feita: !!g[k.id] || k.pct >= 1 }));
+  });
+  watch(conquistas, async (L) => {
+    const ini = jogo.value?.inicio; if (!ini || !L.length || salvas.value === 'carregando') return;
+    const sv = salvas.value, g = sv?.inicio === ini ? { ...(sv.lista || {}) } : {};
+    const novas = L.filter((k) => k.pct >= 1 && !g[k.id]); if (!novas.length) return;
+    for (const k of novas) g[k.id] = hoje;
+    await db.meta.put({ chave: 'jConquistas', inicio: ini, lista: g, atualizadoEm: agora() });
+  });
+  const estado = computed(() => {
+    const E = base.value; if (!E) return null;
+    const bonus = conquistas.value.filter((k) => k.feita).reduce((a, k) => a + k.xp, 0);
+    return { ...E, xpConquistas: bonus, xp: E.xp + bonus, nivel: nivel(E.xp + bonus) };
+  });
+  return { estado, jogo, hoje, chamados, registros, radios, livro, calc, conquistas };
 }
 
 function calcProprio(hoje) {
