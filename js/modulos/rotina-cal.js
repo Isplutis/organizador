@@ -48,7 +48,7 @@ export const RotGrade = {
   template: `
   <div class="rc">
     <div class="rc-nav"><button class="btn-mini" @click="mudar(-1)" aria-label="Dia anterior">‹</button><b>{{ fmtD(dia) }}</b><button class="btn-mini" @click="mudar(1)" aria-label="Próximo dia">›</button></div>
-    <div class="rc-chips"><span class="ok">{{ feitos }} de {{ total }} feitas</span><button v-if="dia !== hoje.value" class="rc-hoje" @click="dia = hoje.value">voltar para hoje</button></div>
+    <div class="rc-chips"><span class="ok">{{ feitos }} de {{ total }} feitas</span><button v-if="dia !== hoje" class="rc-hoje" @click="dia = hoje">voltar para hoje</button></div>
     <div v-if="semHora.length" class="rc-sem"><span class="tj-et" style="color:var(--suave)">SEM HORÁRIO</span>
       <button v-for="b in semHora" :key="b.o.a.id" class="rc-chip" :class="{ ok: b.feito, falhou: b.falhou }" :style="{ '--c': b.cor }" @click="tocar(b)">{{ b.feito ? '✓ ' : '' }}{{ b.nome }}</button></div>
     <div class="rc-grade" :style="{ height: horas.length * PX + 'px' }">
@@ -73,7 +73,7 @@ export const RotDia = {
 export const RotSemana7 = {
   setup() {
     const r = inject('rot');
-    const seg = ref(R.segundaDe(r.hoje.value));
+    const seg = ref(R.inicioSemana(r.hoje.value));
     const dias = computed(() => Array.from({ length: 7 }, (_, i) => R.somaDias(seg.value, i)));
     const cols = computed(() => { const c = r.calc.value; if (!c) return [];
       return dias.value.map((d) => ({ d, sig: SIG[new Date(d + 'T12:00').getDay()], n: +d.slice(8, 10), p: d <= r.hoje.value ? pct(c, d) : null, hoje: d === r.hoje.value,

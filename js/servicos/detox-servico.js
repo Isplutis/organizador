@@ -32,7 +32,7 @@ export function estadoHabito(h, recaidas, hoje = hojeStr()) {
   return { atual, recorde: rec, novoRecorde: atual > 0 && atual === rec && rec >= 3, recaiuHoje: rs.has(hoje), ult14, rs, ini };
 }
 export function gradeAno(h, rs, ano, hoje = hojeStr()) {
-  const ini = new Date(+ano, 0, 1), off = (ini.getDay() + 6) % 7, dias = [];
+  const ini = new Date(+ano, 0, 1), off = ini.getDay(), dias = [];
   for (let i = 0; i < off; i++) dias.push({ st: 'fora' });
   for (let d = new Date(ini); d.getFullYear() === +ano; d.setDate(d.getDate() + 1)) {
     const s = d.toISOString().slice(0, 10);

@@ -70,11 +70,11 @@ const Semana = {
   setup() {
     const c = inject('casa');
     const off = ref(0), aberto = ref(c.hoje.value);
-    const seg = computed(() => { const dow = (R.pd(c.hoje.value).getDay() + 6) % 7; return R.somaDias(c.hoje.value, -dow + off.value * 7); });
+    const seg = computed(() => { const dow = R.pd(c.hoje.value).getDay(); return R.somaDias(c.hoje.value, -dow + off.value * 7); });
     const dias = computed(() => Array.from({ length: 7 }, (_, i) => {
       const s = R.somaDias(seg.value, i), ocs = CA.ocorrencias(c.tarefas.value, c.pessoas.value, c.feitas.value, s, c.hoje.value);
       const st = ocs.map((o) => c.marca(o.id)?.valor || (s < c.hoje.value ? 'n' : ''));
-      return { s, nome: CA.DIAS[(i + 1) % 7], ocs, f: st.filter((v) => v === 'f' || v === 'o').length, st, hoje: s === c.hoje.value, fut: s > c.hoje.value };
+      return { s, nome: CA.DIAS[i], ocs, f: st.filter((v) => v === 'f' || v === 'o').length, st, hoje: s === c.hoje.value, fut: s > c.hoje.value };
     }));
     const fmt = (s) => s.slice(8) + '/' + s.slice(5, 7);
     return { c, off, aberto, dias, fmt };

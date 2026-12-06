@@ -2,7 +2,7 @@
 import { ref, reactive, computed, watch, nextTick, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo, fmtNum } from '../db.js';
 import { avisar, confirmar, Modal } from '../ui.js';
-import { criarCalc, hojeStr, lerCfgAgua, beber, ritmoAgua, marcar, somaDias, segundaDe, pd } from '../servicos/rotina-servico.js';
+import { criarCalc, hojeStr, lerCfgAgua, beber, ritmoAgua, marcar, somaDias, inicioSemana, pd } from '../servicos/rotina-servico.js';
 import * as DS from '../servicos/dia-servico.js';
 import { casaVivo } from '../servicos/casa-servico.js';
 import * as A from '../servicos/extras-servico.js';
@@ -109,7 +109,7 @@ export default {
       const c = calc.value; if (!c) return null;
       let seq = 0; for (let i = 1; i < 400; i++) { const r = pctDia(somaDias(hoje, -i)); if (!r || r.v) { if (r?.v) continue; break; } if (r.p >= 80) seq++; else break; }
       const rh = pctDia(hoje); if (rh && !rh.v && rh.p >= 80) seq++;
-      const segD = segundaDe(hoje), LET = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];
+      const segD = inicioSemana(hoje), LET = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
       const semana = LET.map((l, i) => { const s = somaDias(segD, i), r = s > hoje ? null : pctDia(s); return { l, s, hoje: s === hoje, fut: s > hoje, p: r && !r.v ? r.p : null, cls: s === hoje ? 'andamento' : s > hoje ? 'fut' : r?.v ? 'viagem' : r ? nivel(r.p) : 'vazio' }; });
       const ini = hoje.slice(0, 8) + '01', vazios = pd(ini).getDay(), nDias = new Date(+hoje.slice(0, 4), +hoje.slice(5, 7), 0).getDate();
       const mes = Array.from({ length: nDias }, (_, i) => { const s = hoje.slice(0, 8) + String(i + 1).padStart(2, '0'), r = s > hoje ? null : pctDia(s); return { d: i + 1, s, p: r && !r.v ? r.p : null, cls: s === hoje ? 'andamento' : s > hoje ? 'fut' : r?.v ? 'viagem' : r ? nivel(r.p) : 'vazio' }; });
