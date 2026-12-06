@@ -38,7 +38,7 @@ export function diasDoJogo(calc, { inicio, hoje, descansos = new Set(), bonus = 
   for (let s = inicio; s <= hoje; s = somaDias(s, 1)) {
     if (calc.viagemEm(s)) { r.push({ data: s, viagem: true, itens: [] }); continue; }
     const itens = calc.ocorrencias(s).map((o) => itemDe(o, calc.status(o, s)));
-    for (const b of bonus[s] || []) itens.push({ id: b.id, area: b.area, feito: true, bonus: true });
+    for (const b of bonus[s] || []) itens.push({ feito: true, bonus: true, ...b });
     itens.push(...(extras[s] || []));
     if (luaDia) for (const x of luaDia(s)) itens.push({ id: x.k, area: 'laco', feito: !!x.feito, pendente: !x.feito && s === hoje });
     r.push({ data: s, itens, descanso: descansos.has(s), fechado: s < hoje });
@@ -47,9 +47,15 @@ export function diasDoJogo(calc, { inicio, hoje, descansos = new Set(), bonus = 
 }
 
 // Comércio: cada dia com pelo menos um lançamento em Finanças (só usa a data, que não é cifrada)
-export function bonusFinancas(lancs) {
+// finJogo (Fase 3): { dias: { data: true/false }, meses: { 'AAAA-MM': true/false } } — só se ficou dentro do "posso gastar" (sem valores)
+export function bonusFinancas(lancs, finJogo = null) {
   const r = {};
   for (const l of lancs) if (!l.excluido && l.data && !r[l.data]) r[l.data] = [{ id: 'fin|' + l.data, area: 'comercio' }];
+  for (const [d, ok] of Object.entries(finJogo?.dias || {})) if (ok) (r[d] ||= []).push({ id: 'finok|' + d, area: 'comercio', xp: 10, rec: 6 });
+  for (const [m, ok] of Object.entries(finJogo?.meses || {})) {
+    if (!ok) continue; const d = new Date(+m.slice(0, 4), +m.slice(5, 7), 0); const ult = m + '-' + String(d.getDate()).padStart(2, '0');
+    (r[ult] ||= []).push({ id: 'finmes|' + m, area: 'comercio', xp: 120, rec: 30, bau: true });
+  }
   return r;
 }
 

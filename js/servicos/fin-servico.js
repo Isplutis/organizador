@@ -12,7 +12,7 @@ export const fmtU = (n) => 'US$ ' + Number(n || 0).toLocaleString('pt-BR', { min
 export const mesDe = (s) => s.slice(0, 7);
 export const addMes = (m, n) => { const d = new Date(+m.slice(0, 4), +m.slice(5, 7) - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
 export const nomeMes = (m) => { const t = new Date(+m.slice(0, 4), +m.slice(5, 7) - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }); return t[0].toUpperCase() + t.slice(1); };
-const diasNoMes = (m) => new Date(+m.slice(0, 4), +m.slice(5, 7), 0).getDate();
+export const diasNoMes = (m) => new Date(+m.slice(0, 4), +m.slice(5, 7), 0).getDate();
 const diaSeguro = (m, dia) => `${m}-${String(Math.min(dia, diasNoMes(m))).padStart(2, '0')}`;
 
 // Cores das contas (estilo cartão) — próprias, inspiradas nas cores de cada banco

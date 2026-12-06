@@ -62,8 +62,8 @@ const MODULOS = {
   viagens:    { titulo: 'Viagens', jogo: 'Rumo ao mar', comp: EmBreve('viagens') },
   casa:       { titulo: 'Casa', jogo: 'Tarefas do lar', comp: Casa }, // vira Chamados na Fase 2
   financas:   { titulo: 'Finanças', jogo: 'Posto de troca', comp: Financas },
-  compras:    { titulo: 'Compras', jogo: 'Despensa', comp: Estoque }, // abas: Estoque | Lista | Categorias (entra em Finanças na Fase 3)
-  estoque:    { titulo: 'Compras', jogo: 'Despensa', comp: Estoque },            // endereço antigo
+  compras:    { titulo: 'Finanças', jogo: 'Posto de troca · Compras', comp: Financas, preset: ['finAba', 'compras'] }, // Compras mora em Finanças (Fase 3)
+  estoque:    { titulo: 'Finanças', jogo: 'Posto de troca · Compras', comp: Financas, preset: ['finAba', 'compras'] },  // endereço antigo
   mais:       { titulo: 'Ajustes', jogo: 'Oficina do rádio', comp: Config }
 };
 const ALIAS = { inicio: 'refugio', estudar: 'evolucao' }; // endereços antigos

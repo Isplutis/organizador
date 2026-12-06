@@ -13,6 +13,8 @@ export const CLAROS = {
   fCaixinhas: ['contaId'],
   fFixas: ['dia', 'tipo', 'assinatura', 'periodo', 'mesAnual'],
   fImport: ['status', 'conta', 'data'],
+  fPlanos: [],
+  fInvest: [],
   diario: ['data']
 };
 export const META_CIFRADA = new Set(['pluggyCfg']);

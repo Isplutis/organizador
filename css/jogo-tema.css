@@ -220,3 +220,57 @@ a { color: var(--acento); }
 .tg-res span { display: flex; flex-direction: column; gap: 2px; } .tg-res b { font-size: 14px; } .tg-res small { font-size: 12px; color: var(--suave); }
 .tg-res .tj-btn2 { flex: none; min-height: 40px; padding: 0 14px; }
 .tg-pes { display: flex; gap: 8px; flex-wrap: wrap; } .tg-pes .tj-btn2 { flex: 1; min-height: 44px; }
+/* ===== Finanças · Fase 3 ===== */
+.f3 { display: flex; flex-direction: column; gap: 12px; }
+.f3-card { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 18px; background: var(--cartao); border: 1px solid var(--borda); }
+.f3-card p { margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--suave); }
+.f3-card small { font-size: 12px; color: var(--suave); line-height: 1.4; }
+.f3-cab, .f3-linha { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.f3-linha { min-height: 40px; align-items: center; border-bottom: 1px solid rgba(236, 230, 220, .07); font-size: 14px; }
+.f3-linha:last-child { border-bottom: 0; }
+.f3-linha span { display: flex; flex-direction: column; gap: 2px; }
+.f3-posso { background: linear-gradient(135deg, rgba(143, 194, 122, .14), rgba(18, 21, 26, .92)); border-color: rgba(143, 194, 122, .4); }
+.f3-posso .tj-et { color: #8FC27A; }
+.f3-posso.neg { background: linear-gradient(135deg, rgba(232, 105, 92, .14), rgba(18, 21, 26, .92)); border-color: rgba(232, 105, 92, .4); }
+.f3-posso.neg .tj-et { color: #F3A39A; }
+.f3-grande { font: 700 40px var(--f-jogo); line-height: 1.05; color: var(--texto); }
+.f3-lim { display: flex; flex-direction: column; gap: 4px; }
+.f3-lim > div { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.f3 .ok, .f3-lim .ok { color: #8FC27A; } .f3 .alerta { color: #F2C14A; } .f3 .neg, .f3 .passou { color: #E8695C; }
+.f3 .tj-bar i.ok { background: #8FC27A; } .f3 .tj-bar i.alerta { background: #F2C14A; } .f3 .tj-bar i.passou { background: #E8695C; }
+.f3-sd { display: flex; gap: 14px; align-items: center; }
+.f3-pil { display: grid; grid-template-columns: 92px 1fr 44px; align-items: center; gap: 8px; font-size: 12.5px; color: var(--suave); }
+.f3-pil b { text-align: right; color: var(--texto); }
+.f3-jogo .tj-et { color: var(--acento); }
+.f3-tit { font: 700 16px var(--f-jogo); text-transform: uppercase; letter-spacing: .03em; margin: 10px 0 -2px; }
+.f3-alvo button { text-transform: capitalize; }
+.f3-aviso { border-color: rgba(242, 193, 74, .45); } .f3-aviso .tj-et { color: #F2C14A; }
+.f3-passo { display: grid; grid-template-columns: 28px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(236, 230, 220, .07); }
+.f3-passo:last-child { border-bottom: 0; }
+.f3-passo > span { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: rgba(242, 162, 74, .16); color: var(--acento); font-weight: 700; font-size: 13px; }
+.f3-passo > div { display: flex; flex-direction: column; gap: 2px; } .f3-passo > div b { font-size: 14px; }
+.f3-passo > b { font-size: 14px; white-space: nowrap; text-align: right; }
+.f3-passo input, .f3-cat input { width: 110px; min-height: 40px; text-align: right; }
+.f3-cat { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 52px; border-bottom: 1px solid rgba(236, 230, 220, .07); }
+.f3-cat span { display: flex; flex-direction: column; gap: 2px; } .f3-cat b { font-size: 14px; }
+.f3-salvar { min-height: 50px; }
+.f3-barras { display: flex; align-items: flex-end; gap: 8px; height: 160px; }
+.f3-barras > div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; }
+.f3-barras i { width: 100%; min-height: 2px; border-radius: 6px 6px 2px 2px; background: rgba(242, 162, 74, .35); }
+.f3-barras i.on { background: var(--acento); }
+.f3-barras small { font-size: 10.5px; }
+.f3-barras.ano { gap: 4px; }
+.f3-inv { cursor: pointer; } .f3-inv .tj-btn2 { align-self: flex-start; min-height: 40px; padding: 0 14px; }
+.f3-bloq { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px; background: var(--cartao); border: 1px solid var(--borda); font-size: 13px; color: var(--suave); }
+.f3-bloq .tj-btn2 { flex: none; min-height: 40px; padding: 0 14px; }
+.f3-semsenha { text-align: center; margin-top: 8px; }
+.f3-merc { margin-bottom: 4px; }
+.tj-plano { background: linear-gradient(135deg, rgba(242, 193, 74, .16), rgba(18, 21, 26, .92)); border-color: rgba(242, 193, 74, .45); }
+.tj-plano .tj-et { color: #F2C14A; }
+/* Finanças no visual do jogo (o "livro" rosa sai): âmbar como destaque */
+.livro { --lv: #F2A24A; --lv-claro: #FFD9A8; --lv-ouro: #F2A24A; --acento: #F2A24A; --acento-texto: #14100A; }
+.lv-marc button.on, .lv-visao button.on, .lv-tipos button.on { background: rgba(242, 162, 74, .16) !important; color: #FFD9A8 !important; border-color: #F2A24A !important; }
+.lv-marc button.on::after { background: transparent !important; }
+.livro .fab { background: #F2A24A !important; color: #14100A !important; }
+.f3-alvo button { text-transform: none; }
+.f3-alvo button::first-letter { text-transform: uppercase; }

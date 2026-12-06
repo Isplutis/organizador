@@ -9,7 +9,7 @@ import { hojeStr } from '../servicos/rotina-servico.js';
 import * as F from '../servicos/fin-servico.js';
 import { sync, conectar, resolverPrimeira, desconectar, sincronizar, carregarLogin, ID_FIXO } from '../sync.js';
 
-export const VERSAO = '1.31.1';
+export const VERSAO = '1.32.0';
 
 export default {
   components: { Modal },
@@ -80,7 +80,7 @@ export default {
       ['mochila', 'Mochila', 'esconder ou mostrar áreas', '#C9A27A', 'caixa'],
       ['rotina', 'Rotina', 'atividades, contagem e início da contagem', '#7FCB9B', 'calendario'],
       ['financas', 'Finanças', 'contas, cartões, categorias, fixas, banco, segurança', '#E6B85A', 'etiqueta'],
-      ['compras', 'Compras', 'categorias, subcategorias e itens', '#FFA94D', 'caixa'],
+      ['compras', 'Compras (em Finanças)', 'categorias, subcategorias e itens', '#FFA94D', 'caixa'],
       ['lua', 'Lua', 'perfil, passeios, refeições e remédios', '#E2B6C4', 'pata'],
       ['casa', 'Casa', 'tarefas, frequências e quem faz (a triagem fica em Rádio › Reserva)', '#F5C542', 'estrela'],
       ['xadrez', 'Xadrez', 'usuário do Chess.com', '#C9C2B3', 'alvo']];
