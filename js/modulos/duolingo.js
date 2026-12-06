@@ -13,7 +13,8 @@ import * as E from '../servicos/estudos-servico.js';
 
 export default {
   components: { Modal, Alemao, Xadrez, Falar, Artigo, CapturaRapida },
-  setup() {
+  props: { foco: { type: String, default: '' } },
+  setup(props) {
     const est = inject('est');
     const marc = vivo(() => db.marcacoes.where('atividadeId').equals('duolingo').toArray(), []);
     const base = vivo(() => db.meta.get('duoBase'), null);
@@ -37,8 +38,8 @@ export default {
     const estI = computed(() => I.estat({ itens: itens.value, unidades: unidades.value, dias: dias.value, diario: diario.value, cfg: cfg.value, hoje: hoje.value, duoFeitos: feitos.value }));
     const pend = computed(() => I.pendentes(itens.value.filter((i) => !i.excluido), hoje.value).length);
     const pdd = computed(() => I.palavraDoDia(itens.value, hoje.value));
-    const aba = ref(sessionStorage.getItem('duoAba') || 'hoje');
-    const irAba = (k) => { aba.value = k; sessionStorage.setItem('duoAba', k); };
+    const aba = ref(props.foco || sessionStorage.getItem('duoAba') || 'hoje');
+    const irAba = (k) => { aba.value = k; if (!props.foco) sessionStorage.setItem('duoAba', k); };
     const subAlemao = ref(sessionStorage.getItem('alemaoSub') || 'unidades');
     const treinoInicial = ref(''), treinoChave = ref(0);
     function irTreino(tipo = '', unidadeId = '') { treinoInicial.value = tipo; treinoChave.value++; subAlemao.value = 'treinar'; sessionStorage.setItem('alemaoSub', 'treinar'); irAba('alemao'); }
@@ -50,6 +51,7 @@ export default {
     const xPend = computed(() => ({ ab: XS.linhasPendentes(xAb.value, hoje.value).length, pad: XS.padroesPendentes(xPad.value, hoje.value).length, tem: xAb.value.some((a) => !a.excluido) || xPad.value.liberados.length > 0 }));
     function irXadrez(k) { sessionStorage.setItem('xadrezSub', k === 'pad' ? 'taticas' : 'aberturas'); sessionStorage.setItem('xadrezIniciar', k === 'pad' ? 'taticas' : 'aberturas'); irAba('xadrez'); }
     const chess = reactive({ aberto: false, v: '' });
+    if (sessionStorage.getItem('duoChessCfg')) { sessionStorage.removeItem('duoChessCfg'); I.lerCfg().then((c) => { chess.v = c?.chesscom || ''; chess.aberto = true; }); } // aberto por Ajustes
     async function salvarChess() { await I.salvarCfg({ chesscom: chess.v.trim() }); chess.aberto = false; avisar('Usuário salvo'); }
 
     async function concluir() {
@@ -84,7 +86,7 @@ export default {
   },
   template: `
   <div class="pilha duo">
-    <div class="seg-visao duo-abas"><button :class="{ ativo: aba==='hoje' }" @click="irAba('hoje')">Hoje</button><button :class="{ ativo: aba==='alemao' }" @click="irAba('alemao')">🇩🇪 Alemão</button><button :class="{ ativo: aba==='xadrez' }" @click="irAba('xadrez')">♟️ Xadrez</button></div>
+    <div class="seg-visao duo-abas"><button :class="{ ativo: aba==='hoje' }" @click="irAba('hoje')">Hoje</button><button v-if="foco !== 'xadrez'" :class="{ ativo: aba==='alemao' }" @click="irAba('alemao')">🇩🇪 Alemão</button><button v-if="foco !== 'alemao'" :class="{ ativo: aba==='xadrez' }" @click="irAba('xadrez')">♟️ Xadrez</button></div>
     <template v-if="aba==='hoje'">
       <div class="duo-hero" :class="{ feito: feitoHoje, x: idioma==='Xadrez' }" @click="menu=false">
         <div class="duo-hero-top">

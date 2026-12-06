@@ -14,7 +14,9 @@ import { icone } from '../icones.js';
 
 export default {
   components: { Curso, Disciplina, Duolingo, Cursos, Metas, Leituras, Ano },
-  setup() {
+  props: { fixa: { type: String, default: '' }, duoFoco: { type: String, default: '' } },
+  emits: ['ir'],
+  setup(props, { emit }) {
     const dados = {
       cursos: vivo(() => db.cursos.filter((c) => !c.excluido).toArray(), []),
       disciplinas: vivo(() => db.disciplinas.toArray(), []),
@@ -41,8 +43,10 @@ export default {
     // guarda a meta da semana para a rotina "Estudar a Pós"
     watch(() => pos.value?.plano?.metaSem, (m) => { if (m) E.registrarMetaSemana(pos.value.seg, m); }, { immediate: true });
 
-    const aba = ref(sessionStorage.getItem('estudosAba') || 'ano');
-    const irAba = (k) => { aba.value = k; sessionStorage.setItem('estudosAba', k); tela.value = null; };
+    const aba = ref(props.fixa || sessionStorage.getItem('estudosAba') || 'ano');
+    // aberta por uma área da Mochila: os atalhos levam para a área própria (Pós, Alemão, Cursos, Metas, Hobbies)
+    const AREA_DE = { pos: 'pos', duo: 'alemao', cursos: 'cursos', metas: 'metas', leit: 'hobbies', ano: 'evolucao' };
+    const irAba = (k) => { if (props.fixa && k !== props.fixa) return emit('ir', AREA_DE[k] || 'evolucao'); aba.value = k; if (!props.fixa) sessionStorage.setItem('estudosAba', k); tela.value = null; };
     const tela = ref(null); // { cursoId, disciplinaId } ou { cursoId } (curso livre)
     { const cid = sessionStorage.getItem('estudosAbrirCurso'); if (cid) { sessionStorage.removeItem('estudosAbrirCurso'); tela.value = { cursoId: cid }; } }
     provide('est', { dados, cron, cronSeg, calcDe, hoje, abrir: (x) => { tela.value = x; window.scrollTo(0, 0); }, voltar: () => { tela.value = tela.value?.disciplinaId && tela.value.cursoId !== 'pos-puc' ? { cursoId: tela.value.cursoId } : null; } });
@@ -60,7 +64,7 @@ export default {
   },
   template: `
   <section class="pilha">
-    <section v-if="!tela" class="ev-resumo">
+    <section v-if="!tela && (!fixa || fixa === 'ano')" class="ev-resumo">
       <button class="ev-anel" @click="irAba('pos')" aria-label="Estudo da Pós hoje">
         <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" stroke="rgba(255,255,255,.09)" stroke-width="12" fill="none"/><circle cx="60" cy="60" r="50" stroke="#B58CFF" stroke-width="12" fill="none" stroke-linecap="round" :stroke-dasharray="(resumo.pct / 100 * 314).toFixed(0) + ' 314'" transform="rotate(-90 60 60)"/></svg>
         <span><small>PÓS HOJE</small><b>{{ hm(resumo.hojeMin) }}</b><em>{{ resumo.meta ? 'de ' + hm(resumo.meta) : 'sem meta' }}</em></span>
@@ -71,7 +75,7 @@ export default {
         <button @click="irAba('metas')"><span class="ev-et" v-html="icone('alvo', 14) + ' METAS'"></span><b>{{ resumo.metas }}</b><em>ativa{{ resumo.metas === 1 ? '' : 's' }}</em></button>
       </div>
     </section>
-    <div v-if="!tela" class="abas-seg">
+    <div v-if="!tela && !fixa" class="abas-seg">
       <button :class="{ ativo: aba==='ano' }" @click="irAba('ano')">2027</button>
       <button :class="{ ativo: aba==='pos' }" @click="irAba('pos')">Pós</button>
       <button :class="{ ativo: aba==='duo' }" @click="irAba('duo')">Duolingo</button>
@@ -83,7 +87,7 @@ export default {
     <Curso v-else-if="tela && tela.cursoId" :curso-id="tela.cursoId" :voltar="true"></Curso>
     <Ano v-else-if="aba==='ano'" :ofensiva="resumo.ofen" @ir="irAba"></Ano>
     <Curso v-else-if="aba==='pos'" curso-id="pos-puc"></Curso>
-    <Duolingo v-else-if="aba==='duo'"></Duolingo>
+    <Duolingo v-else-if="aba==='duo'" :foco="duoFoco"></Duolingo>
     <Metas v-else-if="aba==='metas'"></Metas>
     <Leituras v-else-if="aba==='leit'"></Leituras>
     <Cursos v-else></Cursos>

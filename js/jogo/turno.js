@@ -71,6 +71,7 @@ export default {
     // configurações da jornada
     const cfg = ref(null);
     const abrirCfg = () => { cfg.value = { inicio: jogo.value?.inicio || hoje }; };
+    if (props.secao === 'refugio' && sessionStorage.getItem('jogoCfg')) { sessionStorage.removeItem('jogoCfg'); const p = watch(jogo, (j) => { if (j) { abrirCfg(); setTimeout(() => p()); } }, { immediate: true }); } // aberto por Ajustes
     async function salvarCfg() {
       if (!cfg.value.inicio || cfg.value.inicio > hoje) return avisar('Escolha uma data até hoje');
       if (cfg.value.inicio !== jogo.value?.inicio && !(await confirmar({ titulo: 'Recomeçar a jornada?', texto: `A jornada vai ser recalculada a partir de ${fmtData(cfg.value.inicio)}. Gastos e construções de antes dessa data deixam de contar. Seus registros do app não são apagados.`, ok: 'Recomeçar' }))) return;

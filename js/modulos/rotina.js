@@ -17,7 +17,8 @@ import Diario from './rotina-diario.js';
 
 export default {
   components: { Semana, Historico, Falhas, Agua, Form, Ajustes, Viagem, Diario },
-  setup() {
+  props: { fixa: { type: String, default: '' }, sem: { type: String, default: '' } },
+  setup(props) {
     const atividades = vivo(() => db.atividades.toArray(), []);
     const marcacoes = vivo(() => db.marcacoes.toArray(), []);
     const agua = vivo(() => db.agua.toArray(), []);
@@ -37,12 +38,13 @@ export default {
     const aba = ref(((a) => (a === 'agua' || a === 'atividades') ? 'semana' : a)(sessionStorage.getItem('rotinaAba') || 'semana'));
     const ajustes = ref(sessionStorage.getItem('rotinaAjustes') === '1');
     const abrirAjustes = (v) => { ajustes.value = v; sessionStorage.setItem('rotinaAjustes', v ? '1' : '0'); window.scrollTo(0, 0); };
-    const irAba = (k) => { aba.value = k; sessionStorage.setItem('rotinaAba', k); };
+    const irAba = (k) => { aba.value = k; if (!props.fixa) sessionStorage.setItem('rotinaAba', k); };
+    if (props.fixa) aba.value = props.fixa; else if (props.sem && aba.value === props.sem) aba.value = 'semana';
     const form = ref(null); // null = fechado; {} = nova; atividade = editar
     const viagem = ref(null); // null = fechado; { inicio } = nova; viagem = editar
     provide('rot', { contasHoje, calc, atividades, agua, cfg, hoje, editar: (a) => { form.value = a || {}; window.scrollTo(0, 0); }, abrirViagem: (v) => { viagem.value = v; }, irAba });
 
-    const abas = [['semana', 'To-Do'], ['historico', 'Histórico'], ['falhas', 'Constância'], ['diario', 'Diário']]; // Atividades foi para Ajustes; Água para Saúde
+    const abas = [['semana', 'To-Do'], ['historico', 'Histórico'], ['falhas', 'Constância'], ['diario', 'Diário']].filter(([k]) => k !== props.sem); // Atividades foi para Ajustes; Água para Saúde
     const comp = { semana: 'Semana', historico: 'Historico', falhas: 'Falhas', agua: 'Agua', diario: 'Diario' };
     const alerta = computed(() => false); // bolinha no ícone de ajustes quando algo precisar de atenção
     return { calc, aba, irAba, abas, comp, form, viagem, ajustes, abrirAjustes, alerta, editar: (a) => { form.value = a || {}; window.scrollTo(0, 0); } };
@@ -57,7 +59,7 @@ export default {
     <button class="fab" @click="editar()" aria-label="Nova atividade">+</button>
   </section>
   <section v-show="!form && !ajustes" class="pilha">
-    <div class="rot-topo">
+    <div v-if="!fixa" class="rot-topo">
       <div class="abas-seg cresce">
         <button v-for="[k, n] in abas" :key="k" :class="{ ativo: aba===k }" @click="irAba(k)">{{ n }}</button>
       </div>

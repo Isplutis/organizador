@@ -148,7 +148,7 @@ export default {
       await R.marcar(s, 'casa:' + t.id, t.hora || '', igual ? null : v, v === 'o' ? q : null);
     }
     provide('casa', { tarefas, pessoas, feitas, hoje, marca, quemTxt, freqTxt, marcar, nomeP, marcV, cfg });
-    const aba = ref(((a) => (['hoje', 'semana', 'proximas', 'mais'].includes(a) ? a : 'hoje'))(sessionStorage.getItem('casaAba'))), ajustes = ref(false);
+    const aba = ref(((a) => (['hoje', 'semana', 'proximas', 'mais'].includes(a) ? a : 'hoje'))(sessionStorage.getItem('casaAba'))), ajustes = ref(sessionStorage.getItem('casaAj') === '1'); sessionStorage.removeItem('casaAj');
     const irAba = (k) => { aba.value = k; sessionStorage.setItem('casaAba', k); window.scrollTo(0, 0); };
     const abas = [['hoje', 'Hoje'], ['semana', 'Semana'], ['proximas', 'Próximas'], ['mais', 'Mais']];
     const comp = { hoje: 'Hoje', semana: 'Semana', proximas: 'Proximas', mais: 'Mais' };

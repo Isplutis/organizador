@@ -40,14 +40,18 @@ const MODULOS = {
   radio:      { titulo: 'Rádio', jogo: 'Canal 7 · Chamados', comp: TelaRadio, nav: true },
   mapa:       { titulo: 'Mapa', jogo: 'A jornada até o Farol', comp: Mapa, nav: true },
   ficha:      { titulo: 'Ficha', jogo: 'Sobrevivente', comp: Ficha, nav: true },
-  areas:      { titulo: 'Mais', jogo: 'Áreas do app', comp: Areas, nav: true },
+  areas:      { titulo: 'Mochila', jogo: 'Fora do jogo', comp: Areas, nav: true },
   resumo:     { titulo: 'Resumo', jogo: 'Mural da torre', comp: Dashboard },
-  rotina:     { titulo: 'Rotina', jogo: 'Escala de turnos', comp: Rotina },
-  estudar:    { titulo: 'Estudos', jogo: 'Biblioteca da torre', comp: Estudos, preset: ['estudosAba', 'ano'] },
-  metas:      { titulo: 'Metas', jogo: 'Juramentos', comp: Estudos, preset: ['estudosAba', 'metas'] },
-  hobbies:    { titulo: 'Hobbies', jogo: 'Projetor da vila', comp: Estudos, preset: ['estudosAba', 'leit'] },
-  estudos:    { titulo: 'Evolução', jogo: 'Registro do sobrevivente', comp: Estudos }, // Pós, Duolingo, Cursos, Metas, Hobbies
-  diario:     { titulo: 'Diário', jogo: 'Diário de bordo', comp: Rotina, preset: ['rotinaAba', 'diario'] },
+  rotina:     { titulo: 'Rotina', jogo: 'Escala de turnos', comp: Rotina, props: { sem: 'diario' } },
+  diario:     { titulo: 'Diário', jogo: 'Diário de bordo', comp: Rotina, props: { fixa: 'diario' } },
+  evolucao:   { titulo: 'Evolução', jogo: 'Registro do sobrevivente', comp: Estudos, props: { fixa: 'ano' } }, // curva de aprendizagem e trilhas do ano
+  cursos:     { titulo: 'Cursos', jogo: 'Biblioteca da torre', comp: Estudos, props: { fixa: 'cursos' } },
+  pos:        { titulo: 'Pós', jogo: 'Academia do Farol', comp: Estudos, props: { fixa: 'pos' } },
+  alemao:     { titulo: 'Alemão', jogo: 'Frequência estrangeira', comp: Estudos, props: { fixa: 'duo', duoFoco: 'alemao' } },
+  xadrez:     { titulo: 'Xadrez', jogo: 'Lances do velho Tomé', comp: Estudos, props: { fixa: 'duo', duoFoco: 'xadrez' } },
+  metas:      { titulo: 'Metas', jogo: 'Juramentos', comp: Estudos, props: { fixa: 'metas' } },
+  hobbies:    { titulo: 'Hobbies', jogo: 'Projetor da vila', comp: Estudos, props: { fixa: 'leit' } },
+  estudos:    { titulo: 'Evolução', jogo: 'Registro do sobrevivente', comp: Estudos }, // módulo completo (busca e endereços antigos)
   saude:      { titulo: 'Saúde', jogo: 'Enfermaria', comp: Saude }, // Água e Sono
   treino:     { titulo: 'Treino', jogo: 'Campo de treino', comp: EmBreve('treino') },
   lua:        { titulo: 'Lua', jogo: 'Canil da Farejadora', comp: Lua }, // pet: passeios, saúde, rotina, vet
@@ -58,14 +62,14 @@ const MODULOS = {
   estoque:    { titulo: 'Compras', jogo: 'Despensa', comp: Estoque },            // endereço antigo
   mais:       { titulo: 'Ajustes', jogo: 'Oficina do rádio', comp: Config }
 };
-const ALIAS = { inicio: 'refugio' }; // endereços antigos
+const ALIAS = { inicio: 'refugio', estudar: 'evolucao' }; // endereços antigos
 
 const ICONES = {
   refugio: '<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-6 1 1 2 2 3 1-1-2 0-4 0-5z"/>',
   radio: '<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M7 8l9-5M7 14h4"/><circle cx="16" cy="14" r="2"/>',
   mapa: '<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
   ficha: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
-  areas: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+  areas: '<path d="M8 7V5a4 4 0 0 1 8 0v2"/><rect x="4" y="7" width="16" height="14" rx="4"/><path d="M4 13h16M10 13v3h4v-3"/>',
 };
 
 const App = {
@@ -77,7 +81,7 @@ const App = {
     const aba = ref(MODULOS[inicial] ? inicial : 'refugio'); preset(aba.value);
     const ir = (k) => { k = rota(k); if (!MODULOS[k]) return; preset(k); aba.value = k; location.hash = k; window.scrollTo(0, 0); };
     window.addEventListener('hashchange', () => { const k = rota(location.hash.slice(1)); if (MODULOS[k] && k !== aba.value) { preset(k); aba.value = k; } });
-    const NOMES_NAV = { refugio: 'Refúgio', radio: 'Rádio', mapa: 'Mapa', ficha: 'Ficha', areas: 'Mais' };
+    const NOMES_NAV = { refugio: 'Refúgio', radio: 'Rádio', mapa: 'Mapa', ficha: 'Ficha', areas: 'Mochila' };
     const menu = Object.entries(MODULOS).filter(([, m]) => m.nav).map(([k]) => ({ k, nome: NOMES_NAV[k], icone: ICONES[k] }));
     const navAtiva = computed(() => (MODULOS[aba.value]?.nav ? aba.value : 'areas'));
     const pendRadio = ref(0); window.addEventListener('radio-pendentes', (e) => { pendRadio.value = e.detail || 0; });
@@ -133,7 +137,7 @@ const App = {
           <button class="btn-engr" @click="ir('mais')" aria-label="Ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
         </div>
       </header>
-      <main :class="'tela-' + aba"><component :is="atual.comp" :key="aba + recarga" @ir="ir"></component></main>
+      <main :class="'tela-' + aba"><component :is="atual.comp" v-bind="atual.props || {}" :key="aba + recarga" @ir="ir"></component></main>
       <CronFlutuante v-if="aba!=='estudos'" @abrir="ir('estudos')"></CronFlutuante>
       <LuaFlutuante v-if="aba!=='lua'" @abrir="ir('lua')"></LuaFlutuante>
       <template v-if="!abertura"><!-- avisos do dia só depois da tela de abertura -->

@@ -9,7 +9,7 @@ import { hojeStr } from '../servicos/rotina-servico.js';
 import * as F from '../servicos/fin-servico.js';
 import { sync, conectar, resolverPrimeira, desconectar, sincronizar, carregarLogin, ID_FIXO } from '../sync.js';
 
-export const VERSAO = '1.28.1';
+export const VERSAO = '1.29.0';
 
 export default {
   components: { Modal },
@@ -70,10 +70,21 @@ export default {
       { k: 'sync', n: 'Sincronização', ic: 'nuvem', info: sync.conectado ? estadoTxt.value + ' · último ' + ultimoTxt.value : 'desconectado', st: sync.conectado ? (sync.estado === 'reconectar' || sync.estado === 'erro' ? 'alerta' : 'ok') : 'alerta' },
       { k: 'backup', n: 'Backup manual', ic: 'disco', info: diasBk.value == null ? 'nunca feito' : diasBk.value === 0 ? 'feito hoje' : 'há ' + diasBk.value + ' dia(s)', st: diasBk.value == null || diasBk.value > 30 ? 'alerta' : 'ok' },
       { k: 'inicio', n: 'Início e limpeza', ic: 'calendario', info: inicioData.value ? 'contagem começa em ' + inicioData.value.split('-').reverse().join('/') + ' · apagar histórico' : 'sem data de início · apagar histórico', st: '' },
-      { k: 'abas', n: 'Ajustes das abas', ic: 'bussola', info: 'Rotina, Finanças e Compras', st: '' },
+      { k: 'abas', n: 'Ajustes das áreas', ic: 'bussola', info: 'Jornada, Mochila, Rotina, Finanças, Compras, Lua, Casa, Xadrez', st: '' },
       { k: 'sobre', n: 'Sobre', ic: 'info', info: 'versão ' + VERSAO, st: '' }]);
     const tituloSec = computed(() => secoes.value.find((x) => x.k === sec.value)?.n || 'Configurações');
-    const abrirAjustes = (aba) => { const k = { rotina: ['rotinaAjustes', '1'], financas: ['finAjAberto', '1'], compras: ['compAjAberto', '1'] }[aba]; sessionStorage.setItem(k[0], k[1]); emit('ir', aba); };
+    // Ajustes de todas as áreas num lugar só: cada item abre a tela de ajustes da própria área
+    const AJ = { rotina: ['rotinaAjustes', '1', 'rotina'], financas: ['finAjAberto', '1', 'financas'], compras: ['compAjAberto', '1', 'compras'], lua: ['luaAj', '1', 'lua'], casa: ['casaAj', '1', 'casa'], jornada: ['jogoCfg', '1', 'refugio'], mochila: ['arOrg', '1', 'areas'], xadrez: ['duoChessCfg', '1', 'xadrez'] };
+    const AJ_LISTA = [
+      ['jornada', 'Jornada do jogo', 'início da jornada, voltar à apresentação, montar a rotina de 2027', '#F2A24A', 'fogo'],
+      ['mochila', 'Mochila', 'esconder ou mostrar áreas', '#C9A27A', 'caixa'],
+      ['rotina', 'Rotina', 'atividades, contagem e início da contagem', '#7FCB9B', 'calendario'],
+      ['financas', 'Finanças', 'contas, cartões, categorias, fixas, banco, segurança', '#E6B85A', 'etiqueta'],
+      ['compras', 'Compras', 'categorias, subcategorias e itens', '#FFA94D', 'caixa'],
+      ['lua', 'Lua', 'perfil, passeios, refeições e remédios', '#E2B6C4', 'pata'],
+      ['casa', 'Casa', 'tarefas e frequências (até virarem Chamados)', '#F5C542', 'estrela'],
+      ['xadrez', 'Xadrez', 'usuário do Chess.com', '#C9C2B3', 'alvo']];
+    const abrirAjustes = (aba) => { const k = AJ[aba]; sessionStorage.setItem(k[0], k[1]); emit('ir', k[2]); };
     // Apagar histórico: data de corte + abas escolhidas; backup antes; confirmação digitando APAGAR
     const lp = reactive({ corte: hojeStr(), grupos: LP.GRUPOS.map((g) => g.k), n: {}, conf: false, txt: '', ocupado: false });
     watch(inicioCont, (v) => { if (v?.data) lp.corte = v.data; }, { immediate: true }); // sugere a data de início
@@ -99,7 +110,7 @@ export default {
         await contarLp();
       } catch (e) { avisar(e.message); } finally { lp.ocupado = false; }
     }
-    return { icone, lp, GRUPOS: LP.GRUPOS, fmtD, finAberta, totalLp, alternarLp, pedirLimpeza, executarLimpeza, sec, irSec, secoes, tituloSec, abrirAjustes, bkUlt, bk, baixar, escolherArquivo, restaurar, fmtData, inicioData, salvarInicio, ID_FIXO, persistente, VERSAO, sync, clientId, ocupado, pergunta, ligar, escolher, agora, sair, ultimoTxt, estadoTxt };
+    return { AJ_LISTA, icone, lp, GRUPOS: LP.GRUPOS, fmtD, finAberta, totalLp, alternarLp, pedirLimpeza, executarLimpeza, sec, irSec, secoes, tituloSec, abrirAjustes, bkUlt, bk, baixar, escolherArquivo, restaurar, fmtData, inicioData, salvarInicio, ID_FIXO, persistente, VERSAO, sync, clientId, ocupado, pergunta, ligar, escolher, agora, sair, ultimoTxt, estadoTxt };
   },
   template: `
   <section class="pilha cfg">
@@ -147,9 +158,8 @@ export default {
 
 
     <div v-else-if="sec==='abas'" class="cfg-pag">
-      <button class="cfg-it" @click="abrirAjustes('rotina')"><span class="cfg-ic" style="color:#7FB3FF">📋</span><span class="cfg-t"><b>Rotina</b><small>atividades, contagem e início da contagem</small></span><span class="cfg-s">›</span></button>
-      <button class="cfg-it" @click="abrirAjustes('financas')"><span class="cfg-ic">💳</span><span class="cfg-t"><b>Finanças</b><small>contas, cartões, categorias, fixas, banco, segurança</small></span><span class="cfg-s">›</span></button>
-      <button class="cfg-it" @click="abrirAjustes('compras')"><span class="cfg-ic">🛒</span><span class="cfg-t"><b>Compras</b><small>categorias, subcategorias e itens</small></span><span class="cfg-s">›</span></button>
+      <button v-for="a in AJ_LISTA" :key="a[0]" class="cfg-it" @click="abrirAjustes(a[0])"><span class="cfg-ic" :style="{ color: a[3] }" v-html="icone(a[4], 20)"></span><span class="cfg-t"><b>{{ a[1] }}</b><small>{{ a[2] }}</small></span><span class="cfg-s">›</span></button>
+
     </div>
 
     <div v-else class="cfg-pag pilha">
