@@ -1,15 +1,17 @@
 // Rotina › Diário: humor dos últimos 30 dias, busca e entradas por dia (cifrado com a senha de Finanças).
-import { ref, reactive, computed, inject } from '../../lib/vue.esm-browser.prod.js';
+import { ref, reactive, computed, inject, watch } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
 import { avisar, Modal } from '../ui.js';
 import * as D from '../servicos/diario-servico.js';
 import * as R from '../servicos/rotina-servico.js';
 import * as C from '../servicos/cripto-servico.js';
 import DiarioForm, { Cadeado } from './diario-form.js';
+import { Detox, Ocorrencias } from './diario-detox.js';
+import { jogoVivo } from '../jogo/jogo-servico.js';
 
 const COR = ['', '#e06a6a', '#e0a35a', '#c9c26a', '#7fc98f', '#5fd0b0'];
 export default {
-  components: { Modal, DiarioForm, Cadeado },
+  components: { Modal, DiarioForm, Cadeado, Detox, Ocorrencias },
   setup() {
     const rot = inject('rot');
     const estado = computed(() => D.estado());
@@ -24,12 +26,38 @@ export default {
     const fmt = (s) => { const t = R.pd(s).toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' }); return t[0].toUpperCase() + t.slice(1); };
     async function editar(data) { Object.assign(ed, { on: true, e: { ...D.vazio(data), ...(await D.ler(data)) } }); }
     async function salvar() { await D.salvar(ed.e); ed.on = false; avisar('Diário salvo'); }
-    return { estado, filtrada, busca, aberto, ed, dias30, media, sentTop, COR, humorIc, fmt, editar, salvar, hoje: rot.hoje, H: D.HUMORES };
+    // Fase 4: abas Hoje · Mês · Detox · Ocorrências
+    const sub = ref(sessionStorage.getItem('diarioSub') || 'hoje');
+    const irSub = (k) => { sub.value = k; sessionStorage.setItem('diarioSub', k); };
+    const hojeE = reactive({ e: D.vazio(R.hojeStr()), carregado: false });
+    const carregarHoje = async () => { if (D.estado() === 'bloqueado') return; hojeE.e = { ...D.vazio(R.hojeStr()), ...(await D.ler(R.hojeStr())) }; hojeE.carregado = true; };
+    carregarHoje();
+    watch(() => C.estado.aberto, () => { if (!hojeE.carregado) carregarHoje(); });
+    async function salvarHoje() { await D.salvar(hojeE.e); avisar('Diário de hoje salvo'); }
+    // humor × moral do jogo (dias fechados com humor registrado)
+    const { estado: EJ } = jogoVivo();
+    const humorMoral = computed(() => {
+      const H = (EJ.value?.historico || []).filter((h) => !h.aberto && h.moral != null); const g = { firme: [], critica: [] };
+      for (const h of H) { const x = por.value[h.data]; if (!x?.humor) continue; if (h.moral >= 70) g.firme.push(x.humor); else if (h.moral < 45) g.critica.push(x.humor); }
+      const m = (v) => (v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1).replace('.', ',') : null);
+      return { firme: m(g.firme), critica: m(g.critica), nF: g.firme.length, nC: g.critica.length };
+    });
+    return { sub, irSub, hojeE, salvarHoje, humorMoral, estado, filtrada, busca, aberto, ed, dias30, media, sentTop, COR, humorIc, fmt, editar, salvar, hoje: rot.hoje, H: D.HUMORES };
   },
   template: `
   <div class="pilha di-pag">
-    <Cadeado v-if="estado==='bloqueado'" class="cartao"></Cadeado>
+    <div class="abas-seg di-subs"><button v-for="[k, n] in [['hoje', 'Hoje'], ['mes', 'Mês'], ['detox', 'Detox'], ['ocorr', 'Ocorrências']]" :key="k" :class="{ ativo: sub === k }" @click="irSub(k)">{{ n }}</button></div>
+    <Detox v-if="sub === 'detox'"></Detox>
+    <Ocorrencias v-else-if="sub === 'ocorr'"></Ocorrencias>
+    <Cadeado v-else-if="estado==='bloqueado'" class="cartao"></Cadeado>
+    <template v-else-if="sub === 'hoje'">
+      <section class="f3-card"><span class="tj-et">{{ fmt(hoje).toUpperCase() }} · COMO VOCÊ ESTÁ?</span><DiarioForm :e="hojeE.e"></DiarioForm>
+        <button class="tj-btn f3-salvar" @click="salvarHoje">Salvar o dia</button></section>
+      <p class="dica">O jogo só fica sabendo que você escreveu (um pouco de XP por dia), nunca o conteúdo.</p>
+    </template>
     <template v-else>
+      <section v-if="humorMoral.firme || humorMoral.critica" class="f3-card"><span class="tj-et">HUMOR × MORAL DO JOGO</span>
+        <p><template v-if="humorMoral.firme">Nos dias de moral firme, seu humor médio foi <b>{{ humorMoral.firme }}</b> ({{ humorMoral.nF }} dias).</template><template v-if="humorMoral.critica"> Nos dias críticos, <b>{{ humorMoral.critica }}</b> ({{ humorMoral.nC }} dias).</template></p></section>
       <div class="cartao">
         <div class="di-cab"><b>Humor — 30 dias</b><small class="suave">{{ media ? 'média ' + humorIc(Math.round(media)) + ' ' + media.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : 'sem registros' }}</small></div>
         <div class="di-graf"><div v-for="x in dias30" :key="x.s" class="di-bar" :title="fmt(x.s)" @click="editar(x.s)"><i :style="{ height: (x.h ? 18 + x.h * 16 : 4) + 'px', background: x.h ? COR[x.h] : 'rgba(255,255,255,.08)' }"></i><small v-if="x.d===1 || x.s===hoje">{{ x.d }}</small></div></div>

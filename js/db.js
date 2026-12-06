@@ -73,6 +73,8 @@ db.version(21).stores({ jChamados: 'id', jRegistros: 'id, data, tipo' });
 db.version(22).stores({ jImagens: 'id' });
 // v23: Finanças · plano do mês (id = 'AAAA-MM|visão') e investimentos (cadastro manual). Ambos cifrados.
 db.version(23).stores({ fPlanos: 'id', fInvest: 'id' });
+// v24: Detox (hábitos a abandonar, recaídas, tempo de tela por dia) e Ocorrências (cifrada, como o Diário)
+db.version(24).stores({ dHabitos: 'id', dRecaidas: 'id, habitoId, data', dTela: 'id', dOcorr: 'id, data' });
 // IMPORTANTE: novas versões só ACRESCENTAM tabelas/campos. Nada é apagado ao atualizar o app.
 }
 esquema(db); esquema(dbCru);

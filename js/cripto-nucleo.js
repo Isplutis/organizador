@@ -14,6 +14,7 @@ export const CLAROS = {
   fFixas: ['dia', 'tipo', 'assinatura', 'periodo', 'mesAnual'],
   fImport: ['status', 'conta', 'data'],
   fPlanos: [],
+  dOcorr: ['data'],
   fInvest: [],
   diario: ['data']
 };

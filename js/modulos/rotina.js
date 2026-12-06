@@ -14,9 +14,10 @@ import Form from './rotina-form.js';
 import Ajustes from './rotina-atividades.js';
 import Viagem from './rotina-viagem.js';
 import Diario from './rotina-diario.js';
+import { RotDia, RotSemana7, RotMes } from './rotina-cal.js';
 
 export default {
-  components: { Semana, Historico, Falhas, Agua, Form, Ajustes, Viagem, Diario },
+  components: { Semana, Historico, Falhas, Agua, Form, Ajustes, Viagem, Diario, RotDia, RotSemana7, RotMes },
   props: { fixa: { type: String, default: '' }, sem: { type: String, default: '' } },
   setup(props) {
     const atividades = vivo(() => db.atividades.toArray(), []);
@@ -35,7 +36,7 @@ export default {
     const casaDados = casaVivo(), planosDia = vivo(() => DS.lerPlanos(), {}), diaCfg = vivo(() => DS.lerCfg(), DS.CFG_PADRAO);
     const calc = computed(() => cfg.value && criarCalc({ casa: casaDados.value, planos: planosDia.value, diaCfg: diaCfg.value, atividades: atividades.value, marcacoes: marcacoes.value, agua: agua.value, cfg: cfg.value, hoje: hoje.value, viagens: viagens.value, estudoDias: diasDeEstudo(sessoes.value, metasEstudo.value), inicio: inicioCont.value?.data || '' }));
 
-    const aba = ref(((a) => (a === 'agua' || a === 'atividades') ? 'semana' : a)(sessionStorage.getItem('rotinaAba') || 'semana'));
+    const aba = ref(((a) => (a === 'agua' || a === 'atividades') ? 'semana' : (a === 'historico' || a === 'falhas') ? 'mes' : a)(sessionStorage.getItem('rotinaAba') || 'semana'));
     const ajustes = ref(sessionStorage.getItem('rotinaAjustes') === '1');
     const abrirAjustes = (v) => { ajustes.value = v; sessionStorage.setItem('rotinaAjustes', v ? '1' : '0'); window.scrollTo(0, 0); };
     const irAba = (k) => { aba.value = k; if (!props.fixa) sessionStorage.setItem('rotinaAba', k); };
@@ -44,8 +45,9 @@ export default {
     const viagem = ref(null); // null = fechado; { inicio } = nova; viagem = editar
     provide('rot', { contasHoje, calc, atividades, agua, cfg, hoje, editar: (a) => { form.value = a || {}; window.scrollTo(0, 0); }, abrirViagem: (v) => { viagem.value = v; }, irAba });
 
-    const abas = [['semana', 'To-Do'], ['historico', 'Histórico'], ['falhas', 'Constância'], ['diario', 'Diário']].filter(([k]) => k !== props.sem); // Atividades foi para Ajustes; Água para Saúde
-    const comp = { semana: 'Semana', historico: 'Historico', falhas: 'Falhas', agua: 'Agua', diario: 'Diario' };
+    // Fase 4: Dia (Lista ou Grade por hora) · Semana · Mês (Histórico + humor + Constância). Diário é área própria na Mochila.
+    const abas = [['semana', 'Dia'], ['semana7', 'Semana'], ['mes', 'Mês'], ['diario', 'Diário']].filter(([k]) => k !== props.sem); // Atividades foi para Ajustes; Água para Saúde
+    const comp = { semana: 'RotDia', semana7: 'RotSemana7', mes: 'RotMes', historico: 'RotMes', falhas: 'RotMes', agua: 'Agua', diario: 'Diario' };
     const alerta = computed(() => false); // bolinha no ícone de ajustes quando algo precisar de atenção
     return { calc, aba, irAba, abas, comp, form, viagem, ajustes, abrirAjustes, alerta, editar: (a) => { form.value = a || {}; window.scrollTo(0, 0); } };
   },
@@ -66,7 +68,7 @@ export default {
       <button class="btn-engr rot-aj-btn" @click="abrirAjustes(true)" aria-label="Ajustes da Rotina"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="7" cy="18" r="2"/></svg><span v-if="alerta" class="dot-aviso"></span></button>
     </div>
     <component v-if="calc" :is="comp[aba]"></component>
-    <button class="fab" @click="editar()" aria-label="Nova atividade">+</button>
+    <button v-if="aba !== 'diario'" class="fab" @click="editar()" aria-label="Nova atividade">+</button>
     <Viagem v-if="viagem" :viagem="viagem" @fechar="viagem=null"></Viagem>
   </section>`
 };

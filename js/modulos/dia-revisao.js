@@ -13,6 +13,7 @@ import { lerMeta as lerMetaSono, fmtDur, minutosEntre } from '../servicos/sono-s
 import { salvarCompromisso } from '../servicos/extras-servico.js';
 import { fmtR } from '../servicos/fin-servico.js';
 import PlanoCampos from './plano-campos.js';
+import { salvarTela, META_TELA } from '../servicos/detox-servico.js';
 import Passos from './passos.js';
 import DiarioForm, { Cadeado } from './diario-form.js';
 
@@ -31,6 +32,7 @@ export default {
     const aberto = ref(false), passo = ref(1), dia = ref(R.hojeStr());
     const e = reactive(D.vazio(dia.value));
     const f = reactive({ acordei: '', tipo: 'normal', pular: [], horas: {}, extras: [], nome: '', hora: '' });
+    const tl = reactive({ cel: '', red: '' }); // tempo de tela de hoje (Detox), em minutos
     const amanha = computed(() => DS.amanha(dia.value));
 
     const calc = computed(() => aguaCfg.value && R.criarCalc({ casa: casaDados.value, planos: planos.value, diaCfg: cfg.value, atividades: atividades.value, marcacoes: marcacoes.value, agua: agua.value, cfg: aguaCfg.value, hoje: dia.value, viagens: viagens.value, estudoDias: diasDeEstudo(sessoes.value, metasEstudo.value), inicio: inicioCont.value?.data || '' }));
@@ -59,9 +61,10 @@ export default {
       Object.assign(e, D.vazio(dia.value)); if (D.estado() !== 'bloqueado') Object.assign(e, await D.ler(dia.value));
       const p = planos.value[amanha.value], c = cfg.value || DS.CFG_PADRAO;
       Object.assign(f, { acordei: p?.acordei || c.acordar, tipo: p?.tipo || DS.tipoPadrao(c, amanha.value), pular: [...(p?.pular || [])], horas: { ...(p?.horas || {}) }, extras: [], nome: '', hora: '' });
+      Object.assign(tl, { cel: '', red: '' }); try { const t = await db.dTela.get(dia.value); if (t) Object.assign(tl, { cel: t.celular, red: t.redes }); } catch { /* ok */ }
       aberto.value = true;
     }
-    const etapas = computed(() => ['hoje', ...(estadoDi.value === 'bloqueado' ? ['cadeado'] : ['humor', 'escalas', 'textos1', 'textos2']), 'acordar', 'tipo', 'extras']);
+    const etapas = computed(() => ['hoje', ...(estadoDi.value === 'bloqueado' ? ['cadeado'] : ['humor', 'escalas', 'textos1', 'textos2']), 'tela', 'acordar', 'tipo', 'extras']);
     const etapa = computed(() => etapas.value[passo.value - 1]);
     async function irPara(n) {
       if (D.estado() !== 'bloqueado' && !D.temConteudo(e)) Object.assign(e, await D.ler(dia.value)); // abriu o cadeado agora
@@ -69,6 +72,7 @@ export default {
     }
     async function concluir() {
       if (D.estado() !== 'bloqueado' && D.temConteudo(e)) await D.salvar(e);
+      if (tl.cel !== '' || tl.red !== '') await salvarTela(dia.value, Math.round(+tl.cel || 0), Math.round(+tl.red || 0));
       if (f.nome.trim()) f.extras.push({ nome: f.nome.trim(), hora: f.hora });
       const p = planos.value[amanha.value];
       await DS.salvarPlano(amanha.value, { acordei: f.acordei, tipo: f.tipo, pular: f.pular, horas: f.horas, dispensado: false, previsto: !(p && !p.previsto && !p.dispensado) });
@@ -89,7 +93,7 @@ export default {
     let t = null; const ev = () => abrir(), evc = (e) => conferir(!!e?.detail?.abertura);
     onMounted(() => { t = setInterval(() => conferir(), 30000); setTimeout(() => conferir(), 2000); window.addEventListener('abrir-revisao', ev); window.addEventListener('conferir-questionario', evc); });
     onUnmounted(() => { clearInterval(t); window.removeEventListener('abrir-revisao', ev); window.removeEventListener('conferir-questionario', evc); });
-    return { etapas, etapa, cfg, aberto, passo, dia, amanha, e, f, resumo, pendentes, marcarP, paraAmanha, sonoTxt, estadoDi, deitar, metaSono, irPara, concluir, depois, fmtR, fmtDur };
+    return { tl, META_TELA, etapas, etapa, cfg, aberto, passo, dia, amanha, e, f, resumo, pendentes, marcarP, paraAmanha, sonoTxt, estadoDi, deitar, metaSono, irPara, concluir, depois, fmtR, fmtDur };
   },
   template: `
   <Passos v-if="aberto && cfg" titulo="🌙 Revisão da noite" :total="etapas.length" :passo="passo" @update:passo="irPara" fechar="Depois" concluir="Boa noite ✓" @fechar="depois" @concluir="concluir">
@@ -113,6 +117,9 @@ export default {
       <p v-if="pendentes.length" class="pz-info">→ passa para amanhã e não conta no % de hoje.</p>
     </template>
     <template v-else-if="etapa==='cadeado'"><h3 class="pz-perg">Diário</h3><Cadeado></Cadeado><p class="pz-info">Ou toque em Pular para ir ao plano de amanhã.</p></template>
+    <template v-else-if="etapa==='tela'"><h3 class="pz-perg">Tempo de tela de hoje</h3>
+      <p class="pz-info">Abra o "Bem-estar digital" do celular e copie os números (em minutos; 3h40 = 220). Pode pular.</p>
+      <div class="acoes" style="gap:10px"><label class="campo" style="flex:1">Celular<input v-model="tl.cel" type="number" inputmode="numeric" min="0" step="5" :placeholder="'meta ' + META_TELA.celular"></label><label class="campo" style="flex:1">Redes sociais<input v-model="tl.red" type="number" inputmode="numeric" min="0" step="5" :placeholder="'meta ' + META_TELA.redes"></label></div></template>
     <DiarioForm v-else-if="['humor','escalas','textos1','textos2'].includes(etapa)" :e="e" :sono-txt="sonoTxt" :parte="etapa"></DiarioForm>
     <template v-else>
       <PlanoCampos :f="f" :dia="amanha" :cfg="cfg" :parte="etapa" :pergunta="etapa==='acordar' ? 'A que horas pretende acordar amanhã?' : ''"></PlanoCampos>

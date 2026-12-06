@@ -1,6 +1,8 @@
 // Rotina > Histórico: mapa de calor (azul) do mês ou do ano, resumo e detalhe do dia.
 import { ref, computed, inject } from '../../lib/vue.esm-browser.prod.js';
 import * as R from '../servicos/rotina-servico.js';
+import { HUMORES } from '../servicos/diario-servico.js';
+const carinha = (v) => HUMORES.find((h) => h.v === v)?.ic || '';
 
 const nivel = (p) => (p >= 90 ? 'h4' : p >= 70 ? 'h3' : p >= 50 ? 'h2' : 'h1');
 const TXT = { f: 'Feita', o: 'Feita', n: 'Falha', p: 'Pendente', x: 'Futuro' };
@@ -11,7 +13,8 @@ const ultimoDia = (ano, m) => new Date(ano, m + 1, 0).getDate(); // m 0-11
 const p2 = (n) => String(n).padStart(2, '0');
 
 export default {
-  setup() {
+  props: { humor: { type: Object, default: () => ({}) } },
+  setup(props) {
     const r = inject('rot');
     const c = computed(() => r.calc.value);
     const hoje = computed(() => r.hoje.value);
@@ -109,7 +112,7 @@ export default {
       ativs: v.atividades.map((id) => nomes.value[id]).filter(Boolean).join(', ') || 'nenhuma atividade',
       editavel: v.fim >= R.somaDias(hoje.value, -1) })));
     const totalDias = computed(() => viagens.value.reduce((s, x) => s + x.dias, 0));
-    return { r, modo, irModo, ano, viagens, totalDias, titulo, mudar, noFimMes, noFimAno, celulas, resumo, anoMeses, pAno, abrirMes, sel, detalhe, diaSel, tituloSel, editavel, abrirTodo, SIGLAS };
+    return { carinha, r, modo, irModo, ano, viagens, totalDias, titulo, mudar, noFimMes, noFimAno, celulas, resumo, anoMeses, pAno, abrirMes, sel, detalhe, diaSel, tituloSel, editavel, abrirTodo, SIGLAS };
   },
   template: `
   <div class="rh">
@@ -136,7 +139,7 @@ export default {
           <template v-for="x in celulas" :key="x.k">
             <span v-if="x.vazio"></span>
             <button v-else class="cel" :class="[x.classe, { hoje: x.hoje, sel: x.s===sel }]" :style="x.classe==='andamento' ? { '--p': x.p } : null" @click="sel=x.s">
-              <span>{{ x.classe==='viagem' ? '✈' : x.num }}</span>
+              <span>{{ x.classe==='viagem' ? '✈' : x.num }}</span><small v-if="humor[x.s]" class="rh-hum">{{ carinha(humor[x.s]) }}</small>
             </button>
           </template>
         </div>

@@ -21,6 +21,9 @@ export const CONQUISTAS = [
   ['semana-perfeita', 'Constância', 'Semana perfeita', '7 dias seguidos com moral 90 ou mais', 'Nem a Lua lembra de uma semana assim.', 300, 7, (x) => seqMax(x.H.filter((h) => !h.aberto && h.moral >= 90).map((h) => h.data))],
   ['longe-da-nevoa', 'Constância', 'Longe da Névoa', '60 dias seguidos sem a Névoa avançar', 'A Névoa ficou lá no alto da serra, onde é o lugar dela.', 250, 60, (x) => { const ult = x.E.eventos.filter((e) => e.tipo === 'nevoa').map((e) => e.data).sort().pop() || x.inicio; return x.H.filter((h) => !h.aberto && h.data > ult).length; }],
   ['resgate', 'Constância', 'O rádio reacendeu', 'recuperar um posto depois da Névoa', 'Três dias de teimosia e o rádio voltou a chiar.', 150, 1, (x) => x.E.eventos.filter((e) => e.tipo === 'resgate').length],
+  ['detox-7', 'Constância', 'Uma semana limpa', '7 dias seguidos sem recair num hábito do Detox', 'Sete noites sem a luz azul. A Lavinia percebeu antes de você.', 150, 7, (x) => x.detoxRecorde],
+  ['detox-30', 'Constância', 'Livre da tela', '30 dias seguidos sem recair num hábito', 'Um mês inteiro. O rádio agora é mais interessante que o celular.', 400, 30, (x) => x.detoxRecorde],
+  ['diario-30', 'Constância', 'Diário de bordo', '30 dias com o Diário preenchido', 'Trinta páginas. Quem escreve a própria história não se perde nela.', 250, 30, (x) => x.diarioDias.length],
   ['cem-dias', 'Constância', 'Cem dias de jornada', '100 dias de jornada', 'Cem riscos na viga. A Lavinia parou de contar e começou a acreditar.', 400, 100, (x) => x.H.filter((h) => !h.aberto).length],
   ['posto-1', 'Jornada', 'Primeiro posto', 'conquistar a Fogueira do Lago', 'Alguém deixou peixe seco na pedra grande. Bom sinal.', 100, 1, (x) => x.postos],
   ['posto-5', 'Jornada', 'Metade do Vale', 'chegar ao posto 5', 'A ponte caiu, mas vocês passaram.', 200, 5, (x) => x.postos],
@@ -79,6 +82,7 @@ export function avaliarConquistas(c) {
     passeios: c.luaRegs.filter((r) => !r.excluido && r.tipo === 'passeio' && depois(r.data)).length,
     comLavi: regs.filter((r) => r.tipo === 'lazer' && r.comLavinia && (r.sub === 'filme' || r.sub === 'episodio')).length + c.leituras.filter((l) => !l.excluido && l.comLavinia && l.tipo !== 'livro' && l.status === 'concluido' && depois(l.fim)).length,
     lancDias: new Set(c.lancDatas.filter(depois)).size,
+    detoxRecorde: c.detoxRecorde || 0, diarioDias: (c.diarioDias || []).filter(depois),
     metasCaixa: c.metas.filter((m) => !m.excluido && m.fonte === 'caixinha' && depois(m.concluidaEm)).length
   };
   return CONQUISTAS.map((k) => { let v = 0; try { v = k.valor(x) || 0; } catch { v = 0; } return { ...k, v, pct: Math.min(1, v / k.alvo) }; });
