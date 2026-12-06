@@ -75,6 +75,8 @@ db.version(22).stores({ jImagens: 'id' });
 db.version(23).stores({ fPlanos: 'id', fInvest: 'id' });
 // v24: Detox (hábitos a abandonar, recaídas, tempo de tela por dia) e Ocorrências (cifrada, como o Diário)
 db.version(24).stores({ dHabitos: 'id', dRecaidas: 'id, habitoId, data', dTela: 'id', dOcorr: 'id, data' });
+// v25: Estudos (Fase 5): tarefas de estudo, caderno (páginas com perguntas de revisão), materiais/links, desafio diário de xadrez, sessões de foco
+db.version(25).stores({ eTarefas: 'id, data', eNotas: 'id, data', eMat: 'id, trilha', eDesafio: 'id', eFoco: 'id, data' });
 // IMPORTANTE: novas versões só ACRESCENTAM tabelas/campos. Nada é apagado ao atualizar o app.
 }
 esquema(db); esquema(dbCru);

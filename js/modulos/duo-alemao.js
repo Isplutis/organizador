@@ -5,12 +5,13 @@ import * as I from '../servicos/idiomas-servico.js';
 import { GRAMATICA_DE } from '../dados/gramatica-de.js';
 import { Teclas, Falar, Artigo, EditorItem, CapturaRapida } from './duo-comum.js';
 import Treino from './duo-treino.js';
+import { Materiais } from './estudos-materiais.js';
 
-const SUBS = [['unidades', '📚', 'Unidades'], ['palavras', '🔤', 'Palavras'], ['treinar', '🎯', 'Treinar'], ['gramatica', '📐', 'Gramática'], ['diario', '📔', 'Diário'], ['progresso', '📈', 'Progresso']];
+const SUBS = [['unidades', '📚', 'Unidades'], ['palavras', '🔤', 'Palavras'], ['treinar', '🎯', 'Treinar'], ['gramatica', '📐', 'Gramática'], ['diario', '📔', 'Diário'], ['progresso', '📈', 'Progresso'], ['materiais', '🔗', 'Materiais']];
 const NIVEIS = ['A1', 'A1–A2', 'A2–B1'];
 
 export default {
-  components: { Modal, Teclas, Falar, Artigo, EditorItem, CapturaRapida, Treino },
+  components: { Modal, Teclas, Falar, Artigo, EditorItem, CapturaRapida, Treino, Materiais },
   setup() {
     const idi = inject('idi');
     const sub = idi.subAlemao;
@@ -209,6 +210,7 @@ export default {
     </template>
 
     <!-- PROGRESSO -->
+    <Materiais v-if="sub==='materiais'" trilha="alemao"></Materiais>
     <template v-if="sub==='progresso'">
       <div class="bx-resumo">
         <div class="mini-cartao"><small>Palavras</small><b class="num">{{ idi.est.value.palavras }}</b><small class="suave">{{ idi.est.value.frases }} frases · {{ idi.est.value.erros }} erros</small></div>

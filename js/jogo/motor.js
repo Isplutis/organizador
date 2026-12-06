@@ -42,7 +42,8 @@ export function infoPosto(p) {
 }
 
 // ---------- Simulação ----------
-// opcoes: { desafios: [{ posto, sub, data }], posSemanas: { 'segunda AAAA-MM-DD': minutos } | null, maquina: [{ nivel, data }] }
+const domingoDe = (s) => { const d = new Date(s + 'T12:00'); d.setDate(d.getDate() - d.getDay()); return d.toISOString().slice(0, 10); };
+// opcoes: { desafios: [{ posto, sub, data }], posSemanas: { 'domingo AAAA-MM-DD': minutos } | null, maquina: [{ nivel, data }] }
 export function simular(dias, livro = [], opcoes = {}) {
   const { desafios = [], posSemanas = null, maquina = [], posConcluida = false } = opcoes;
   const E = {
@@ -57,7 +58,7 @@ export function simular(dias, livro = [], opcoes = {}) {
   const resolvido = (posto, sub, data) => desafios.some((d) => d.posto === posto && d.sub === sub && d.data <= data);
   const posOk = (data) => {
     if (!posSemanas || posConcluida) return true; // sem dados da Pós ou Pós concluída: não bloqueia
-    const seg = segunda(data); let ok = 0;
+    const seg = domingoDe(data); let ok = 0; // semanas da Pós: domingo a sábado
     for (let i = 1; i <= DESAFIO.pos.semanas; i++) { const d = new Date(seg + 'T12:00'); d.setDate(d.getDate() - 7 * i); if ((posSemanas[d.toISOString().slice(0, 10)] || 0) >= DESAFIO.pos.minutosSemana) ok++; }
     return ok >= DESAFIO.pos.semanas;
   };

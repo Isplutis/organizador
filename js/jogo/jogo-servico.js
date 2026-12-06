@@ -9,6 +9,7 @@ import { diasDoJogo, bonusFinancas } from './fontes.js';
 import { simular, nivel } from './motor.js';
 import { avaliarConquistas } from './conquistas.js';
 import { marcosDetox, estadoHabito } from '../servicos/detox-servico.js';
+import { bonusEstudos, diasDesafio, recordeSeq } from '../servicos/estudos-hub.js';
 import { ESTRUTURAS, CUSTO_NIVEL, CONSERTO, EFEITO } from './config.js';
 import { ROTINA_2027 } from './lore.js';
 import { desafiosResolvidos, niveisMaquina } from './desafios-servico.js';
@@ -59,7 +60,7 @@ export function jogoVivo(calcExterno = null) {
   const metas = vivo(() => db.pMetas.toArray(), []);
   // minutos de Pós por semana (segunda-feira), para a trava da passagem de região
   const sessoesPos = vivo(async () => (await db.sessoes.toArray()).filter((x) => !x.excluido && x.cursoId === 'pos-puc'), []);
-  const posSemanas = computed(() => { const r = {}; for (const x of sessoesPos.value) { const d = new Date(x.data + 'T12:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); const k = d.toISOString().slice(0, 10); r[k] = (r[k] || 0) + (x.minutos || 0); } return r; });
+  const posSemanas = computed(() => { const r = {}; for (const x of sessoesPos.value) { const d = new Date(x.data + 'T12:00'); d.setDate(d.getDate() - d.getDay()); const k = d.toISOString().slice(0, 10); r[k] = (r[k] || 0) + (x.minutos || 0); } return r; }); // domingo a sábado
   // Pós concluída (todas as disciplinas cadastradas e todas as aulas feitas): a trava da Pós deixa de existir
   const posConcluida = vivo(async () => {
     const c = await db.cursos.get('pos-puc'); if (!c) return false;
@@ -76,12 +77,13 @@ export function jogoVivo(calcExterno = null) {
   const habitos = vivo(async () => (await db.dHabitos.toArray()).filter((h) => !h.excluido), []);
   const recaidas = vivo(() => db.dRecaidas.toArray(), []);
   const diarioDias = vivo(async () => (await db.diario.toCollection().primaryKeys()).filter(Boolean), []); // só as datas (o conteúdo é cifrado)
+  const eNotas = vivo(async () => (await db.eNotas.toArray()).filter((n) => !n.excluido), []), eDesafio = vivo(() => db.eDesafio.toArray(), []); // Estudos: só datas e contagens
   const finJogo = vivo(() => db.meta.get('finJogo'), null); // dias/meses dentro do "posso gastar" (sem valores)
   const base = computed(() => {
     const j = jogo.value;
     if (!j?.inicio || !calc.value) return null;
     try {
-      const dias = diasDoJogo(calc.value, { inicio: j.inicio, hoje, descansos: new Set(j.descansos || []), bonus: juntarBonus(bonusFinancas(lancDatas.value, finJogo.value), marcosDetox(habitos.value, recaidas.value, hoje), Object.fromEntries(diarioDias.value.filter((d) => d < hoje).map((d) => [d, [{ id: 'diario|' + d, area: 'disciplina', xp: 5, rec: 2 }]]))), radios: radios.value, chamados: chamados.value.filter((c) => !c.excluido), registros: registros.value, metas: metas.value, leituras: leituras.value,
+      const dias = diasDoJogo(calc.value, { inicio: j.inicio, hoje, descansos: new Set(j.descansos || []), bonus: juntarBonus(bonusFinancas(lancDatas.value, finJogo.value), marcosDetox(habitos.value, recaidas.value, hoje), bonusEstudos(eNotas.value, eDesafio.value, hoje), Object.fromEntries(diarioDias.value.filter((d) => d < hoje).map((d) => [d, [{ id: 'diario|' + d, area: 'disciplina', xp: 5, rec: 2 }]]))), radios: radios.value, chamados: chamados.value.filter((c) => !c.excluido), registros: registros.value, metas: metas.value, leituras: leituras.value,
         luaDia: (d) => LU.itensRotina(d, { regs: luaRegs.value, planos: luaPlanos.value, cfg: luaCfg.value, hoje }) });
       return simular(dias, livro.value, { desafios: desafiosResolvidos(registros.value), posSemanas: posSemanas.value, maquina: niveisMaquina(registros.value), posConcluida: posConcluida.value });
     } catch (e) { console.error('[jogo]', e); return null; }
@@ -98,7 +100,8 @@ export function jogoVivo(calcExterno = null) {
     const E = base.value, ini = jogo.value?.inicio; if (!E || !ini) return [];
     const L = avaliarConquistas({ E, inicio: ini, hoje, registros: registros.value, chamados: chamados.value, radios: radios.value, lancDatas: lancDatas.value.filter((l) => !l.excluido).map((l) => l.data),
       sessoesPos: sessoesPos.value, posSemanas: posSemanas.value, posConcluida: posConcluida.value, leituras: leituras.value, luaRegs: luaRegs.value, metas: metas.value, duoDias: duoDias.value, aguaDias: aguaDias.value, desafios: desafiosResolvidos(registros.value),
-      detoxRecorde: Math.max(0, ...habitos.value.map((h) => estadoHabito(h, recaidas.value, hoje).recorde)), diarioDias: diarioDias.value });
+      detoxRecorde: Math.max(0, ...habitos.value.map((h) => estadoHabito(h, recaidas.value, hoje).recorde)), diarioDias: diarioDias.value,
+      cadernoDatas: eNotas.value.map((n) => n.data), desafioRecorde: recordeSeq(diasDesafio(eDesafio.value)) });
     const sv = salvas.value === 'carregando' ? null : salvas.value;
     const g = sv?.inicio === ini ? sv.lista || {} : {};
     return L.map((k) => ({ ...k, data: g[k.id] || (k.pct >= 1 ? hoje : ''), feita: !!g[k.id] || k.pct >= 1 }));
@@ -118,7 +121,7 @@ export function jogoVivo(calcExterno = null) {
   return { estado, jogo, hoje, chamados, registros, radios, livro, calc, conquistas };
 }
 
-function calcProprio(hoje) {
+export function calcProprio(hoje = hojeStr()) {
   const atividades = vivo(() => db.atividades.toArray(), []);
   const marcacoes = vivo(() => db.marcacoes.toArray(), []);
   const agua = vivo(() => db.agua.toArray(), []);

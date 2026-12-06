@@ -10,10 +10,11 @@ import Cursos from './estudos-cursos.js';
 import Metas from './estudos-metas.js';
 import Leituras from './estudos-leituras.js';
 import Ano from './estudos-2027.js';
+import Evo from './estudos-evolucao.js';
 import { icone } from '../icones.js';
 
 export default {
-  components: { Curso, Disciplina, Duolingo, Cursos, Metas, Leituras, Ano },
+  components: { Curso, Disciplina, Duolingo, Cursos, Metas, Leituras, Ano, Evo },
   props: { fixa: { type: String, default: '' }, duoFoco: { type: String, default: '' } },
   emits: ['ir'],
   setup(props, { emit }) {
@@ -60,11 +61,12 @@ export default {
       return { hojeMin, meta, pct: meta ? Math.min(100, Math.round(hojeMin / meta * 100)) : 0, dias: p?.diasSem || 0, ofen: E.ofensiva(duoBase.value, feitos, hoje.value), duoHoje: feitos.has(hoje.value), metas: metasAtivas.value };
     });
     const hm = (m) => m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? String(m % 60).padStart(2, '0') : '') : m + ' min';
-    return { aba, irAba, tela, resumo, hm, icone };
+    const evoTela = ref('');
+    return { aba, irAba, tela, resumo, hm, icone, evoTela, irArea: (k) => emit('ir', k) };
   },
   template: `
   <section class="pilha">
-    <section v-if="!tela && (!fixa || fixa === 'ano')" class="ev-resumo">
+    <section v-if="!tela && !fixa" class="ev-resumo">
       <button class="ev-anel" @click="irAba('pos')" aria-label="Estudo da Pós hoje">
         <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" stroke="rgba(255,255,255,.09)" stroke-width="12" fill="none"/><circle cx="60" cy="60" r="50" stroke="#B58CFF" stroke-width="12" fill="none" stroke-linecap="round" :stroke-dasharray="(resumo.pct / 100 * 314).toFixed(0) + ' 314'" transform="rotate(-90 60 60)"/></svg>
         <span><small>PÓS HOJE</small><b>{{ hm(resumo.hojeMin) }}</b><em>{{ resumo.meta ? 'de ' + hm(resumo.meta) : 'sem meta' }}</em></span>
@@ -85,7 +87,7 @@ export default {
     </div>
     <Disciplina v-if="tela && tela.disciplinaId" :curso-id="tela.cursoId" :disciplina-id="tela.disciplinaId"></Disciplina>
     <Curso v-else-if="tela && tela.cursoId" :curso-id="tela.cursoId" :voltar="true"></Curso>
-    <Ano v-else-if="aba==='ano'" :ofensiva="resumo.ofen" @ir="irAba"></Ano>
+    <template v-else-if="aba==='ano'"><Evo @ir="irArea" @tela="evoTela = $event"></Evo><Ano v-if="!evoTela" :ofensiva="resumo.ofen" @ir="irAba"></Ano></template>
     <Curso v-else-if="aba==='pos'" curso-id="pos-puc"></Curso>
     <Duolingo v-else-if="aba==='duo'" :foco="duoFoco"></Duolingo>
     <Metas v-else-if="aba==='metas'"></Metas>

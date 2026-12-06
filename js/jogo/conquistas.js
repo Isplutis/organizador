@@ -4,6 +4,7 @@
 
 export const CATS_CONQ = ['Constância', 'Jornada', 'Rádio', 'Mente', 'Corpo', 'Laços', 'Finanças'];
 const somaDia = (s, n) => { const d = new Date(s + 'T12:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+const domingo = (s) => { const d = new Date(s + 'T12:00'); d.setDate(d.getDate() - d.getDay()); return d.toISOString().slice(0, 10); };
 const segunda = (s) => { const d = new Date(s + 'T12:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
 // maior sequência de dias seguidos dentro de um conjunto de datas
 function seqMax(datas) {
@@ -41,6 +42,9 @@ export const CONQUISTAS = [
   ['duo-100', 'Mente', 'Cem transmissões', '100 dias de Duolingo', 'O alemão do rádio já não assusta.', 400, 100, (x) => x.duoDias.length],
   ['pos-4', 'Mente', 'Academia do Farol', '4 semanas seguidas com 4 h de Pós', 'Quatro semanas de lamparina acesa até tarde.', 300, 4, (x) => x.posSeq],
   ['pos-40', 'Mente', 'Quarenta horas', '40 horas de Pós', 'Quarenta horas debruçado nos manuais de antes da Queda.', 300, 2400, (x) => x.posMin],
+  ['caderno-10', 'Mente', 'Arquivo do Farol', '10 páginas no caderno de estudos', 'Dez fragmentos decifrados. O Farol respondeu com uma frequência nova.', 200, 10, (x) => x.cadernoPags],
+  ['caderno-50', 'Mente', 'Bibliotecário do Vale', '50 páginas no caderno de estudos', 'Cinquenta páginas. Já pedem para você explicar as coisas no Refúgio.', 500, 50, (x) => x.cadernoPags],
+  ['xadrez-30', 'Mente', 'Mente de estrategista', '30 dias seguidos de desafio diário de xadrez', 'Trinta manhãs com o velho Tomé. Ele parou de dar dicas.', 400, 30, (x) => x.desafioRecorde],
   ['pos-fim', 'Mente', 'Diploma', 'concluir a Pós', 'O velho certificado ainda vale algo neste mundo: prova que você não desistiu.', 1500, 1, (x) => (x.posConcluida ? 1 : 0)],
   ['maquina-1', 'Mente', 'Máquina desperta', 'consertar a máquina pensante (nível 1)', 'A tela piscou. Ela respondeu.', 150, 1, (x) => x.E.maquina || 0],
   ['maquina-5', 'Mente', 'A máquina fala', 'máquina pensante no nível 5', 'Ela agora prevê a Névoa melhor que o velho Tomé.', 600, 5, (x) => x.E.maquina || 0],
@@ -67,7 +71,7 @@ export function avaliarConquistas(c) {
   // semanas fechadas em que todos os Chamados sorteados foram cumpridos (pelo menos 3)
   const feitos = new Set(chamados.map((r) => r.data + '|' + r.chamadoId)); const sem = {};
   for (const [d, r] of Object.entries(c.radios || {})) { if (!depois(d) || segunda(d) === segunda(c.hoje)) continue; const s = (sem[segunda(d)] ||= { t: 0, f: 0 }); for (const id of r.ids || []) { s.t++; if (feitos.has(d + '|' + id)) s.f++; } }
-  const posS = Object.entries(c.posSemanas || {}).filter(([s]) => s >= segunda(ini)).sort();
+  const posS = Object.entries(c.posSemanas || {}).filter(([s]) => s >= domingo(ini)).sort(); // semanas da Pós: domingo a sábado
   let posSeq = 0, cur = 0, ant = ''; for (const [s, m] of posS) { cur = m >= 240 && (!ant || somaDia(ant, 7) === s) ? cur + 1 : m >= 240 ? 1 : 0; ant = s; posSeq = Math.max(posSeq, cur); }
   const x = {
     E, inicio: ini, H: E.historico.filter((h) => depois(h.data)),
@@ -83,6 +87,7 @@ export function avaliarConquistas(c) {
     comLavi: regs.filter((r) => r.tipo === 'lazer' && r.comLavinia && (r.sub === 'filme' || r.sub === 'episodio')).length + c.leituras.filter((l) => !l.excluido && l.comLavinia && l.tipo !== 'livro' && l.status === 'concluido' && depois(l.fim)).length,
     lancDias: new Set(c.lancDatas.filter(depois)).size,
     detoxRecorde: c.detoxRecorde || 0, diarioDias: (c.diarioDias || []).filter(depois),
+    cadernoPags: (c.cadernoDatas || []).filter(depois).length, desafioRecorde: c.desafioRecorde || 0,
     metasCaixa: c.metas.filter((m) => !m.excluido && m.fonte === 'caixinha' && depois(m.concluidaEm)).length
   };
   return CONQUISTAS.map((k) => { let v = 0; try { v = k.valor(x) || 0; } catch { v = 0; } return { ...k, v, pct: Math.min(1, v / k.alvo) }; });

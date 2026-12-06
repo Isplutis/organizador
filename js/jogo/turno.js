@@ -23,6 +23,7 @@ import { db, vivo } from '../db.js';
 import { marcar } from '../servicos/rotina-servico.js';
 import { ATIV_PASSEIO } from '../servicos/lua-servico.js';
 import { areaDe } from './fontes.js';
+import * as EH from '../servicos/estudos-hub.js';
 import { loreSugerida } from './lore.js';
 import { ESTRUTURAS } from './config.js';
 import { VALE, REGIOES_LORE } from '../dados/lore-postos.js';
@@ -229,10 +230,14 @@ export default {
     const lembrarPlano = computed(() => +hoje.slice(8, 10) >= 25 && !planoProx.value);
     const nomeProx = new Date(proxMes + '-15T12:00').toLocaleDateString('pt-BR', { month: 'long' });
     const irPlanejar = () => { sessionStorage.setItem('finAba', 'planejar'); emit('ir', 'financas'); };
+    // Estudos (Fase 5): desafio diário de xadrez e revisões do caderno lembrados no Turno
+    const eDes = vivo(() => db.eDesafio.toArray(), []), eNot = vivo(() => db.eNotas.toArray(), []);
+    const estudoPend = computed(() => { const hj = hoje; return { desafio: !EH.diasDesafio(eDes.value).has(hj), rev: EH.devidas(eNot.value, hj).length }; });
+    const irEstudo = (k) => { if (k === 'rev') sessionStorage.setItem('evoAbrir', 'revisao'); emit('ir', k === 'rev' ? 'evolucao' : 'xadrez'); };
     const casaInfo = vivo(async () => ({ triagem: !!(await db.meta.get('casaTriagem')), tarefas: (await db.casaTarefas.toArray()).filter((t) => !t.excluido).length, reserva: (await db.casaTarefas.toArray()).filter((t) => !t.excluido && t.reserva).length }), { triagem: true, tarefas: 0, reserva: 0 });
     // ---------- Rádio: pendentes (selo na barra de baixo) ----------
     watch(() => radioHoje.value.filter((x) => !x.feito && !x.adiado).length, (n) => window.dispatchEvent(new CustomEvent('radio-pendentes', { detail: n })), { immediate: true });
-    return { lembrarPlano, nomeProx, irPlanejar, casaInfo, agora, turnoHoje, feitosHoje, nMissoes: computed(() => missoes.value.length), cumprir, focar, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, vocab, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
+    return { estudoPend, irEstudo, lembrarPlano, nomeProx, irPlanejar, casaInfo, agora, turnoHoje, feitosHoje, nMissoes: computed(() => missoes.value.length), cumprir, focar, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, vocab, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
       E, jogo, diaN, faixaSem, faixaHoje, lavinia, LUA, recursos, posto, ultimo, descansoHoje, descansoValeu, dash, comecar, descansar, cfg, abrirCfg, salvarCfg, voltarApresentacao, MORAL, fmtData };
   },
   template: `
@@ -292,6 +297,10 @@ export default {
               <span class="tj-ms-t"><b>{{ m.nome }}</b><small>{{ m.real }}{{ m.hora ? ' · ' + m.hora : '' }}</small></span>
             </button>
           </div>
+        </section>
+        <section v-if="secao === 'refugio' && (estudoPend.desafio || estudoPend.rev)" class="tj-turno es5-turno"><div class="tj-nv-l"><h3>Também no estudo</h3></div>
+          <button v-if="estudoPend.desafio" class="tj-ms" @click="irEstudo('xadrez')"><span class="tj-ck2"></span><span class="tj-ms-t"><b>Desafio diário de xadrez</b><small>Lances do velho Tomé · até meia-noite</small></span></button>
+          <button v-if="estudoPend.rev" class="tj-ms" @click="irEstudo('rev')"><span class="tj-ck2"></span><span class="tj-ms-t"><b>Revisar {{ estudoPend.rev }} pergunta{{ estudoPend.rev > 1 ? 's' : '' }} do caderno</b><small>Arquivo do Farol · repetição espaçada</small></span></button>
         </section>
         <section class="tj-base">
           <div class="tj-nv-l"><h3>A base</h3><span>{{ base.length }} DE 9 ESTRUTURAS</span></div>

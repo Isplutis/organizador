@@ -4,7 +4,7 @@ import { db, vivo, fmtNum } from '../db.js';
 import { somaDias, difDias } from '../servicos/rotina-servico.js';
 import { MAQUINA } from '../dados/desafios.js';
 
-const segundaDe = (s) => somaDias(s, -((new Date(s + 'T12:00').getDay() + 6) % 7));
+const segundaDe = (s) => somaDias(s, -new Date(s + 'T12:00').getDay()); // início da semana: domingo (nome mantido)
 const hm = (m) => { m = Math.round(m); return m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? String(m % 60).padStart(2, '0') : '') : m + ' min'; };
 const fdm = (s) => new Date(s + 'T12:00').toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' }).replace('.', '');
 const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');

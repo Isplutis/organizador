@@ -90,6 +90,8 @@ const App = {
     const navAtiva = computed(() => (MODULOS[aba.value]?.nav ? aba.value : MODULOS[aba.value]?.navDe || 'areas'));
     const pendRadio = ref(0); window.addEventListener('radio-pendentes', (e) => { pendRadio.value = e.detail || 0; });
     const atual = computed(() => MODULOS[aba.value]);
+    // áreas que usam o módulo Estudos (Evolução, Pós, Cursos, Alemão, Xadrez, Metas, Hobbies) herdam o tema de Estudos
+    const classeTela = computed(() => ['tela-' + aba.value, atual.value?.comp === Estudos && aba.value !== 'estudos' ? 'tela-estudos' : '']);
     const online = ref(navigator.onLine);
     addEventListener('online', () => { online.value = true; });
     addEventListener('offline', () => { online.value = false; });
@@ -109,7 +111,7 @@ const App = {
     const abertura = ref(false), aberturaEntra = ref(false);
     const minAgora = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
     const perFundo = ref(periodo(minAgora())); setInterval(() => { perFundo.value = periodo(minAgora()); }, 60000);
-    return { perFundo, aba, ir, menu, navAtiva, pendRadio, atual, ui, online, selo, clicarSelo, buscaAberta, irBusca, recarga, abertura, aberturaEntra };
+    return { classeTela, perFundo, aba, ir, menu, navAtiva, pendRadio, atual, ui, online, selo, clicarSelo, buscaAberta, irBusca, recarga, abertura, aberturaEntra };
   },
   template: `
   <div class="fundo-app" :class="'p-' + perFundo" aria-hidden="true"></div>
@@ -129,7 +131,7 @@ const App = {
           <button class="btn-engr" @click="ir('mais')" aria-label="Ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
         </div>
       </header>
-      <main :class="'tela-' + aba"><component :is="atual.comp" v-bind="atual.props || {}" :key="aba + recarga" @ir="ir"></component></main>
+      <main :class="classeTela"><component :is="atual.comp" v-bind="atual.props || {}" :key="aba + recarga" @ir="ir"></component></main>
       <CronFlutuante v-if="aba!=='estudos'" @abrir="ir('estudos')"></CronFlutuante>
       <LuaFlutuante v-if="aba!=='lua'" @abrir="ir('lua')"></LuaFlutuante>
       <template v-if="!abertura"><!-- avisos do dia só depois da tela de abertura -->

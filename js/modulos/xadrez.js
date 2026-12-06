@@ -10,15 +10,16 @@ import * as I from '../servicos/idiomas-servico.js';
 import { ABERTURAS_SUG } from '../dados/xadrez-aberturas.js';
 import { PADROES, TEMAS } from '../dados/xadrez-padroes.js';
 import Tabuleiro from './xadrez-tabuleiro.js';
+import { Materiais, Desafio } from './estudos-materiais.js';
 import { Visualizador, Gravador, TreinoAbertura, TreinoPadrao } from './xadrez-pecas.js';
 
-const SUBS = [['aberturas', '📖', 'Aberturas'], ['taticas', '⚔️', 'Mates e táticas'], ['partidas', '🗒️', 'Partidas'], ['progresso', '📈', 'Progresso']];
+const SUBS = [['aberturas', '📖', 'Aberturas'], ['taticas', '⚔️', 'Mates e táticas'], ['partidas', '🗒️', 'Partidas'], ['progresso', '📈', 'Progresso'], ['materiais', '🔗', 'Materiais']];
 const pergunta = (titulo, texto = '') => confirmar({ titulo, texto, ok: 'Excluir', perigo: true });
 const fimDe = (lances, fen) => { const c = fen ? new Chess(fen) : new Chess(); let u = null; for (const m of lances || []) { try { u = c.move(m); } catch { break; } } return { fen: c.fen(), ult: u ? [u.from, u.to] : [] }; };
 const fd = (d) => d ? d.split('-').reverse().join('/') : '';
 
 export default {
-  components: { Modal, Tabuleiro, Visualizador, Gravador, TreinoAbertura, TreinoPadrao },
+  components: { Modal, Tabuleiro, Visualizador, Gravador, TreinoAbertura, TreinoPadrao, Materiais, Desafio },
   setup() {
     const sub = ref(sessionStorage.getItem('xadrezSub') || 'aberturas');
     const irSub = (k) => { sub.value = k; sessionStorage.setItem('xadrezSub', k); tela.tipo = ''; };
@@ -133,6 +134,7 @@ export default {
   },
   template: `
   <div class="pilha xadrez">
+    <Desafio v-if="!tela.tipo.startsWith('treino')"></Desafio>
     <div class="x-menu"><button v-for="s in SUBS" :key="s[0]" :class="{ ativo: sub===s[0] && !tela.tipo.startsWith('treino') }" @click="irSub(s[0])"><span>{{ s[1] }}</span>{{ s[2] }}</button></div>
 
     <!-- TREINOS E RESULTADO -->
@@ -265,6 +267,7 @@ export default {
     </template>
 
     <!-- PROGRESSO -->
+    <Materiais v-else-if="sub==='materiais'" trilha="xadrez"></Materiais>
     <template v-else-if="sub==='progresso'">
       <div class="caixa entre"><div class="pilha-p"><small class="suave">Rating do Xadrez (Duolingo)</small><b class="grande-3">{{ rating ? rating.valor : '—' }}</b><small class="suave" v-if="rating">em {{ fd(rating.data) }}</small></div><button class="btn" @click="edR.v = rating ? String(rating.valor) : ''; edR.aberto = true">Atualizar</button></div>
       <div v-for="g in [['cc', 'Chess.com (pelas suas partidas)', 'l-cc', 'p-cc'], ['duo', 'Duolingo', 'l-duo', 'p-duo']].filter((x) => grafico[x[0]] && grafico[x[0]].n > 1)" :key="g[0]" class="caixa pilha-p x-graf">
