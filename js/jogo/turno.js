@@ -223,9 +223,11 @@ export default {
       if (p.regiao === 0) return { n: p.idx + 1, titulo: p.nome, texto: VALE[p.idx]?.diario, radio: VALE[p.idx]?.radio, trad: VALE[p.idx]?.trad, prox: p.idx < 9 ? 'Próximo capítulo ao conquistar o posto ' + (p.idx + 2) + '.' : 'O próximo capítulo está depois da Passagem do Norte.' };
       return { n: p.idx + 1, titulo: p.regiaoNome, texto: REGIOES_LORE[p.regiao], prox: '' };
     });
+    // ---------- Triagem da Casa e Reserva ----------
+    const casaInfo = vivo(async () => ({ triagem: !!(await db.meta.get('casaTriagem')), tarefas: (await db.casaTarefas.toArray()).filter((t) => !t.excluido).length, reserva: (await db.casaTarefas.toArray()).filter((t) => !t.excluido && t.reserva).length }), { triagem: true, tarefas: 0, reserva: 0 });
     // ---------- Rádio: pendentes (selo na barra de baixo) ----------
     watch(() => radioHoje.value.filter((x) => !x.feito && !x.adiado).length, (n) => window.dispatchEvent(new CustomEvent('radio-pendentes', { detail: n })), { immediate: true });
-    return { agora, turnoHoje, feitosHoje, nMissoes: computed(() => missoes.value.length), cumprir, focar, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, vocab, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
+    return { casaInfo, agora, turnoHoje, feitosHoje, nMissoes: computed(() => missoes.value.length), cumprir, focar, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, vocab, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
       E, jogo, diaN, faixaSem, faixaHoje, lavinia, LUA, recursos, posto, ultimo, descansoHoje, descansoValeu, dash, comecar, descansar, cfg, abrirCfg, salvarCfg, voltarApresentacao, MORAL, fmtData };
   },
   template: `
@@ -261,6 +263,7 @@ export default {
       </div></div>
       <div class="tj-corpo">
         <div v-if="E.nevoa" class="tj-nevoa"><b>A Névoa avançou.</b> Faça 3 dias seguidos com moral {{ MORAL.resgateMin }} ou mais para reacender o rádio e recuperar o posto.</div>
+        <button v-if="!casaInfo.triagem && casaInfo.tarefas" class="tj-triagem" @click="$emit('ir', 'triagem')"><span class="tj-et">TRIAGEM DA CASA · PENDENTE</span><b>Escolha o que é seu agora</b><small>{{ casaInfo.tarefas }} tarefas: o que for da Lavinia ou ficar para depois vai para a Reserva, sem cobrar nada.</small></button>
         <div class="tj-rec"><span v-for="r in recursos" :key="r.n" class="tj-chip"><i :style="{ background: r.cor }"></i><b>{{ r.v }}</b>{{ r.n }}</span></div>
         <template v-if="secao === 'refugio'">
         <section v-if="agora" class="tj-agora" :class="{ atras: agora.atrasada }">
@@ -320,7 +323,7 @@ export default {
           <p>"{{ capitulo.texto }}"</p><small v-if="capitulo.prox">{{ capitulo.prox }}</small></section>
         </template>
         <div v-if="secao === 'radio'" class="tj-radio">
-          <div class="tj-rd-cab"><span class="tj-et">RÁDIO DE HOJE</span><button class="tj-link" @click="lista = true">Chamados ({{ ativos.length }})</button></div>
+          <div class="tj-rd-cab"><span class="tj-et">RÁDIO DE HOJE</span><span class="tj-rd-links"><button v-if="casaInfo.triagem" class="tj-link" @click="$emit('ir', 'reserva')">Reserva ({{ casaInfo.reserva }})</button><button class="tj-link" @click="lista = true">Chamados ({{ ativos.length }})</button></span></div>
           <div v-if="aleatorias.length" class="tj-dz-it"><div class="tj-ch-t"><b>{{ aleatorias.length }} aleatória(s) na Rotina</b><span>Agora elas viram Chamados do rádio.</span></div><button class="tj-btn2" @click="migrarAleatorias">Virar Chamados</button></div>
           <p v-if="!ativos.length" class="tj-txt">Nenhum Chamado na lista. Toque em "Chamados" para usar a lista combinada ou criar os seus.</p>
           <p v-else-if="!radioHoje.length" class="tj-txt">Silêncio no rádio hoje. Nada pendente nas metas.</p>

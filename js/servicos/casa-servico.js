@@ -105,7 +105,7 @@ export const COMODOS = [
   { k: 'quarto', n: 'Quarto', ic: '🛏️' }, { k: 'lavanderia', n: 'Lavanderia', ic: '🧺' }, { k: 'pet', n: 'Lua / Pet', ic: '🐾' }, { k: 'geral', n: 'Casa toda', ic: '🏠' }
 ];
 const REGRAS = [
-  ['pet', /\bpet\b|\blua\b|comedouro/i], ['banheiro', /banheiro|box|vaso|toalha/i], ['lavanderia', /roupa|lençol|lencol|passar|enxoval|máquina de lavar|cobertor/i],
+  ['pet', /\bpet\b|\blua\b|comedouro/i], ['banheiro', /banheiro|box|vaso|toalha/i], ['quarto', /guarda-roupa|sapato|\bcama\b|quarto/i], ['lavanderia', /roupa|lençol|lencol|passar|enxoval|máquina de lavar|cobertor/i],
   ['cozinha', /cozinha|fogão|fogao|forno|geladeira|pia|louça|louca|micro|exaustor|armários da cozinha/i],
   ['sala', /sala|tv|sofá|sofa|estante|decora|cortina|tapete/i], ['quarto', /guarda-roupa|sapato|cama|quarto/i]
 ];

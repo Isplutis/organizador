@@ -9,7 +9,7 @@ import { hojeStr } from '../servicos/rotina-servico.js';
 import * as F from '../servicos/fin-servico.js';
 import { sync, conectar, resolverPrimeira, desconectar, sincronizar, carregarLogin, ID_FIXO } from '../sync.js';
 
-export const VERSAO = '1.30.0';
+export const VERSAO = '1.31.0';
 
 export default {
   components: { Modal },
@@ -82,7 +82,7 @@ export default {
       ['financas', 'Finanças', 'contas, cartões, categorias, fixas, banco, segurança', '#E6B85A', 'etiqueta'],
       ['compras', 'Compras', 'categorias, subcategorias e itens', '#FFA94D', 'caixa'],
       ['lua', 'Lua', 'perfil, passeios, refeições e remédios', '#E2B6C4', 'pata'],
-      ['casa', 'Casa', 'tarefas e frequências (até virarem Chamados)', '#F5C542', 'estrela'],
+      ['casa', 'Casa', 'tarefas, frequências e quem faz (a triagem fica em Rádio › Reserva)', '#F5C542', 'estrela'],
       ['xadrez', 'Xadrez', 'usuário do Chess.com', '#C9C2B3', 'alvo']];
     const abrirAjustes = (aba) => { const k = AJ[aba]; sessionStorage.setItem(k[0], k[1]); emit('ir', k[2]); };
     // Apagar histórico: data de corte + abas escolhidas; backup antes; confirmação digitando APAGAR

@@ -21,6 +21,7 @@ import DiaRevisao from './modulos/dia-revisao.js';
 import CasaDuplicadas from './modulos/casa-duplicadas.js';
 import { TelaRefugio, TelaRadio } from './jogo/telas.js';
 import Mapa from './jogo/mapa.js';
+import { Triagem, Reserva } from './jogo/triagem.js';
 import { garantirChamadosNovos } from './jogo/chamados-servico.js';
 import Ficha from './jogo/ficha.js';
 import Areas, { EmBreve } from './modulos/areas.js';
@@ -39,6 +40,8 @@ import { iniciarCripto } from './servicos/cripto-servico.js';
 const MODULOS = {
   refugio:    { titulo: 'O Refúgio', jogo: 'Depois da Queda', comp: TelaRefugio, nav: true },
   radio:      { titulo: 'Rádio', jogo: 'Canal 7 · Chamados', comp: TelaRadio, nav: true },
+  triagem:    { titulo: 'Triagem da Casa', jogo: 'Rádio · o que é seu agora', comp: Triagem, navDe: 'radio' },
+  reserva:    { titulo: 'Reserva', jogo: 'Rádio · tarefas guardadas', comp: Reserva, navDe: 'radio' },
   mapa:       { titulo: 'Mapa', jogo: 'A jornada até o Farol', comp: Mapa, nav: true },
   ficha:      { titulo: 'Ficha', jogo: 'Sobrevivente', comp: Ficha, nav: true },
   areas:      { titulo: 'Mochila', jogo: 'Fora do jogo', comp: Areas, nav: true },
@@ -84,7 +87,7 @@ const App = {
     window.addEventListener('hashchange', () => { const k = rota(location.hash.slice(1)); if (MODULOS[k] && k !== aba.value) { preset(k); aba.value = k; } });
     const NOMES_NAV = { refugio: 'Refúgio', radio: 'Rádio', mapa: 'Mapa', ficha: 'Ficha', areas: 'Mochila' };
     const menu = Object.entries(MODULOS).filter(([, m]) => m.nav).map(([k]) => ({ k, nome: NOMES_NAV[k], icone: ICONES[k] }));
-    const navAtiva = computed(() => (MODULOS[aba.value]?.nav ? aba.value : 'areas'));
+    const navAtiva = computed(() => (MODULOS[aba.value]?.nav ? aba.value : MODULOS[aba.value]?.navDe || 'areas'));
     const pendRadio = ref(0); window.addEventListener('radio-pendentes', (e) => { pendRadio.value = e.detail || 0; });
     const atual = computed(() => MODULOS[aba.value]);
     const online = ref(navigator.onLine);

@@ -36,9 +36,10 @@ export default {
   emits: ['ir'],
   setup() {
     const pref = vivo(() => db.meta.get('areasOcultas'), null);
+    const triagem = vivo(async () => !!(await db.meta.get('casaTriagem')), false); // depois da triagem, a Casa sai da Mochila (histórico: Rádio › Reserva)
     const ocultas = computed(() => new Set(pref.value?.lista || []));
     const org = ref(sessionStorage.getItem('arOrg') === '1'); sessionStorage.removeItem('arOrg'); // aberto por Ajustes
-    const lista = computed(() => AREAS_APP.filter(([k]) => org.value || !ocultas.value.has(k)).map(([k, n, c, av]) => ({ k, n, c, av, oculta: ocultas.value.has(k), ic: I[k] })));
+    const lista = computed(() => AREAS_APP.filter(([k]) => !(k === 'casa' && triagem.value)).filter(([k]) => org.value || !ocultas.value.has(k)).map(([k, n, c, av]) => ({ k, n, c, av, oculta: ocultas.value.has(k), ic: I[k] })));
     async function alternar(a) {
       if (a.k === 'mais') return avisar('Ajustes não pode ser escondido');
       const s = new Set(ocultas.value); s.has(a.k) ? s.delete(a.k) : s.add(a.k);
