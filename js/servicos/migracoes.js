@@ -28,5 +28,16 @@ export async function ajustesUnicos() {
       const ch = await db.jChamados.get('casa-' + t.id);
       if (ch && !ch.excluido && ch.ativo !== false) await db.jChamados.update(ch.id, { ativo: false, atualizadoEm: agora() });
     }
+    // 5) Detox: celular no horário de trabalho (só para marcar no app)
+    if (!(await db.dHabitos.get('dh-celular-trabalho'))) {
+      await db.dHabitos.put({ id: 'dh-celular-trabalho', nome: 'Celular no horário de trabalho (só vale para marcar no app)', inicio: '2026-12-07', ativo: true, excluido: false, atualizadoEm: agora() });
+    }
+    // 6) Juramento do alemão passa a contar sozinho pelo Score do Duolingo (Fase 10, aprovado em 07/12)
+    const ja = await db.pMetas.get('meta27-jur-alemao');
+    if (ja && !ja.excluido && ja.tipo === 'manual' && !ja.migScore) {
+      // o último Score que você informou na meta vira o primeiro registro do histórico (se ainda não houver nenhum)
+      if (+ja.progresso > 0 && !(await db.lScore.count())) await db.lScore.put({ id: 'sc-' + String(ja.atualizadoEm || '2026-12-04').slice(0, 10), data: String(ja.atualizadoEm || '2026-12-04').slice(0, 10), valor: +ja.progresso, excluido: false, atualizadoEm: agora() });
+      await db.pMetas.update(ja.id, { tipo: 'auto', fonte: 'duoScore', unidade: 'score', migScore: true, atualizadoEm: agora() });
+    }
   } catch (e) { console.error('ajustesUnicos', e); }
 }

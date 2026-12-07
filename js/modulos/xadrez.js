@@ -1,4 +1,4 @@
-// Duolingo › Xadrez: Aberturas | Mates e táticas | Partidas | Progresso
+// Xadrez (Fase 10 · "Lances do velho Tomé"): Hoje | Partidas | Táticas (Mates e táticas, Progresso) | Aberturas (Repertório, Materiais) | Análises
 import { ref, reactive, computed, onMounted } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
 import { avisar, confirmar, Modal } from '../ui.js';
@@ -12,8 +12,12 @@ import { PADROES, TEMAS } from '../dados/xadrez-padroes.js';
 import Tabuleiro from './xadrez-tabuleiro.js';
 import { Materiais, Desafio } from './estudos-materiais.js';
 import { Visualizador, Gravador, TreinoAbertura, TreinoPadrao } from './xadrez-pecas.js';
+import * as FR from '../servicos/frentes-servico.js';
 
 const SUBS = [['aberturas', '📖', 'Aberturas'], ['taticas', '⚔️', 'Mates e táticas'], ['partidas', '🗒️', 'Partidas'], ['progresso', '📈', 'Progresso'], ['materiais', '🔗', 'Materiais']];
+const TABS = [['hoje', 'Hoje'], ['partidas', 'Partidas'], ['taticas', 'Táticas'], ['aberturas', 'Aberturas'], ['analises', 'Análises']];
+const SUBTABS = { taticas: [['taticas', 'Mates e táticas'], ['progresso', 'Progresso']], aberturas: [['aberturas', 'Repertório'], ['materiais', 'Materiais']] };
+const TAB_DE = { hoje: 'hoje', partidas: 'partidas', taticas: 'taticas', progresso: 'taticas', aberturas: 'aberturas', materiais: 'aberturas', analises: 'analises' };
 const pergunta = (titulo, texto = '') => confirmar({ titulo, texto, ok: 'Excluir', perigo: true });
 const fimDe = (lances, fen) => { const c = fen ? new Chess(fen) : new Chess(); let u = null; for (const m of lances || []) { try { u = c.move(m); } catch { break; } } return { fen: c.fen(), ult: u ? [u.from, u.to] : [] }; };
 const fd = (d) => d ? d.split('-').reverse().join('/') : '';
@@ -21,8 +25,10 @@ const fd = (d) => d ? d.split('-').reverse().join('/') : '';
 export default {
   components: { Modal, Tabuleiro, Visualizador, Gravador, TreinoAbertura, TreinoPadrao, Materiais, Desafio },
   setup() {
-    const sub = ref(sessionStorage.getItem('xadrezSub') || 'aberturas');
-    const irSub = (k) => { sub.value = k; sessionStorage.setItem('xadrezSub', k); tela.tipo = ''; };
+    const sub = ref(TAB_DE[sessionStorage.getItem('xadrezSub')] ? sessionStorage.getItem('xadrezSub') : 'hoje');
+    const irSub = (k) => { sub.value = k; sessionStorage.setItem('xadrezSub', k); tela.tipo = ''; window.scrollTo(0, 0); };
+    const tab = computed(() => TAB_DE[sub.value] || 'hoje');
+    const irTab = (t) => irSub(SUBTABS[t] ? SUBTABS[t][0][0] : t);
     const aberturas = vivo(() => db.xAberturas.toArray(), []), partidas = vivo(() => db.xPartidas.toArray(), []), treinos = vivo(() => db.xTreinos.toArray(), []);
     const pad = vivo(() => X.lerPadroes(), { liberados: [], srs: {}, notas: {}, proprios: [] });
     const ratings = vivo(() => db.duoRating.filter((r) => !r.excluido).sortBy('data'), []);
@@ -91,7 +97,7 @@ export default {
     const edP = reactive({ aberto: false, v: {} });
     const novaPartida = () => Object.assign(edP, { aberto: true, v: { data: hoje, cor: 'w', resultado: 'v', adversario: '', ratingAdv: '', abertura: '', link: '', pgn: '', licao: '' } });
     const editarPartida = (p) => Object.assign(edP, { aberto: true, v: { ...p } });
-    async function salvarPartida() { if (edP.v.pgn) { const r = X.lerTextoLances(edP.v.pgn); if (!r.ok) return avisar('PGN inválido: ' + r.erro); } await X.salvarPartida(edP.v); edP.aberto = false; avisar('Partida salva'); if (tela.tipo === 'partida') tela.p = await db.xPartidas.get(edP.v.id) || tela.p; }
+    async function salvarPartida() { if (edP.v.pgn) { const r = X.lerTextoLances(edP.v.pgn); if (!r.ok) return avisar('PGN inválido: ' + r.erro); } const pid = await X.salvarPartida(edP.v); if ((edP.v.licao || '').trim()) { await FR.licaoNoCaderno({ ...edP.v, id: pid, licao: edP.v.licao.trim() }); avisar('Lição no caderno: volta para revisão amanhã'); } edP.aberto = false; avisar('Partida salva'); if (tela.tipo === 'partida') tela.p = await db.xPartidas.get(edP.v.id) || tela.p; }
     async function excluirPartida() { if (!(await pergunta('Excluir esta partida?'))) return; await X.excluirPartida(edP.v.id); edP.aberto = false; tela.tipo = ''; }
     const lancesPartida = (p) => p?.pgn ? X.lerTextoLances(p.pgn).lances : [];
     const ccEst = reactive({ ocupado: false });
@@ -124,18 +130,70 @@ export default {
     }));
     // treinos por semana (8 semanas, domingo a sábado)
     const semanas = computed(() => { const ini0 = inicioSemana(hoje); const arr = Array.from({ length: 8 }, (_, i) => { const a = somaDias(ini0, -7 * (7 - i)), b = somaDias(a, 6); const l = treinos.value.filter((t) => !t.excluido && t.tipo !== 'manual' && t.data >= a && t.data <= b); return { a, n: l.length, ok: l.filter((t) => t.ok).length }; }); const mx = Math.max(1, ...arr.map((x) => x.n)); return arr.map((x) => ({ ...x, h: Math.round(x.n / mx * 100), tip: 'semana de ' + fd(x.a).slice(0, 5) + ': ' + x.n + ' treino(s)' })); });
+    // ---------- Fase 10: Hoje e Análises ----------
+    const ratingAtual = computed(() => { const c = cc.value; if (c?.rapida) return { v: +c.rapida, src: 'Chess.com · rápida' }; const g = grafico.value.cc; if (g) return { v: g.ult, src: 'Chess.com (pelas partidas)' }; const r = rating.value; return r ? { v: r.valor, src: 'Duolingo' } : null; });
+    const mes = hoje.slice(0, 7);
+    const doMes = computed(() => partidas.value.filter((p) => !p.excluido && p.data.slice(0, 7) === mes));
+    const estMes = computed(() => { const L = doMes.value, v = L.filter((p) => p.resultado === 'v').length, e = L.filter((p) => p.resultado === 'e').length, d = L.filter((p) => p.resultado === 'd').length; return { v, e, d, n: L.length, pct: L.length ? Math.round((v + e / 2) / L.length * 100) : null }; });
+    const difMes = computed(() => { const L = doMes.value.filter((p) => p.meuRating).sort((a, b) => a.data.localeCompare(b.data)); return L.length > 1 ? L[L.length - 1].meuRating - L[0].meuRating : null; });
+    const taticasHoje = computed(() => treinos.value.filter((t) => !t.excluido && t.tipo === 'padrao' && t.data === hoje).length);
+    const seqTaticas = computed(() => { const dt = FR.diasTaticas(treinos.value); let n = 0, d = (dt[hoje] || 0) >= 10 ? hoje : somaDias(hoje, -1); while ((dt[d] || 0) >= 10) { n++; d = somaDias(d, -1); } return n; });
+    const aAnalisar = computed(() => partidas.value.filter((p) => !p.excluido && !p.licao && p.data >= somaDias(hoje, -30)).sort((a, b) => b.data.localeCompare(a.data)));
+    const analisadas = computed(() => partidas.value.filter((p) => !p.excluido && p.licao).sort((a, b) => b.data.localeCompare(a.data)));
+    const analisarHoje = computed(() => partidas.value.some((p) => !p.excluido && p.licao && p.data === hoje));
+    const pctMeta = computed(() => (ratingAtual.value ? Math.min(100, Math.round(ratingAtual.value.v / 800 * 100)) : 0));
     function fimTreino(r) { Object.assign(tela, { tipo: 'fimTreino', res: r }); }
     // atalho vindo da aba Hoje
     onMounted(() => { const k = sessionStorage.getItem('xadrezIniciar'); if (!k) return; sessionStorage.removeItem('xadrezIniciar'); setTimeout(() => { if (k === 'aberturas') treinarAb(pendAb.value); else treinarPad(pendPad.value); }, 300); });
-    return { infoAb, verMaisSug, sugPorCor, verErros, padLib, padBlq, totPad, grafico, semanas, SUBS, sub, irSub, tela, minhas, pendAb, pendDe, sugestoes, abrirAb, edAb, novaAb, editarAb, novaLinha, editarLinha, salvarAb, excluirLinha, excluirAb, marcarDominada, sugAberta, addSug, treinarAb,
+    return { TABS, SUBTABS, tab, irTab, ratingAtual, estMes, difMes, taticasHoje, seqTaticas, aAnalisar, analisadas, analisarHoje, pctMeta, infoAb, verMaisSug, sugPorCor, verErros, padLib, padBlq, totPad, grafico, semanas, SUBS, sub, irSub, tela, minhas, pendAb, pendDe, sugestoes, abrirAb, edAb, novaAb, editarAb, novaLinha, editarLinha, salvarAb, excluirLinha, excluirAb, marcarDominada, sugAberta, addSug, treinarAb,
       todos, lib, pendPad, grupo, proprios, abrirPad, notaPad, liberar, salvarNota, treinarPad, novoP, novoPadrao, fenValida, salvarPadrao, excluirProprio, temaErro, erroManual, TEMAS,
       est, fP, listaP, edP, novaPartida, editarPartida, salvarPartida, excluirPartida, lancesPartida, ccEst, atualizarCC, userCC, salvarUserCC, cc, cfg,
       fracos, maxFraco, t30, rating, evol, maxR, minR, edR, salvarRating, treinarTema, fimTreino, fimDe, fd, pad, X };
   },
   template: `
-  <div class="pilha xadrez">
-    <Desafio v-if="!tela.tipo.startsWith('treino')"></Desafio>
-    <div class="x-menu"><button v-for="s in SUBS" :key="s[0]" :class="{ ativo: sub===s[0] && !tela.tipo.startsWith('treino') }" @click="irSub(s[0])"><span>{{ s[1] }}</span>{{ s[2] }}</button></div>
+  <div class="pilha xadrez fz xad">
+    <template v-if="!tela.tipo.startsWith('treino')">
+      <div class="seg-visao fz-abas" role="tablist" aria-label="Seções do Xadrez"><button v-for="t in TABS" :key="t[0]" role="tab" :aria-selected="String(tab===t[0])" :class="{ ativo: tab===t[0] }" @click="irTab(t[0])">{{ t[1] }}</button></div>
+      <div v-if="SUBTABS[tab]" class="fz-sub"><button v-for="x in SUBTABS[tab]" :key="x[0]" class="chip" :class="{ ativo: sub===x[0] }" :aria-pressed="String(sub===x[0])" @click="irSub(x[0])">{{ x[1] }}</button></div>
+    </template>
+
+    <!-- HOJE -->
+    <template v-if="sub==='hoje' && !tela.tipo">
+      <section class="fz-hero xad">
+        <div class="fz-tl"><span class="tj-et">LANCES DO VELHO TOMÉ · RUMO A 800</span><span v-if="seqTaticas" class="fz-fogo">🎯 {{ seqTaticas }} {{ seqTaticas === 1 ? 'DIA' : 'DIAS' }}</span></div>
+        <div class="fz-big"><b>{{ ratingAtual ? ratingAtual.v : '—' }}</b><span><b>Rating</b><small>{{ ratingAtual ? ratingAtual.src : 'busque suas partidas do Chess.com em Partidas' }}{{ difMes != null ? ' · ' + (difMes >= 0 ? '+' : '') + difMes + ' no mês' : '' }}</small></span></div>
+        <span class="fz-bar"><i :style="{ width: pctMeta + '%' }"></i></span>
+        <small class="fz-mut">Juramento de 2027: rating 800 no Chess.com (sonho 1.000). Marcos 600, 700 e 800 viram troféus.</small>
+        <svg v-if="grafico.cc && grafico.cc.d" :viewBox="'0 0 ' + grafico.cc.W + ' ' + grafico.cc.H" class="fz-graf" role="img" aria-label="Rating do Chess.com"><path :d="grafico.cc.d" fill="none" stroke="#8FC27A" stroke-width="3"></path></svg>
+      </section>
+      <Desafio></Desafio>
+      <section class="fz-card">
+        <div class="fz-tl"><span class="tj-et xad">HOJE NO TABULEIRO</span><small>{{ [taticasHoje >= 10, !pendAb.length, analisarHoje].filter(Boolean).length }} de 3 · mais o Desafio acima</small></div>
+        <div class="fz-t" :class="{ ok: taticasHoje >= 10 }"><button class="fz-ck" aria-label="Treinar táticas" @click="pendPad.length ? treinarPad(pendPad) : irSub('taticas')">{{ taticasHoje >= 10 ? '✓' : '' }}</button><span><b>10 táticas</b><small>{{ taticasHoje }} de 10 hoje{{ pendPad.length ? ' · ' + pendPad.length + ' para revisar' : '' }} · 7 dias seguidos = baú</small></span></div>
+        <div class="fz-t" :class="{ ok: !pendAb.length }"><button class="fz-ck" aria-label="Revisar aberturas" @click="pendAb.length ? treinarAb(pendAb) : irSub('aberturas')">{{ !pendAb.length ? '✓' : '' }}</button><span><b>{{ pendAb.length ? 'Revisar ' + pendAb.length + (pendAb.length === 1 ? ' linha' : ' linhas') + ' de abertura' : 'Aberturas em dia' }}</b><small>repertório · repetição espaçada</small></span><span class="pill-xad">REVISÃO</span></div>
+        <div class="fz-t" :class="{ ok: analisarHoje }"><button class="fz-ck" aria-label="Analisar uma partida" @click="irSub('analises')">{{ analisarHoje ? '✓' : '' }}</button><span><b>1 partida + análise</b><small>{{ aAnalisar.length ? aAnalisar.length + ' partida(s) esperando a lição' : 'jogue e anote o erro principal' }}</small></span></div>
+      </section>
+      <section class="fz-card">
+        <span class="tj-et xad">MÊS EM PARTIDAS</span>
+        <div class="fz-tres"><div><small>vitórias</small><b class="fz-ok">{{ estMes.v }}</b></div><div><small>derrotas</small><b class="fz-al">{{ estMes.d }}</b></div><div><small>empates</small><b>{{ estMes.e }}</b></div></div>
+        <small class="fz-mut">{{ estMes.n ? estMes.pct + '% de aproveitamento em ' + estMes.n + ' partidas' : 'Nenhuma partida neste mês ainda.' }}</small>
+      </section>
+    </template>
+
+    <!-- ANÁLISES -->
+    <template v-if="sub==='analises' && !tela.tipo">
+      <section class="fz-card">
+        <div class="fz-tl"><span class="tj-et" style="color:#F2A24A">ESPERANDO A LIÇÃO · 30 DIAS</span><small>{{ aAnalisar.length }}</small></div>
+        <p v-if="!aAnalisar.length" class="fz-mut">Nenhuma partida recente sem lição. Jogue, busque no Chess.com (Partidas) ou anote uma partida.</p>
+        <div v-for="p in aAnalisar.slice(0, 12)" :key="p.id" class="fz-it"><span class="x-res" :class="p.resultado">{{ p.resultado.toUpperCase() }}</span><span class="fz-vn"><b>{{ p.adversario || 'partida' }}{{ p.ratingAdv ? ' (' + p.ratingAdv + ')' : '' }}</b><small>{{ fd(p.data) }} · {{ p.cor === 'w' ? 'brancas' : 'pretas' }}{{ p.abertura ? ' · ' + p.abertura : '' }}{{ p.ritmo ? ' · ' + p.ritmo : '' }}</small></span><button class="fz-btn" @click="editarPartida(p)">Analisar</button></div>
+      </section>
+      <section class="fz-card">
+        <div class="fz-tl"><span class="tj-et xad">LIÇÕES APRENDIDAS</span><small>{{ analisadas.length }}</small></div>
+        <p v-if="!analisadas.length" class="fz-mut">Cada lição vira uma pergunta no caderno e volta para revisão (1, 3, 7, 14 e 30 dias).</p>
+        <button v-for="p in analisadas.slice(0, 20)" :key="p.id" class="fz-it" @click="editarPartida(p)"><span class="x-res" :class="p.resultado">{{ p.resultado.toUpperCase() }}</span><span class="fz-vn"><b>{{ p.licao }}</b><small>{{ fd(p.data) }}{{ p.abertura ? ' · ' + p.abertura : '' }} · no caderno ✓</small></span></button>
+      </section>
+      <button class="btn" @click="novaPartida">+ Anotar partida e lição</button>
+    </template>
 
     <!-- TREINOS E RESULTADO -->
     <TreinoAbertura v-if="tela.tipo==='treinoAb'" :fila="tela.fila" @fim="fimTreino"></TreinoAbertura>
@@ -143,6 +201,7 @@ export default {
     <div v-else-if="tela.tipo==='fimTreino'" class="caixa centro-col pilha"><span class="t-emo">{{ tela.res.total && tela.res.acertos/tela.res.total >= .8 ? '🏆' : '♟️' }}</span><b class="grande-3">{{ tela.res.acertos }} / {{ tela.res.total }}</b><small class="suave">sem ajuda / concluídos</small><button class="btn primario" @click="tela.tipo=''">Fechar</button></div>
 
     <!-- ABERTURAS -->
+    <template v-else-if="sub==='hoje' || sub==='analises'"></template>
     <template v-else-if="sub==='aberturas'">
       <template v-if="tela.tipo==='abertura'">
         <div class="entre"><button class="btn-link" @click="tela.tipo=''">‹ Aberturas</button><span class="suave">{{ tela.a.cor==='w' ? '⚪ de brancas' : '⚫ de pretas' }}</span></div>

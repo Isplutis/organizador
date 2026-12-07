@@ -1,4 +1,4 @@
-// Duolingo › Alemão: Unidades | Palavras | Treinar | Gramática | Diário | Progresso
+// Alemão (Fase 10 · "Frequência estrangeira"): Hoje | Vocabulário (Revisar, Palavras, Frases do dia) | Gramática | Imersão (registro, Materiais) | Trilha (Unidades, Progresso, Score)
 import { ref, reactive, computed, inject, watch } from '../../lib/vue.esm-browser.prod.js';
 import { avisar, confirmar, Modal } from '../ui.js';
 import * as I from '../servicos/idiomas-servico.js';
@@ -6,16 +6,50 @@ import { GRAMATICA_DE } from '../dados/gramatica-de.js';
 import { Teclas, Falar, Artigo, EditorItem, CapturaRapida } from './duo-comum.js';
 import Treino from './duo-treino.js';
 import { Materiais } from './estudos-materiais.js';
+import { db, vivo } from '../db.js';
+import * as FR from '../servicos/frentes-servico.js';
+import { somaDias as somaR } from '../servicos/rotina-servico.js';
 
 const SUBS = [['unidades', '📚', 'Unidades'], ['palavras', '🔤', 'Palavras'], ['treinar', '🎯', 'Treinar'], ['gramatica', '📐', 'Gramática'], ['diario', '📔', 'Diário'], ['progresso', '📈', 'Progresso'], ['materiais', '🔗', 'Materiais']];
 const NIVEIS = ['A1', 'A1–A2', 'A2–B1'];
+// abas de cima e as sub-seções de cada uma (as sub-seções antigas continuam, só mudaram de lugar)
+const TABS = [['hoje', 'Hoje'], ['vocab', 'Palavras'], ['gramatica', 'Gramática'], ['imersao', 'Imersão'], ['trilha', 'Trilha']];
+const SUBTABS = { vocab: [['treinar', 'Revisar'], ['palavras', 'Lista'], ['diario', 'Frases do dia']], imersao: [['imersao', 'Registro'], ['materiais', 'Materiais']], trilha: [['unidades', 'Unidades'], ['progresso', 'Progresso e Score']] };
+const TAB_DE = { hoje: 'hoje', treinar: 'vocab', palavras: 'vocab', diario: 'vocab', gramatica: 'gramatica', imersao: 'imersao', materiais: 'imersao', unidades: 'trilha', progresso: 'trilha' };
 
 export default {
   components: { Modal, Teclas, Falar, Artigo, EditorItem, CapturaRapida, Treino, Materiais },
   setup() {
-    const idi = inject('idi');
+    const idi = inject('idi'), duo = inject('duo', null);
     const sub = idi.subAlemao;
     const irSub = (k) => { sub.value = k; sessionStorage.setItem('alemaoSub', k); };
+    if (!TAB_DE[sub.value]) irSub('hoje');
+    const tab = computed(() => TAB_DE[sub.value] || 'hoje');
+    const irTab = (t) => irSub(t === 'hoje' ? 'hoje' : t === 'gramatica' ? 'gramatica' : SUBTABS[t][0][0]);
+    // ---------- Fase 10: Hoje, imersão e Score ----------
+    const imersao = vivo(() => db.lImersao.toArray(), []), scores = vivo(() => db.lScore.toArray(), []);
+    const imVivas = computed(() => imersao.value.filter((x) => !x.excluido).sort((a, b) => b.data.localeCompare(a.data)));
+    const minDia = computed(() => FR.minutosPorDia(imersao.value));
+    const semanaMin = computed(() => { const h = idi.hoje.value, dow = new Date(h + 'T12:00').getDay(), ini = somaR(h, -dow); return Array.from({ length: 7 }, (_, i) => { const d = somaR(ini, i); return { d, min: (minDia.value[d] || 0) + (duo?.hist?.value?.find((x) => x.s === d && x.feito && !x.xadrez) ? 10 : 0), hoje: d === h, l: 'DSTQQSS'[i] }; }); });
+    const totSemana = computed(() => semanaMin.value.reduce((a, x) => a + x.min, 0));
+    const mxSemana = computed(() => Math.max(30, ...semanaMin.value.map((x) => x.min)));
+    const imMes = computed(() => imVivas.value.filter((x) => x.data.slice(0, 7) === idi.hoje.value.slice(0, 7)).reduce((a, x) => a + (+x.minutos || 0), 0));
+    const sc = computed(() => FR.scoreAtual(scores.value)), plano = computed(() => FR.planoScore(scores.value, 30, '2027-10-31', idi.hoje.value));
+    const scHist = computed(() => scores.value.filter((x) => !x.excluido).sort((a, b) => a.data.localeCompare(b.data)).slice(-12));
+    const scGraf = computed(() => { const L = scHist.value; if (L.length < 2) return null; const mx = 30, W = 316, H = 90; return L.map((x, i) => `${(10 + i * (W - 20) / (L.length - 1)).toFixed(0)},${(H - 10 - x.valor / mx * (H - 20)).toFixed(0)}`).join(' '); });
+    const diarioHojeFeito = computed(() => idi.diario.value.some((e) => !e.excluido && e.data === idi.hoje.value && e.texto));
+    const imHoje = computed(() => minDia.value[idi.hoje.value] || 0);
+    const im = reactive({ aberto: false, v: {} });
+    const novaIm = () => Object.assign(im, { aberto: true, v: { data: idi.hoje.value, tipo: 'podcast', titulo: '', minutos: 15, link: '' } });
+    const editarIm = (x) => Object.assign(im, { aberto: true, v: { ...x } });
+    async function salvarIm() { if (!im.v.titulo.trim()) return avisar('O que você ouviu, viu ou leu?'); if (!(+im.v.minutos > 0)) return avisar('Quantos minutos?'); await FR.salvarImersao({ ...im.v, titulo: im.v.titulo.trim() }); im.aberto = false; avisar('Imersão registrada 🎧'); }
+    async function excluirIm() { await FR.excluirImersao(im.v.id); im.aberto = false; }
+    const scEd = reactive({ aberto: false, v: '' });
+    const abrirScore = () => Object.assign(scEd, { aberto: true, v: sc.value ? String(sc.value.valor).replace('.', ',') : '' });
+    async function salvarSc() { try { const v = await FR.salvarScore(scEd.v, idi.hoje.value); scEd.aberto = false; avisar('Score ' + String(v).replace('.', ',') + ' salvo'); } catch (e) { avisar(e.message); } }
+    // marcos de vocabulário: 25 dominadas = baú (a data fica gravada ao abrir o Alemão)
+    watch(() => idi.est.value.dominados, (n) => { if (n >= 25) FR.registrarMarcosVocab(n, idi.hoje.value).catch(() => {}); }, { immediate: true });
+    const proxMarco = computed(() => (Math.floor((idi.est.value.dominados || 0) / 25) + 1) * 25);
     // editores
     const ed = reactive({ item: null }); const cap = ref(false);
     const novo = (tipo = 'palavra', extra = {}) => { ed.item = { tipo, ...extra }; };
@@ -102,13 +136,51 @@ export default {
       if (outros.length) blq.push({ n: 'Outros', itens: outros });
       return { lib, blq };
     });
-    return { menuP, verPalavrasU, gAb, grupos, aberto, nomeFiltroU, seqDiario, verConq, proximas, outrasConq, gramGrupos, concluirU, idi, SUBS, sub, irSub, ed, cap, novo, uEd, novaUnidade, editarUnidade, salvarUnidade, excluirUnidade, uAberta, estatU, itensDaU, semUnidade, f, lista, contaTipo, bolinhas, temXadrez, baralhoXadrez,
+    return { TABS, SUBTABS, tab, irTab, duo, imVivas, semanaMin, totSemana, mxSemana, imMes, sc, plano, scHist, scGraf, diarioHojeFeito, imHoje, im, novaIm, editarIm, salvarIm, excluirIm, scEd, abrirScore, salvarSc, proxMarco, TIPOS_IM: FR.TIPOS_IMERSAO, menuP, verPalavrasU, gAb, grupos, aberto, nomeFiltroU, seqDiario, verConq, proximas, outrasConq, gramGrupos, concluirU, idi, SUBS, sub, irSub, ed, cap, novo, uEd, novaUnidade, editarUnidade, salvarUnidade, excluirUnidade, uAberta, estatU, itensDaU, semUnidade, f, lista, contaTipo, bolinhas, temXadrez, baralhoXadrez,
       GRAMATICA_DE, gAberta, nota, liberadas, liberar, esconder, abrirG, salvarNota, livre, novaLivre, editarLivre, salvarLivre, excluirLivre,
       di, carregarDia, salvarDiario, previaDia, diarioLista, metas, abrirMetas, salvarMetas, fd, nomeU: I.nomeUnidade, dominado: I.dominado, modosDe: I.modosDe };
   },
   template: `
-  <div class="pilha alemao" @click="menuP=false">
-    <div class="al-menu"><button v-for="s in SUBS" :key="s[0]" :class="{ ativo: sub===s[0] }" @click="irSub(s[0])"><span>{{ s[1] }}</span>{{ s[2] }}</button></div>
+  <div class="pilha alemao fz ale" @click="menuP=false">
+    <div class="seg-visao fz-abas" role="tablist" aria-label="Seções do Alemão"><button v-for="t in TABS" :key="t[0]" role="tab" :aria-selected="String(tab===t[0])" :class="{ ativo: tab===t[0] }" @click="irTab(t[0])">{{ t[1] }}</button></div>
+    <div v-if="SUBTABS[tab]" class="fz-sub"><button v-for="s in SUBTABS[tab]" :key="s[0]" class="chip" :class="{ ativo: sub===s[0] }" :aria-pressed="String(sub===s[0])" @click="irSub(s[0])">{{ s[1] }}</button></div>
+
+    <!-- HOJE -->
+    <template v-if="sub==='hoje'">
+      <section class="fz-hero ale">
+        <div class="fz-tl"><span class="tj-et">FREQUÊNCIA ESTRANGEIRA · RUMO AO A2</span><span v-if="duo" class="fz-fogo" :title="'recorde ' + duo.recorde.value">🔥 {{ duo.ofen.value }} {{ duo.ofen.value === 1 ? 'DIA' : 'DIAS' }}</span></div>
+        <div class="fz-big"><b>{{ sc ? String(sc.valor).replace('.', ',') : '—' }}</b><span><b>Duolingo Score</b><small>{{ idi.unidadeAtual.value ? nomeU(idi.unidadeAtual.value) : 'cadastre a unidade atual em Trilha' }}</small></span></div>
+        <span class="fz-bar"><i :style="{ width: (plano ? plano.pct : 0) + '%' }"></i></span>
+        <small class="fz-mut">{{ plano ? 'Meta de 2027: Score 30 (início do A2) · precisa de +' + String(plano.precisa).replace('.', ',') + '/mês' + (plano.noRitmo === true ? ' · no ritmo' : plano.noRitmo === false ? ' · abaixo do ritmo' : '') : 'Informe seu Score do Duolingo para acompanhar o caminho até o A2.' }} · <button class="fz-link" @click="abrirScore">{{ sc ? 'atualizar Score' : 'informar Score' }}</button></small>
+      </section>
+      <p v-if="duo && duo.avisoNoite.value" class="fz-alerta">Duolingo ainda não marcado hoje: conclua para não perder os {{ duo.ofen.value }} dias.</p>
+      <section class="fz-card">
+        <div class="fz-tl"><span class="tj-et ale">HOJE NA FREQUÊNCIA</span><small>{{ [duo && duo.feitoHoje.value, duo && !duo.pend.value, diarioHojeFeito, imHoje >= 15].filter(Boolean).length }} de 4</small></div>
+        <div class="fz-t" :class="{ ok: duo && duo.feitoHoje.value }"><button class="fz-ck" :aria-pressed="String(!!(duo && duo.feitoHoje.value))" aria-label="Duolingo feito hoje" @click="duo && duo.concluir()">{{ duo && duo.feitoHoje.value ? '✓' : '' }}</button><span><b>Duolingo</b><small>1 lição · mantém a ofensiva{{ duo && !duo.feitoOntem.value ? ' · esqueceu ontem? toque em Trilha › Progresso' : '' }}</small></span></div>
+        <div class="fz-t" :class="{ ok: duo && !duo.pend.value }"><button class="fz-ck" @click="irSub('treinar')" aria-label="Revisar o vocabulário">{{ duo && !duo.pend.value ? '✓' : '' }}</button><span><b>{{ duo && duo.pend.value ? 'Revisar ' + duo.pend.value + (duo.pend.value === 1 ? ' carta' : ' cartas') : 'Revisões em dia' }}</b><small>vocabulário · repetição espaçada</small></span><span class="pill-ale">REVISÃO</span></div>
+        <div class="fz-t" :class="{ ok: diarioHojeFeito }"><button class="fz-ck" @click="irSub('diario')" aria-label="Escrever a frase do dia">{{ diarioHojeFeito ? '✓' : '' }}</button><span><b>Frase do dia</b><small>{{ duo && duo.pdd.value ? 'use a palavra: ' + duo.pdd.value.termo + ' (' + duo.pdd.value.traducao + ')' : 'escreva 1 frase com uma palavra nova' }}</small></span></div>
+        <div class="fz-t" :class="{ ok: imHoje >= 15 }"><button class="fz-ck" @click="novaIm" aria-label="Registrar imersão">{{ imHoje >= 15 ? '✓' : '' }}</button><span><b>15 min de imersão</b><small>{{ imHoje ? imHoje + ' min hoje' : 'podcast, série, música ou leitura' }}</small></span></div>
+      </section>
+      <section class="fz-card">
+        <div class="fz-tl"><span class="tj-et ale">SEMANA · MINUTOS EM ALEMÃO</span><b class="fz-num">{{ Math.floor(totSemana / 60) }}h {{ String(totSemana % 60).padStart(2, '0') }}</b></div>
+        <div class="fz-sem"><div v-for="x in semanaMin" :key="x.d" :class="{ hoje: x.hoje }"><span><i :style="{ height: Math.max(4, x.min / mxSemana * 100) + '%' }" :class="{ on: x.min }"></i></span><small>{{ x.l }}</small></div></div>
+        <small class="fz-mut">Imersão registrada + 10 min por dia de Duolingo de alemão.</small>
+      </section>
+      <section class="fz-card">
+        <span class="tj-et" style="color:#F2A24A">PRÓXIMA TRANSMISSÃO</span>
+        <div class="fz-tx"><span>📻</span><span><b>Mensagem da Anna no fim da região</b><small>sem pistas: o que você estudou é o que vai decifrar. Arquivo do Rádio guarda as que já chegaram.</small></span></div>
+      </section>
+    </template>
+
+    <!-- IMERSÃO -->
+    <template v-if="sub==='imersao'">
+      <section class="fz-card">
+        <div class="fz-tl"><span class="tj-et ale">IMERSÃO · {{ ['JANEIRO','FEVEREIRO','MARÇO','ABRIL','MAIO','JUNHO','JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'][+idi.hoje.value.slice(5, 7) - 1] }}</span><b class="fz-num">{{ Math.floor(imMes / 60) }}h {{ String(imMes % 60).padStart(2, '0') }}</b></div>
+        <p v-if="!imVivas.length" class="fz-mut">Nada registrado ainda. Podcasts, séries com legenda em alemão, músicas, leituras e conversas contam.</p>
+        <button v-for="x in imVivas.slice(0, 30)" :key="x.id" class="fz-it" @click="editarIm(x)"><span class="fz-ic">{{ (TIPOS_IM[x.tipo] || '✨').split(' ')[0] }}</span><span class="fz-vn"><b>{{ x.titulo }}</b><small>{{ (TIPOS_IM[x.tipo] || '').split(' ').slice(1).join(' ').toLowerCase() }} · {{ x.minutos }} min · {{ fd(x.data) }}</small></span></button>
+        <button class="btn primario" @click="novaIm">+ Registrar imersão</button>
+      </section>
+    </template>
 
     <!-- UNIDADES -->
     <template v-if="sub==='unidades'">
@@ -212,6 +284,19 @@ export default {
     <!-- PROGRESSO -->
     <Materiais v-if="sub==='materiais'" trilha="alemao"></Materiais>
     <template v-if="sub==='progresso'">
+      <section class="fz-card">
+        <div class="fz-tl"><span class="tj-et ale">DUOLINGO SCORE · ATÉ O A2</span><button class="fz-link" @click="abrirScore">{{ sc ? 'atualizar' : 'informar' }}</button></div>
+        <svg v-if="scGraf" viewBox="0 0 316 90" class="fz-graf" role="img" aria-label="Evolução do Score do Duolingo"><line x1="0" x2="316" y1="80" y2="80" stroke="rgba(236,230,220,.15)"/><line x1="0" x2="316" y1="10" y2="10" stroke="rgba(242,162,74,.4)" stroke-dasharray="5 5"/><text x="262" y="22" fill="#B3AA9C" font-size="10">Score 30</text><polyline :points="scGraf" fill="none" stroke="#6FB3C8" stroke-width="3"/></svg>
+        <div class="fz-l"><span>Score atual</span><b>{{ sc ? String(sc.valor).replace('.', ',') + ' · ' + fd(sc.data) : '—' }}</b></div>
+        <div v-if="plano" class="fz-l"><span>Precisa por mês (até out/27)</span><b>+{{ String(plano.precisa).replace('.', ',') }}</b></div>
+        <div v-if="plano && plano.ritmo != null" class="fz-l"><span>Seu ritmo (90 dias)</span><b :class="plano.noRitmo ? 'fz-ok' : 'fz-al'">{{ plano.ritmo >= 0 ? '+' : '' }}{{ String(plano.ritmo).replace('.', ',') }}/mês</b></div>
+        <small class="fz-mut">O Juramento "Score 30" em Metas conta sozinho por aqui. Próximo baú de vocabulário: {{ proxMarco }} palavras dominadas ({{ idi.est.value.dominados }} agora).</small>
+      </section>
+      <section v-if="duo" class="fz-card">
+        <span class="tj-et ale">OFENSIVA · ÚLTIMOS 14 DIAS</span>
+        <div class="fz-hist"><button v-for="h in duo.hist.value" :key="h.s" :class="{ feito: h.feito, x: h.xadrez, hoje: h.hoje }" :disabled="!(h.hoje || h.s === duo.ontem.value)" :title="h.tit" @click="duo.alternarDia(h)">{{ h.l }}</button></div>
+        <small class="fz-mut">🔥 {{ duo.ofen.value }} dias · recorde {{ duo.recorde.value }} · hoje e ontem podem ser ajustados (toque).</small>
+      </section>
       <div class="bx-resumo">
         <div class="mini-cartao"><small>Palavras</small><b class="num">{{ idi.est.value.palavras }}</b><small class="suave">{{ idi.est.value.frases }} frases · {{ idi.est.value.erros }} erros</small></div>
         <div class="mini-cartao"><small>Dominados</small><b class="num">{{ idi.est.value.dominados }}</b><small class="suave">todas as cartas na caixa 5</small></div>
@@ -252,6 +337,16 @@ export default {
     <Modal v-if="metas.aberto" titulo="Metas do alemão" @fechar="metas.aberto=false">
       <div class="grade-2"><label class="campo">Novas por semana <input v-model="metas.novas" inputmode="numeric"></label><label class="campo">Revisões por dia <input v-model="metas.rev" inputmode="numeric"></label></div>
       <div class="acoes"><button class="btn" @click="metas.aberto=false">Cancelar</button><button class="btn primario" @click="salvarMetas">Salvar</button></div>
+    </Modal>
+    <Modal v-if="im.aberto" :titulo="im.v.id ? 'Editar imersão' : 'Registrar imersão'" @fechar="im.aberto=false">
+      <label class="campo">O que foi <input v-model="im.v.titulo" placeholder="Slow German #12, Dark ep. 3…" autofocus></label>
+      <div class="grade-2"><label class="campo">Tipo <select v-model="im.v.tipo"><option v-for="(n, k) in TIPOS_IM" :key="k" :value="k">{{ n }}</option></select></label><label class="campo">Minutos <input v-model="im.v.minutos" type="number" min="1" inputmode="numeric"></label></div>
+      <div class="grade-2"><label class="campo">Dia <input v-model="im.v.data" type="date" :max="idi.hoje.value"></label><label class="campo">Link (opcional) <input v-model="im.v.link" inputmode="url"></label></div>
+      <div class="acoes"><button v-if="im.v.id" class="btn perigo" @click="excluirIm">Excluir</button><span class="espaco"></span><button class="btn" @click="im.aberto=false">Cancelar</button><button class="btn primario" @click="salvarIm">Salvar</button></div>
+    </Modal>
+    <Modal v-if="scEd.aberto" titulo="Duolingo Score" @fechar="scEd.aberto=false">
+      <label class="campo">Score de hoje (aparece no perfil do curso de alemão) <input v-model="scEd.v" inputmode="decimal" placeholder="2,4" autofocus @keyup.enter="salvarSc"></label>
+      <div class="acoes"><span class="espaco"></span><button class="btn" @click="scEd.aberto=false">Cancelar</button><button class="btn primario" @click="salvarSc">Salvar</button></div>
     </Modal>
   </div>`
 };

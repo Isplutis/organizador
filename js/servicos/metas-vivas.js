@@ -33,6 +33,8 @@ export function metasVivas() {
   const ccCache = vivo(() => db.meta.get('chesscomCache'), null), xPart = vivo(() => db.xPartidas.toArray(), []);
   const lUni = vivo(() => db.lUnidades.toArray(), []), lIt = vivo(() => db.lItens.toArray(), []);
   const ccRating = (ritmo) => ccCache.value?.[ritmo] ?? null;
+  const scores = vivo(() => db.lScore.toArray(), []); // Score do Duolingo (Fase 10)
+  const duoScore = computed(() => { const l = scores.value.filter((x) => !x.excluido).sort((a, b) => a.data.localeCompare(b.data)); return l.length ? l[l.length - 1].valor : null; });
   const ccPartidas = computed(() => xPart.value.filter((p) => !p.excluido && p.origem === 'chesscom').map((p) => ({ data: p.data, resultado: p.resultado })));
   const deUnidades = computed(() => lUni.value.filter((u) => !u.excluido && (u.idioma || 'de') === 'de' && u.status === 'concluida' && u.fim).map((u) => u.fim));
   const dePalavras = computed(() => lIt.value.filter((x) => !x.excluido && (x.idioma || 'de') === 'de').map((x) => x.dataCriacao || String(x.criadoEm || '').slice(0, 10)));
@@ -55,7 +57,7 @@ export function metasVivas() {
   const duoDias = computed(() => new Set(marcacoes.value.filter((m) => m.atividadeId === 'duolingo' && (m.valor === 'f' || m.valor === 'o')).map((m) => m.data)));
   const lista = computed(() => {
     const c = calc.value;
-    return P.calcularMetas(metas.value, { hoje, sessoes: sessoes.value, leituras: leituras.value, duoDias: duoDias.value, caixinhas: caixas.value, posAulas: posAulas.value, posDias: posDias.value, atividadeDias, chamadoDatas, ccRating, ccPartidas: ccPartidas.value, deUnidades: deUnidades.value, dePalavras: dePalavras.value,
+    return P.calcularMetas(metas.value, { duoScore: duoScore.value, hoje, sessoes: sessoes.value, leituras: leituras.value, duoDias: duoDias.value, caixinhas: caixas.value, posAulas: posAulas.value, posDias: posDias.value, atividadeDias, chamadoDatas, ccRating, ccPartidas: ccPartidas.value, deUnidades: deUnidades.value, dePalavras: dePalavras.value,
       aguaDia: (s) => c ? c.litros(s) >= c.cfgEm(s).limiar : false,
       rotinaDia: (s) => { const d = c?.dia(s); return d && !d.viagem && !d.antes ? d : null; } });
   });

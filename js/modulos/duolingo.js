@@ -40,7 +40,7 @@ export default {
     const pdd = computed(() => I.palavraDoDia(itens.value, hoje.value));
     const aba = ref(props.foco || sessionStorage.getItem('duoAba') || 'hoje');
     const irAba = (k) => { aba.value = k; if (!props.foco) sessionStorage.setItem('duoAba', k); };
-    const subAlemao = ref(sessionStorage.getItem('alemaoSub') || 'unidades');
+    const subAlemao = ref(sessionStorage.getItem('alemaoSub') || 'hoje');
     const treinoInicial = ref(''), treinoChave = ref(0);
     function irTreino(tipo = '', unidadeId = '') { treinoInicial.value = tipo; treinoChave.value++; subAlemao.value = 'treinar'; sessionStorage.setItem('alemaoSub', 'treinar'); irAba('alemao'); }
     async function aposTreino() { await conferirFlashHoje(); }
@@ -82,11 +82,13 @@ export default {
       if (ed.tipo === 'rating') await E.salvarRating(n); else await E.corrigirOfensiva(n, feitoHoje.value);
       ed.tipo = null; avisar('Atualizado');
     }
+    // Fase 10: as abas Alemão e Xadrez têm o próprio Hoje (ofensiva, revisões, rating) — recebem estes dados
+    provide('duo', { ofen, recorde, feitoHoje, concluir, avisoNoite, hist, alternarDia, ontem, feitoOntem, pend, pdd, estI, cfg, anelRev, irTreino, abrirCaptura: () => { cap.value = true; }, xPend, irXadrez, ratings, rating });
     return { ontem, feitoOntem, alternarDia, recorde, avisoNoite, menu, irPalavras, xTotal, anelRev, xPend, irXadrez, aba, irAba, estI, pend, pdd, cfg, cap, chess, salvarChess, irTreino, ofen, idioma, feitoHoje, hist, rating, evol, maxR, minR, concluir, ed, salvar };
   },
   template: `
   <div class="pilha duo">
-    <div class="seg-visao duo-abas"><button :class="{ ativo: aba==='hoje' }" @click="irAba('hoje')">Hoje</button><button v-if="foco !== 'xadrez'" :class="{ ativo: aba==='alemao' }" @click="irAba('alemao')">🇩🇪 Alemão</button><button v-if="foco !== 'alemao'" :class="{ ativo: aba==='xadrez' }" @click="irAba('xadrez')">♟️ Xadrez</button></div>
+    <div v-if="!foco" class="seg-visao duo-abas"><button :class="{ ativo: aba==='hoje' }" @click="irAba('hoje')">Hoje</button><button v-if="foco !== 'xadrez'" :class="{ ativo: aba==='alemao' }" @click="irAba('alemao')">🇩🇪 Alemão</button><button v-if="foco !== 'alemao'" :class="{ ativo: aba==='xadrez' }" @click="irAba('xadrez')">♟️ Xadrez</button></div>
     <template v-if="aba==='hoje'">
       <div class="duo-hero" :class="{ feito: feitoHoje, x: idioma==='Xadrez' }" @click="menu=false">
         <div class="duo-hero-top">

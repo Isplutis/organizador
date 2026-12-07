@@ -774,3 +774,50 @@ html body main[class][class] .lv-aj .lv-mes b { font-family: 'Oswald', 'Arial Na
 .lfz-dose { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0; } .lfz-dose > span:first-child { display: flex; flex-direction: column; min-width: 0; } .lfz-dose b { font-size: 14px; } .lfz-dose small { font-size: 12px; color: #B3AA9C; }
 .lfz-dots { display: flex; gap: 3px; flex: none; } .lfz-dots i { width: 14px; height: 14px; border-radius: 4px; background: rgba(236, 230, 220, .1); } .lfz-dots i.ok { background: #E2B6C4; } .lfz-dots i.falta { background: rgba(232, 105, 92, .7); } .lfz-dots i.hoje { outline: 1px solid #F2A24A; } .lfz-dots i.x { background: transparent; }
 .lfz-ok { color: #8FC27A; font-size: 12px; }
+
+/* ===== Fase 10 · Alemão (azul) e Xadrez (verde) no mesmo padrão ===== */
+.fz { --fz: #F2A24A; color: #ECE6DC; } .fz.ale, .fz-hero.ale { --fz: #6FB3C8; } .fz.xad, .fz-hero.xad { --fz: #8FC27A; }
+html body main[class][class] .fz .fz-abas button:is(.ativo, [aria-selected=true]) { background: var(--fz) !important; border-color: var(--fz) !important; color: #14100A !important; }
+html body main[class][class] .fz .fz-abas { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 4px; border-radius: 14px; background: rgba(18, 21, 26, .86); gap: 2px; }
+html body main[class][class] .fz .fz-abas button { min-height: 42px; padding: 0 2px; font-size: 12.5px; letter-spacing: 0; border-radius: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fz-sub { display: flex; gap: 6px; flex-wrap: wrap; }
+html body main[class][class] .fz .fz-sub .chip:is(.ativo, [aria-pressed=true]) { background: color-mix(in srgb, var(--fz) 24%, transparent) !important; border-color: var(--fz) !important; color: #ECE6DC !important; }
+.fz-hero { padding: 14px 16px; border-radius: 20px; background: linear-gradient(135deg, color-mix(in srgb, var(--fz) 18%, transparent), rgba(18, 21, 26, .94)); border: 1px solid color-mix(in srgb, var(--fz) 45%, transparent); display: flex; flex-direction: column; gap: 9px; box-shadow: 0 10px 28px rgba(0, 0, 0, .28); }
+.fz-hero .tj-et { color: var(--fz); }
+.fz-tl { display: flex; justify-content: space-between; align-items: center; gap: 10px; } .fz-tl small { font-size: 12px; color: #B3AA9C; }
+.fz-fogo { padding: 3px 9px; border-radius: 99px; background: rgba(242, 162, 74, .18); color: #FFD9A8; font: 700 11px ui-monospace, monospace; white-space: nowrap; }
+.fz-big { display: flex; align-items: baseline; gap: 12px; } .fz-big > b { font: 700 42px/1 'Oswald', 'Arial Narrow', sans-serif; color: var(--fz); }
+.fz-big span { display: flex; flex-direction: column; } .fz-big span b { font: 700 15px 'Oswald', sans-serif; text-transform: uppercase; } .fz-big span small { font-size: 12px; color: #B3AA9C; }
+.fz-bar { display: block; height: 8px; border-radius: 99px; background: rgba(236, 230, 220, .1); overflow: hidden; } .fz-bar i { display: block; height: 100%; border-radius: 99px; background: var(--fz); }
+.fz-mut { font-size: 12px; color: #B3AA9C; line-height: 1.45; margin: 0; }
+.fz-link { background: none; border: 0; padding: 0; color: #FFD9A8; font: inherit; font-size: 12.5px; text-decoration: underline; cursor: pointer; }
+.fz-alerta { margin: 0; padding: 10px 12px; border-radius: 12px; background: rgba(242, 162, 74, .12); border: 1px solid rgba(242, 162, 74, .4); color: #FFD9A8; font-size: 13px; }
+.fz-card { padding: 14px 16px; border-radius: 18px; background: rgba(18, 21, 26, .86); border: 1px solid rgba(236, 230, 220, .10); display: flex; flex-direction: column; gap: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); }
+.tj-et.ale { color: #6FB3C8 !important; } .tj-et.xad { color: #8FC27A !important; }
+.fz-t { display: flex; gap: 11px; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(236, 230, 220, .07); } .fz-t:last-child { border-bottom: 0; }
+.fz-t > span:not([class]) { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; } .fz-t b { font-size: 14px; } .fz-t small { font-size: 12px; color: #B3AA9C; }
+.fz-t.ok b { opacity: .55; text-decoration: line-through; }
+.fz-ck { flex: none; width: 30px; height: 30px; border-radius: 9px; border: 2px solid var(--fz); background: transparent; color: #14100A; font-weight: 800; cursor: pointer; }
+.fz-t.ok .fz-ck { background: var(--fz); }
+.pill-ale, .pill-xad { flex: none; padding: 3px 8px; border-radius: 99px; font: 700 10px ui-monospace, monospace; letter-spacing: .06em; background: rgba(111, 179, 200, .18); color: #9CD3E4; } .pill-xad { background: rgba(143, 194, 122, .18); color: #B9E3A6; }
+.fz-num { font: 700 16px 'Oswald', sans-serif; }
+.fz-sem { display: flex; gap: 6px; height: 74px; } .fz-sem > div { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; } .fz-sem span { flex: 1; width: 100%; display: flex; align-items: flex-end; }
+.fz-sem i { display: block; width: 100%; border-radius: 5px; background: rgba(236, 230, 220, .1); } .fz-sem i.on { background: var(--fz); } .fz-sem small { font-size: 10.5px; color: #B3AA9C; } .fz-sem .hoje small { color: #F2A24A; } .fz-sem .hoje i { outline: 1px solid #F2A24A; }
+.fz-tx { display: flex; gap: 12px; align-items: center; } .fz-tx > span:first-child { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: rgba(242, 162, 74, .14); font-size: 22px; }
+.fz-tx > span:last-child { display: flex; flex-direction: column; } .fz-tx b { font-size: 14px; } .fz-tx small { font-size: 12px; color: #B3AA9C; }
+.fz-it { display: flex; gap: 10px; align-items: center; width: 100%; padding: 9px 0; border: 0; border-bottom: 1px solid rgba(236, 230, 220, .07); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.fz-ic { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: color-mix(in srgb, var(--fz) 16%, transparent); font-size: 17px; }
+.fz-vn { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; } .fz-vn b { font-size: 14px; } .fz-vn small { font-size: 12px; color: #B3AA9C; }
+.fz-btn { flex: none; min-height: 36px; padding: 0 12px; border-radius: 10px; border: 0; background: var(--fz); color: #14100A; font: 700 12.5px inherit; font-family: inherit; cursor: pointer; }
+.fz-graf { width: 100%; height: 90px; }
+.fz-l { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; padding: 4px 0; } .fz-l span { color: #B3AA9C; } .fz-l b { font: 700 15px 'Oswald', sans-serif; }
+.fz-ok { color: #8FC27A !important; } .fz-al { color: #F3A39A !important; }
+.fz-tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .fz-tres div { padding: 9px; border-radius: 12px; background: rgba(236, 230, 220, .04); display: flex; flex-direction: column; } .fz-tres small { font-size: 11px; color: #B3AA9C; } .fz-tres b { font: 700 20px 'Oswald', sans-serif; }
+.fz-hist { display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; } .fz-hist button { aspect-ratio: 1; border-radius: 6px; border: 1px solid rgba(236, 230, 220, .12); background: rgba(236, 230, 220, .05); color: #B3AA9C; font: 700 10px inherit; font-family: inherit; padding: 0; }
+.fz-hist button.feito { background: rgba(111, 179, 200, .55); color: #14100A; } .fz-hist button.feito.x { background: rgba(143, 194, 122, .55); } .fz-hist button.hoje { outline: 1px solid #F2A24A; } .fz-hist button:not(:disabled) { cursor: pointer; }
+/* cartões antigos dentro das duas abas no mesmo visual */
+html body main[class][class] .fz :is(.caixa, .uni, .mini-cartao, .x-pl, .bx-item, .linha) { background: rgba(18, 21, 26, .86) !important; border: 1px solid rgba(236, 230, 220, .10) !important; border-radius: 16px !important; }
+html body main[class][class] .fz :is(.barra-prog i) { background: var(--fz) !important; } html body main[class][class] .fz .rotulo { color: var(--fz) !important; }
+html body main[class][class] .fz .btn.primario { background: var(--fz) !important; border-color: var(--fz) !important; color: #14100A !important; }
+html body main[class][class] .fz :is(.treino-op, .t-rev, .treino-rev, [class*="treino-"]) { background: rgba(18, 21, 26, .86) !important; border: 1px solid color-mix(in srgb, var(--fz) 35%, transparent) !important; border-radius: 16px !important; }
+html body main[class][class] .fz select { background: rgba(18, 21, 26, .86) !important; border: 1px solid rgba(236, 230, 220, .16) !important; color: #ECE6DC !important; border-radius: 12px !important; min-height: 44px; }

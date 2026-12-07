@@ -16,6 +16,7 @@ export const FONTES = {
   atividade: { nome: 'Dias com uma atividade da Rotina feita', unidade: 'dias', ref: 'Nome da atividade (ou parte dele)' },
   chamado: { nome: 'Vezes que um Chamado do rádio foi feito', unidade: 'vezes', ref: 'Nome do Chamado (ou parte dele)' },
   ccRating: { nome: 'Rating do Chess.com (atual)', unidade: 'rating', ref: 'Ritmo: rapida, blitz ou bullet', atual: true },
+  duoScore: { nome: 'Score do Duolingo (atual)', unidade: 'score', atual: true },
   ccPartidas: { nome: 'Partidas jogadas no Chess.com', unidade: 'partidas' },
   ccVitorias: { nome: 'Vitórias no Chess.com', unidade: 'vitórias' },
   deUnidades: { nome: 'Unidades de alemão concluídas (aba Alemão)', unidade: 'unidades' },
@@ -73,6 +74,7 @@ export function calcularMetas(metas, ctx) {
       else if (m.fonte === 'posDias') atual = [...(ctx.posDias || [])].filter((d) => d >= m.inicio && d <= fimC).length;
       else if (m.fonte === 'atividade') atual = [...(ctx.atividadeDias?.(m.ref) || [])].filter((d) => d >= m.inicio && d <= fimC).length;
       else if (m.fonte === 'chamado') atual = (ctx.chamadoDatas?.(m.ref) || []).filter((d) => d >= m.inicio && d <= m.fim).length;
+      else if (m.fonte === 'duoScore') { if (ctx.duoScore == null) semDados = true; else atual = ctx.duoScore; }
       else if (m.fonte === 'ccRating') { const v = ctx.ccRating?.(m.ref || 'rapida'); if (v == null) semDados = true; else atual = v; }
       else if (m.fonte === 'ccPartidas' || m.fonte === 'ccVitorias') atual = (ctx.ccPartidas || []).filter((p) => p.data >= m.inicio && p.data <= m.fim && (m.fonte === 'ccPartidas' || p.resultado === 'v')).length;
       else if (m.fonte === 'deUnidades') atual = (ctx.deUnidades || []).filter((d) => d >= m.inicio && d <= m.fim).length;

@@ -81,6 +81,8 @@ db.version(25).stores({ eTarefas: 'id, data', eNotas: 'id, data', eMat: 'id, tri
 db.version(26).stores({ sPeso: 'id', sMedidas: 'id', sFotos: 'id, mes', sFicha: 'id', sConsultas: 'id, data', sSintomas: 'id, data', sExames: 'id, data', sMissoes: 'id', tTreinos: 'id, data', tFichas: 'id' });
 // v27: Viagens (Fase 8): países do globo (quero ir / planejada / já fui) e viagens com roteiro, mala, orçamento e SOS (claros)
 db.version(27).stores({ vPaises: 'id', vViagens: 'id, inicio' });
+// v28: Alemão e Xadrez (Fase 10): imersão e Score do Duolingo (claros)
+db.version(28).stores({ lImersao: 'id, data', lScore: 'id, data' });
 // IMPORTANTE: novas versões só ACRESCENTAM tabelas/campos. Nada é apagado ao atualizar o app.
 }
 esquema(db); esquema(dbCru);
