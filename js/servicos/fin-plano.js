@@ -107,12 +107,12 @@ export async function salvarPlano({ mes, visao, renda, limites: lim }) {
 
 // o jogo só enxerga se cada dia/mês ficou dentro do "posso gastar" (sem valores): meta 'finJogo' em claro
 export async function registrarJogo(fin, plano, hoje, rendaPadrao) {
-  const renda = plano?.renda || rendaPadrao; if (!renda || fin.mes !== F.mesDe(hoje)) return;
+  const renda = plano?.renda || rendaPadrao; if (fin.mes !== F.mesDe(hoje)) return;
   const dias = F.diasNoMes(fin.mes), fixas = fin.fixas.filter((f) => f.tipo === 'desp').reduce((a, f) => a + valorFixa(f, fin.cot), 0);
   const varDesp = fin.lancsMes.filter((l) => l.tipo === 'desp' && !l.fixaId);
   const m = (await db.meta.get('finJogo')) || { chave: 'finJogo', dias: {}, meses: {} };
   let acum = 0, mudou = false;
-  for (let d = 1; d < +hoje.slice(8, 10); d++) {
+  for (let d = 1; renda && d < +hoje.slice(8, 10); d++) {
     const s = fin.mes + '-' + String(d).padStart(2, '0'), gasto = varDesp.filter((l) => l.data === s).reduce((a, l) => a + l.mostra, 0);
     const porDia = Math.max(0, (renda - fixas - acum) / (dias - d + 1)); acum += gasto;
     const ok = gasto <= porDia; if (m.dias[s] !== ok) { m.dias[s] = ok; mudou = true; }
@@ -120,6 +120,12 @@ export async function registrarJogo(fin, plano, hoje, rendaPadrao) {
   // Fase 6: algum limite do mês estourado deixa o Mercador do jogo mais caro (o jogo só recebe sim/não)
   const est = limites(fin).some((x) => x.pct > 100); m.estouro ||= {};
   if (!!m.estouro[fin.mes] !== est) { m.estouro[fin.mes] = est; mudou = true; }
+  // 07/12: fatura do cartão paga até o vencimento (o jogo só recebe a data do pagamento)
+  m.faturas ||= {};
+  for (const k of fin.cartoes || []) {
+    if (!k.configurado || !k.anteriorPagaEm || !k.vencAnterior || k.anteriorPagaEm > k.vencAnterior) continue;
+    const ch = k.id + '|' + k.faturaAnterior; if (m.faturas[ch] !== k.anteriorPagaEm) { m.faturas[ch] = k.anteriorPagaEm; mudou = true; }
+  }
   if (mudou) await db.meta.put({ ...m, chave: 'finJogo', atualizadoEm: agora() });
 }
 // mês anterior fechado dentro do plano (todas as categorias com limite abaixo de 100% e gasto total ≤ renda − fixas)

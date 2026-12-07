@@ -62,6 +62,8 @@ export function bonusFinancas(lancs, finJogo = null) {
     if (!ok) continue; const y = +m.slice(0, 4), mm = +m.slice(5, 7), prox = mm === 12 ? `${y + 1}-01-01` : `${y}-${String(mm + 1).padStart(2, '0')}-01`;
     (r[prox] ||= []).push({ id: 'finsaude|' + m, area: 'comercio', xp: 20, rec: 5, moral: 5 });
   }
+  // 07/12: fatura do cartão paga em dia = +XP de Comércio no dia do pagamento
+  for (const [ch, d] of Object.entries(finJogo?.faturas || {})) if (d) (r[d] ||= []).push({ id: 'finfat|' + ch, area: 'comercio', xp: 40, rec: 10 });
   return r;
 }
 

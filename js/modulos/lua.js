@@ -143,26 +143,48 @@ function inject2() { return ctxAtual; }
 
 const Hoje = {
   setup() {
-    const { D, cfg, perfil, irAba, novoPasseio, itensHoje, marcarItem, jogoLua, racao } = inject2();
+    const { D, cfg, perfil, irAba, novoPasseio, itensHoje, marcarItem, jogoLua, racao, planos: planosRaw } = inject2();
     const agoraMs = ref(Date.now()); const t = setInterval(() => { agoraMs.value = Date.now(); }, 1000); onUnmounted(() => clearInterval(t));
     const decorrido = computed(() => { if (!passeio.value) return ''; const s = Math.max(0, Math.floor((agoraMs.value - new Date(passeio.value.inicio)) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; });
     const pctMeta = computed(() => Math.min(100, Math.round(D.value.passHoje.length / Math.max(1, cfg.value.passeios.meta) * 100)));
     const proximos = computed(() => [...D.value.prev.filter((p) => p.dias > 0).slice(0, 4).map((p) => ({ k: p.id, ic: L.CATS[p.cat]?.ic, t: p.nome, d: p.proxima, dias: p.dias })), ...D.value.retornos.slice(0, 2).map((c) => ({ k: c.id, ic: '🩺', t: 'Retorno: ' + (c.motivo || 'veterinário'), d: c.retorno, dias: Math.round((new Date(c.retorno) - new Date(hojeStr())) / 864e5) }))].sort((a, b) => a.d.localeCompare(b.d)).slice(0, 5));
     const mx7 = computed(() => Math.max(1, ...D.value.ultimos7.map((x) => x.min || x.n * 15)));
     const DS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
-    return { jogoLua, racao, D, cfg, perfil, passeio, decorrido, iniciarPasseio, novoPasseio, pctMeta, proximos, itensHoje, marcarItem, irAba, mx7, DS, fd, fmtNum };
+    // ficha da Farejadora (Fase 9): medidores e Chamados da Farejadora
+    const refeicoes = computed(() => itensHoje.value.filter((x) => x.lua?.acao === 'refeicao'));
+    const med = computed(() => ({ comida: [refeicoes.value.filter((x) => x.feito).length, refeicoes.value.length], saude: D.value.alertas.length }));
+    const chamados = computed(() => L.cuidadosVencidos(planosRaw.value).map((p) => ({ ...p, ic: L.CATS[p.cat]?.ic || '🐾' })));
+    const missoesFeitas = computed(() => itensHoje.value.filter((x) => x.feito).length);
+    const agoraHM = computed(() => { const d = new Date(agoraMs.value); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); });
+    const proxK = computed(() => itensHoje.value.find((x) => !x.feito && x.hora && x.hora >= agoraHM.value.slice(0, 2) + ':00')?.k || null);
+    return { med, chamados, missoesFeitas, proxK, jogoLua, racao, D, cfg, perfil, passeio, decorrido, iniciarPasseio, novoPasseio, pctMeta, proximos, itensHoje, marcarItem, irAba, mx7, DS, fd, fmtNum };
   },
   template: `
   <div class="lua-hoje">
     <div class="lua-col lua-col-e">
-    <section class="lua-hero">
-      <div class="lua-hero-t"><span class="lua-pata"><img v-if="perfil.foto" :src="perfil.foto" alt="Foto da Lua"><template v-else>🐾</template></span><div><b>{{ perfil.nome || 'Lua' }}</b><small>{{ [D.idade, D.pesoAtual != null ? fmtNum(D.pesoAtual) + ' kg' : ''].filter(Boolean).join(' · ') || 'complete o perfil nos ajustes' }}</small></div>
-        <span v-if="D.seq" class="lua-seq">🔥 {{ D.seq }} {{ D.seq === 1 ? 'dia' : 'dias' }}</span></div>
-      <div v-if="jogoLua" class="lua-jogo"><span class="lua-humor" :class="jogoLua.humor">{{ jogoLua.humor }}</span><span>{{ jogoLua.txt }}</span><b class="num">Laço {{ jogoLua.laco }}</b></div>
-      <div class="lua-meta"><div class="lua-meta-n"><b class="num">{{ D.passHoje.length }}/{{ cfg.passeios.meta }}</b><small>passeios · {{ D.minHoje }}/{{ cfg.passeios.minutos }} min</small></div><span class="lua-barra"><i :style="{ width: pctMeta + '%' }"></i></span></div>
-      <button v-if="!passeio" class="lua-btn-g" @click="iniciarPasseio">🐾 Saí com a {{ perfil.nome || 'Lua' }}</button>
-      <button v-else class="lua-btn-g ativo" @click="novoPasseio(true)">Passeando há <b class="num">{{ decorrido }}</b> · Voltei</button>
-      <button class="lua-link" @click="novoPasseio(false)">+ registrar um passeio que já aconteceu</button>
+    <section class="lfz">
+      <div class="lfz-foto" :style="perfil.foto ? { backgroundImage: 'linear-gradient(180deg,rgba(18,21,26,0) 30%,rgba(18,21,26,.95)),url(' + perfil.foto + ')' } : null">
+        <span v-if="!perfil.foto" class="lfz-pata" aria-hidden="true">🐾</span>
+        <span class="lfz-tag">A FAREJADORA</span>
+        <span v-if="jogoLua" class="lua-humor lfz-humor" :class="jogoLua.humor">{{ jogoLua.humor }}</span>
+        <div class="lfz-nome"><b>{{ perfil.nome || 'Lua' }}</b><small>{{ [perfil.raca, D.idade, D.pesoAtual != null ? fmtNum(D.pesoAtual) + ' kg' : ''].filter(Boolean).join(' · ') || 'complete o perfil' }}</small></div>
+        <b v-if="jogoLua" class="lfz-laco">LAÇO {{ jogoLua.laco }}</b>
+      </div>
+      <div class="lfz-corpo">
+        <template v-if="jogoLua && jogoLua.xpProx"><span class="lfz-bar"><i :style="{ width: Math.min(100, jogoLua.xpNoNivel / jogoLua.xpProx * 100) + '%' }"></i></span><small class="lfz-mut">Laço {{ jogoLua.laco }} → {{ jogoLua.laco + 1 }}: {{ jogoLua.xpNoNivel }} de {{ jogoLua.xpProx }} XP · {{ jogoLua.txt }}</small></template>
+        <small v-else-if="jogoLua" class="lfz-mut">{{ jogoLua.txt }}</small>
+        <div class="lfz-med">
+          <div><div class="lfz-ml"><span>Passeios</span><b>{{ D.passHoje.length }}/{{ cfg.passeios.meta }}</b></div><span class="lfz-bar lfz-b2"><i :style="{ width: pctMeta + '%' }"></i></span></div>
+          <div><div class="lfz-ml"><span>Saúde</span><b>{{ med.saude ? med.saude + ' aviso' + (med.saude > 1 ? 's' : '') : 'em dia' }}</b></div><span class="lfz-bar lfz-b2 v"><i :class="{ al: med.saude }" :style="{ width: (med.saude ? 50 : 100) + '%' }"></i></span></div>
+          <div><div class="lfz-ml"><span>Comida</span><b>{{ med.comida[0] }}/{{ med.comida[1] }}</b></div><span class="lfz-bar lfz-b2 g"><i :style="{ width: (med.comida[1] ? med.comida[0] / med.comida[1] * 100 : 0) + '%' }"></i></span></div>
+        </div>
+        <small class="lfz-mut">{{ D.minHoje }}/{{ cfg.passeios.minutos }} min de passeio hoje{{ D.seq ? ' · 🔥 ' + D.seq + (D.seq === 1 ? ' dia' : ' dias') + ' seguidos' : '' }}</small>
+        <div class="lfz-bts">
+          <button v-if="!passeio" class="lua-btn-g" @click="iniciarPasseio">🐾 Sair com a {{ perfil.nome || 'Lua' }}</button>
+          <button v-else class="lua-btn-g ativo" @click="novoPasseio(true)">Passeando há <b class="num">{{ decorrido }}</b> · Voltei</button>
+          <button class="lfz-b-sec" @click="novoPasseio(false)">+ passeio feito</button>
+        </div>
+      </div>
     </section>
     <section class="lua-pag lua-o3">
       <div class="lua-tit-l"><h3 class="lua-tit">Passeios na semana</h3><button class="lua-link" @click="irAba('rotina')">histórico ›</button></div>
@@ -170,17 +192,22 @@ const Hoje = {
     </section>
     </div>
     <div class="lua-col lua-col-d">
-    <div v-if="D.alertas.length || racao.length" class="lua-alertas lua-o1"><button v-for="a in D.alertas" :key="a.k" class="lua-alerta" :class="a.nivel" @click="irAba('saude')">{{ a.txt }}</button><a v-for="r in racao" :key="r.id" class="lua-alerta medio" href="#estoque">🥣 {{ r.nome }}: {{ r.saldo <= 0 ? 'acabou' : 'acabando' }} na Despensa</a></div>
     <section class="lua-pag lua-o2">
-      <h3 class="lua-tit">Hoje</h3>
-      <p v-if="!itensHoje.length" class="suave pequeno">Nada para hoje. Configure refeições nos ajustes e remédios em Saúde.</p>
-      <div v-for="x in itensHoje" :key="x.k" class="lua-chk" :class="{ ok: x.feito }"><span class="lua-chk-h num">{{ x.hora || '—' }}</span><span class="lua-chk-t">{{ x.titulo }}<small>{{ x.sub }}</small></span><button class="lua-chk-b" :class="{ on: x.feito }" :aria-label="(x.feito ? 'Desmarcar ' : 'Marcar ') + x.titulo" @click="marcarItem(x)">✓</button></div>
-      <p class="dica">Também aparecem no To-Do da Rotina (não contam no %).</p>
+      <div class="lua-tit-l"><h3 class="lua-tit">Missões da Farejadora · hoje</h3><small class="suave">{{ missoesFeitas }} de {{ itensHoje.length }}</small></div>
+      <p v-if="!itensHoje.length" class="suave pequeno">Nada para hoje. Configure refeições no Perfil e remédios em Saúde.</p>
+      <div v-for="x in itensHoje" :key="x.k" class="lfz-miss" :class="{ ok: x.feito, agora: x.k === proxK }"><span class="lfz-h num">{{ x.hora || '—' }}</span><span class="lfz-t"><b>{{ x.titulo }}</b><small>{{ x.sub }}</small></span><button class="lua-chk-b" :class="{ on: x.feito }" :aria-label="(x.feito ? 'Desmarcar ' : 'Marcar ') + x.titulo" @click="marcarItem(x)">{{ x.feito ? '✓' : '' }}</button></div>
+      <p class="dica">Valem como missões de Laço e também aparecem na Rotina (não contam no %).</p>
+    </section>
+    <section v-if="chamados.length || racao.length || D.alertas.length" class="lua-pag lfz-ch">
+      <h3 class="lua-tit lfz-tit-a">Chamados da Farejadora</h3>
+      <button v-for="c in chamados" :key="c.id" class="lua-l lfz-l" @click="irAba('saude')"><span>{{ c.ic }} {{ c.nome }}<small>venceu há {{ c.dias }} dia{{ c.dias > 1 ? 's' : '' }} · +30 XP de Laço ao resolver</small></span><b>resolver</b></button>
+      <a v-for="r in racao" :key="r.id" class="lua-l lfz-l" href="#estoque"><span>🥣 {{ r.nome }}<small>{{ r.saldo <= 0 ? 'acabou' : 'acabando' }} na Despensa</small></span><b>comprar</b></a>
+      <button v-for="a in D.alertas.filter((a) => !chamados.some((c) => a.txt.includes(c.nome)))" :key="a.k" class="lua-l lfz-l" @click="irAba('saude')"><span>{{ a.txt }}</span><b>ver</b></button>
     </section>
     <section class="lua-pag lua-o4">
-      <div class="lua-tit-l"><h3 class="lua-tit">Próximos</h3><button class="lua-link" @click="irAba('saude')">saúde ›</button></div>
+      <div class="lua-tit-l"><h3 class="lua-tit">Próximos cuidados</h3><button class="lua-link" @click="irAba('saude')">saúde ›</button></div>
       <p v-if="!proximos.length" class="suave pequeno">Cadastre vacinas, vermífugo, antipulgas e banho em Saúde para ver aqui.</p>
-      <div v-for="x in proximos" :key="x.k" class="lua-l"><span>{{ x.ic }} {{ x.t }}</span><i></i><b>{{ fd(x.d) }}</b><small class="suave">em {{ x.dias }}d</small></div>
+      <div class="lfz-cronos"><div v-for="x in proximos" :key="x.k" class="lfz-crono" :class="{ perto: x.dias <= 14 }"><div class="lua-tit-l"><b>{{ x.ic }} {{ x.t }}</b><b class="num">{{ x.dias }} d</b></div><small>{{ fd(x.d) }}</small><span class="lfz-bar"><i :style="{ width: Math.max(4, 100 - Math.min(100, x.dias / 60 * 100)) + '%' }"></i></span></div></div>
     </section>
     </div>
   </div>`
@@ -197,7 +224,7 @@ export default {
     if (sessionStorage.getItem('luaAj') === '1') { sessionStorage.removeItem('luaAj'); aba.value = 'perfil'; } // antigo botão de ajustes = aba Perfil
     // jogo: humor da Lua no Refúgio e nível de Laço; ração acabando na Despensa
     const { estado: EJ } = jogoVivo();
-    const jogoLua = computed(() => { const E = EJ.value; if (!E) return null; const H = { animada: ['animada', 'A moral da semana está firme: ela corre na frente na trilha.'], tranquila: ['tranquila', 'Cochila perto do fogo.'], preocupada: ['inquieta', 'A semana está difícil; ela fica de olho em você.'], abatida: ['abatida', 'A Névoa chegou. Um passeio ajuda os dois.'] }[E.luaHumor] || ['tranquila', '']; return { humor: H[0], txt: H[1], laco: E.atrib?.laco?.nivel || 1, faixa: faixaMoral(E.moralSemana ?? null) }; });
+    const jogoLua = computed(() => { const E = EJ.value; if (!E) return null; const H = { animada: ['animada', 'A moral da semana está firme: ela corre na frente na trilha.'], tranquila: ['tranquila', 'Cochila perto do fogo.'], preocupada: ['inquieta', 'A semana está difícil; ela fica de olho em você.'], abatida: ['abatida', 'A Névoa chegou. Um passeio ajuda os dois.'] }[E.luaHumor] || ['tranquila', '']; return { humor: H[0], txt: H[1], laco: E.atrib?.laco?.nivel || 1, xpNoNivel: E.atrib?.laco?.xpNoNivel || 0, xpProx: E.atrib?.laco?.xpProx || 0, faixa: faixaMoral(E.moralSemana ?? null) }; });
     const saldos = vivo(() => mapaSaldos(), {}), itensEst = vivo(() => db.itens.toArray(), []);
     const racao = computed(() => itensEst.value.filter((i) => !i.excluido && /ra[cç][aã]o/i.test(i.nome || '')).map((i) => ({ ...i, saldo: saldos.value[i.id] || 0 })).filter((i) => i.saldo <= 0 || i.saldo < (i.qtdReposicaoPadrao || 1) * 0.5));
     const itensHoje = computed(() => L.itensRotina(hojeStr(), { regs: regs.value, planos: planos.value, cfg: cfg.value }).sort((a, b) => (a.hora || '00:00').localeCompare(b.hora || '00:00')));

@@ -68,6 +68,7 @@ T.treino = [
   ['🏗', '#C9A27A', 'Campo de treino', 'Estrutura do Refúgio: cada treino rende 10/20/30% a mais de XP e Água.']
 ];
 T.compras = T.financas;
+T.financas = [...T.financas, ['💳', '#E2B6C4', 'Fatura paga em dia', 'Fatura do cartão quitada até o vencimento: +40 XP e +10 Combustível no dia do pagamento.']];
 T.viagens = [
   ['🗺', '#E0A458', 'País novo visitado', '+120 XP de Laço, +30 Laço e um baú no dia; o país vira um capítulo do Diário do Vale e conta para o troféu "Primeira fronteira".'],
   ['🎒', '#F2A24A', 'Mala pronta antes da partida', '+60 XP de Disciplina e o troféu "Mochila de batedor".'],

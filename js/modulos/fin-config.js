@@ -124,10 +124,11 @@ export default {
     <div class="lv-folha-cab"><div class="lv-mes"><b>{{ tituloSec }}</b><small>{{ sec ? 'ajustes de finanças' : 'cadastros e configurações' }}</small></div></div>
 
     <section v-if="!sec" class="lv-pag lv-aj-ind">
-      <button v-for="x in secoes" :key="x.k" class="lv-aj-it" @click="irSec(x.k)">
-        <span class="lv-aj-ic">{{ x.ic }}</span><span class="lv-aj-t"><b>{{ x.n }}</b><small>{{ x.info }}</small><small v-if="x.alerta" class="lv-med">● {{ x.alerta }}</small></span><span class="lv-aj-s">›</span>
-      </button>
-      <h3 class="f3-tit" style="margin:14px 0 6px">Telas de acompanhamento</h3>
+      <span class="tj-et">CADASTROS</span>
+      <div class="aj-grade"><button v-for="(x, i) in secoes" :key="x.k" class="aj-tile" :style="{ '--c': ['#F2A24A', '#E2B6C4', '#E0A458', '#6FB3C8', '#8FC27A', '#B3AA9C', '#C9A27A'][i % 7] }" @click="irSec(x.k)">
+        <span class="aj-ic">{{ x.ic }}</span><b>{{ x.n }}</b><small>{{ x.info }}</small><small v-if="x.alerta" class="aj-al">● {{ x.alerta }}</small>
+      </button></div>
+      <span class="tj-et" style="margin-top:14px">TELAS DE ACOMPANHAMENTO</span>
       <button v-for="x in [['cartoes', '💳', 'Faturas dos cartões', 'compras e faturas por cartão'], ['cat', '🏷️', 'Gastos por categoria', 'o mês por categoria e subcategoria'], ['metas', '🐷', 'Caixinhas', 'guardar para objetivos'], ['assin', '🔁', 'Assinaturas', 'serviços recorrentes'], ['banco', '🔗', 'Banco: revisar lançamentos', 'o que veio do banco espera sua confirmação']]" :key="x[0]" class="lv-aj-it" @click="$emit('aba', x[0])">
         <span class="lv-aj-ic">{{ x[1] }}</span><span class="lv-aj-t"><b>{{ x[2] }}</b><small>{{ x[3] }}</small></span><span class="lv-aj-s">›</span>
       </button>

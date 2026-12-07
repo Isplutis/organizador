@@ -70,7 +70,7 @@ export const FinHoje = {
     <section v-if="prox.length" class="f3-card"><span class="tj-et">PRÓXIMOS 7 DIAS</span>
       <div v-for="(x, i) in prox" :key="i" class="f3-linha"><span>{{ x.n }} · {{ x.d }}</span><b :style="{ color: x.rec ? '#8FC27A' : '' }">{{ x.rec ? '+' : '' }}{{ R(x.v) }}</b></div></section>
     <section class="f3-card f3-jogo"><span class="tj-et">NO JOGO</span><small>Cada dia dentro do "posso gastar" rende Combustível (pilar Finanças). Fechar o mês dentro do plano abre um baú.</small></section>
-    <h3 class="f3-tit">Contas, cartões e projeção</h3>
+    <h3 class="f3-tit">Cofre, cartões e vencimentos</h3>
     <Resumo></Resumo>
   </div>`
 };

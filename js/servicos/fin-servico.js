@@ -166,14 +166,14 @@ export function criarFin(D, visao = 'pf', mes = mesDe(D.hoje)) {
   // Saldos de contas (por moeda) e caixinhas
   const saldo = {}; for (const c of contas) saldo[c.id] = { BRL: c.saldoInicial?.BRL || 0, USD: c.saldoInicial?.USD || 0 };
   const saldoCx = {}; for (const x of caixinhas) saldoCx[x.id] = x.saldoInicial || 0;
-  const pagoCartao = {}, gastoCartao = {}, porFatura = {};
+  const pagoCartao = {}, gastoCartao = {}, porFatura = {}, ultPagFatura = {};
   for (const l of L) {
     if (l.tipo === 'transf') {
       if (l.de?.contaId && saldo[l.de.contaId]) saldo[l.de.contaId][l.de.moeda || 'BRL'] -= l.valorDe;
       if (l.de?.caixinhaId && saldoCx[l.de.caixinhaId] != null) saldoCx[l.de.caixinhaId] -= l.valorDe;
       if (l.para?.contaId && saldo[l.para.contaId]) saldo[l.para.contaId][l.para.moeda || 'BRL'] += l.valorPara;
       if (l.para?.caixinhaId && saldoCx[l.para.caixinhaId] != null) saldoCx[l.para.caixinhaId] += l.valorPara;
-      if (l.para?.cartaoId) { pagoCartao[l.para.cartaoId] = (pagoCartao[l.para.cartaoId] || 0) + l.valorPara; const k = `${l.para.cartaoId}|${l.para.fatura}`; porFatura[k] = porFatura[k] || { gasto: 0, pago: 0 }; porFatura[k].pago += l.valorPara; }
+      if (l.para?.cartaoId) { pagoCartao[l.para.cartaoId] = (pagoCartao[l.para.cartaoId] || 0) + l.valorPara; const k = `${l.para.cartaoId}|${l.para.fatura}`; porFatura[k] = porFatura[k] || { gasto: 0, pago: 0 }; porFatura[k].pago += l.valorPara; if (!ultPagFatura[k] || l.data > ultPagFatura[k]) ultPagFatura[k] = l.data; }
     } else if (l.cartaoId) {
       const sinal = l.tipo === 'rec' ? -1 : 1; // estorno no cartão reduz a fatura
       gastoCartao[l.cartaoId] = (gastoCartao[l.cartaoId] || 0) + sinal * l.valor;
@@ -212,7 +212,7 @@ export function criarFin(D, visao = 'pf', mes = mesDe(D.hoje)) {
     const anterior = porFatura[`${k.id}|${addMes(aberta, -1)}`] || { gasto: 0, pago: 0 };
     return { ...k, usado, pct: k.limite > 0 ? Math.round(usado / k.limite * 100) : null, livre: k.limite > 0 ? r2(k.limite - usado) : null,
       aberta, faturaAberta: r2(fa.gasto - fa.pago), vencAberta: k.fechamento ? vencimentoDe(k, aberta) : null,
-      anteriorPendente: r2(anterior.gasto - anterior.pago), vencAnterior: k.fechamento ? vencimentoDe(k, addMes(aberta, -1)) : null, configurado: !!(k.fechamento && k.vencimento) };
+      anteriorPendente: r2(anterior.gasto - anterior.pago), faturaAnterior: addMes(aberta, -1), anteriorPagaEm: anterior.gasto > 0 && anterior.pago >= anterior.gasto - 0.01 ? ultPagFatura[`${k.id}|${addMes(aberta, -1)}`] || null : null, vencAnterior: k.fechamento ? vencimentoDe(k, addMes(aberta, -1)) : null, configurado: !!(k.fechamento && k.vencimento) };
   });
 
   // Mês: receitas, despesas, retiradas
@@ -282,7 +282,7 @@ export function criarFin(D, visao = 'pf', mes = mesDe(D.hoje)) {
   };
   const lancsMes = doMes.filter((l) => l.tipo === 'transf' ? (visao === 'tudo' || naVisao(pessoaDe(l.de)) || naVisao(pessoaDe(l.para))) : naVisao(pessoaLanc(l)))
     .sort((a, b) => b.data.localeCompare(a.data) || b.atualizadoEm.localeCompare(a.atualizadoEm))
-    .map((l) => { const t = topo(l.categoriaId); return { ...l, sub: descLanc(l), cor: l.tipo === 'transf' ? '#C4B5FD' : t ? tom(t.hue, 0) : l.tipo === 'rec' ? '#3FD0A0' : '#94A3BF',
+    .map((l) => { const t = topo(l.categoriaId); return { ...l, sub: descLanc(l), catNome: t?.nome || '', cor: l.tipo === 'transf' ? '#C4B5FD' : t ? tom(t.hue, 0) : l.tipo === 'rec' ? '#3FD0A0' : '#94A3BF',
       mostra: l.tipo === 'transf' ? l.valorDe : (l.valorBRL ?? l.valor), moedaTxt: l.tipo !== 'transf' && l.moeda === 'USD' ? fmtU(l.valor) : (l.tipo === 'transf' && l.de?.moeda === 'USD' ? fmtU(l.valorDe) + ' → ' + fmtR(l.valorPara) : '') }; });
 
   // Metas (caixinhas com meta)

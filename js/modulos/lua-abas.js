@@ -74,14 +74,29 @@ export const LuaSaude = {
     async function excluir(r, nome) { if (await confirmar({ titulo: 'Excluir', texto: `Excluir ${nome}?`, ok: 'Excluir', perigo: true })) { await L.excluirReg(r.id); sn.aberto = false; ex.aberto = false; } }
     const escovar = async () => { if (D.value.escov.some((e) => e.data === hojeStr())) return avisar('Já registrada hoje'); await L.salvarReg({ tipo: 'escovacao', data: hojeStr() }); avisar('Escovação registrada 🦷'); };
     const bucal = computed(() => { const e = D.value.escov; const d30 = e.filter((x) => x.data > somaDias(hojeStr(), -30)).length; let seq = 0; for (let d = e.some((x) => x.data === hojeStr()) ? hojeStr() : somaDias(hojeStr(), -1); e.some((x) => x.data === d); d = somaDias(d, -1)) seq++; return { d30, seq, ult: e[0]?.data || null }; });
+    // Enfermaria da Farejadora (Fase 9): contagem regressiva dos próximos cuidados e doses dos últimos 7 dias
+    const cronos = computed(() => D.value.prev.filter((p) => p.proxima).slice(0, 6).map((p) => ({ k: p.id, ic: L.CATS[p.cat]?.ic || '🐾', t: p.nome, d: p.proxima, dias: p.dias, sub: (L.CATS[p.cat]?.n || '') + (p.intervaloDias ? ' · a cada ' + (p.intervaloDias % 30 === 0 ? p.intervaloDias / 30 + ' mês(es)' : p.intervaloDias + ' dias') : '') })));
+    const doses7 = computed(() => {
+      const dias = Array.from({ length: 7 }, (_, i) => somaDias(hojeStr(), i - 6)), R = regs.value.filter((r) => !r.excluido && r.tipo === 'dose');
+      return D.value.planos.filter((p) => p.cat === 'remedio' && p.ativo !== false && (p.horarios || []).length && (!p.fim || p.fim >= dias[0])).map((p) => ({ id: p.id, nome: p.nome + (p.dose ? ' ' + p.dose : ''), hs: p.horarios.join(' e '),
+        dias: dias.map((d) => ((p.inicio && d < p.inicio) || (p.fim && d > p.fim) ? 'x' : p.horarios.every((h) => R.some((r) => r.planoId === p.id && r.data === d && r.hora === h)) ? 'ok' : d === hojeStr() ? 'hoje' : 'falta')) }));
+    });
+    const mesSemAtraso = computed(() => doses7.value.length && doses7.value.every((x) => !x.dias.includes('falta')) && !D.value.prev.some((p) => p.dias < 0));
     const menu = ref(false);
     usarFab((aba) => { if (aba === 'saude') menu.value = true; });
     const escolher = (k) => { menu.value = false; ({ prev: () => abrirPlano(null), trat: () => abrirTr(null), peso: () => { Object.assign(ps, { aberto: true, data: hojeStr(), kg: '' }); }, sint: () => abrirSn(null), exame: () => abrirEx(null) })[k](); };
     return { D, perfil, sec, irSec, pl, abrirPlano, salvarPlano, excluirPlano, sug, abrirSug, aplicarSug, ap, abrirAp, salvarAp, historico, prevPlanos, tr, abrirTr, salvarTr, encerrarTr, dosesDe, adesao,
-      ps, salvarPeso, pesoGraf, sn, abrirSn, salvarSn, ex, abrirEx, salvarEx, excluir, escovar, bucal, menu, escolher, CATS: L.CATS, fd, fda, fR, fmtNum };
+      cronos, doses7, mesSemAtraso, ps, salvarPeso, pesoGraf, sn, abrirSn, salvarSn, ex, abrirEx, salvarEx, excluir, escovar, bucal, menu, escolher, CATS: L.CATS, fd, fda, fR, fmtNum };
   },
   template: `
   <div class="lua-s pilha">
+    <section v-if="cronos.length" class="lua-pag"><h3 class="lua-tit">Próximos cuidados</h3>
+      <div class="lfz-cronos"><div v-for="x in cronos" :key="x.k" class="lfz-crono" :class="{ perto: x.dias <= 14 && x.dias >= 0, atras: x.dias < 0 }"><div class="lua-tit-l"><b>{{ x.ic }} {{ x.t }}</b><b class="num">{{ x.dias < 0 ? 'atrasado' : x.dias === 0 ? 'hoje' : x.dias + ' d' }}</b></div><small>{{ x.sub }} · {{ fd(x.d) }}</small><span class="lfz-bar"><i :style="{ width: Math.max(4, 100 - Math.min(100, Math.max(0, x.dias) / 60 * 100)) + '%' }"></i></span></div></div>
+    </section>
+    <section v-if="doses7.length" class="lua-pag"><h3 class="lua-tit">Remédios contínuos · últimos 7 dias</h3>
+      <div v-for="x in doses7" :key="x.id" class="lfz-dose"><span><b>{{ x.nome }}</b><small>{{ x.hs }}</small></span><span class="lfz-dots"><i v-for="(d, i) in x.dias" :key="i" :class="d" :title="d === 'ok' ? 'todas as doses' : d === 'falta' ? 'faltou dose' : ''"></i></span></div>
+      <small :class="mesSemAtraso ? 'lfz-ok' : 'suave'">{{ mesSemAtraso ? 'Sem atraso na semana: a caminho do Guardião da Lua' : 'Um mês inteiro sem atraso rende o troféu Guardião da Lua' }}</small>
+    </section>
     <div class="lua-chips"><button v-for="[k, n] in [['prev','Vacinas e preventivos'],['trat','Remédios'],['peso','Peso'],['sint','Sintomas'],['exame','Exames'],['bucal','Bucal']]" :key="k" :class="{ on: sec===k }" @click="irSec(k)">{{ n }}</button></div>
 
     <template v-if="sec==='prev'">
