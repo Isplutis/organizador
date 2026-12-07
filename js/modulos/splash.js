@@ -11,7 +11,7 @@ export default {
     const d = new Date(), per = periodo(d.getHours() * 60 + d.getMinutes());
     const reg = (() => { try { return Math.min(10, Math.max(1, +localStorage.getItem('regiaoAtual') || 1)); } catch { return 1; } })();
     const pc = window.innerWidth >= 900;
-    const img = 'img/abertura/' + (reg > 1 ? 'r' + reg + '-' : '') + (pc ? 'pc-' : '') + per + '.webp';
+    const img = 'img/abertura/r' + reg + '-' + (pc ? 'pc-' : '') + per + '.webp'; // todas as regiões, inclusive o Vale, no estilo do jogo
     const linha = ref('Região ' + reg + ' · ' + REGIOES[reg - 1]);
     const saindo = ref(false);
     onMounted(async () => {
