@@ -1,5 +1,5 @@
 // Tela de abertura (v2.2, 07/12): "DEPOIS DA QUEDA" sobre a paisagem da região atual na hora do dia.
-// Só quando o app é aberto do zero (uma vez por sessão); some sozinha em ~2 s, um toque pula.
+// Só quando o app é aberto do zero (uma vez por sessão); some sozinha em 10 s, um toque pula.
 import { ref, onMounted } from '../../lib/vue.esm-browser.prod.js';
 import { db } from '../db.js';
 import { periodo } from './abertura.js';
@@ -17,7 +17,7 @@ export default {
     onMounted(async () => {
       try { const j = await db.meta.get('jogo'); if (j?.inicio) { const hoje = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; const n = Math.round((new Date(hoje + 'T12:00') - new Date(j.inicio + 'T12:00')) / 864e5) + 1; if (n > 0) linha.value += ' · Dia ' + n; } } catch { /* sem jornada */ }
     });
-    let t = setTimeout(() => sair(), 2200);
+    let t = setTimeout(() => sair(), 10000); // 10 s para ver a paisagem; um toque pula
     function sair() { if (saindo.value) return; clearTimeout(t); saindo.value = true; setTimeout(() => emit('fim'), 450); }
     return { img, linha, saindo, sair };
   },

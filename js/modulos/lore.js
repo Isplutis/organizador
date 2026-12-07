@@ -39,7 +39,11 @@ export default {
     const tempo = computed(() => linhaDoTempo(E.value, jogo.value?.inicio));
     const semanas = computed(() => diarioSemanas(E.value, jogo.value?.inicio, hoje));
     const retros = computed(() => retrospectivas(E.value, jogo.value?.inicio, hoje));
-    return { tempo, semanas, retros, capituloPais, aba, irAba, jogo, regioes, lidos, aberta, trad, estante, viajante, relatorios, fd };
+    // paisagens das regiões já alcançadas (as mesmas da tela de abertura), nos 4 horários
+    const PER = [['amanhecer', 'Amanhecer'], ['dia', 'Dia'], ['entardecer', 'Entardecer'], ['noite', 'Noite']];
+    const paisagens = computed(() => REGIOES.map((nome, r) => ({ r, nome, ok: alcance.value >= 0 && r <= regAtual.value })));
+    const ver = ref(null);
+    return { PER, paisagens, ver, tempo, semanas, retros, capituloPais, aba, irAba, jogo, regioes, lidos, aberta, trad, estante, viajante, relatorios, fd };
   },
   template: `
   <section class="pilha fz lo">
@@ -77,6 +81,11 @@ export default {
     <Arquivo v-else-if="aba==='radio'"></Arquivo>
 
     <template v-else>
+      <section class="fz-card"><div class="fz-tl"><span class="tj-et" style="color:#C9B48A">PAISAGENS</span><small>{{ paisagens.filter((p) => p.ok).length }}/10</small></div>
+        <div v-for="g in paisagens" :key="g.r" class="lo-pais"><b>{{ g.ok ? g.nome : '🔒 Região ' + (g.r + 1) }}</b>
+          <div v-if="g.ok" class="lo-pais-g"><button v-for="[k, n] in PER" :key="k" :style="{ backgroundImage: 'url(img/abertura/r' + (g.r + 1) + '-' + k + '.webp)' }" :aria-label="g.nome + ', ' + n" @click="ver = { src: 'img/abertura/r' + (g.r + 1) + '-' + k + '.webp', t: g.nome + ' · ' + n }"><small>{{ n }}</small></button></div>
+          <small v-else class="fz-mut">abre quando você chegar</small></div></section>
+      <div v-if="ver" class="lo-ver" role="dialog" :aria-label="ver.t" @click="ver = null"><div :style="{ backgroundImage: 'url(' + ver.src + ')' }"></div><span>{{ ver.t }} · toque para fechar</span></div>
       <section class="fz-card"><div class="fz-tl"><span class="tj-et" style="color:#E0A458">DIÁRIO DA SEMANA</span><small>{{ semanas.length }}</small></div>
         <p v-if="!semanas.length" class="fz-mut">🔒 Todo domingo, uma página da semana que passou.</p>
         <div v-for="w in semanas.slice(0, 12)" :key="w.dom" class="lo-sem"><small class="tj-et" style="color:#B3AA9C">{{ fd(w.dom).slice(0, 5) }} A {{ fd(w.fim).slice(0, 5) }}</small><p class="lo-diario">"{{ w.txt }}"</p></div></section>

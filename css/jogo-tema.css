@@ -974,3 +974,8 @@ html[data-regiao='10'] .mo-cena { background-image: url(../img/jogo/cena-r10.web
 .spl-t p { margin: 6px 0 0; font: 500 12px Inter, system-ui, sans-serif; letter-spacing: .2em; color: #E6DCC8; text-transform: uppercase; }
 .spl-hint { position: absolute; bottom: calc(28px + env(safe-area-inset-bottom)); left: 0; right: 0; text-align: center; font: 500 11px Inter, sans-serif; letter-spacing: .2em; color: #B3AA9C; text-transform: uppercase; }
 @media (prefers-reduced-motion: reduce) { .spl, .spl-bg, .spl-t { animation: none; } }
+
+.lo-pais { display: flex; flex-direction: column; gap: 6px; padding: 8px 0; border-top: 1px solid rgba(236,230,220,.07); } .lo-pais b { font-size: 14px; }
+.lo-pais-g { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.lo-pais-g button { aspect-ratio: 3 / 4; border-radius: 10px; border: 1px solid rgba(236,230,220,.15); background: #0B0D10 center / cover; display: flex; align-items: flex-end; justify-content: center; padding: 4px; cursor: pointer; } .lo-pais-g small { font-size: 10px; color: #ECE6DC; text-shadow: 0 1px 4px #000; }
+.lo-ver { position: fixed; inset: 0; z-index: 95; background: #000; cursor: pointer; } .lo-ver div { position: absolute; inset: 0; background: center / contain no-repeat; } .lo-ver span { position: absolute; bottom: calc(24px + env(safe-area-inset-bottom)); left: 0; right: 0; text-align: center; color: #ECE6DC; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; text-shadow: 0 1px 6px #000; }
