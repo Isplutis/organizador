@@ -17,12 +17,14 @@ const T = {
   pos: [
     ['📘', '#F2A24A', 'Manuais do Instituto', '2 semanas seguidas (domingo a sábado) com 5 h de Pós destravam o último posto de cada região.'],
     ['📓', '#B49BE0', 'Caderno da aula', 'Cada página rende Conhecimento; a cada 10, um baú e um fragmento do Arquivo do Farol.'],
+    ['🏛', '#C9A27A', 'Disciplina aprovada', 'Prova lançada e nota 60%+ liberam a Sala do Arquivo no Refúgio (mais Conhecimento por página do caderno).'],
     ['🎓', '#F2C14A', 'Diploma', 'Concluir a Pós libera o troféu "Diploma" e tira a trava da Pós do jogo.']
   ],
   cursos: [
     ['🤖', '#8C9EF0', 'Cursos de IA e dados', 'Cada nível consertado na máquina pensante do porão libera um poder (moral prevista, alertas…).'],
     ['📓', '#B49BE0', 'Caderno da aula', 'Toda aula com página no caderno: Conhecimento + fragmento do Arquivo do Farol.'],
-    ['⏱', '#F2A24A', 'Sessões de foco', 'Cada bloco de Pomodoro entra na semana e marca a Rotina do curso.']
+    ['⏱', '#F2A24A', 'Sessões de foco', 'Cada bloco de Pomodoro entra na semana e marca a Rotina do curso.'],
+    ['📣', '#E0A458', 'Cursos de marketing', 'Com uma aula feita, os comerciantes trazem itens novos ao Mercador.']
   ],
   alemao: [
     ['📻', '#6FB3C8', 'Trechos dos postos 4 e 7', 'Decifre 4 de 5 trechos em alemão para seguir viagem.'],
@@ -39,7 +41,7 @@ const T = {
     ['🖼', '#E2B6C4', 'Meu sonho', 'A meta escolhida como sonho aparece com a foto na Ficha.']
   ],
   hobbies: [
-    ['📚', '#E2B6C4', 'Livro terminado', `+${LAZER.livroFim.xp} XP, baú e +15 Laço.`],
+    ['📚', '#E2B6C4', 'Livro terminado', `+${LAZER.livroFim.xp} XP, baú, +15 Laço e uma página na Estante do Refúgio (Diário do Vale).`],
     ['🎬', '#E0A458', 'Série terminada', `+${LAZER.serieFim.xp} XP e baú; com a Lavinia vai para o Laço.`],
     ['🍿', '#F2A24A', 'Lazer do dia', 'Filme, episódio e leitura marcados no Refúgio rendem XP extra (com limite por dia).'],
     ['🏆', '#8FC27A', 'Troféus', '"Sessão a dois" (10) e "Cinema no Refúgio" (52) com a Lavinia; "Promessa do ano" ao bater um desafio — a capa você escolhe na Ficha.']
@@ -47,6 +49,8 @@ const T = {
   financas: [
     ['⛽', '#8FC27A', 'Dia dentro do "posso gastar"', '+Combustível (pilar Comércio).'],
     ['🎁', '#F2A24A', 'Mês dentro do plano', 'Baú no fechamento do mês.'],
+    ['📉', '#E8695C', 'Limite estourado', 'Enquanto o mês não vira, o Mercador cobra 25% a mais.'],
+    ['📈', '#8FC27A', 'Saúde financeira 70+', 'Mês fechado com nota 70 ou mais: +5 de moral no 1º dia do mês seguinte.'],
     ['🛒', '#E0A458', 'Recompensas do Mercador', 'Trocas com dinheiro reservam o valor aqui, para o prêmio ser sem culpa.']
   ]
 };

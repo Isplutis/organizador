@@ -31,7 +31,8 @@ export const ESTRUTURAS = {
   radio: { nome: 'Rádio', custo: ['sucata', 'conhecimento'] },
   biblioteca: { nome: 'Biblioteca', custo: ['conhecimento', 'comida'] },
   canil: { nome: 'Canil da Lua', custo: ['laco', 'sucata'] },
-  muralha: { nome: 'Muralha', custo: ['sucata', 'comida'] }
+  muralha: { nome: 'Muralha', custo: ['sucata', 'comida'] },
+  arquivo: { nome: 'Sala do Arquivo', custo: ['conhecimento', 'sucata'], requer: 'disciplina' } // Fase 6: liberada por disciplina da Pós aprovada (60%+)
 };
 export const CUSTO_NIVEL = [60, 150, 300];               // de cada um dos dois recursos
 export const CONSERTO = 0.3;                              // fração do custo do nível, em Sucata
@@ -39,7 +40,7 @@ export const CONSERTO = 0.3;                              // fração do custo d
 export const EFEITO = {
   horta: [0, 0.1, 0.2, 0.3], filtro: [0, 0.1, 0.2, 0.3], biblioteca: [0, 0.1, 0.2, 0.3],
   enfermaria: [0, 0.25, 0.35, 0.5], oficina: [0, 0.25, 0.5, 0.75], canil: [0, 0.02, 0.04, 0.06],
-  muralha: [0, 1, 1, 2], gerador: [0, 1, 2, 3]
+  muralha: [0, 1, 1, 2], gerador: [0, 1, 2, 3], arquivo: [0, 0.5, 1, 1.5]
 };
 
 export const REGIOES = ['O Vale', 'Rodovia Morta', 'Cidade Afundada', 'Floresta Silenciosa', 'O Hospital', 'Zona Ferrugem', 'Metrô', 'Deserto de Vidro', 'Porto Cinza', 'Serra do Sinal'];
@@ -104,6 +105,7 @@ export const TOME_REGIAO = (r) => (r < 3 ? ['m1', 'm1', 'm1'] : r < 6 ? ['m1', '
 
 // ---------- Refúgio: lore e descrição dos efeitos ----------
 export const ESTRUTURA_INFO = {
+  arquivo: { lore: 'Prateleiras com os manuais do Instituto que você já domina. Só abre para quem passou na prova.', efeito: (n) => `+${[0, 50, 100, 150][n]}% de Conhecimento por página do caderno` },
   horta: { lore: 'Terra boa ao pé da torre. O que nasce aqui não precisa ser saqueado.', efeito: (n) => `+${[0, 10, 20, 30][n]}% de Comida` },
   filtro: { lore: 'Areia, carvão e paciência: água limpa todo dia.', efeito: (n) => `+${[0, 10, 20, 30][n]}% de Água` },
   gerador: { lore: 'Um motor velho que ainda gira. Energia é tempo livre.', efeito: (n) => `+${n} dia(s) de descanso extra por mês` },
@@ -129,8 +131,13 @@ export const MERCADOR = [
   { id: 'l-osso', tipo: 'lua', nome: 'Osso de verdade', preco: { comida: 25 }, lore: 'Ela vai enterrar no canto da horta.' },
   { id: 'e-lanterna', tipo: 'equip', nome: 'Lanterna do batedor', preco: { combustivel: 45 }, lore: 'Luz curta e baixa, para não chamar os Ocos.' },
   { id: 'e-mochila', tipo: 'equip', nome: 'Mochila reforçada', preco: { sucata: 60 }, lore: 'Cabe o mapa, o cantil e a ração da Lua.' },
-  { id: 'e-binoculo', tipo: 'equip', nome: 'Binóculo da torre', preco: { conhecimento: 30, sucata: 30 }, lore: 'Dá para ver a Névoa chegando.' }
+  { id: 'e-binoculo', tipo: 'equip', nome: 'Binóculo da torre', preco: { conhecimento: 30, sucata: 30 }, lore: 'Dá para ver a Névoa chegando.' },
+  // trazidos pelos comerciantes quando você estuda marketing (curso de tráfego/marketing com pelo menos uma aula feita)
+  { id: 'm-megafone', tipo: 'equip', nome: 'Megafone do pregoeiro', preco: { combustivel: 40, sucata: 20 }, lore: 'Os comerciantes ouvem de longe que o Refúgio está aberto.', requer: 'marketing' },
+  { id: 'm-placa', tipo: 'equip', nome: 'Placa pintada do Refúgio', preco: { sucata: 35, laco: 15 }, lore: 'Letras grandes na estrada: "TROCAS AQUI".', requer: 'marketing' },
+  { id: 'm-t-pregoeiro', tipo: 'titulo', nome: 'Pregoeiro do Posto', preco: { combustivel: 70 }, lore: 'Sabe vender até chuva no deserto de vidro.', requer: 'marketing' }
 ];
+export const MERCADOR_CARO = 1.25; // limite de gasto estourado em Finanças no mês: Mercador 25% mais caro até o mês virar
 export const TIPOS_MERCADOR = { titulo: 'Títulos', lua: 'Para a Lua', equip: 'Equipamento' };
 // recompensas reais: preço em recursos (qualquer tipo); referência R$ 1 ≈ 2 recursos
 export const REAL_POR_REAL = 2;

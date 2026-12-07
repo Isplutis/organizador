@@ -117,12 +117,19 @@ export async function registrarJogo(fin, plano, hoje, rendaPadrao) {
     const porDia = Math.max(0, (renda - fixas - acum) / (dias - d + 1)); acum += gasto;
     const ok = gasto <= porDia; if (m.dias[s] !== ok) { m.dias[s] = ok; mudou = true; }
   }
+  // Fase 6: algum limite do mês estourado deixa o Mercador do jogo mais caro (o jogo só recebe sim/não)
+  const est = limites(fin).some((x) => x.pct > 100); m.estouro ||= {};
+  if (!!m.estouro[fin.mes] !== est) { m.estouro[fin.mes] = est; mudou = true; }
   if (mudou) await db.meta.put({ ...m, chave: 'finJogo', atualizadoEm: agora() });
 }
 // mês anterior fechado dentro do plano (todas as categorias com limite abaixo de 100% e gasto total ≤ renda − fixas)
-export async function registrarMes(finAnt, plano) {
+export async function registrarMes(finAnt, plano, saudeMes = null) {
   if (!finAnt || !plano?.renda) return;
   const ok = limites(finAnt).every((x) => x.pct <= 100) && finAnt.despesas <= plano.renda;
   const m = (await db.meta.get('finJogo')) || { chave: 'finJogo', dias: {}, meses: {} };
-  if (m.meses[finAnt.mes] !== ok) { m.meses[finAnt.mes] = ok; await db.meta.put({ ...m, chave: 'finJogo', atualizadoEm: agora() }); }
+  let mudou = false;
+  if (m.meses[finAnt.mes] !== ok) { m.meses[finAnt.mes] = ok; mudou = true; }
+  // Fase 6: saúde financeira 70+ no mês fechado = bônus de moral no 1º dia do mês seguinte (o jogo só recebe sim/não)
+  if (saudeMes) { m.saude70 ||= {}; const s70 = saudeMes >= 70; if (!!m.saude70[finAnt.mes] !== s70) { m.saude70[finAnt.mes] = s70; mudou = true; } }
+  if (mudou) await db.meta.put({ ...m, chave: 'finJogo', atualizadoEm: agora() });
 }

@@ -1,5 +1,5 @@
 // Rotina em calendário (Fase 4): Grade do dia (blocos por hora, estilo Teams), Semana e Mês (Histórico + humor + Constância).
-import { ref, computed, inject } from '../../lib/vue.esm-browser.prod.js';
+import { ref, computed, inject, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
 import { avisar } from '../ui.js';
 import * as R from '../servicos/rotina-servico.js';
@@ -8,6 +8,8 @@ import { AREAS } from '../jogo/config.js';
 import Semana from './rotina-semana.js';
 import Historico from './rotina-historico.js';
 import Falhas from './rotina-falhas.js';
+import { jogoVivo } from '../jogo/jogo-servico.js';
+import { MORAL, ID_PASSEIO } from '../jogo/config.js';
 
 const H0 = 5, PX = 52; // grade começa às 05:00; 52 px por hora
 const SIG = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -62,10 +64,45 @@ export const RotGrade = {
 };
 
 // Dia = Lista (To-Do de sempre) ou Grade
+// ---------- Agora e números do dia (Fase 6) ----------
+export const RotAgora = {
+  setup() {
+    const r = inject('rot');
+    const { estado: EJ, jogo } = jogoVivo(r.calc);
+    const min = ref(new Date().getHours() * 60 + new Date().getMinutes()); const t = setInterval(() => { min.value = new Date().getHours() * 60 + new Date().getMinutes(); }, 60000);
+    onUnmounted(() => clearInterval(t));
+    const bl = computed(() => (r.calc.value ? blocosDoDia(r.calc.value, r.hoje.value) : []));
+    const feitos = computed(() => bl.value.filter((b) => b.feito).length);
+    const agora = computed(() => {
+      const p = bl.value.filter((b) => !b.feito && !b.falhou), c = p.filter((b) => b.hora).sort((a, b) => a.hora.localeCompare(b.hora));
+      const x = c.find((b) => hm(b.hora) + b.dur >= min.value) || c[c.length - 1] || p[0]; if (!x) return null;
+      const d = x.hora ? hm(x.hora) - min.value : null;
+      return { ...x, quando: d == null ? 'sem horário' : d > 0 ? 'em ' + (d >= 60 ? Math.floor(d / 60) + 'h' + String(d % 60).padStart(2, '0') : d + ' min') : d > -30 ? 'agora' : 'atrasada', atrasada: d != null && d < -30, foco: areaDe(x.o) === 'foco' };
+    });
+    const nums = computed(() => {
+      const E = EJ.value, H = E?.historico || [];
+      const h = H.find((x) => x.data === r.hoje.value);
+      let firmes = 0; for (let i = H.length - 1; i >= 0; i--) { const x = H[i]; if (x.data >= r.hoje.value || x.descanso || x.viagem) continue; if (x.moral != null && x.moral >= MORAL.firme) firmes++; else break; }
+      return { moral: h?.moral ?? null, firmes, jornada: !!jogo.value?.inicio };
+    });
+    async function cumprir(b) { if (b.o.a.id === ID_PASSEIO) { sessionStorage.setItem('luaAba', 'hoje'); location.hash = '#lua'; return; } await R.marcar(r.hoje.value, b.o.a.id, b.o.horaOrig ?? b.o.hora, 'f'); avisar('✓ ' + b.real); }
+    const estudar = () => { location.hash = '#evolucao'; };
+    return { bl, feitos, agora, nums, cumprir, estudar };
+  },
+  template: `
+  <div class="ra">
+    <div class="ra-nums"><div><b>{{ feitos }} de {{ bl.length }}</b><small>missões feitas</small></div><div><b :class="nums.moral == null ? '' : nums.moral >= 70 ? 'ok' : nums.moral >= 45 ? 'alerta' : 'neg'">{{ nums.moral ?? '–' }}</b><small>{{ nums.jornada ? 'moral prevista' : 'moral (jornada não começou)' }}</small></div><div><b>{{ nums.firmes }}</b><small>dias firmes seguidos</small></div></div>
+    <section v-if="agora" class="ra-agora" :class="{ atras: agora.atrasada }"><span class="tj-et">{{ agora.atrasada ? 'ATRASADA' : 'AGORA' }}</span>
+      <b>{{ agora.nome }}</b><small>{{ agora.real !== agora.nome ? agora.real + ' · ' : '' }}{{ agora.hora ? agora.hora + ' · ' : '' }}{{ agora.quando }}</small>
+      <div class="ra-bts"><button class="tj-btn" @click="cumprir(agora)">✓ Cumprir</button><button v-if="agora.foco" class="tj-btn2" @click="estudar">▶ Sessão de estudo</button></div></section>
+    <section v-else-if="bl.length" class="ra-agora feito"><span class="tj-et">TURNO COMPLETO</span><b>Tudo cumprido hoje.</b></section>
+  </div>`
+};
+
 export const RotDia = {
-  components: { Semana, RotGrade },
+  components: { Semana, RotGrade, RotAgora },
   setup() { const modo = ref(localStorage.getItem('rotinaModoDia') || 'lista'); const ir = (m) => { modo.value = m; try { localStorage.setItem('rotinaModoDia', m); } catch { /* ok */ } }; return { modo, ir }; },
-  template: `<div class="pilha"><div class="seg-visao rc-modo"><button :class="{ ativo: modo === 'lista' }" @click="ir('lista')">Lista</button><button :class="{ ativo: modo === 'grade' }" @click="ir('grade')">Grade por hora</button></div>
+  template: `<div class="pilha"><RotAgora></RotAgora><div class="seg-visao rc-modo"><button :class="{ ativo: modo === 'lista' }" @click="ir('lista')">Lista</button><button :class="{ ativo: modo === 'grade' }" @click="ir('grade')">Grade por hora</button></div>
     <Semana v-if="modo === 'lista'"></Semana><RotGrade v-else></RotGrade></div>`
 };
 

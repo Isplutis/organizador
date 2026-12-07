@@ -121,6 +121,7 @@ export function simular(dias, livro = [], opcoes = {}) {
       let r = i.rec ?? (i.chamado ? REC.chamado[i.chamado] : i.passeio ? REC.passeio : REC.rotina);
       if (rec === 'comida') r *= 1 + ef('horta');
       if (rec === 'agua') r *= 1 + ef('filtro');
+      if (String(i.id).startsWith('caderno|')) r *= 1 + ef('arquivo');
       x = Math.round(x); r = Math.round(r);
       xpDia += x; E.atributos[area] += x; ganhar(rec, r);
       const chance = i.bau ? 1 : i.chamado ? BAU[i.chamado] : i.passeio ? BAU.passeio + ef('canil') : BAU.rotina;
@@ -133,7 +134,9 @@ export function simular(dias, livro = [], opcoes = {}) {
     }
 
     const fechado = dia.fechado !== false;
-    const moral = moralDia(dia.itens); // hoje: o pendente conta como ainda não feito (a moral sobe ao longo do dia)
+    const m0 = moralDia(dia.itens); // hoje: o pendente conta como ainda não feito (a moral sobe ao longo do dia)
+    const bonusMoral = dia.itens.reduce((a, i) => a + (i.feito && i.moral ? i.moral : 0), 0); // ex.: saúde financeira 70+ no mês anterior
+    const moral = m0 == null ? m0 : Math.min(100, m0 + bonusMoral);
     E.historico.push({ data: dia.data, moral, descanso, aberto: !fechado });
 
     if (fechado) {

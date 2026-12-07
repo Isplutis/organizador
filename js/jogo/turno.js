@@ -230,6 +230,9 @@ export default {
     const planoProx = vivo(async () => ((await db.meta.get('finPlanos'))?.meses || []).includes(proxMes), true);
     const lembrarPlano = computed(() => +hoje.slice(8, 10) >= 25 && !planoProx.value);
     const nomeProx = new Date(proxMes + '-15T12:00').toLocaleDateString('pt-BR', { month: 'long' });
+    // Fase 6: livros terminados viram páginas do Diário do Vale (estante do Refúgio)
+    const estanteDb = vivo(() => db.pLeituras.toArray(), []);
+    const estante = computed(() => estanteDb.value.filter((l) => !l.excluido && l.tipo === 'livro' && l.status === 'concluido' && l.fim && (!jogo.value?.inicio || l.fim >= jogo.value.inicio)).sort((a, b) => b.fim.localeCompare(a.fim)));
     const irPlanejar = () => { sessionStorage.setItem('finAba', 'planejar'); emit('ir', 'financas'); };
     // Estudos (Fase 5): desafio diário de xadrez e revisões do caderno lembrados no Turno
     const eDes = vivo(() => db.eDesafio.toArray(), []), eNot = vivo(() => db.eNotas.toArray(), []);
@@ -238,7 +241,7 @@ export default {
     const casaInfo = vivo(async () => ({ triagem: !!(await db.meta.get('casaTriagem')), tarefas: (await db.casaTarefas.toArray()).filter((t) => !t.excluido).length, reserva: (await db.casaTarefas.toArray()).filter((t) => !t.excluido && t.reserva).length }), { triagem: true, tarefas: 0, reserva: 0 });
     // ---------- Rádio: pendentes (selo na barra de baixo) ----------
     watch(() => radioHoje.value.filter((x) => !x.feito && !x.adiado).length, (n) => window.dispatchEvent(new CustomEvent('radio-pendentes', { detail: n })), { immediate: true });
-    return { estudoPend, irEstudo, lembrarPlano, nomeProx, irPlanejar, casaInfo, agora, turnoHoje, feitosHoje, nMissoes: computed(() => missoes.value.length), cumprir, focar, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, vocab, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
+    return { estante, estudoPend, irEstudo, lembrarPlano, nomeProx, irPlanejar, casaInfo, agora, turnoHoje, feitosHoje, nMissoes: computed(() => missoes.value.length), cumprir, focar, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, vocab, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
       E, jogo, diaN, faixaSem, faixaHoje, lavinia, LUA, recursos, posto, ultimo, descansoHoje, descansoValeu, dash, comecar, descansar, cfg, abrirCfg, salvarCfg, voltarApresentacao, MORAL, fmtData };
   },
   template: `
@@ -304,7 +307,7 @@ export default {
           <button v-if="estudoPend.rev" class="tj-ms" @click="irEstudo('rev')"><span class="tj-ck2"></span><span class="tj-ms-t"><b>Revisar {{ estudoPend.rev }} pergunta{{ estudoPend.rev > 1 ? 's' : '' }} do caderno</b><small>Arquivo do Farol · repetição espaçada</small></span></button>
         </section>
         <section class="tj-base">
-          <div class="tj-nv-l"><h3>A base</h3><span>{{ base.length }} DE 9 ESTRUTURAS</span></div>
+          <div class="tj-nv-l"><h3>A base</h3><span>{{ base.length }} CONSTRUÍDA{{ base.length === 1 ? '' : 'S' }}</span></div>
           <div class="tj-base-l">
             <span v-for="b in base" :key="b.k" class="tj-est" :class="{ dano: b.dano }"><b>{{ b.nome }}</b><small>{{ b.dano ? 'danificada!' : 'nível ' + b.nivel }}</small></span>
             <span v-if="!base.length" class="tj-txt">Nenhuma estrutura ainda. Junte recursos e construa a primeira.</span>
@@ -336,7 +339,9 @@ export default {
           <p v-if="maq.n && maq.prox" class="tj-txt">Próximo nível: <b>{{ maq.prox.nome }}</b> → {{ maq.prox.poder }}.</p>
         </div>
         <section v-if="capitulo" class="tj-diario"><span class="tj-et" style="color:#6FB3C8">DIÁRIO DO VALE · CAPÍTULO {{ capitulo.n }}</span><h3>{{ capitulo.titulo }}</h3>
-          <p>"{{ capitulo.texto }}"</p><small v-if="capitulo.prox">{{ capitulo.prox }}</small></section>
+          <p>"{{ capitulo.texto }}"</p><small v-if="capitulo.prox">{{ capitulo.prox }}</small>
+          <div v-if="estante.length" class="tj-estante"><span class="tj-et" style="color:#E2B6C4">ESTANTE DO REFÚGIO · {{ estante.length }} LIVRO{{ estante.length > 1 ? 'S' : '' }}</span>
+            <p v-for="l in estante.slice(0, 3)" :key="l.id">"Li <b>{{ l.titulo }}</b> à luz da fogueira{{ l.comLavinia ? ', com a Lavinia' : '' }}.{{ l.nota ? ' ' + '★'.repeat(l.nota) : '' }}{{ l.comentario ? ' ' + l.comentario : '' }}"</p></div></section>
         </template>
         <div v-if="secao === 'radio'" class="tj-radio">
           <div class="tj-rd-cab"><span class="tj-et">RÁDIO DE HOJE</span><span class="tj-rd-links"><button v-if="casaInfo.triagem" class="tj-link" @click="$emit('ir', 'reserva')">Reserva ({{ casaInfo.reserva }})</button><button class="tj-link" @click="lista = true">Chamados ({{ ativos.length }})</button></span></div>

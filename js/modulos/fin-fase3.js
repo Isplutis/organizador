@@ -36,9 +36,11 @@ export const FinHoje = {
     // o jogo só fica sabendo se cada dia ficou dentro do "posso gastar" (sem valores)
     watch([finAtual, plano, rendaPadrao], () => { P.registrarJogo(finAtual.value, plano.value, hoje, rendaPadrao.value).catch(() => {}); }, { immediate: true });
     const planoAnt = vivo(async () => (await db.fPlanos.get(P.idPlano(F.addMes(mesAtual, -1), visao.value))) || null, null);
-    watch([finAnt, planoAnt], () => { P.registrarMes(finAnt.value, planoAnt.value).catch(() => {}); }, { immediate: true });
+    const sdAnt = computed(() => { const mA = F.addMes(mesAtual, -1); try { return P.saude({ fin: finAnt.value, finAnt: finDe(F.addMes(mesAtual, -2)), invest: invest.value, lancs: D.lancs.value, hoje: mA + '-' + String(F.diasNoMes(mA)).padStart(2, '0') }).total; } catch { return null; } });
+    watch([finAnt, planoAnt, sdAnt], () => { P.registrarMes(finAnt.value, planoAnt.value, sdAnt.value).catch(() => {}); }, { immediate: true });
     const anel = (v, max = 100) => (v / max * 264).toFixed(0) + ' 264';
-    return { pendBanco, h, lim, sd, prox, R, irAba, plano, anel, nomeMes: F.nomeMes, mesAtual };
+    const tudo = computed(() => { const f = finAtual.value; if (!f) return null; const fat = (f.cartoes || []).reduce((a, k) => a + (k.faturaAberta || 0) + Math.max(0, k.anteriorPendente || 0), 0); return { saldo: f.saldoTotal || 0, fatura: fat, contas: (f.contas || []).length }; });
+    return { tudo, pendBanco, h, lim, sd, prox, R, irAba, plano, anel, nomeMes: F.nomeMes, mesAtual };
   },
   template: `
   <div class="f3">
@@ -51,6 +53,9 @@ export const FinHoje = {
       <small>Renda {{ plano ? 'do plano' : 'média (sem plano)' }} {{ R(h.renda) }} − fixas {{ R(h.fixas) }} − dia a dia {{ R(h.ateOntem) }}, ÷ dias que faltam. Caixinhas não entram.</small>
     </section>
     <section v-else-if="h" class="f3-card"><span class="tj-et">QUANTO POSSO GASTAR HOJE</span><p>Para calcular, preciso saber a renda do mês.</p><button class="tj-btn" @click="irAba('planejar')">Planejar {{ nomeMes(mesAtual) }}</button></section>
+    <section v-if="tudo" class="f3-card"><span class="tj-et">TUDO JUNTO · PESSOAL + EMPRESA</span>
+      <div class="ra-nums f3-tudo"><div><b>{{ R(tudo.saldo) }}</b><small>saldo em {{ tudo.contas }} conta{{ tudo.contas === 1 ? '' : 's' }} (com caixinhas)</small></div><div><b :class="tudo.fatura > 0 ? 'alerta' : 'ok'">{{ R(tudo.fatura) }}</b><small>faturas em aberto</small></div></div>
+      <small>A empresa entra junto: ela só aparece nos impostos e na contabilidade, nos lançamentos e nas fixas.</small></section>
     <section class="f3-card">
       <div class="f3-cab"><span class="tj-et">LIMITES DO MÊS</span><small v-if="lim.filter((x) => x.nivel !== 'ok').length">{{ lim.filter((x) => x.nivel !== 'ok').length }} alerta(s)</small></div>
       <p v-if="!lim.length" class="dica">Nenhum limite definido. <button class="fc-link" @click="irAba('planejar')">Definir em Planejar</button></p>

@@ -2,7 +2,8 @@
 import { ref, computed } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
 import { avisar, confirmar, Modal } from '../ui.js';
-import { MERCADOR, TIPOS_MERCADOR, AREAS, REAL_POR_REAL } from './config.js';
+import { MERCADOR, TIPOS_MERCADOR, AREAS, REAL_POR_REAL, MERCADOR_CARO } from './config.js';
+import { hojeStr } from '../servicos/rotina-servico.js';
 import * as J from './jogo-servico.js';
 
 const RN = Object.fromEntries(Object.values(AREAS).map((a) => [a.recurso, a.rnome]));
@@ -14,7 +15,15 @@ export default {
     const aba = ref('simb');
     const meus = computed(() => J.itensComprados(props.livro));
     const titulo = computed(() => props.jogo?.titulo || 'Batedor do Vale');
-    const grupos = computed(() => Object.entries(TIPOS_MERCADOR).map(([t, nome]) => ({ t, nome, itens: MERCADOR.filter((i) => i.tipo === t).map((i) => ({ ...i, txt: precoTxt(i.preco), tem: !Object.keys(i.preco).length || meus.value.has(i.id), pode: J.podePagar(props.E, i.preco) })) })));
+    // Fase 6: limite estourado em Finanças neste mês = Mercador mais caro; curso de marketing com aula feita = itens novos
+    const finJogo = vivo(() => db.meta.get('finJogo'), null);
+    const caro = computed(() => !!finJogo.value?.estouro?.[hojeStr().slice(0, 7)]);
+    const mult = computed(() => (caro.value ? MERCADOR_CARO : 1));
+    const marketing = vivo(async () => { const cs = (await db.cursos.toArray()).filter((c) => !c.excluido && /tr[aá]fego|marketing|m[ií]dia|an[uú]ncio/i.test(c.nome || '')); if (!cs.length) return false;
+      const ds = new Set((await db.disciplinas.toArray()).filter((d) => cs.some((c) => c.id === d.cursoId)).map((d) => d.id)); const us = new Set((await db.unidades.toArray()).filter((u) => ds.has(u.disciplinaId)).map((u) => u.id));
+      return (await db.aulas.toArray()).some((a) => !a.excluido && a.concluida && us.has(a.unidadeId)); }, false);
+    const precoDe = (p) => Object.fromEntries(Object.entries(p).map(([r, v]) => [r, Math.ceil(v * mult.value)]));
+    const grupos = computed(() => Object.entries(TIPOS_MERCADOR).map(([t, nome]) => ({ t, nome, itens: MERCADOR.filter((i) => i.tipo === t && (!i.requer || (i.requer === 'marketing' && marketing.value))).map((i0) => ({ ...i0, preco: precoDe(i0.preco) })).map((i) => ({ ...i, txt: precoTxt(i.preco), tem: !Object.keys(i.preco).length || meus.value.has(i.id), pode: J.podePagar(props.E, i.preco) })) })));
     async function comprar(i) {
       if (!i.pode) return avisar('Faltam recursos');
       if (!(await confirmar({ titulo: `Trocar por ${i.nome}?`, texto: `Custa ${i.txt}.`, ok: 'Trocar' }))) return;
@@ -23,7 +32,7 @@ export default {
     const equipar = async (i) => { await J.equiparTitulo(i.nome); avisar(`Título: ${i.nome}`); };
     // recompensas reais
     const merc = vivo(() => J.lerMercador(), { reais: [] });
-    const reais = computed(() => (merc.value?.reais || []).filter((r) => !r.excluido).map((r) => ({ ...r, custo: J.custoTotal(props.E, r.preco), vezes: props.livro.filter((l) => !l.excluido && String(l.item || '').startsWith('real:' + r.id + ':')).length })));
+    const reais = computed(() => (merc.value?.reais || []).filter((r) => !r.excluido).map((r) => ({ ...r, custo: J.custoTotal(props.E, Math.ceil(r.preco * mult.value)), precoAtual: Math.ceil(r.preco * mult.value), vezes: props.livro.filter((l) => !l.excluido && String(l.item || '').startsWith('real:' + r.id + ':')).length })));
     const total = computed(() => Object.values(props.E.recursos).reduce((a, b) => a + b, 0));
     const ed = ref(null);
     const novo = () => { ed.value = { nome: '', valor: '', preco: '' }; };
@@ -35,16 +44,18 @@ export default {
     }
     async function excluir() { if (!(await confirmar({ titulo: 'Excluir recompensa?', texto: ed.value.nome, ok: 'Excluir' }))) return; await J.excluirReal(ed.value.id); ed.value = null; }
     async function resgatar(r) {
-      if (!r.custo) return avisar(`Faltam ${r.preco - total.value} recursos`);
-      if (!(await confirmar({ titulo: `Resgatar "${r.nome}"?`, texto: `Custa ${r.preco} recursos: ${precoTxt(r.custo)}.${r.valor ? ` Lembre de separar R$ ${r.valor.toFixed(2).replace('.', ',')} em Finanças.` : ''}`, ok: 'Resgatar' }))) return;
+      if (!r.custo) return avisar(`Faltam ${r.precoAtual - total.value} recursos`);
+      if (!(await confirmar({ titulo: `Resgatar "${r.nome}"?`, texto: `Custa ${r.precoAtual} recursos: ${precoTxt(r.custo)}.${r.valor ? ` Lembre de separar R$ ${r.valor.toFixed(2).replace('.', ',')} em Finanças.` : ''}`, ok: 'Resgatar' }))) return;
       await J.comprarReal(r, r.custo); avisar(`Aproveite: ${r.nome}!`);
     }
-    return { aba, grupos, titulo, comprar, equipar, reais, total, ed, novo, sugerido, salvar, excluir, resgatar, REAL_POR_REAL };
+    return { caro, marketing, aba, grupos, titulo, comprar, equipar, reais, total, ed, novo, sugerido, salvar, excluir, resgatar, REAL_POR_REAL };
   },
   template: `
   <div class="tl-pg">
     <section class="tl-hero"><span class="tj-et">POSTO DE TROCA · O MERCADOR</span><h2>Mercador</h2>
-      <p class="tj-txt">"Tenho o que você precisa, sobrevivente. Se tiver com o que pagar." Título atual: <b>{{ titulo }}</b>.</p></section>
+      <p class="tj-txt">"Tenho o que você precisa, sobrevivente. Se tiver com o que pagar." Título atual: <b>{{ titulo }}</b>.</p>
+      <p v-if="caro" class="tj-txt" style="color:#F3A39A">"Ouvi dizer que você anda gastando além da conta. Este mês, tudo 25% mais caro." (um limite de Finanças estourou)</p>
+      <p v-if="marketing" class="tj-txt" style="color:#8FC27A">Seu estudo de marketing atraiu comerciantes: itens novos no balcão.</p></section>
     <div class="seg-visao"><button :class="{ ativo: aba === 'simb' }" @click="aba = 'simb'">Simbólicas</button><button :class="{ ativo: aba === 'reais' }" @click="aba = 'reais'">Reais</button></div>
     <template v-if="aba === 'simb'">
       <section v-for="g in grupos" :key="g.t" class="tl-sec"><span class="tj-et">{{ g.nome.toUpperCase() }}</span>
@@ -63,8 +74,8 @@ export default {
       <div class="tl-grade">
         <div v-for="r in reais" :key="r.id" class="tl-card">
           <div class="entre"><b>{{ r.nome }}</b><button class="tj-mais" :aria-label="'Editar ' + r.nome" @click="ed = { ...r }">⋯</button></div>
-          <small class="tl-sub">{{ r.preco }} recursos{{ r.valor ? ' · R$ ' + r.valor.toFixed(2).replace('.', ',') : '' }}{{ r.vezes ? ' · resgatada ' + r.vezes + 'x' : '' }}</small>
-          <button class="tj-btn2" :disabled="!r.custo" @click="resgatar(r)">{{ r.custo ? 'Resgatar' : 'Faltam ' + (r.preco - total) }}</button>
+          <small class="tl-sub">{{ r.precoAtual }} recursos{{ r.valor ? ' · R$ ' + r.valor.toFixed(2).replace('.', ',') : '' }}{{ r.vezes ? ' · resgatada ' + r.vezes + 'x' : '' }}</small>
+          <button class="tj-btn2" :disabled="!r.custo" @click="resgatar(r)">{{ r.custo ? 'Resgatar' : 'Faltam ' + (r.precoAtual - total) }}</button>
         </div>
       </div>
       <button class="tj-btn" @click="novo">+ Nova recompensa real</button>

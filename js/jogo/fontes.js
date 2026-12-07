@@ -56,6 +56,11 @@ export function bonusFinancas(lancs, finJogo = null) {
     if (!ok) continue; const d = new Date(+m.slice(0, 4), +m.slice(5, 7), 0); const ult = m + '-' + String(d.getDate()).padStart(2, '0');
     (r[ult] ||= []).push({ id: 'finmes|' + m, area: 'comercio', xp: 120, rec: 30, bau: true });
   }
+  // Fase 6: saúde financeira 70+ no mês fechado = +5 de moral no 1º dia do mês seguinte
+  for (const [m, ok] of Object.entries(finJogo?.saude70 || {})) {
+    if (!ok) continue; const y = +m.slice(0, 4), mm = +m.slice(5, 7), prox = mm === 12 ? `${y + 1}-01-01` : `${y}-${String(mm + 1).padStart(2, '0')}-01`;
+    (r[prox] ||= []).push({ id: 'finsaude|' + m, area: 'comercio', xp: 20, rec: 5, moral: 5 });
+  }
   return r;
 }
 
