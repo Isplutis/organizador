@@ -50,7 +50,7 @@ export default {
     <section class="fz-hero lo-hero"><span class="tj-et" style="color:#C9B48A">LOGBOOK DO BATEDOR</span>
       <div class="fz-big"><b>{{ lidos }}/100</b><span><b>capítulos da jornada</b><small>o que você já viveu fica aqui para reler; o resto abre andando</small></span></div>
       <span class="fz-bar"><i :style="{ width: lidos + '%', background: '#C9B48A' }"></i></span></section>
-    <div class="seg-visao fz-abas lo-abas" role="tablist" aria-label="Seções da Lore"><button v-for="[k, n] in [['jornada','Jornada'],['tempo','Linha do tempo'],['radio','Rádio'],['registros','Registros']]" :key="k" role="tab" :aria-selected="String(aba===k)" :class="{ ativo: aba===k }" @click="irAba(k)">{{ n }}</button></div>
+    <div class="seg-visao fz-abas lo-abas" role="tablist" aria-label="Seções da Lore"><button v-for="[k, n] in [['jornada','Jornada'],['tempo','Tempo'],['radio','Rádio'],['registros','Registros']]" :key="k" role="tab" :aria-selected="String(aba===k)" :class="{ ativo: aba===k }" @click="irAba(k)">{{ n }}</button></div>
 
     <template v-if="aba==='jornada'">
       <section class="fz-card lo-ini"><span class="tj-et" style="color:#C9B48A">O COMEÇO</span>
