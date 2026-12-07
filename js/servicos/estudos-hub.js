@@ -118,7 +118,7 @@ export function recordeSeq(set) {
 
 // ---------- jogo: páginas do caderno e desafios viram bônus (só datas e contagens) ----------
 export const FRAG = 10; // fragmentos do Arquivo do Farol por transmissão
-export function bonusEstudos(notas, desafios, hoje = hojeStr()) {
+export function bonusEstudos(notas, desafios, hoje = hojeStr(), treinos = []) {
   const r = {}, add = (d, it) => (r[d] ||= []).push(it);
   const pags = notas.filter((n) => !n.excluido && n.data < hoje).sort((a, b) => a.data.localeCompare(b.data) || (a.criadoEm || '').localeCompare(b.criadoEm || ''));
   pags.forEach((n, i) => add(n.data, { id: 'caderno|' + n.id, area: 'foco', xp: 10, rec: 2, ...((i + 1) % FRAG === 0 ? { bau: true, xp: 40 } : {}) }));
@@ -127,6 +127,8 @@ export function bonusEstudos(notas, desafios, hoje = hojeStr()) {
     run = ant && somaDias(ant, 1) === d ? run + 1 : 1; ant = d;
     add(d, { id: 'xdesafio|' + d, area: 'foco', xp: run % 7 === 0 ? 40 : 5, rec: run % 7 === 0 ? 15 : 1, ...(run % 7 === 0 ? { bau: true } : {}) });
   }
+  // aberturas de xadrez revisadas (Fase 6): dia com treino de abertura vale Sucata (pilar Engenho)
+  for (const d of new Set(treinos.filter((t) => !t.excluido && t.tipo === 'abertura' && t.data < hoje).map((t) => t.data))) add(d, { id: 'xabertura|' + d, area: 'engenho', xp: 8, rec: 3 });
   return r;
 }
 

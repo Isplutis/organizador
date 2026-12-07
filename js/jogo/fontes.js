@@ -86,6 +86,7 @@ export function itensDoJogo({ radios = {}, chamados = [], registros = [], metas 
     if (l.excluido || l.status !== 'concluido' || !l.fim || !FIM[l.tipo]) continue;
     const L = LAZER[FIM[l.tipo]];
     (r[l.fim] ||= []).push({ id: 'hob|' + l.id, area: l.tipo === 'livro' ? 'foco' : l.comLavinia ? 'laco' : 'disciplina', feito: true, bonus: true, xp: L.xp, rec: L.rec, bau: !!L.bau });
+    if (l.tipo === 'livro') (r[l.fim] ||= []).push({ id: 'hobl|' + l.id, area: 'laco', feito: true, bonus: true, xp: 0, rec: 15 }); // Fase 6: livro terminado também rende Laço
   }
   // metas concluídas: Encomenda / Contrato / Juramento (XP pelo prazo + baú garantido)
   for (const m of metas) {

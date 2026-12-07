@@ -95,6 +95,7 @@ export function calcularMetas(metas, ctx) {
 export async function salvarLeitura(l) {
   const base = { titulo: l.titulo.trim(), tipo: l.tipo, status: l.status, detalhe: (l.detalhe || '').trim(), link: (l.link || '').trim(),
     paginas: l.tipo === 'livro' ? (l.paginas || null) : null, paginaAtual: l.tipo === 'livro' ? (l.paginaAtual || 0) : null,
+    horas: (l.tipo === 'filme' || l.tipo === 'serie') && +l.horas > 0 ? Math.round(+l.horas * 10) / 10 : null, comLavinia: !!l.comLavinia,
     nota: l.status === 'concluido' ? (l.nota || null) : null, comentario: l.status === 'concluido' ? (l.comentario || '').trim().slice(0, 280) : '', atualizadoEm: agora(), excluido: false };
   const atual = l.id ? await db.pLeituras.get(l.id) : null;
   if (l.status === 'andamento' && !atual?.inicio) base.inicio = hojeStr();
@@ -166,4 +167,11 @@ export async function usarMetasCombinadas() {
     n++;
   }
   return n;
+}
+
+// ---------- desafios do ano em Hobbies (meta 'hobDesafios': [{ id, nome, tipo, alvo, comLavinia, ano }]) ----------
+export async function lerDesafiosHob() { return (await db.meta.get('hobDesafios'))?.lista || []; }
+export async function salvarDesafiosHob(lista) { await db.meta.put({ chave: 'hobDesafios', lista, atualizadoEm: agora() }); }
+export function progressoDesafio(d, leituras) {
+  return leituras.filter((l) => !l.excluido && l.status === 'concluido' && (l.fim || '').startsWith(d.ano) && (!d.tipo || l.tipo === d.tipo) && (!d.comLavinia || l.comLavinia)).length;
 }

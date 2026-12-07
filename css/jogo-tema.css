@@ -462,3 +462,12 @@ a.tj-btn { display: grid; place-items: center; text-decoration: none; }
 .nj-it > span:last-child { display: flex; flex-direction: column; gap: 2px; } .nj-it b { font-size: 13.5px; color: #ECE6DC; } .nj-it small { font-size: 12px; color: #B3AA9C; line-height: 1.45; }
 .nj-it em { font-style: normal; font-size: 11.5px; color: #F2A24A; }
 main > .nj { margin-top: 16px; margin-bottom: 8px; }
+/* Metas: busca, ordenação, prazos e grupos que recolhem */
+.met-ferr { display: flex; gap: 8px; } .met-ferr input { flex: 1; min-width: 0; } .met-ferr select { flex: none; max-width: 150px; }
+.met-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.met-gcab { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; min-height: 44px; background: none; border: 0; padding: 0; color: inherit; cursor: pointer; text-align: left; }
+.met-gcab h3 { margin: 0; } .met-gcab > span { font-size: 12px; flex: none; }
+/* Hobbies: 4 contadores, desafios do ano, "com a Lavinia" */
+.hobbies .hob-resumo { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+.hob-des { display: flex; flex-direction: column; gap: 5px; padding: 8px 0; border-bottom: 1px solid rgba(236, 230, 220, .07); } .hob-des b { font-size: 14px; }
+.campo-check { flex-direction: row !important; align-items: center; gap: 10px; min-height: 44px; } .campo-check input { width: 22px; height: 22px; }

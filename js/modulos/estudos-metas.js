@@ -24,9 +24,16 @@ export default {
     const ativas = computed(() => lista.value.filter((m) => m.estado !== 'concluida' && m.estado !== 'encerrada').sort((a, b) => a.fim.localeCompare(b.fim)));
     const concluidas = computed(() => lista.value.filter((m) => m.estado === 'concluida').sort((a, b) => (b.concluidaEm || b.fim).localeCompare(a.concluidaEm || a.fim)));
     const encerradas = computed(() => lista.value.filter((m) => m.estado === 'encerrada').sort((a, b) => b.fim.localeCompare(a.fim)));
-    const grupos = computed(() => GRUPOS.map((k) => ({ k, ...P.PRAZOS[k], itens: ativas.value.filter((m) => m.prazo === k) })).filter((g) => g.itens.length));
+    // busca, filtro por prazo, ordenação e grupos que recolhem (Fase 6)
+    const busca = ref(''), fPrazo = ref(''), ordem = ref(localStorage.getItem('metasOrdem') || 'prazo');
+    const recolhidos = ref((() => { try { return JSON.parse(localStorage.getItem('metasRecolhidos')) || []; } catch { return []; } })());
+    const alternarGrupo = (k) => { recolhidos.value = recolhidos.value.includes(k) ? recolhidos.value.filter((x) => x !== k) : [...recolhidos.value, k]; try { localStorage.setItem('metasRecolhidos', JSON.stringify(recolhidos.value)); } catch { /* sem armazenamento */ } };
+    const mudarOrdem = (v) => { ordem.value = v; try { localStorage.setItem('metasOrdem', v); } catch { /* sem armazenamento */ } };
+    const passa = (m) => { const q = norm(busca.value.trim()); return !q || norm(m.nome).includes(q); };
+    const ordenar = (L) => [...L].sort(ordem.value === 'progresso' ? (a, b) => (b.pct || 0) - (a.pct || 0) : ordem.value === 'nome' ? (a, b) => a.nome.localeCompare(b.nome, 'pt-BR') : (a, b) => a.fim.localeCompare(b.fim));
+    const grupos = computed(() => GRUPOS.filter((k) => !fPrazo.value || fPrazo.value === k).map((k) => ({ k, ...P.PRAZOS[k], itens: ordenar(ativas.value.filter((m) => m.prazo === k && passa(m))) })).filter((g) => g.itens.length));
     async function combinadas() { const n = await P.usarMetasCombinadas(); avisar(n ? `${n} metas de 2027 adicionadas` : 'As metas combinadas já estão aqui'); }
-    const visiveis = computed(() => (filtro.value === 'concluidas' ? concluidas.value : encerradas.value));
+    const visiveis = computed(() => (filtro.value === 'concluidas' ? concluidas.value : encerradas.value).filter(passa));
     const icone = (m) => (m.tipo === 'manual' ? ICONES.manual : ICONES[m.fonte] || '🎯');
     // quanto falta e em que ritmo para bater no prazo
     function ritmo(m) {
@@ -67,17 +74,20 @@ export default {
     const perTxt = (m) => m.periodo === 'ano' ? 'Ano ' + m.inicio.slice(0, 4) : m.periodo === 'trimestre' ? `${Math.floor((+m.inicio.slice(5, 7) - 1) / 3) + 1}º tri ${m.inicio.slice(0, 4)}` : m.periodo === 'mes' ? new Date(m.inicio + 'T12:00').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }) : `${fd(m.inicio)} a ${fd(m.fim)}`;
     const estTxt = { concluida: 'Concluída 🏆', encerrada: 'Prazo encerrado', futura: 'Ainda não começou', ritmo: 'No ritmo', atrasada: 'Abaixo do ritmo', aguardando: 'Aguardando dados' };
     const caixasOpc = computed(() => caixas.value ? Object.entries(caixas.value).map(([id, x]) => ({ id, nome: x.nome })) : []);
-    return { imgs, picker, metas, fd, grupos, ativas, concluidas, encerradas, icone, ritmo, visiveis, filtro, ed, nova, editar, salvar, excluir, pm, abrirProgresso, somar, definir, fmtV, perTxt, estTxt, FONTES: P.FONTES, TIPOS: P.TIPOS_LEIT, PERIODOS, caixasOpc, finLiberado, combinadas, temCombinadas: computed(() => P.IDS_COMBINADAS.every((id) => metas.value.some((m) => m.id === id))), novasComb: computed(() => P.IDS_COMBINADAS.filter((id) => !metas.value.some((m) => m.id === id)).length + (metas.value.some((m) => m.id === 'meta27-jur-xadrez' && m.tipo === 'manual' && !m.excluido) ? 1 : 0)), nomesAtiv: computed(() => atividades.value.filter((a) => !a.excluido).map((a) => a.nome)), nomesCh: computed(() => jCh.value.filter((c) => !c.excluido).map((c) => c.nome)) };
+    return { busca, fPrazo, ordem, mudarOrdem, recolhidos, alternarGrupo, imgs, picker, metas, fd, grupos, ativas, concluidas, encerradas, icone, ritmo, visiveis, filtro, ed, nova, editar, salvar, excluir, pm, abrirProgresso, somar, definir, fmtV, perTxt, estTxt, FONTES: P.FONTES, TIPOS: P.TIPOS_LEIT, PERIODOS, caixasOpc, finLiberado, combinadas, temCombinadas: computed(() => P.IDS_COMBINADAS.every((id) => metas.value.some((m) => m.id === id))), novasComb: computed(() => P.IDS_COMBINADAS.filter((id) => !metas.value.some((m) => m.id === id)).length + (metas.value.some((m) => m.id === 'meta27-jur-xadrez' && m.tipo === 'manual' && !m.excluido) ? 1 : 0)), nomesAtiv: computed(() => atividades.value.filter((a) => !a.excluido).map((a) => a.nome)), nomesCh: computed(() => jCh.value.filter((c) => !c.excluido).map((c) => c.nome)) };
   },
   template: `
   <div class="pilha metas">
     <div class="seg-visao"><button :class="{ ativo: filtro==='ativas' }" @click="filtro='ativas'">Ativas · {{ ativas.length }}</button><button :class="{ ativo: filtro==='concluidas' }" @click="filtro='concluidas'">Concluídas · {{ concluidas.length }}</button><button :class="{ ativo: filtro==='encerradas' }" @click="filtro='encerradas'">Encerradas · {{ encerradas.length }}</button></div>
+    <div class="met-ferr"><input v-model="busca" type="search" placeholder="Buscar meta" aria-label="Buscar meta">
+      <select :value="ordem" aria-label="Ordenar metas" @change="mudarOrdem($event.target.value)"><option value="prazo">Prazo final</option><option value="progresso">Progresso</option><option value="nome">Nome</option></select></div>
+    <div v-if="filtro==='ativas'" class="met-chips"><button v-for="p in [['', 'Todos os prazos'], ['curto', 'Curto'], ['medio', 'Médio'], ['longo', 'Longo']]" :key="p[0]" class="chip" :class="{ ativo: fPrazo === p[0] }" :aria-pressed="fPrazo === p[0]" @click="fPrazo = p[0]">{{ p[1] }}</button></div>
     <template v-if="filtro==='ativas'">
       <button v-if="!temCombinadas || novasComb" class="btn met-comb" @click="combinadas">{{ metas.some((m) => m.id.startsWith('meta27-')) ? 'Adicionar ' + novasComb + ' metas novas (Duolingo e Chess.com)' : 'Usar as metas combinadas de 2027' }}</button>
       <div v-if="!ativas.length" class="caixa pilha cur-vazio"><span class="cur-vazio-ico">🎯</span><b>Nenhuma meta ativa</b><p class="suave">Metas automáticas contam sozinhas com os dados do app (estudo, Duolingo, água, rotina, leituras, caixinhas). As manuais você atualiza.</p><button class="btn primario" @click="nova">+ Nova meta</button></div>
       <section v-for="g in grupos" :key="g.k" class="pilha-p">
-        <h3 class="rotulo">{{ g.nome }} <span class="suave">· {{ g.sub }} · {{ g.itens.length }}</span></h3>
-        <p class="met-lore">"{{ g.lore }}" · ao concluir: +{{ g.xp }} XP e baú</p>
+        <button class="met-gcab" :aria-expanded="!recolhidos.includes(g.k)" @click="alternarGrupo(g.k)"><h3 class="rotulo">{{ g.nome }} <span class="suave">· {{ g.sub }} · {{ g.itens.length }}</span></h3><span class="suave">{{ recolhidos.includes(g.k) ? 'expandir ▾' : 'recolher ▴' }}</span></button>
+        <template v-if="!recolhidos.includes(g.k)"><p class="met-lore">"{{ g.lore }}" · ao concluir: +{{ g.xp }} XP e baú</p>
         <div class="met-grade"><template v-for="m in g.itens" :key="m.id"><div class="met-card" :class="m.estado" role="button" tabindex="0" @click="editar(m)" @keyup.enter="editar(m)">
           <div v-if="imgs['meta:' + m.id]" class="met-img" :style="{ backgroundImage: 'linear-gradient(180deg,rgba(11,13,16,0) 40%,rgba(11,13,16,.6)),url(' + imgs['meta:' + m.id] + ')' }"><button class="met-img-bt" @click.stop="picker = m">trocar foto</button></div>
           <div class="met-topo">
@@ -91,7 +101,7 @@ export default {
             <span class="met-barra"><i :style="{ width: m.pct + '%' }"></i><em v-if="m.estado==='ritmo' || m.estado==='atrasada'" :style="{ left: m.espPct + '%' }" :data-tip="'Esperado hoje: ' + fmtV(m, m.esperado)"></em></span>
             <small class="suave">{{ m.estado==='concluida' ? (m.concluidaEm ? 'Batida em ' + fd(m.concluidaEm) : 'Meta batida') : m.estado==='aguardando' ? 'A contagem ainda não começou (período de teste).' : m.estado==='encerrada' ? m.pct + '% feito até ' + fd(m.fim) : m.pct + '% feito · ' + ritmo(m) }}</small>
           </template>
-        </div></template></div>
+        </div></template></div></template>
       </section>
     </template>
     <template v-else>

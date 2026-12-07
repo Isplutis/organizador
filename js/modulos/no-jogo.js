@@ -31,16 +31,18 @@ const T = {
   ],
   xadrez: [
     ['♟', '#8FC27A', 'Mapas do velho Tomé', '3 xeque-mates no último posto de cada região entregam o mapa da próxima zona.'],
-    ['🎁', '#F2A24A', 'Desafio diário', 'Baú a cada 7 dias seguidos; troféu "Mente de estrategista" aos 30.']
+    ['🎁', '#F2A24A', 'Desafio diário', 'Baú a cada 7 dias seguidos; troféu "Mente de estrategista" aos 30.'],
+    ['📖', '#C9A27A', 'Aberturas revisadas', 'Dia com treino de abertura: +8 XP e +3 Sucata (pilar Engenho).']
   ],
   metas: [
     ['📜', '#F2A24A', 'Meta concluída', `Baú garantido e XP pelo prazo: ${PRAZOS.curto.nome} +${PRAZOS.curto.xp}, ${PRAZOS.medio.nome} +${PRAZOS.medio.xp}, ${PRAZOS.longo.nome} +${PRAZOS.longo.xp}.`],
     ['🖼', '#E2B6C4', 'Meu sonho', 'A meta escolhida como sonho aparece com a foto na Ficha.']
   ],
   hobbies: [
-    ['📚', '#E2B6C4', 'Livro terminado', `+${LAZER.livroFim.xp} XP e baú (pilar Foco).`],
+    ['📚', '#E2B6C4', 'Livro terminado', `+${LAZER.livroFim.xp} XP, baú e +15 Laço.`],
     ['🎬', '#E0A458', 'Série terminada', `+${LAZER.serieFim.xp} XP e baú; com a Lavinia vai para o Laço.`],
-    ['🍿', '#F2A24A', 'Lazer do dia', 'Filme, episódio e leitura marcados no Refúgio rendem XP extra (com limite por dia).']
+    ['🍿', '#F2A24A', 'Lazer do dia', 'Filme, episódio e leitura marcados no Refúgio rendem XP extra (com limite por dia).'],
+    ['🏆', '#8FC27A', 'Troféus', '"Sessão a dois" (10) e "Cinema no Refúgio" (52) com a Lavinia; "Promessa do ano" ao bater um desafio — a capa você escolhe na Ficha.']
   ],
   financas: [
     ['⛽', '#8FC27A', 'Dia dentro do "posso gastar"', '+Combustível (pilar Comércio).'],

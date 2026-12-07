@@ -54,6 +54,8 @@ export const CONQUISTAS = [
   ['agua-30', 'Corpo', 'Fonte limpa', '30 dias com a meta de água', 'Você conhece cada fonte limpa do Vale.', 250, 30, (x) => x.aguaDias.length],
   ['folego', 'Corpo', 'Fôlego de batedor', '1.500 XP de Vigor', 'A serra já não parece tão alta.', 300, 1500, (x) => x.E.atributos.vigor || 0],
   ['passeios-60', 'Laços', 'Ronda da Farejadora', '60 passeios com a Lua', 'Sessenta rondas. A Lua conhece cada pedra do caminho.', 250, 60, (x) => x.passeios],
+  ['cinema-52', 'Laços', 'Cinema no Refúgio', '52 filmes ou episódios com a Lavinia', 'Um ano de sessões. O projetor já tem lugar marcado no sofá.', 400, 52, (x) => x.comLavi],
+  ['hob-desafio', 'Laços', 'Promessa do ano', 'bater um desafio do ano em Hobbies', 'Você disse que ia fazer, e fez. Escolha a capa deste troféu.', 300, 1, (x) => x.hobBatidos],
   ['sessao-a-dois', 'Laços', 'Sessão a dois', '10 filmes ou episódios com a Lavinia', 'O projetor velho, um cobertor e a Lavinia rindo das cenas.', 200, 10, (x) => x.comLavi],
   ['laco-forte', 'Laços', 'Laço forte', '1.500 XP de Laço', 'Ninguém sobrevive sozinho. Vocês três, muito menos.', 300, 1500, (x) => x.E.atributos.laco || 0],
   ['chamar-os-seus', 'Laços', 'Chamar os seus', '20 Chamados de Laço', 'Do outro lado da serra, sempre alguém atende.', 200, 20, (x) => x.chamados.filter((r) => x.chamadoPorId[r.chamadoId]?.area === 'laco').length],
@@ -87,7 +89,8 @@ export function avaliarConquistas(c) {
     comLavi: regs.filter((r) => r.tipo === 'lazer' && r.comLavinia && (r.sub === 'filme' || r.sub === 'episodio')).length + c.leituras.filter((l) => !l.excluido && l.comLavinia && l.tipo !== 'livro' && l.status === 'concluido' && depois(l.fim)).length,
     lancDias: new Set(c.lancDatas.filter(depois)).size,
     detoxRecorde: c.detoxRecorde || 0, diarioDias: (c.diarioDias || []).filter(depois),
-    cadernoPags: (c.cadernoDatas || []).filter(depois).length, desafioRecorde: c.desafioRecorde || 0,
+    cadernoPags: (c.cadernoDatas || []).filter(depois).length,
+    hobBatidos: (c.hobDesafios || []).filter((d) => c.leituras.filter((l) => !l.excluido && l.status === 'concluido' && (l.fim || '').startsWith(d.ano) && depois(l.fim) && (!d.tipo || l.tipo === d.tipo) && (!d.comLavinia || l.comLavinia)).length >= d.alvo).length, desafioRecorde: c.desafioRecorde || 0,
     metasCaixa: c.metas.filter((m) => !m.excluido && m.fonte === 'caixinha' && depois(m.concluidaEm)).length
   };
   return CONQUISTAS.map((k) => { let v = 0; try { v = k.valor(x) || 0; } catch { v = 0; } return { ...k, v, pct: Math.min(1, v / k.alvo) }; });
