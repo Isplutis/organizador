@@ -39,7 +39,7 @@ export default {
     const cot = ref({ valor: 5.3, antiga: true });
     onMounted(async () => { cot.value = await F.cotacaoDolar(); });
     watch(liberado, (v) => { if (v) F.garantirFinancas().catch(() => {}); }, { immediate: true });
-    const visao = ref(sessionStorage.getItem('finVisao') || 'pf');
+    const visao = ref('tudo'); // visão única desde 06/12 (pessoal + empresa juntos; a empresa só aparece em impostos e contabilidade)
     const mes = ref(F.mesDe(hojeStr()));
     const aba = ref(({ resumo: 'hoje' })[sessionStorage.getItem('finAba')] || sessionStorage.getItem('finAba') || 'hoje');
     const irAba = (k) => { aba.value = k; sessionStorage.setItem('finAba', k); };
@@ -85,7 +85,7 @@ export default {
 
   <section v-else class="pilha fin livro">
     <div class="lv-topo">
-      <div class="lv-visao"><button v-for="[k, n] in [['pf','Pessoal'],['pj','Empresa'],['tudo','Tudo']]" :key="k" :class="{ on: visao===k }" @click="mudarVisao(k)">{{ n }}</button></div>
+      <span class="tj-et lv-tudo">TUDO JUNTO · PESSOAL + EMPRESA</span>
       <span class="topo-acoes"><button class="btn-engr lv-aj-btn" @click="config=true" aria-label="Ajustes de Finanças"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="7" cy="18" r="2"/></svg><i v-if="alertaAj || pendBanco" class="dot-aviso"></i></button></span>
     </div>
     <p v-if="inicioTxt" class="aviso-inicio">Os registros começam em {{ inicioTxt }}. Lançamentos com data anterior não aparecem (altere em Ajustes › Geral).</p>

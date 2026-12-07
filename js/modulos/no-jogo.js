@@ -1,0 +1,61 @@
+// Cartão padrão "O que isso desbloqueia no jogo" — aparece no fim de cada área da Mochila que mexe no jogo.
+// Só descreve o que já funciona (os números vêm de jogo/config.js e dos serviços).
+import { XP, REC, LAZER } from '../jogo/config.js';
+import { PRAZOS } from '../servicos/pessoal-servico.js';
+
+const T = {
+  rotina: [
+    ['🔥', '#F2A24A', 'Cada missão cumprida', `+${XP.rotina} XP e +${REC.rotina} do recurso da área (Comida, Água, Conhecimento, Sucata, Laço ou Combustível).`],
+    ['🛡', '#8FC27A', 'Moral do dia', '70% da moral vem da Rotina. Dia com moral firme conta para conquistar o posto; 3 dias críticos seguidos chamam a Névoa.'],
+    ['🏅', '#E2B6C4', 'Dia firme', `Moral 70+ rende +${XP.diaFirme} XP e conta para os troféus de constância.`]
+  ],
+  diario: [
+    ['📔', '#A8C97A', 'Dia com o Diário preenchido', '+5 XP e +2 Comida (o jogo só vê a data, nunca o conteúdo).'],
+    ['🧹', '#8FC27A', 'Detox', 'Cada 7 dias limpos num hábito rendem um baú. Recair não tira nada.'],
+    ['🏆', '#F2A24A', 'Troféus', '"Uma semana limpa", "Livre da tela" e "Diário de bordo".']
+  ],
+  pos: [
+    ['📘', '#F2A24A', 'Manuais do Instituto', '2 semanas seguidas (domingo a sábado) com 5 h de Pós destravam o último posto de cada região.'],
+    ['📓', '#B49BE0', 'Caderno da aula', 'Cada página rende Conhecimento; a cada 10, um baú e um fragmento do Arquivo do Farol.'],
+    ['🎓', '#F2C14A', 'Diploma', 'Concluir a Pós libera o troféu "Diploma" e tira a trava da Pós do jogo.']
+  ],
+  cursos: [
+    ['🤖', '#8C9EF0', 'Cursos de IA e dados', 'Cada nível consertado na máquina pensante do porão libera um poder (moral prevista, alertas…).'],
+    ['📓', '#B49BE0', 'Caderno da aula', 'Toda aula com página no caderno: Conhecimento + fragmento do Arquivo do Farol.'],
+    ['⏱', '#F2A24A', 'Sessões de foco', 'Cada bloco de Pomodoro entra na semana e marca a Rotina do curso.']
+  ],
+  alemao: [
+    ['📻', '#6FB3C8', 'Trechos dos postos 4 e 7', 'Decifre 4 de 5 trechos em alemão para seguir viagem.'],
+    ['✉️', '#F2A24A', 'Mensagem da Anna', 'No último posto de cada região: a mensagem inteira, só em alemão, sem pistas. Junto com o mapa do Tomé, abre a próxima zona.'],
+    ['🔥', '#E0A458', 'Ofensiva do Duolingo', 'Missão diária do Turno e troféus de constância ("Cem transmissões").']
+  ],
+  xadrez: [
+    ['♟', '#8FC27A', 'Mapas do velho Tomé', '3 xeque-mates no último posto de cada região entregam o mapa da próxima zona.'],
+    ['🎁', '#F2A24A', 'Desafio diário', 'Baú a cada 7 dias seguidos; troféu "Mente de estrategista" aos 30.']
+  ],
+  metas: [
+    ['📜', '#F2A24A', 'Meta concluída', `Baú garantido e XP pelo prazo: ${PRAZOS.curto.nome} +${PRAZOS.curto.xp}, ${PRAZOS.medio.nome} +${PRAZOS.medio.xp}, ${PRAZOS.longo.nome} +${PRAZOS.longo.xp}.`],
+    ['🖼', '#E2B6C4', 'Meu sonho', 'A meta escolhida como sonho aparece com a foto na Ficha.']
+  ],
+  hobbies: [
+    ['📚', '#E2B6C4', 'Livro terminado', `+${LAZER.livroFim.xp} XP e baú (pilar Foco).`],
+    ['🎬', '#E0A458', 'Série terminada', `+${LAZER.serieFim.xp} XP e baú; com a Lavinia vai para o Laço.`],
+    ['🍿', '#F2A24A', 'Lazer do dia', 'Filme, episódio e leitura marcados no Refúgio rendem XP extra (com limite por dia).']
+  ],
+  financas: [
+    ['⛽', '#8FC27A', 'Dia dentro do "posso gastar"', '+Combustível (pilar Comércio).'],
+    ['🎁', '#F2A24A', 'Mês dentro do plano', 'Baú no fechamento do mês.'],
+    ['🛒', '#E0A458', 'Recompensas do Mercador', 'Trocas com dinheiro reservam o valor aqui, para o prêmio ser sem culpa.']
+  ]
+};
+T.compras = T.financas;
+
+export default {
+  props: { area: { type: String, required: true } },
+  computed: { itens() { return T[this.area] || null; } },
+  template: `
+  <section v-if="itens" class="nj" aria-label="O que isso desbloqueia no jogo"><span class="tj-et">O QUE ISSO DESBLOQUEIA NO JOGO</span>
+    <div v-for="i in itens" :key="i[2]" class="nj-it"><span class="nj-ico" :style="{ '--c': i[1] }">{{ i[0] }}</span><span><b>{{ i[2] }}</b><small>{{ i[3] }}</small></span></div>
+  </section>`
+};
+export const temNoJogo = (k) => !!T[k];

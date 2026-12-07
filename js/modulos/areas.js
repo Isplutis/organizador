@@ -29,7 +29,7 @@ export const AREAS_APP = [
   ['evolucao', 'Evolução', '#C9A27A'], ['pos', 'Pós', '#8C9EF0'], ['cursos', 'Cursos', '#7FA8E0'], ['alemao', 'Alemão', '#E0C35B'],
   ['xadrez', 'Xadrez', '#C9C2B3'], ['hobbies', 'Hobbies', '#E0A458'], ['saude', 'Saúde', '#E58A80'], ['treino', 'Treino', '#6FB3C8', 'em breve'],
   ['financas', 'Finanças', '#E6B85A'], ['lua', 'Lua', '#E2B6C4'], ['viagens', 'Viagens', '#5BC0BE', 'em breve'],
-  ['casa', 'Casa', '#F5C542', 'vira Chamados'], ['mais', 'Ajustes', '#A9A193']
+  ['casa', 'Casa', '#F5C542', 'fazer a triagem'], ['mais', 'Ajustes', '#A9A193']
 ];
 
 export default {
@@ -53,7 +53,7 @@ export default {
       <p>{{ org ? 'Toque numa área para esconder ou mostrar.' : 'Toque numa área para abrir.' }}</p></header>
     <div class="ar-grade">
       <button v-for="a in lista" :key="a.k" class="ar-it" :class="{ off: org && a.oculta }" :style="{ '--c': a.c }"
-        :aria-label="org ? (a.oculta ? 'Mostrar ' : 'Esconder ') + a.n : a.n" @click="org ? alternar(a) : $emit('ir', a.k)">
+        :aria-label="org ? (a.oculta ? 'Mostrar ' : 'Esconder ') + a.n : a.n" @click="org ? alternar(a) : $emit('ir', a.k === 'casa' ? 'triagem' : a.k)">
         <span class="ar-ic"><svg viewBox="0 0 24 24" aria-hidden="true" v-html="a.ic"></svg><i v-if="org" class="ar-olho">{{ a.oculta ? '+' : '–' }}</i></span>
         <b>{{ a.n }}</b><small v-if="a.av">{{ a.av }}</small>
       </button>

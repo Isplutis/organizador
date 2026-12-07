@@ -29,6 +29,7 @@ import { garantirAgua, migracoes } from './servicos/rotina-servico.js';
 import { garantirEstudos } from './servicos/estudos-servico.js';
 import { garantirFinancas } from './servicos/fin-servico.js';
 import { garantirCasa } from './servicos/casa-servico.js';
+import NoJogo from './modulos/no-jogo.js';
 import * as LUA from './servicos/lua-servico.js';
 import { iniciarCripto } from './servicos/cripto-servico.js';
 
@@ -75,7 +76,7 @@ const ICONES = {
 };
 
 const App = {
-  components: { Busca, Confirmacao, CronFlutuante, LuaFlutuante, DiaPlano, DiaRevisao, CasaDuplicadas },
+  components: { NoJogo, Busca, Confirmacao, CronFlutuante, LuaFlutuante, DiaPlano, DiaRevisao, CasaDuplicadas },
   setup() {
     const rota = (k) => ALIAS[k] || k;
     const inicial = rota(location.hash.slice(1));
@@ -129,7 +130,7 @@ const App = {
           <button class="btn-engr" @click="ir('mais')" aria-label="Ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
         </div>
       </header>
-      <main :class="classeTela"><component :is="atual.comp" v-bind="atual.props || {}" :key="aba + recarga" @ir="ir"></component></main>
+      <main :class="classeTela"><component :is="atual.comp" v-bind="atual.props || {}" :key="aba + recarga" @ir="ir"></component><NoJogo :key="'nj-' + aba" :area="aba"></NoJogo></main>
       <CronFlutuante v-if="aba!=='estudos'" @abrir="ir('estudos')"></CronFlutuante>
       <LuaFlutuante v-if="aba!=='lua'" @abrir="ir('lua')"></LuaFlutuante>
       <template v-if="!abertura"><!-- avisos do dia só depois da tela de abertura -->

@@ -428,3 +428,37 @@ a.tj-btn { display: grid; place-items: center; text-decoration: none; }
 .e5y-ico { flex: none; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; font-size: 18px; background: color-mix(in srgb, var(--c) 18%, transparent); }
 .e5y-lore > span:last-child { display: flex; flex-direction: column; gap: 2px; } .e5y-lore b { font-size: 14px; } .e5y-lore em { font-style: normal; font-size: 12.5px; color: var(--suave); line-height: 1.45; }
 @media (min-width: 900px) { .e5y { display: grid; grid-template-columns: 1fr 1fr; align-items: start; } .e5y > .f3-card:first-child { grid-column: 1 / -1; } }
+
+/* ===== Fase 6 · Rotina, Estudos (Evolução, Pós, Cursos, Alemão, Xadrez, Metas, Hobbies) e Finanças no visual do jogo ===== */
+:root { --m-rotina: #F2A24A; --m-estudos: #F2A24A; --m-financas: #F2A24A; --m-compras: #F2A24A; }
+.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque {
+  --w: rgba(18, 21, 26, .86); --wb: rgba(236, 230, 220, .10); --az: #F2A24A; --ev: #F2A24A; --azul: #F2A24A; --azul-claro: #FFD9A8; --c-rotina: #F2A24A; --c-desenv: #F2A24A; --trilho: rgba(236, 230, 220, .09); --mk: #F2A24A; --acento: #F2A24A;
+  --cartao: rgba(18, 21, 26, .86); --borda: rgba(236, 230, 220, .10); --texto: #ECE6DC; --suave: #B3AA9C; }
+/* cartões: cantos e sombras do jogo */
+:is(.tela-rotina, .tela-estudos, .tela-financas, .tela-compras) :is(.caixa, .cartao, .rs-cab, .rh-resumo, .pos-hoje, .disc-cab, .cur-card, .e27-tr, .e27-curva, .duo-hero, .duo-cards > .caixa, .lp-g, .met-card, .hob-card) {
+  border-radius: 18px !important; background: var(--w) !important; border: 1px solid var(--wb) !important; box-shadow: none !important; }
+/* rótulos de seção em mono âmbar */
+:is(.tela-rotina, .tela-estudos, .tela-financas, .tela-compras) :is(.rs-et, .rotulo, .ev-et, .e27-et, .secao-t) { font: 700 11px/1.3 ui-monospace, 'Space Mono', monospace !important; letter-spacing: .14em !important; text-transform: uppercase; color: #F2A24A !important; }
+:is(.tela-rotina, .tela-estudos, .tela-financas, .tela-compras) :is(.rs-et, .rotulo)::before { display: none !important; }
+/* abas e segmentos */
+:is(.tela-rotina, .tela-estudos, .tela-financas, .tela-compras) :is(.abas-seg, .seg-visao, .duo-abas, .cm-abas) { background: rgba(18, 21, 26, .86) !important; border: 1px solid rgba(236, 230, 220, .10) !important; border-radius: 14px !important; }
+:is(.tela-rotina, .tela-estudos, .tela-financas, .tela-compras) :is(.abas-seg, .seg-visao, .duo-abas, .cm-abas) button.ativo { background: rgba(242, 162, 74, .2) !important; color: #FFD9A8 !important; box-shadow: inset 0 0 0 1px rgba(242, 162, 74, .45) !important; }
+:is(.tela-rotina, .tela-estudos, .tela-financas, .tela-compras) :is(.al-menu, .x-menu, .sub-abas) button.ativo, :is(.tela-rotina, .tela-estudos, .tela-financas, .tela-compras) .chip.ativo { background: rgba(242, 162, 74, .18) !important; border-color: rgba(242, 162, 74, .5) !important; color: #FFD9A8 !important; }
+/* botões principais e FAB */
+:is(.tela-rotina, .tela-estudos, .tela-financas, .tela-compras) :is(.btn.primario, .fab, .duo-concluir.primario, .pos-play) { background: #F2A24A !important; border-color: #F2A24A !important; color: #14100A !important; }
+:is(.tela-rotina, .tela-estudos, .tela-financas, .tela-compras) .pos-play.rodando, :is(.tela-estudos) .duo-concluir.feito { background: rgba(242, 162, 74, .16) !important; color: #FFD9A8 !important; }
+/* anéis e barras com a cor do jogo */
+:is(.tela-rotina, .tela-estudos) :is(.anel, .mini-anel, .cur-anel) { --c: #F2A24A; }
+.tela-estudos .estpos .anel, .tela-estudos .disc .anel { background: conic-gradient(#F2A24A calc(var(--p) * 1%), var(--trilho) 0) !important; }
+:is(.tela-rotina, .tela-estudos, .tela-financas) .barra-prog i { background: #F2A24A !important; }
+/* títulos grandes em Oswald */
+:is(.tela-rotina, .tela-estudos, .tela-financas) :is(.rs-cab h2, .pos-hoje h2, .disc-cab h2, .cur-card h3) { font-family: Oswald, sans-serif !important; letter-spacing: .01em; }
+/* cartão padrão "O que isso desbloqueia no jogo" */
+.nj { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: 18px; background: rgba(18, 21, 26, .86); border: 1px solid rgba(242, 162, 74, .28); }
+.nj > .tj-et { margin-bottom: 4px; }
+.nj-it { display: flex; gap: 10px; align-items: flex-start; padding: 7px 0; border-bottom: 1px solid rgba(236, 230, 220, .07); }
+.nj-it:last-child { border-bottom: 0; }
+.nj-ico { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 16px; background: color-mix(in srgb, var(--c, #F2A24A) 18%, transparent); }
+.nj-it > span:last-child { display: flex; flex-direction: column; gap: 2px; } .nj-it b { font-size: 13.5px; color: #ECE6DC; } .nj-it small { font-size: 12px; color: #B3AA9C; line-height: 1.45; }
+.nj-it em { font-style: normal; font-size: 11.5px; color: #F2A24A; }
+main > .nj { margin-top: 16px; margin-bottom: 8px; }

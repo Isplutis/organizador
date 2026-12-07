@@ -83,7 +83,15 @@ export const Triagem = {
         avisar('Triagem aplicada: ' + c.eu + ' tarefa(s) suas'); emit('ir', 'radio');
       } catch (e) { console.error(e); avisar('Não deu para aplicar: ' + e.message); } finally { salvando.value = false; }
     }
-    return { tarefas, grupos, esc, conta, concluir, salvando, freqTxt, destinoTxt, anterior };
+    // tarefas padrão da Casa que foram excluídas antes: podem voltar para a triagem (só com confirmação)
+    const excluidas = vivo(async () => (await db.casaTarefas.toArray()).filter((t) => t.excluido && String(t.id).startsWith('cs-')).length, 0);
+    async function restaurar() {
+      if (!await confirmar({ titulo: 'Trazer de volta as tarefas da Casa?', texto: `${excluidas.value} tarefas da lista padrão da Casa estão excluídas. Elas voltam só para você escolher na triagem (Eu faço, Lavinia ou Depois). Nada mais é alterado.`, ok: 'Trazer de volta' })) return;
+      const L = (await db.casaTarefas.toArray()).filter((t) => t.excluido && String(t.id).startsWith('cs-'));
+      for (const t of L) await db.casaTarefas.update(t.id, { excluido: false, atualizadoEm: agora() });
+      avisar(L.length + ' tarefas de volta para a triagem');
+    }
+    return { tarefas, grupos, esc, conta, concluir, salvando, freqTxt, destinoTxt, anterior, excluidas, restaurar };
   },
   template: `
   <section class="tg">
@@ -91,7 +99,8 @@ export const Triagem = {
     <p class="tg-intro">Escolha só o que é seu agora. O que a Lavinia faz e o que fica para depois vai para a <b>Reserva</b>: some do rádio e do Turno, não cobra nada e volta quando você quiser.</p>
     <p v-if="anterior && anterior.feitaEm" class="dica">Triagem anterior em {{ anterior.feitaEm.split('-').reverse().join('/') }}: as escolhas de lá já vêm marcadas.</p>
     <div class="tg-cont"><div><b style="color:#F2A24A">{{ conta.eu }}</b><small>eu faço</small></div><div><b style="color:#E2B6C4">{{ conta.lavi }}</b><small>Lavinia faz</small></div><div><b style="color:#B3AA9C">{{ conta.depois }}</b><small>depois</small></div></div>
-    <p v-if="tarefas && !tarefas.length" class="vazio">A Casa não tem tarefas.</p>
+    <div v-if="tarefas && !tarefas.length" class="vazio"><p>A Casa não tem tarefas ativas neste aparelho.</p>
+      <button v-if="excluidas" class="tj-btn" @click="restaurar">Trazer de volta as {{ excluidas }} tarefas padrão</button></div>
     <section v-for="g in grupos" :key="g[0]" class="tg-grupo"><span class="tj-et" style="color:var(--suave)">{{ g[0] }} · {{ g[1].length }}</span>
       <div v-for="t in g[1]" :key="t.id" class="tg-it">
         <div class="tg-l1"><b>{{ t.nome }}</b><small>hoje: {{ freqTxt(t) }}</small></div>
