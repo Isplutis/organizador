@@ -39,5 +39,8 @@ export async function ajustesUnicos() {
       if (+ja.progresso > 0 && !(await db.lScore.count())) await db.lScore.put({ id: 'sc-' + String(ja.atualizadoEm || '2026-12-04').slice(0, 10), data: String(ja.atualizadoEm || '2026-12-04').slice(0, 10), valor: +ja.progresso, excluido: false, atualizadoEm: agora() });
       await db.pMetas.update(ja.id, { tipo: 'auto', fonte: 'duoScore', unidade: 'score', migScore: true, atualizadoEm: agora() });
     }
+    // 7) Rotina 2027: "Duolingo alemão (10 min)" vira "Alemão e Xadrez (10 min)" (o dia alterna; pedido de 07/12). Só se o nome ainda for o original.
+    const duo = await db.atividades.get('r27-duo');
+    if (duo && !duo.excluido && duo.nome === 'Duolingo alemão (10 min)') await db.atividades.update('r27-duo', { nome: 'Alemão e Xadrez (10 min)', atualizadoEm: agora() });
   } catch (e) { console.error('ajustesUnicos', e); }
 }
