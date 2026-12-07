@@ -20,6 +20,7 @@ import { bonusViagens } from '../servicos/viagens-servico.js';
 import { bonusFrentes, horasImersaoAno } from '../servicos/frentes-servico.js';
 import { bonusTrabalho } from '../servicos/trabalho-servico.js';
 import { bonusCompras } from '../servicos/compras-jogo.js';
+import { bonusSemana, juntarNosDias, eventoEm, eventoDaSemana, domingoDe, progressoExpedicao, desafioDaSemana, xpPorPilar, statusPrioridades, EVENTOS, DICAS_PILAR } from './semana-servico.js';
 
 // meta 'jogo': { inicio: 'AAAA-MM-DD', descansos: [datas] }
 const juntarBonus = (...L) => { const r = {}; for (const b of L) for (const [d, v] of Object.entries(b || {})) (r[d] ||= []).push(...v); return r; };
@@ -88,19 +89,25 @@ export function jogoVivo(calcExterno = null) {
   const sMiss = vivo(() => db.sMissoes.toArray(), []), sCons = vivo(() => db.sConsultas.toArray(), []), sExa = vivo(() => db.sExames.toArray(), []), sPeso = vivo(() => db.sPeso.toArray(), []),
     sMed = vivo(() => db.sMedidas.toArray(), []), sFot = vivo(async () => (await db.sFotos.toArray()).map((f) => ({ id: f.id, data: f.data, mes: f.mes, excluido: f.excluido })), []), tTre = vivo(() => db.tTreinos.toArray(), []),
     sSos = vivo(() => db.sFicha.get('sos'), null);
+  const diaPlanos = vivo(() => DS.lerPlanos(), {}); // 3 prioridades do dia (Bom dia)
   const cItens = vivo(() => db.itens.toArray(), []), cMovs = vivo(() => db.movimentos.toArray(), []), compJogo = vivo(() => db.meta.get('compJogo'), null); // Compras (Fase 12)
   const wTar = vivo(() => db.wTarefas.toArray(), []), wPla = vivo(() => db.wPlanos.toArray(), []), wHor = vivo(() => db.wHoras.toArray(), []), wRev = vivo(() => db.wRevisao.toArray(), []); // Trabalho (Fase 11)
   const lIme = vivo(() => db.lImersao.toArray(), []), aleMarcos = vivo(async () => (await db.meta.get('aleMarcos'))?.marcos || {}, {}), xPart = vivo(() => db.xPartidas.toArray(), []), ccCache = vivo(() => db.meta.get('chesscomCache'), null); // Alemão e Xadrez (Fase 10)
   const vPai = vivo(() => db.vPaises.toArray(), []), vVia = vivo(() => db.vViagens.toArray(), []); // Viagens (Fase 8)
   const hobDes = vivo(async () => (await db.meta.get('hobDesafios'))?.lista || [], []);
   const finJogo = vivo(() => db.meta.get('finJogo'), null); // dias/meses dentro do "posso gastar" (sem valores)
+  let ultimoCtx = null;
   const base = computed(() => {
     const j = jogo.value;
     if (!j?.inicio || !calc.value) return null;
     try {
       const dias = diasDoJogo(calc.value, { inicio: j.inicio, hoje, descansos: new Set(j.descansos || []), bonus: juntarBonus(bonusFinancas(lancDatas.value, finJogo.value), marcosDetox(habitos.value, recaidas.value, hoje), bonusEstudos(eNotas.value, eDesafio.value, hoje, xTreinos.value), bonusSaude({ missoes: sMiss.value, consultas: sCons.value, exames: sExa.value, pesos: sPeso.value, medidas: sMed.value, fotos: sFot.value }, hoje), bonusTreino(tTre.value, hoje), bonusViagens({ paises: vPai.value, viagens: vVia.value }, j.inicio, hoje), bonusFrentes({ imersao: lIme.value, marcos: aleMarcos.value, treinos: xTreinos.value }, j.inicio, hoje), bonusTrabalho({ tarefas: wTar.value, planos: wPla.value, horas: wHor.value, revisoes: wRev.value }, j.inicio, hoje), bonusCompras({ itens: cItens.value, movimentos: cMovs.value, compJogo: compJogo.value }, j.inicio, hoje), LU.bonusLua({ regs: luaRegs.value, planos: luaPlanos.value }, j.inicio, hoje), Object.fromEntries(diarioDias.value.filter((d) => d < hoje).map((d) => [d, [{ id: 'diario|' + d, area: 'disciplina', xp: 5, rec: 2 }]]))), radios: radios.value, chamados: chamados.value.filter((c) => !c.excluido), registros: registros.value, metas: metas.value, leituras: leituras.value,
         luaDia: (d) => LU.itensRotina(d, { regs: luaRegs.value, planos: luaPlanos.value, cfg: luaCfg.value, hoje }) });
-      return simular(dias, livro.value, { desafios: desafiosResolvidos(registros.value), posSemanas: posSemanas.value, maquina: niveisMaquina(registros.value), posConcluida: posConcluida.value, fichaCompleta: fichaCompleta(sSos.value) });
+      const ctxSemana = { dias, aguaDias: new Set(aguaDias.value), diarioDias: new Set(diarioDias.value), listas: compJogo.value?.listas || {}, planos: diaPlanos.value,
+        posMin: (d) => sessoesPos.value.filter((x) => x.data === d).reduce((a, x) => a + (+x.minutos || 0), 0),
+        focoTrab: wHor.value.filter((h) => !h.excluido && h.origem === 'foco').reduce((m, h) => { m[h.data] = (m[h.data] || 0) + 1; return m; }, {}) };
+      juntarNosDias(dias, bonusSemana(dias, ctxSemana, hoje)); ultimoCtx = ctxSemana; // Expedição, Desafio do pilar fraco, eventos com prêmio, 3 prioridades
+      return simular(dias, livro.value, { evento: eventoEm, desafios: desafiosResolvidos(registros.value), posSemanas: posSemanas.value, maquina: niveisMaquina(registros.value), posConcluida: posConcluida.value, fichaCompleta: fichaCompleta(sSos.value) });
     } catch (e) { console.error('[jogo]', e); return null; }
   });
   // ---------- conquistas (troféus): calculadas dos registros; a data de cada uma fica gravada por jornada ----------
@@ -135,7 +142,17 @@ export function jogoVivo(calcExterno = null) {
     const bonus = conquistas.value.filter((k) => k.feita).reduce((a, k) => a + k.xp, 0);
     return { ...E, xpConquistas: bonus, xp: E.xp + bonus, nivel: nivel(E.xp + bonus) };
   });
-  return { estado, jogo, hoje, chamados, registros, radios, livro, calc, conquistas };
+  // a semana no Vale (Rádio): evento, expedição, desafio do pilar fraco e as 3 prioridades de hoje
+  const semana = computed(() => {
+    if (!base.value || !ultimoCtx) return null;
+    const c = ultimoCtx, dom = domingoDe(hoje), ev = eventoDaSemana(dom);
+    const ds = desafioDaSemana(dom, c.dias);
+    const feitoPilar = ds ? xpPorPilar(c.dias, dom, hoje)[ds.area] : 0;
+    return { dom, evento: { k: ev, ...EVENTOS[ev] }, expedicao: progressoExpedicao(dom, c, hoje),
+      desafio: ds ? { ...ds, feito: Math.min(ds.alvo, feitoPilar), dica: DICAS_PILAR[ds.area] } : null,
+      prioridades: statusPrioridades(hoje, c.planos, c.dias.find((d) => d.data === hoje)) };
+  });
+  return { estado, jogo, hoje, chamados, registros, radios, livro, calc, conquistas, semana };
 }
 
 export function calcProprio(hoje = hojeStr()) {

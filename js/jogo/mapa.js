@@ -1,8 +1,9 @@
 // MAPA DA JORNADA: o Vale ilustrado com os 10 postos. Toque num posto para ver a história, a transmissão e o desafio.
 import { ref, computed, watch } from '../../lib/vue.esm-browser.prod.js';
 import { jogoVivo } from './jogo-servico.js';
-import { POSTOS_VALE, POSTO_DIAS, POSTO_MORAL, DESAFIO_POSTO, DESAFIO, REGIOES, MORAL } from './config.js';
-import { VALE, REGIOES_LORE } from '../dados/lore-postos.js';
+import { NOMES_POSTOS, POSTOS_VALE, POSTO_DIAS, POSTO_MORAL, DESAFIO_POSTO, DESAFIO, REGIOES, MORAL } from './config.js';
+import { VALE, RODOVIA, REGIOES_LORE } from '../dados/lore-postos.js';
+const LORES = [VALE, RODOVIA]; // regiões com mapa próprio
 
 const COR_REG = ['#C9B48A', '#8C8270', '#5D8794', '#4E6B3A', '#B05A50', '#A0603A', '#5A5A66', '#C8A86A', '#7A8A92', '#AEBDBA'];
 
@@ -11,15 +12,17 @@ export default {
   setup() {
     const { estado: E, jogo } = jogoVivo();
     const P = computed(() => E.value?.postoInfo || null);
-    const noVale = computed(() => !P.value || P.value.regiao === 0);
-    const atual = computed(() => (noVale.value ? (P.value?.idx ?? 0) : 10)); // fora do Vale: todos conquistados
-    const postos = computed(() => VALE.map((v, i) => ({ i, nome: POSTOS_VALE[i], x: v.x / 354 * 100, y: v.y / 620 * 100, st: i < atual.value ? 'feito' : i === atual.value ? 'atual' : 'bloq' })));
+    const regMapa = computed(() => Math.min(LORES.length - 1, P.value?.regiao ?? 0)); // região mostrada no mapa
+    const noVale = computed(() => regMapa.value === 0);
+    const atual = computed(() => ((P.value?.regiao ?? 0) === regMapa.value ? (P.value?.idx ?? 0) : 10)); // região já passada: todos conquistados
+    const postos = computed(() => LORES[regMapa.value].map((v, i) => ({ i, nome: NOMES_POSTOS[regMapa.value][i], x: v.x / 354 * 100, y: v.y / 620 * 100, st: i < atual.value ? 'feito' : i === atual.value ? 'atual' : 'bloq' })));
+    const estrada = computed(() => 'M' + LORES[regMapa.value].map((v) => v.x + ' ' + v.y).join(' L'));
     const sel = ref(null);
     watch(atual, (a) => { if (sel.value == null) sel.value = Math.min(a, 9); }, { immediate: true });
     const info = computed(() => {
-      const i = sel.value ?? 0, p = postos.value[i], v = VALE[i], aberto = p.st !== 'bloq';
+      const i = sel.value ?? 0, p = postos.value[i], v = LORES[regMapa.value][i], aberto = p.st !== 'bloq';
       const extras = (DESAFIO_POSTO[i] || []).map((s) => DESAFIO[s]?.nome).filter(Boolean);
-      const dias = POSTO_DIAS[i], lim = POSTO_MORAL.base; // no Vale (região 1) o limite é o da base
+      const dias = POSTO_DIAS[i], lim = POSTO_MORAL.base + POSTO_MORAL.porRegiao * regMapa.value; // o limite sobe +2 por região
       return {
         ...p, aberto, diario: aberto ? v.diario : 'Ainda não explorado. Conquiste o posto anterior para chegar até aqui.',
         radio: aberto ? v.radio : '', trad: aberto ? v.trad : '',
@@ -31,7 +34,7 @@ export default {
     });
     const regioes = computed(() => REGIOES.map((n, i) => ({ n, i, cor: COR_REG[i], atual: (P.value?.regiao ?? 0) === i, aberta: i <= (P.value?.regiao ?? 0), lore: REGIOES_LORE[i] })));
     const faixa = computed(() => { const m = E.value?.moralSemana; return m == null ? null : m >= MORAL.firme ? ['Firme', '#8FC27A'] : m >= MORAL.abalada ? ['Abalada', '#F2C14A'] : ['Crítica', '#E8695C']; });
-    return { E, jogo, P, postos, sel, info, regioes, faixa, noVale, MORAL };
+    return { E, jogo, P, postos, sel, info, regioes, faixa, noVale, MORAL, estrada };
   },
   template: `
   <section class="mp">
@@ -44,7 +47,8 @@ export default {
     </header>
     <div v-if="E && E.nevoa" class="tj-nevoa"><b>A Névoa avançou.</b> Você recuou um posto. Faça {{ MORAL.resgateDias }} dias seguidos com moral {{ MORAL.resgateMin }} ou mais para recuperar.</div>
     <div class="mp-mapa">
-      <img src="img/jogo/mapa-vale.webp" alt="Mapa ilustrado do Vale: a torre ao sul, o lago, a estrada, a vila em ruínas, a antena e a serra coberta pela Névoa ao norte">
+      <svg v-if="!noVale" class="mp-svg" viewBox="0 0 354 620" preserveAspectRatio="none" role="img" aria-label="Mapa da Rodovia Morta: a estrada sobe do pedágio, ao sul, até a descida para a água, ao norte"><defs><linearGradient id="mpr" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#2A2622"/><stop offset=".6" stop-color="#1E2326"/><stop offset="1" stop-color="#1B2A33"/></linearGradient></defs><rect width="354" height="620" fill="url(#mpr)"/><path :d="estrada" stroke="#3A3530" stroke-width="26" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path :d="estrada" stroke="#C9A27A" stroke-opacity=".55" stroke-width="2" stroke-dasharray="10 9" fill="none"/><rect x="0" y="0" width="354" height="40" fill="#6FB3C8" fill-opacity=".18"/></svg>
+      <img v-else src="img/jogo/mapa-vale.webp" alt="Mapa ilustrado do Vale: a torre ao sul, o lago, a estrada, a vila em ruínas, a antena e a serra coberta pela Névoa ao norte">
       <button v-for="p in postos" :key="p.i" class="mp-pt" :class="[p.st, { sel: sel === p.i }]" :style="{ left: p.x + '%', top: p.y + '%' }"
         :aria-label="'Posto ' + (p.i + 1) + ': ' + p.nome" :aria-pressed="sel === p.i" @click="sel = p.i">
         <span v-if="p.st === 'atual'" class="mp-grupo"><img src="img/jogo/lavinia.webp" alt=""><img src="img/jogo/lua.webp" alt=""></span><span v-else>{{ p.i + 1 }}</span>

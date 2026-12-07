@@ -29,7 +29,7 @@ import { areaDe } from './fontes.js';
 import * as EH from '../servicos/estudos-hub.js';
 import { loreSugerida } from './lore.js';
 import { ESTRUTURAS } from './config.js';
-import { VALE, REGIOES_LORE } from '../dados/lore-postos.js';
+import { VALE, RODOVIA, REGIOES_LORE } from '../dados/lore-postos.js';
 
 const FAIXA = { firme: ['Firme', '#8FC27A'], abalada: ['Abalada', '#F2C14A'], critica: ['Crítica', '#E8695C'] };
 const LUA = { animada: 'A Lua está animada', tranquila: 'A Lua cochila perto do fogo', preocupada: 'A Lua está inquieta', abatida: 'A Lua está abatida' };
@@ -48,7 +48,7 @@ export default {
   props: { calc: { type: Object, default: null }, secao: { type: String, default: 'refugio' } },
   emits: ['ir'],
   setup(props, { emit }) {
-    const { estado, jogo, hoje, chamados, registros, radios, livro, calc } = jogoVivo(props.calc ? computed(() => props.calc) : null);
+    const { estado, jogo, hoje, chamados, registros, radios, livro, calc, semana } = jogoVivo(props.calc ? computed(() => props.calc) : null);
     const E = estado;
     const diaN = computed(() => (jogo.value?.inicio ? difDias(hoje, jogo.value.inicio) + 1 : 0));
     const faixaSem = computed(() => FAIXA[E.value?.faixaSemana] || null);
@@ -228,7 +228,8 @@ export default {
     // ---------- Diário do Vale ----------
     const capitulo = computed(() => {
       const e = E.value; if (!e) return null; const p = e.postoInfo;
-      if (p.regiao === 0) return { n: p.idx + 1, titulo: p.nome, texto: VALE[p.idx]?.diario, radio: VALE[p.idx]?.radio, trad: VALE[p.idx]?.trad, prox: p.idx < 9 ? 'Próximo capítulo ao conquistar o posto ' + (p.idx + 2) + '.' : 'O próximo capítulo está depois da Passagem do Norte.' };
+      const LR = [VALE, RODOVIA][p.regiao];
+      if (LR) return { n: p.regiao * 10 + p.idx + 1, titulo: p.nome, texto: LR[p.idx]?.diario, radio: LR[p.idx]?.radio, trad: LR[p.idx]?.trad, prox: p.idx < 9 ? 'Próximo capítulo ao conquistar o posto ' + (p.idx + 2) + '.' : (p.regiao === 0 ? 'O próximo capítulo está depois da Passagem do Norte.' : 'O próximo capítulo está na próxima região.') };
       return { n: p.idx + 1, titulo: p.regiaoNome, texto: REGIOES_LORE[p.regiao], prox: '' };
     });
     // ---------- Triagem da Casa e Reserva ----------
@@ -242,6 +243,9 @@ export default {
     const estante = computed(() => estanteDb.value.filter((l) => !l.excluido && l.tipo === 'livro' && l.status === 'concluido' && l.fim && (!jogo.value?.inicio || l.fim >= jogo.value.inicio)).sort((a, b) => b.fim.localeCompare(a.fim)));
     // Fase 8: países visitados viram capítulos do Diário do Vale; cuidados vencidos da Lua viram Chamados da Farejadora
     const paisesDb = vivo(() => db.vPaises.toArray(), []);
+    // relatórios de expedição (Expedição da semana cumprida): uma página curta no Diário do Vale
+    const REL = ['Voltamos antes da Névoa, com a mochila pesada e as botas gastas.', 'Uma semana inteira na estrada. A Lua dormiu a viagem de volta inteira.', 'Mapa atualizado, mantimentos no depósito, ninguém ferido.', 'Saímos com dúvida e voltamos com sobra. O Refúgio comeu bem esta noite.', 'O rádio ficou ligado a semana toda esperando a nossa volta. Voltamos.'];
+    const relatorios = computed(() => (estado.value?.baus || []).filter((b) => String(b.id).startsWith('expedicao|')).map((b, i) => ({ id: b.id, data: b.data, txt: REL[i % REL.length] })).reverse());
     const mapaViajante = computed(() => paisesDb.value.filter((p) => !p.excluido && p.status === 'fui' && p.desde && (!jogo.value?.inicio || p.desde >= jogo.value.inicio)).sort((a, b) => b.desde.localeCompare(a.desde)).map((p) => ({ ...p, txt: capituloPais(p) })));
     const luaPlanosDb = vivo(() => db.luaPlanos.toArray(), []);
     const chamadosLua = computed(() => cuidadosVencidos(luaPlanosDb.value, hoje).map((p) => ({ ...p, ic: LUA_CATS[p.cat]?.ic || '🐾' })));
@@ -257,7 +261,7 @@ export default {
     const casaInfo = vivo(async () => ({ triagem: !!(await db.meta.get('casaTriagem')), tarefas: (await db.casaTarefas.toArray()).filter((t) => !t.excluido).length, reserva: (await db.casaTarefas.toArray()).filter((t) => !t.excluido && t.reserva).length }), { triagem: true, tarefas: 0, reserva: 0 });
     // ---------- Rádio: pendentes (selo na barra de baixo) ----------
     watch(() => radioHoje.value.filter((x) => !x.feito && !x.adiado).length, (n) => window.dispatchEvent(new CustomEvent('radio-pendentes', { detail: n })), { immediate: true });
-    return { ensaio: hoje < '2027-01-01', urgTrab, irTrab, casaChamados, missoesSaude, estante, mapaViajante, chamadosLua, irLua, estudoPend, irEstudo, lembrarPlano, nomeProx, irPlanejar, casaInfo, agora, turnoHoje, feitosHoje, nMissoes: computed(() => missoes.value.length), cumprir, focar, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, vocab, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
+    return { relatorios, semana, ensaio: hoje < '2027-01-01', urgTrab, irTrab, casaChamados, missoesSaude, estante, mapaViajante, chamadosLua, irLua, estudoPend, irEstudo, lembrarPlano, nomeProx, irPlanejar, casaInfo, agora, turnoHoje, feitosHoje, nMissoes: computed(() => missoes.value.length), cumprir, focar, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, vocab, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
       E, jogo, diaN, faixaSem, faixaHoje, lavinia, LUA, recursos, posto, ultimo, descansoHoje, descansoValeu, dash, comecar, descansar, cfg, abrirCfg, salvarCfg, voltarApresentacao, MORAL, fmtData };
   },
   template: `
@@ -314,7 +318,7 @@ export default {
           <div v-for="g in turnoHoje" :key="g[0]" class="tj-per"><span class="tj-per-n">{{ g[0].toUpperCase() }}</span>
             <button v-for="m in g[1]" :key="m.id" class="tj-ms" :class="{ ok: m.feito, falhou: m.falhou }" :aria-pressed="m.feito" @click="cumprir(m)">
               <span class="tj-ck2">{{ m.feito ? '✓' : m.falhou ? '×' : '' }}</span>
-              <span class="tj-ms-t"><b>{{ m.nome }}</b><small>{{ m.real }}{{ m.hora ? ' · ' + m.hora : '' }}</small></span>
+              <span class="tj-ms-t"><b><span v-if="semana && semana.prioridades.ids.includes(m.id)" class="tj-prio" title="Prioridade de hoje">★ </span>{{ m.nome }}</b><small>{{ m.real }}{{ m.hora ? ' · ' + m.hora : '' }}</small></span>
             </button>
           </div>
         </section>
@@ -357,6 +361,8 @@ export default {
         <section v-if="capitulo" class="tj-diario"><span class="tj-et" style="color:#6FB3C8">DIÁRIO DO VALE · CAPÍTULO {{ capitulo.n }}</span><h3>{{ capitulo.titulo }}</h3>
           <p>"{{ capitulo.texto }}"</p><small v-if="capitulo.prox">{{ capitulo.prox }}</small>
           <div v-for="m in missoesSaude" :key="m.id" class="tj-estante"><span class="tj-et" style="color:#7FC98F">ENFERMARIA · {{ m.nome.toUpperCase() }}</span><p>"{{ m.lore || 'Missão de saúde cumprida.' }} Feito em {{ m.concluidaEm.split('-').reverse().join('/') }}."</p></div>
+          <div v-if="relatorios.length" class="tj-estante"><span class="tj-et" style="color:#C9A27A">RELATÓRIOS DE EXPEDIÇÃO · {{ relatorios.length }}</span>
+            <p v-for="r in relatorios.slice(0, 3)" :key="r.id">"{{ r.txt }}" <small>{{ r.data.split('-').reverse().join('/') }}</small></p></div>
           <div v-if="mapaViajante.length" class="tj-estante"><span class="tj-et" style="color:#E0A458">MAPA DO VIAJANTE · {{ mapaViajante.length }} {{ mapaViajante.length > 1 ? 'PAÍSES' : 'PAÍS' }}</span>
             <p v-for="p in mapaViajante.slice(0, 3)" :key="p.id">"{{ p.txt }}" <small>{{ p.desde.split('-').reverse().join('/') }}</small></p></div>
           <div v-if="estante.length" class="tj-estante"><span class="tj-et" style="color:#E2B6C4">ESTANTE DO REFÚGIO · {{ estante.length }} LIVRO{{ estante.length > 1 ? 'S' : '' }}</span>
@@ -374,6 +380,18 @@ export default {
             <button v-if="!x.feito && !x.adiado" class="tj-mais" :aria-label="'Negociar ' + x.c.nome" @click="neg = { x, modo: 'menu' }">⋯</button>
           </div>
         </div>
+        <section v-if="secao === 'radio' && semana" class="tj-radio tj-semana">
+          <span class="tj-et">A SEMANA NO VALE · {{ semana.dom.split('-').reverse().slice(0, 2).join('/') }} A {{ (() => { const d = new Date(semana.dom + 'T12:00'); d.setDate(d.getDate() + 6); return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0'); })() }}</span>
+          <div class="tj-sm-ev" :style="{ '--c': semana.evento.cor }"><b>{{ semana.evento.ic }} {{ semana.evento.nome }}</b><small>{{ semana.evento.txt }}</small></div>
+          <div class="tj-sm-bl"><span class="tj-sm-t">EXPEDIÇÃO DA SEMANA · {{ semana.expedicao.filter((e) => e.feito >= e.alvo).length }}/3</span>
+            <div v-for="e in semana.expedicao" :key="e.k" class="tj-sm-it" :class="{ ok: e.feito >= e.alvo }"><span>{{ e.feito >= e.alvo ? '✓' : '·' }} {{ e.nome }}</span><b>{{ e.feito }}/{{ e.alvo }}{{ e.un }}</b></div>
+            <small>Cada etapa +60 XP · as 3 até sábado: +300 XP, baú e relatório no Diário do Vale.</small></div>
+          <div v-if="semana.desafio" class="tj-sm-bl"><span class="tj-sm-t">DESAFIO DO PILAR FRACO · {{ semana.desafio.nome.toUpperCase() }}</span>
+            <div class="tj-sm-it" :class="{ ok: semana.desafio.feito >= semana.desafio.alvo }"><span>XP de {{ semana.desafio.nome }} na semana</span><b>{{ semana.desafio.feito }}/{{ semana.desafio.alvo }}</b></div>
+            <small>Rende aqui: {{ semana.desafio.dica }}. Cumprir: +100 XP e baú.</small></div>
+          <div v-else class="tj-sm-bl"><span class="tj-sm-t">DESAFIO DO PILAR FRACO</span><small>Começa na segunda semana da jornada (precisa de uma semana para comparar).</small></div>
+          <div class="tj-sm-bl"><span class="tj-sm-t">3 PRIORIDADES DE HOJE</span><small v-if="semana.prioridades.total">{{ semana.prioridades.feitas }} de {{ semana.prioridades.total }} feitas{{ semana.prioridades.total === 3 ? ' · as 3: +30 XP de Disciplina' : ' · escolha 3 para valer o bônus' }}</small><small v-else>Escolha no Bom dia (ou em Rotina › Dia) até 3 atividades de hoje. As 3 cumpridas: +30 XP; 7 dias seguidos: baú.</small></div>
+        </section>
         <div v-if="secao === 'radio' && urgTrab.length" class="tj-radio tj-lua-ch tj-urg">
           <span class="tj-et" style="color:#F3A39A">CHAMADOS URGENTES DA OFICINA · TRABALHO</span>
           <button v-for="t in urgTrab" :key="t.id" class="tj-dz-it" @click="irTrab"><div class="tj-ch-t"><b>⏰ {{ t.titulo }}</b><span>prazo {{ t.prazo.split('-').reverse().slice(0, 2).join('/') }} · faça ou replaneje</span></div><span class="tj-btn2">Resolver</span></button>

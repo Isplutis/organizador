@@ -873,3 +873,18 @@ html body main.tela-casa[class][class] .abas-seg button.ativo { background: #F5C
 html body main[class][class] .ca-grupo h3 span { font: 700 11px ui-monospace, 'Space Mono', monospace !important; letter-spacing: .12em; text-transform: uppercase; color: #F5C542 !important; }
 
 .cfg-hero .fz-big > b { font-size: 28px !important; }
+/* A semana no Vale (Rádio) */
+.tj-semana { display: flex; flex-direction: column; gap: 10px; }
+.tj-sm-ev { padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--c) 14%, transparent); border: 1px solid color-mix(in srgb, var(--c) 40%, transparent); display: flex; flex-direction: column; gap: 3px; }
+.tj-sm-ev b { color: var(--c); font-size: 14px; } .tj-sm-ev small, .tj-sm-bl small { font-size: 12px; color: #B3AA9C; line-height: 1.4; }
+.tj-sm-bl { display: flex; flex-direction: column; gap: 5px; padding-top: 8px; border-top: 1px solid rgba(236,230,220,.08); }
+.tj-sm-t { font: 700 10.5px ui-monospace, 'Space Mono', monospace; letter-spacing: .12em; color: #F2A24A; }
+.tj-sm-it { display: flex; justify-content: space-between; gap: 8px; font-size: 13.5px; } .tj-sm-it b { font-family: 'Oswald', sans-serif; } .tj-sm-it.ok { color: #B9E3A6; }
+/* 3 prioridades do dia */
+.rc-prio { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(242,162,74,.4); background: rgba(242,162,74,.1); color: #ECE6DC; font: 600 14px Inter, system-ui, sans-serif; cursor: pointer; min-height: 48px; }
+.rc-prio b { color: #F2A24A; font-size: 13px; }
+.pr3 { display: flex; flex-direction: column; gap: 6px; }
+.pr3-it { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(236,230,220,.12); background: rgba(236,230,220,.04); color: #ECE6DC; font: inherit; text-align: left; cursor: pointer; min-height: 46px; }
+.pr3-it.on { border-color: #F2A24A; background: rgba(242,162,74,.14); } .pr3-st { color: #F2A24A; font-size: 18px; } .pr3-n { flex: 1; } .pr3-it small { color: #B3AA9C; }
+.tj-prio { color: #F2A24A; }
+.mp-mapa > .mp-svg { position: absolute; inset: 0; width: 100%; height: 100%; }

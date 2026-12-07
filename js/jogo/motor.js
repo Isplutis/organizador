@@ -1,7 +1,7 @@
 // DEPOIS DA QUEDA — motor do jogo. Puro e determinístico: o mesmo histórico gera o mesmo estado em qualquer aparelho.
 // Entrada: dias (de fontes.js) + livro (eventos exclusivos do jogo: gastos, construções, consertos, descansos).
 import { AREAS, RECURSOS, XP, NIVEL, ATRIB, REC, MORAL, faixaMoral, NEGOC, FALHA, ESTRUTURAS, CUSTO_NIVEL, custoEstrutura, CONSERTO, EFEITO,
-  POSTO_DIAS, POSTO_MORAL, BAU, DESCANSO_SEMANA, REGIOES, POSTOS_VALE, DESAFIO_POSTO, DESAFIO } from './config.js';
+  POSTO_DIAS, POSTO_MORAL, BAU, DESCANSO_SEMANA, REGIOES, POSTOS_VALE, NOMES_POSTOS, DESAFIO_POSTO, DESAFIO } from './config.js';
 
 // Número 0–1 estável a partir de um texto (mesmo sorteio em qualquer aparelho)
 export function sorte(t) { let h = 2166136261; for (const c of String(t)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; }
@@ -36,7 +36,7 @@ export function infoPosto(p) {
   const regiao = Math.min(9, Math.floor(p / 10)), idx = p % 10;
   return {
     global: p, regiao, idx, chegou: p >= 100,
-    regiaoNome: REGIOES[regiao], nome: regiao === 0 ? POSTOS_VALE[idx] : `Posto ${idx + 1}`,
+    regiaoNome: REGIOES[regiao], nome: NOMES_POSTOS[regiao]?.[idx] || `Posto ${idx + 1}`,
     dias: POSTO_DIAS[idx], limite: POSTO_MORAL.base + POSTO_MORAL.porRegiao * regiao
   };
 }
@@ -45,7 +45,7 @@ export function infoPosto(p) {
 const domingoDe = (s) => { const d = new Date(s + 'T12:00'); d.setDate(d.getDate() - d.getDay()); return d.toISOString().slice(0, 10); };
 // opcoes: { desafios: [{ posto, sub, data }], posSemanas: { 'domingo AAAA-MM-DD': minutos } | null, maquina: [{ nivel, data }] }
 export function simular(dias, livro = [], opcoes = {}) {
-  const { desafios = [], posSemanas = null, maquina = [], posConcluida = false, fichaCompleta = false } = opcoes;
+  const { desafios = [], posSemanas = null, maquina = [], posConcluida = false, fichaCompleta = false, evento = null } = opcoes; // evento(dia): Evento da semana
   const E = { fichaCompleta,
     xp: 0, atributos: Object.fromEntries(Object.keys(AREAS).map((k) => [k, 0])),
     recursos: Object.fromEntries(RECURSOS.map((r) => [r, 0])),
@@ -113,15 +113,18 @@ export function simular(dias, livro = [], opcoes = {}) {
 
     // ganhos das ações feitas
     let xpDia = 0;
+    const evDia = evento ? evento(dia.data) : null;
     for (const i of dia.itens) {
       if (!i.feito) continue;
       const area = AREAS[i.area] ? i.area : 'disciplina', rec = AREAS[area].recurso;
       let x = i.xp ?? (i.chamado ? XP.chamado[i.chamado] * (i.urgente ? XP.urgente : 1) : XP.rotina);
       if (area === 'foco') x *= 1 + ef('biblioteca');
+      if (area === 'foco' && evDia === 'sinal') x *= 2; // Sinal fraco
       if (i.treino) x *= 1 + ef('campo');
       let r = i.rec ?? (i.chamado ? REC.chamado[i.chamado] : i.passeio ? REC.passeio : REC.rotina);
       if (rec === 'comida') r *= 1 + ef('horta');
       if (rec === 'agua') r *= 1 + ef('filtro');
+      if (area === 'vigor' && evDia === 'tempestade') r *= 2; // Tempestade de cinzas
       if (String(i.id).startsWith('caderno|')) r *= 1 + ef('arquivo');
       if (i.treino) r *= 1 + ef('campo');
       x = Math.round(x); r = Math.round(r);
@@ -146,7 +149,7 @@ export function simular(dias, livro = [], opcoes = {}) {
       for (const i of dia.itens) {
         if (!i.chamado || i.feito || descanso) continue;
         const f = FALHA[i.chamado], mult = i.urgente ? FALHA.urgente : 1, rec = AREAS[i.area]?.recurso || 'comida';
-        const perda = Math.round(f.perda * mult * (1 - ef('enfermaria')));
+        const perda = Math.round(f.perda * mult * (evDia === 'horda' ? 2 : 1) * (1 - ef('enfermaria'))); // Horda: perda em dobro
         ganhar(rec, -perda);
         let dano = i.urgente ? 1 : f.dano;
         if (dano && sorte('dano|' + i.id) < dano) {

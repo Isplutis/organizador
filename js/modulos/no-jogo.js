@@ -7,7 +7,9 @@ const T = {
   rotina: [
     ['🔥', '#F2A24A', 'Cada missão cumprida', `+${XP.rotina} XP e +${REC.rotina} do recurso da área (Comida, Água, Conhecimento, Sucata, Laço ou Combustível).`],
     ['🛡', '#8FC27A', 'Moral do dia', '70% da moral vem da Rotina. Dia com moral firme conta para conquistar o posto; 3 dias críticos seguidos chamam a Névoa.'],
-    ['🏅', '#E2B6C4', 'Dia firme', `Moral 70+ rende +${XP.diaFirme} XP e conta para os troféus de constância.`]
+    ['🏅', '#E2B6C4', 'Dia firme', `Moral 70+ rende +${XP.diaFirme} XP e conta para os troféus de constância.`],
+    ['★', '#F2A24A', '3 prioridades do dia', 'Escolhidas no Bom dia ou aqui no Dia: as 3 cumpridas = +30 XP de Disciplina; 7 dias seguidos = baú.'],
+    ['🧭', '#C9A27A', 'Expedição da semana', 'No Rádio: 3 etapas tiradas do que você já registra. Cada uma +60 XP; as 3 até sábado = +300 XP e baú.']
   ],
   diario: [
     ['📔', '#A8C97A', 'Dia com o Diário preenchido', '+5 XP e +2 Comida (o jogo só vê a data, nunca o conteúdo).'],

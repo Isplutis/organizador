@@ -1,7 +1,9 @@
 // Rotina em calendário (Fase 4): Grade do dia (blocos por hora, estilo Teams), Semana e Mês (Histórico + humor + Constância).
-import { ref, computed, inject, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
+import { ref, reactive, computed, inject, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
-import { avisar } from '../ui.js';
+import { avisar, Modal } from '../ui.js';
+import * as DS from '../servicos/dia-servico.js';
+import Prioridades from './prioridades.js';
 import * as R from '../servicos/rotina-servico.js';
 import { areaDe } from '../jogo/fontes.js';
 import { AREAS } from '../jogo/config.js';
@@ -110,10 +112,26 @@ export const RotAgora = {
 };
 
 export const RotDia = {
-  components: { Semana, RotGrade, RotAgora },
-  setup() { const modo = ref(localStorage.getItem('rotinaModoDia') || 'lista'); const ir = (m) => { modo.value = m; try { localStorage.setItem('rotinaModoDia', m); } catch { /* ok */ } }; return { modo, ir }; },
-  template: `<div class="pilha"><RotAgora></RotAgora><div class="seg-visao rc-modo"><button :class="{ ativo: modo === 'lista' }" @click="ir('lista')">Lista</button><button :class="{ ativo: modo === 'grade' }" @click="ir('grade')">Grade por hora</button></div>
-    <Semana v-if="modo === 'lista'"></Semana><RotGrade v-else></RotGrade></div>`
+  components: { Semana, RotGrade, RotAgora, Prioridades, Modal },
+  setup() {
+    const r = inject('rot');
+    const modo = ref(localStorage.getItem('rotinaModoDia') || 'lista'); const ir = (m) => { modo.value = m; try { localStorage.setItem('rotinaModoDia', m); } catch { /* ok */ } };
+    // 3 prioridades do dia (também no Bom dia)
+    const planos = vivo(() => DS.lerPlanos(), {});
+    const prio = computed(() => planos.value?.[r.hoje.value]?.prioridades || []);
+    const pr = reactive({ aberto: false, v: [] });
+    const abrirPr = () => Object.assign(pr, { aberto: true, v: [...prio.value] });
+    const ocs = computed(() => (r.calc.value ? r.calc.value.ocorrencias(r.hoje.value) : []));
+    const feitasPr = computed(() => ocs.value.filter((o) => prio.value.includes(o.id) && r.calc.value.feito(r.calc.value.status(o, r.hoje.value))).length);
+    async function salvarPr() { const p = planos.value?.[r.hoje.value] || {}; const { chave, ...resto } = p; await DS.salvarPlano(r.hoje.value, { ...resto, prioridades: pr.v }); pr.aberto = false; avisar(pr.v.length === 3 ? '★ 3 prioridades escolhidas' : 'Prioridades salvas'); }
+    return { modo, ir, prio, pr, abrirPr, ocs, feitasPr, salvarPr };
+  },
+  template: `<div class="pilha"><RotAgora></RotAgora>
+    <button class="rc-prio" @click="abrirPr"><span>★ 3 prioridades de hoje</span><b>{{ prio.length ? feitasPr + ' de ' + prio.length + ' feitas' : 'escolher' }}</b></button>
+    <div class="seg-visao rc-modo"><button :class="{ ativo: modo === 'lista' }" @click="ir('lista')">Lista</button><button :class="{ ativo: modo === 'grade' }" @click="ir('grade')">Grade por hora</button></div>
+    <Semana v-if="modo === 'lista'"></Semana><RotGrade v-else></RotGrade>
+    <Modal v-if="pr.aberto" titulo="★ 3 prioridades de hoje" @fechar="pr.aberto=false"><Prioridades :ocs="ocs" v-model="pr.v"></Prioridades>
+      <div class="acoes"><span class="espaco"></span><button class="btn" @click="pr.aberto=false">Cancelar</button><button class="btn primario" @click="salvarPr">Salvar</button></div></Modal></div>`
 };
 
 // ---------- Semana ----------

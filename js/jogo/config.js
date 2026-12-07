@@ -48,6 +48,8 @@ export const EFEITO = {
 
 export const REGIOES = ['O Vale', 'Rodovia Morta', 'Cidade Afundada', 'Floresta Silenciosa', 'O Hospital', 'Zona Ferrugem', 'Metrô', 'Deserto de Vidro', 'Porto Cinza', 'Serra do Sinal'];
 export const POSTOS_VALE = ['A Torre', 'Fogueira do Lago', 'Barco Afundado', 'Posto de Gasolina', 'Ponte Quebrada', 'Celeiro Queimado', 'Antena de Rádio', 'A Capela', 'Túnel da Serra', 'Passagem do Norte'];
+export const POSTOS_RODOVIA = ['Pedágio Abandonado', 'Engarrafamento Eterno', 'Posto Saqueado', 'Ônibus Escolar', 'Viaduto Partido', 'Motel Beira-Estrada', 'Caminhão-Tanque', 'Barreira Militar', 'Parada dos Caminhoneiros', 'Saída para a Cidade Afundada'];
+export const NOMES_POSTOS = [POSTOS_VALE, POSTOS_RODOVIA];
 export const POSTO_DIAS = [2, 3, 3, 3, 4, 3, 4, 4, 4, 5];
 export const POSTO_MORAL = { base: 60, porRegiao: 2 };
 
@@ -141,6 +143,8 @@ export const MERCADOR = [
   { id: 'm-placa', tipo: 'equip', nome: 'Placa pintada do Refúgio', preco: { sucata: 35, laco: 15 }, lore: 'Letras grandes na estrada: "TROCAS AQUI".', requer: 'marketing' },
   { id: 'm-t-pregoeiro', tipo: 'titulo', nome: 'Pregoeiro do Posto', preco: { combustivel: 70 }, lore: 'Sabe vender até chuva no deserto de vidro.', requer: 'marketing' }
 ];
+// Comerciante viajante (Evento da semana): item exclusivo só nessas semanas
+MERCADOR.push({ id: 'e-mapa-velho', tipo: 'equip', nome: 'Mapa rabiscado do comerciante', preco: { combustivel: 40, sucata: 20 }, lore: 'Comprado de um viajante que nunca diz de onde vem.', evento: 'comerciante' });
 export const MERCADOR_CARO = 1.25; // limite de gasto estourado em Finanças no mês: Mercador 25% mais caro até o mês virar
 export const TIPOS_MERCADOR = { titulo: 'Títulos', lua: 'Para a Lua', equip: 'Equipamento' };
 // recompensas reais: preço em recursos (qualquer tipo); referência R$ 1 ≈ 2 recursos

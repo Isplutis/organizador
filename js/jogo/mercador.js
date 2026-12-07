@@ -3,6 +3,7 @@ import { ref, computed } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
 import { avisar, confirmar, Modal } from '../ui.js';
 import { MERCADOR, TIPOS_MERCADOR, AREAS, REAL_POR_REAL, MERCADOR_CARO } from './config.js';
+import { eventoEm } from './semana-servico.js';
 import { hojeStr } from '../servicos/rotina-servico.js';
 import * as J from './jogo-servico.js';
 
@@ -18,12 +19,13 @@ export default {
     // Fase 6: limite estourado em Finanças neste mês = Mercador mais caro; curso de marketing com aula feita = itens novos
     const finJogo = vivo(() => db.meta.get('finJogo'), null);
     const caro = computed(() => !!finJogo.value?.estouro?.[hojeStr().slice(0, 7)]);
-    const mult = computed(() => (caro.value ? MERCADOR_CARO : 1));
+    const comerciante = eventoEm(hojeStr()) === 'comerciante'; // Evento da semana: 25% de desconto (não vale com limite estourado)
+    const mult = computed(() => (caro.value ? MERCADOR_CARO : comerciante ? 0.75 : 1));
     const marketing = vivo(async () => { const cs = (await db.cursos.toArray()).filter((c) => !c.excluido && /tr[aá]fego|marketing|m[ií]dia|an[uú]ncio/i.test(c.nome || '')); if (!cs.length) return false;
       const ds = new Set((await db.disciplinas.toArray()).filter((d) => cs.some((c) => c.id === d.cursoId)).map((d) => d.id)); const us = new Set((await db.unidades.toArray()).filter((u) => ds.has(u.disciplinaId)).map((u) => u.id));
       return (await db.aulas.toArray()).some((a) => !a.excluido && a.concluida && us.has(a.unidadeId)); }, false);
     const precoDe = (p) => Object.fromEntries(Object.entries(p).map(([r, v]) => [r, Math.ceil(v * mult.value)]));
-    const grupos = computed(() => Object.entries(TIPOS_MERCADOR).map(([t, nome]) => ({ t, nome, itens: MERCADOR.filter((i) => i.tipo === t && (!i.requer || (i.requer === 'marketing' && marketing.value))).map((i0) => ({ ...i0, preco: precoDe(i0.preco) })).map((i) => ({ ...i, txt: precoTxt(i.preco), tem: !Object.keys(i.preco).length || meus.value.has(i.id), pode: J.podePagar(props.E, i.preco) })) })));
+    const grupos = computed(() => Object.entries(TIPOS_MERCADOR).map(([t, nome]) => ({ t, nome, itens: MERCADOR.filter((i) => i.tipo === t && (!i.evento || (i.evento === 'comerciante' && comerciante) || meus.value.has(i.id)) && (!i.requer || (i.requer === 'marketing' && marketing.value))).map((i0) => ({ ...i0, preco: precoDe(i0.preco) })).map((i) => ({ ...i, txt: precoTxt(i.preco), tem: !Object.keys(i.preco).length || meus.value.has(i.id), pode: J.podePagar(props.E, i.preco) })) })));
     async function comprar(i) {
       if (!i.pode) return avisar('Faltam recursos');
       if (!(await confirmar({ titulo: `Trocar por ${i.nome}?`, texto: `Custa ${i.txt}.`, ok: 'Trocar' }))) return;
@@ -48,12 +50,13 @@ export default {
       if (!(await confirmar({ titulo: `Resgatar "${r.nome}"?`, texto: `Custa ${r.precoAtual} recursos: ${precoTxt(r.custo)}.${r.valor ? ` Lembre de separar R$ ${r.valor.toFixed(2).replace('.', ',')} em Finanças.` : ''}`, ok: 'Resgatar' }))) return;
       await J.comprarReal(r, r.custo); avisar(`Aproveite: ${r.nome}!`);
     }
-    return { caro, marketing, aba, grupos, titulo, comprar, equipar, reais, total, ed, novo, sugerido, salvar, excluir, resgatar, REAL_POR_REAL };
+    return { comerciante, caro, marketing, aba, grupos, titulo, comprar, equipar, reais, total, ed, novo, sugerido, salvar, excluir, resgatar, REAL_POR_REAL };
   },
   template: `
   <div class="tl-pg">
     <section class="tl-hero"><span class="tj-et">POSTO DE TROCA · O MERCADOR</span><h2>Mercador</h2>
       <p class="tj-txt">"Tenho o que você precisa, sobrevivente. Se tiver com o que pagar." Título atual: <b>{{ titulo }}</b>.</p>
+      <p v-if="comerciante && !caro" class="tj-txt" style="color:#B9E3A6">Um comerciante viajante passou pelo Vale: tudo 25% mais barato esta semana, e ele trouxe um item que não volta tão cedo.</p>
       <p v-if="caro" class="tj-txt" style="color:#F3A39A">"Ouvi dizer que você anda gastando além da conta. Este mês, tudo 25% mais caro." (um limite de Finanças estourou)</p>
       <p v-if="marketing" class="tj-txt" style="color:#8FC27A">Seu estudo de marketing atraiu comerciantes: itens novos no balcão.</p></section>
     <div class="seg-visao"><button :class="{ ativo: aba === 'simb' }" @click="aba = 'simb'">Simbólicas</button><button :class="{ ativo: aba === 'reais' }" @click="aba = 'reais'">Reais</button></div>
