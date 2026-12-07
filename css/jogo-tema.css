@@ -964,3 +964,13 @@ html[data-regiao='10'] .mo-cena { background-image: url(../img/jogo/cena-r10.web
 .mo-bts { display: flex; gap: 8px; } .mo-bts .btn { flex: 1; min-height: 46px; }
 .tj-esp { border-color: rgba(226,182,196,.45) !important; display: flex; flex-direction: column; gap: 4px; } .tj-esp-t { font: 700 20px 'Oswald', sans-serif; text-transform: uppercase; } .tj-esp small { color: #B3AA9C; font-size: 12.5px; }
 .tj-sw { display: flex; gap: 8px; align-items: center; margin: 8px 0; font-size: 14px; } .tj-sub2 { display: block; margin-top: 10px; color: #E2B6C4; }
+/* Tela de abertura (v2.2) */
+.spl { position: fixed; inset: 0; z-index: 100; overflow: hidden; background: #0B0D10; cursor: pointer; animation: splIn .5s ease; transition: opacity .45s ease; }
+.spl.sai { opacity: 0; } @keyframes splIn { from { opacity: 0; } to { opacity: 1; } }
+.spl-bg { position: absolute; inset: 0; background-size: cover; background-position: center; animation: splZoom 2.6s ease-out both; } @keyframes splZoom { from { transform: scale(1.08); } to { transform: scale(1); } }
+.spl-sh { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5,6,8,.15), rgba(5,6,8,.25) 45%, rgba(5,6,8,.85)); }
+.spl-t { position: absolute; left: 0; right: 0; top: 38%; text-align: center; display: flex; flex-direction: column; gap: 6px; align-items: center; color: #ECE6DC; animation: splTxt .9s .25s ease both; } @keyframes splTxt { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.spl-t small { letter-spacing: .5em; color: #F2A24A; } .spl-t h1 { margin: 0; font: 700 clamp(52px, 15vw, 96px)/.95 'Oswald', sans-serif; letter-spacing: .04em; text-shadow: 0 4px 24px rgba(0,0,0,.6); }
+.spl-t p { margin: 6px 0 0; font: 500 12px Inter, system-ui, sans-serif; letter-spacing: .2em; color: #E6DCC8; text-transform: uppercase; }
+.spl-hint { position: absolute; bottom: calc(28px + env(safe-area-inset-bottom)); left: 0; right: 0; text-align: center; font: 500 11px Inter, sans-serif; letter-spacing: .2em; color: #B3AA9C; text-transform: uppercase; }
+@media (prefers-reduced-motion: reduce) { .spl, .spl-bg, .spl-t { animation: none; } }

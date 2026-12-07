@@ -18,6 +18,7 @@ import Viagens from './modulos/viagens.js';
 import Trabalho from './modulos/trabalho.js';
 import Lore from './modulos/lore.js';
 import Momentos from './jogo/momentos.js';
+import Splash from './modulos/splash.js';
 import Casa from './modulos/casa.js';
 import LuaFlutuante from './modulos/lua-flutuante.js';
 import DiaPlano from './modulos/dia-plano.js';
@@ -84,7 +85,7 @@ const ICONES = {
 };
 
 const App = {
-  components: { Momentos, NoJogo, Busca, Confirmacao, CronFlutuante, LuaFlutuante, DiaPlano, DiaRevisao, CasaDuplicadas },
+  components: { Splash, Momentos, NoJogo, Busca, Confirmacao, CronFlutuante, LuaFlutuante, DiaPlano, DiaRevisao, CasaDuplicadas },
   setup() {
     const rota = (k) => ALIAS[k] || k;
     const inicial = rota(location.hash.slice(1));
@@ -116,16 +117,19 @@ const App = {
     const irBusca = (k) => { recarga.value++; ir(k); }; // recria a tela para aplicar a aba escolhida
     // Tela de abertura removida em 06/12 (pedido do Bernardo): o app abre direto no Refúgio
     const abertura = ref(false), aberturaEntra = ref(false);
+    // tela de abertura simples (v2.2): uma vez por sessão, ao abrir o app do zero
+    const splash = ref((() => { try { if (sessionStorage.getItem('splashVisto')) return false; sessionStorage.setItem('splashVisto', '1'); return true; } catch { return false; } })());
     const minAgora = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
     const perFundo = ref(periodo(minAgora())); setInterval(() => { perFundo.value = periodo(minAgora()); }, 60000);
     // a cena da região muda com a hora do dia (tinta por período) e com a região (data-regiao, definido pelo jogo)
     try { document.documentElement.dataset.regiao = localStorage.getItem('regiaoAtual') || '1'; } catch { /* ok */ }
     watch(perFundo, (p) => { document.documentElement.dataset.periodo = p; }, { immediate: true });
-    return { classeTela, perFundo, aba, ir, menu, navAtiva, pendRadio, atual, ui, online, selo, clicarSelo, buscaAberta, irBusca, recarga, abertura, aberturaEntra };
+    return { splash, classeTela, perFundo, aba, ir, menu, navAtiva, pendRadio, atual, ui, online, selo, clicarSelo, buscaAberta, irBusca, recarga, abertura, aberturaEntra };
   },
   template: `
   <div class="fundo-app" :class="'p-' + perFundo" aria-hidden="true"></div>
-  <Momentos v-if="!abertura"></Momentos>
+  <Splash v-if="splash" @fim="splash = false"></Splash>
+  <Momentos v-if="!abertura && !splash"></Momentos>
   <div class="casca">
     <nav class="menu" aria-label="Menu principal">
       <span class="marca">Depois da Queda</span>
