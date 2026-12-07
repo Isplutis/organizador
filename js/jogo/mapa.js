@@ -35,7 +35,7 @@ export default {
     const regioes = computed(() => REGIOES.map((n, i) => ({ n, i, cor: COR_REG[i], atual: (P.value?.regiao ?? 0) === i, aberta: i <= (P.value?.regiao ?? 0), lore: REGIOES_LORE[i] })));
     const faixa = computed(() => { const m = E.value?.moralSemana; return m == null ? null : m >= MORAL.firme ? ['Firme', '#8FC27A'] : m >= MORAL.abalada ? ['Abalada', '#F2C14A'] : ['Crítica', '#E8695C']; });
     const corReg = computed(() => COR_REG[regMapa.value]);
-    return { E, jogo, P, postos, sel, info, regioes, faixa, noVale, MORAL, estrada, corReg, nomeReg: computed(() => REGIOES[regMapa.value]) };
+    return { regMapa, E, jogo, P, postos, sel, info, regioes, faixa, noVale, MORAL, estrada, corReg, nomeReg: computed(() => REGIOES[regMapa.value]) };
   },
   template: `
   <section class="mp">
@@ -48,7 +48,7 @@ export default {
     </header>
     <div v-if="E && E.nevoa" class="tj-nevoa"><b>A Névoa avançou.</b> Você recuou um posto. Faça {{ MORAL.resgateDias }} dias seguidos com moral {{ MORAL.resgateMin }} ou mais para recuperar.</div>
     <div class="mp-mapa">
-      <svg v-if="!noVale" class="mp-svg" viewBox="0 0 354 620" preserveAspectRatio="none" role="img" :aria-label="'Mapa da região ' + nomeReg + ': o caminho sobe do sul ao norte, passando pelos 10 postos'"><defs><linearGradient id="mpr" x1="0" y1="1" x2="0" y2="0"><stop offset="0" :stop-color="corReg" stop-opacity=".45"/><stop offset=".55" stop-color="#1E2326"/><stop offset="1" :stop-color="corReg" stop-opacity=".3"/></linearGradient></defs><rect width="354" height="620" fill="#15181A"/><rect width="354" height="620" fill="url(#mpr)"/><path :d="estrada" stroke="#000" stroke-opacity=".35" stroke-width="26" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path :d="estrada" :stroke="corReg" stroke-opacity=".8" stroke-width="2" stroke-dasharray="10 9" fill="none"/></svg>
+      <img v-if="!noVale" :src="'img/jogo/mapa-r' + (regMapa + 1) + '.webp'" :alt="'Mapa ilustrado da região ' + nomeReg + ': o caminho sobe do sul ao norte pelos 10 postos'">
       <img v-else src="img/jogo/mapa-vale.webp" alt="Mapa ilustrado do Vale: a torre ao sul, o lago, a estrada, a vila em ruínas, a antena e a serra coberta pela Névoa ao norte">
       <button v-for="p in postos" :key="p.i" class="mp-pt" :class="[p.st, { sel: sel === p.i }]" :style="{ left: p.x + '%', top: p.y + '%' }"
         :aria-label="'Posto ' + (p.i + 1) + ': ' + p.nome" :aria-pressed="sel === p.i" @click="sel = p.i">
