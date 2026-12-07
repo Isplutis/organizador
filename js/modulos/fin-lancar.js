@@ -38,7 +38,7 @@ export default {
     // categoria por nome (vinda da Lista de compras): aplica quando as categorias terminarem de carregar
     if (i.catNome) watch(cats, (lista) => { if (!f.cat) { const c = lista.find((x) => x.nome.toLowerCase() === i.catNome.toLowerCase()); if (c) f.cat = c.id; } }, { immediate: true });
     watch(() => f.tipo, () => { if (!cats.value.some((c) => c.id === f.cat)) { f.cat = ''; f.sub = ''; } });
-    const opcoesConta = computed(() => fin.value.todasContas.flatMap((c) => (c.moedas || ['BRL']).map((m) => ({ v: `c:${c.id}:${m}`, t: c.nome + (c.moedas.length > 1 ? (m === 'USD' ? ' · US$' : ' · R$') : '') + ' (' + c.pessoa + ')' }))));
+    const opcoesConta = computed(() => fin.value.todasContas.flatMap((c) => (c.moedas || ['BRL']).map((m) => ({ v: `c:${c.id}:${m}`, t: c.nome + ((c.moedas || ['BRL']).length > 1 ? (m === 'USD' ? ' · US$' : ' · R$') : '') + ' (' + c.pessoa + ')' }))));
     const opcoesOrigem = computed(() => [...(f.tipo === 'desp' ? fin.value.todosCartoes.map((k) => ({ v: 'k:' + k.id, t: k.nome + ' (crédito)' })) : []), ...opcoesConta.value]);
     const opcoesCx = computed(() => fin.value.caixinhas.map((x) => ({ v: 'x:' + x.id, t: '▣ ' + x.nome })));
     const opcoesFatura = computed(() => fin.value.todosCartoes.flatMap((k) => { const ab = k.fechamento ? F.faturaDe(k, hojeStr()) : F.mesDe(hojeStr()); return [F.addMes(ab, -1), ab].map((m) => ({ v: `f:${k.id}:${m}`, t: `Fatura ${k.nome} · ${F.nomeMes(m)}` })); }));

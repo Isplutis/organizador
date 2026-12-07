@@ -30,7 +30,7 @@ export default {
   components: { Escala },
   props: { e: Object, sonoTxt: String, parte: { type: String, default: '' } },
   setup(props) {
-    const alternar = (s) => { const l = props.e.sentimentos, i = l.indexOf(s); if (i >= 0) l.splice(i, 1); else l.push(s); };
+    const alternar = (s) => { if (!Array.isArray(props.e.sentimentos)) props.e.sentimentos = []; const l = props.e.sentimentos, i = l.indexOf(s); if (i >= 0) l.splice(i, 1); else l.push(s); };
     return { H: D.HUMORES, S: D.SENTIMENTOS, alternar };
   },
   template: `
@@ -39,7 +39,7 @@ export default {
       <h3 v-if="parte" class="pz-perg">Como foi seu humor hoje?</h3><div v-else class="di-rot">Humor do dia</div>
       <div class="di-hum"><button v-for="h in H" :key="h.v" :class="{ on: e.humor===h.v }" @click="e.humor = e.humor===h.v ? 0 : h.v" :aria-label="h.n"><span>{{ h.ic }}</span><small>{{ h.n }}</small></button></div>
       <div class="di-rot">Como me senti</div>
-      <div class="dp-chips di-sent"><button v-for="s in S" :key="s" :class="{ on: e.sentimentos.includes(s) }" @click="alternar(s)">{{ s }}</button></div>
+      <div class="dp-chips di-sent"><button v-for="s in S" :key="s" :class="{ on: (e.sentimentos || []).includes(s) }" @click="alternar(s)">{{ s }}</button></div>
     </template>
     <template v-if="!parte || parte==='escalas'">
       <h3 v-if="parte" class="pz-perg">De 1 a 5…</h3>

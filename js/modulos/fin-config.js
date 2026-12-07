@@ -61,14 +61,14 @@ export default {
       await F.excluir(mapa[ed.tipo], ed.v.id); ed.tipo = null;
     }
     const novaConta = () => abrir('conta', { nome: '', pessoa: 'PF', usd: false, estilo: 'marinho', sBRL: '0', sUSD: '0' });
-    const editarConta = (c) => abrir('conta', { id: c.id, nome: c.nome, pessoa: c.pessoa, usd: c.moedas.includes('USD'), estilo: c.estilo, sBRL: String(c.saldoInicial?.BRL || 0), sUSD: String(c.saldoInicial?.USD || 0) });
+    const editarConta = (c) => abrir('conta', { id: c.id, nome: c.nome, pessoa: c.pessoa, usd: (c.moedas || []).includes('USD'), estilo: c.estilo, sBRL: String(c.saldoInicial?.BRL || 0), sUSD: String(c.saldoInicial?.USD || 0) });
     const novoCartao = () => abrir('cartao', { nome: '', contaId: contas.value[0]?.id, limite: '', fechamento: '', vencimento: '', estilo: 'marinho' });
     const editarCartao = (k) => abrir('cartao', { id: k.id, nome: k.nome, contaId: k.contaId, limite: String(k.limite || ''), fechamento: String(k.fechamento || ''), vencimento: String(k.vencimento || ''), estilo: k.estilo });
     const novaCat = (tipo) => abrir('categoria', { nome: '', tipo, hue: HUES[Math.floor(Math.random() * HUES.length)], orcamento: '', pj: false });
     const editarCat = (c) => abrir('categoria', { id: c.id, nome: c.nome, emoji: c.emoji || '', tipo: c.tipo, hue: c.hue, orcamento: String(c.orcamento || ''), pj: c.pj });
     const novaSub = (c) => abrir('sub', { nome: '', tipo: c.tipo, hue: c.hue, paiId: c.id, pj: c.pj });
     const editarSub = (s) => abrir('sub', { ...s });
-    const opcoesOrigem = computed(() => [...cartoes.value.map((k) => ({ v: 'k:' + k.id, t: k.nome + ' (crédito)' })), ...contas.value.flatMap((c) => c.moedas.map((m) => ({ v: `c:${c.id}:${m}`, t: c.nome + (c.moedas.length > 1 ? (m === 'USD' ? ' · US$' : ' · R$') : '') })))]);
+    const opcoesOrigem = computed(() => [...cartoes.value.map((k) => ({ v: 'k:' + k.id, t: k.nome + ' (crédito)' })), ...contas.value.flatMap((c) => (c.moedas || ['BRL']).map((m) => ({ v: `c:${c.id}:${m}`, t: c.nome + ((c.moedas || ['BRL']).length > 1 ? (m === 'USD' ? ' · US$' : ' · R$') : '') })))]);
     const catsOpc = computed(() => fin.value.categorias.filter((c) => c.tipo === (ed.v.tipoF === 'rec' ? 'rec' : 'desp')).sort((a, b) => (a.paiId || a.id).localeCompare(b.paiId || b.id) || (a.paiId ? 1 : -1)).map((c) => ({ id: c.id, t: c.paiId ? '   › ' + c.nome : c.nome })));
     const novaFixa = () => abrir('fixa', { nome: '', tipoF: 'desp', valor: '', dia: '', origem: '', categoriaId: '' });
     const editarFixa = (f) => abrir('fixa', { id: f.id, nome: f.nome, tipoF: f.tipo, valor: String(f.valor), dia: String(f.dia), origem: f.cartaoId ? 'k:' + f.cartaoId : `c:${f.contaId}:${f.moeda || 'BRL'}`, categoriaId: f.categoriaId || '' });
@@ -134,7 +134,7 @@ export default {
     </section>
 
     <section v-else-if="sec==='contas'" class="lv-pag">
-      <button v-for="c in contas" :key="c.id" class="lv-aj-row" @click="editarConta(c)"><i class="lv-pt" :style="{ background: GRAD[c.estilo] }"></i><span class="lv-aj-t"><b>{{ c.nome }} <em class="lv-etq">{{ c.pessoa }}</em></b><small>{{ c.moedas.join(' + ') }} · saldo inicial {{ fmtR(c.saldoInicial?.BRL || 0) }}{{ c.moedas.includes('USD') ? ' / ' + fmtU(c.saldoInicial?.USD || 0) : '' }}</small></span><span class="lv-aj-s">›</span></button>
+      <button v-for="c in contas" :key="c.id" class="lv-aj-row" @click="editarConta(c)"><i class="lv-pt" :style="{ background: GRAD[c.estilo] }"></i><span class="lv-aj-t"><b>{{ c.nome }} <em class="lv-etq">{{ c.pessoa }}</em></b><small>{{ (c.moedas || ['BRL']).join(' + ') }} · saldo inicial {{ fmtR(c.saldoInicial?.BRL || 0) }}{{ (c.moedas || []).includes('USD') ? ' / ' + fmtU(c.saldoInicial?.USD || 0) : '' }}</small></span><span class="lv-aj-s">›</span></button>
       <p v-if="!contas.length" class="suave pequeno">Nenhuma conta. Toque em +.</p>
     </section>
     <section v-else-if="sec==='cartoes'" class="lv-pag">

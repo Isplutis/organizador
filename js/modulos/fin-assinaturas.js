@@ -12,7 +12,7 @@ export default {
     const { fin, D, abrirLanc } = inject('fin');
     const A = computed(() => F.assinaturas(D.fixas.value, D.lancs.value, fin.value.cot));
     const opcoes = computed(() => [...fin.value.todosCartoes.map((k) => ({ v: 'k:' + k.id, t: k.nome + ' (crédito)' })),
-      ...fin.value.todasContas.flatMap((c) => c.moedas.map((m) => ({ v: `c:${c.id}:${m}`, t: c.nome + (c.moedas.length > 1 ? (m === 'USD' ? ' · US$' : ' · R$') : '') })))]);
+      ...fin.value.todasContas.flatMap((c) => (c.moedas || ['BRL']).map((m) => ({ v: `c:${c.id}:${m}`, t: c.nome + ((c.moedas || ['BRL']).length > 1 ? (m === 'USD' ? ' · US$' : ' · R$') : '') })))]);
     const cats = computed(() => fin.value.categorias.filter((c) => c.tipo === 'desp').sort((a, b) => (a.paiId || a.id).localeCompare(b.paiId || b.id) || (a.paiId ? 1 : -1)).map((c) => ({ id: c.id, t: c.paiId ? '   › ' + c.nome : c.nome })));
     const ed = reactive({ aberto: false, v: {} });
     const catPadrao = () => fin.value.categorias.find((c) => !c.paiId && c.nome === 'Assinaturas')?.id || '';

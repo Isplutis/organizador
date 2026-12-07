@@ -7,7 +7,7 @@ export const SENTIMENTOS = ['Feliz', 'Grato', 'Calmo', 'Focado', 'Motivado', 'Or
 export const vazio = (data) => ({ id: data, data, humor: 0, nota: 0, sentimentos: [], energia: 0, sonoQ: 0, desafios: '', conquistas: '', gratidao: '', texto: '' });
 // estado: 'livre' (sem senha configurada: grava sem cifra) · 'aberto' · 'bloqueado'
 export const estado = () => (!C.estado.ativo ? 'livre' : C.estado.aberto ? 'aberto' : 'bloqueado');
-export async function ler(data) { const r = await db.diario.get(data); return r && !r.excluido && !r._bloq ? { ...vazio(data), ...r } : vazio(data); }
+export async function ler(data) { const r = await db.diario.get(data); return r && !r.excluido && !r._bloq ? { ...vazio(data), ...Object.fromEntries(Object.entries(r).filter(([, v]) => v !== undefined)) } : vazio(data); }
 export async function lista() { return (await db.diario.toArray()).filter((r) => !r.excluido && !r._bloq).sort((a, b) => b.data.localeCompare(a.data)); }
 export const temConteudo = (e) => !!(e.humor || e.nota || e.energia || e.sonoQ || e.sentimentos?.length || e.desafios?.trim() || e.conquistas?.trim() || e.gratidao?.trim() || e.texto?.trim());
 export async function salvar(e) {

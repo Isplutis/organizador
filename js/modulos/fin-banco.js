@@ -32,7 +32,7 @@ export default {
     // opções de seleção
     const optOrigem = computed(() => [...fin.value.todasContas.filter((c) => !c.excluido).map((c) => ({ v: 'c:' + c.id, t: c.nome })), ...fin.value.todosCartoes.filter((k) => !k.excluido).map((k) => ({ v: 'k:' + k.id, t: k.nome + ' (crédito)' })),
       ...(ed.v?.tipo === 'rec' || !ed.v ? fin.value.todasContas.filter((c) => !c.excluido && fin.value.caixinhas.some((x) => x.contaId === c.id)).flatMap((c) => [{ v: 'xs:' + c.id, t: '▣ Caixinhas ' + c.nome + ' (dividir)' }, ...fin.value.caixinhas.filter((x) => x.contaId === c.id).map((x) => ({ v: 'x:' + x.id, t: '▣ ' + x.nome }))]) : [])]);
-    const optConta = computed(() => [...fin.value.todasContas.filter((c) => !c.excluido).flatMap((c) => c.moedas.map((m) => ({ v: `c:${c.id}:${m}`, t: c.nome + (c.moedas.length > 1 ? (m === 'USD' ? ' · US$' : ' · R$') : '') }))), ...D.caixinhas.value.filter((x) => !x.excluido).map((x) => ({ v: 'x:' + x.id, t: 'Caixinha ' + x.nome }))]);
+    const optConta = computed(() => [...fin.value.todasContas.filter((c) => !c.excluido).flatMap((c) => (c.moedas || ['BRL']).map((m) => ({ v: `c:${c.id}:${m}`, t: c.nome + ((c.moedas || ['BRL']).length > 1 ? (m === 'USD' ? ' · US$' : ' · R$') : '') }))), ...D.caixinhas.value.filter((x) => !x.excluido).map((x) => ({ v: 'x:' + x.id, t: 'Caixinha ' + x.nome }))]);
     const optPara = computed(() => {
       const hoje = hojeStr(), out = [...optConta.value];
       for (const k of fin.value.todosCartoes.filter((k) => !k.excluido)) for (const i of [-2, -1, 0, 1]) { const f = F.addMes(F.faturaDe(k, hoje), i); out.push({ v: `f:${k.id}:${f}`, t: `Fatura ${k.nome} ${f.slice(5)}/${f.slice(0, 4)}` }); }

@@ -81,7 +81,7 @@ export default {
         <div class="lv-tit-l"><h3 class="lv-tit">Contas</h3><button class="lv-link" @click="abrirConfig">+ conta</button></div>
         <template v-for="c in f.contas" :key="c.id">
           <div class="lv-l"><span>{{ c.nome }} <em class="lv-etq">{{ c.pessoa }}</em></span><i></i><b class="num">{{ fmtR(c.brl) }}</b></div>
-          <div v-if="c.moedas.includes('USD')" class="lv-l lv-sub"><span>em dólar ({{ fmtU(c.usd) }})</span><i></i><b class="num">≈ {{ fmtR(c.usd * f.cot) }}</b></div>
+          <div v-if="(c.moedas || []).includes('USD')" class="lv-l lv-sub"><span>em dólar ({{ fmtU(c.usd) }})</span><i></i><b class="num">≈ {{ fmtR(c.usd * f.cot) }}</b></div>
           <div v-for="x in c.caixinhas" :key="x.id" class="lv-l lv-sub"><span>▣ {{ x.nome }}<small v-if="x.cdiPct" class="suave"> · {{ String(x.cdiPct).replace('.', ',') }}% CDI{{ x.rendEst > 0 ? ' · ≈ +' + fmtR(x.rendEst) : '' }}</small></span><i></i><b class="num">{{ fmtR(x.saldo) }}</b></div>
         </template>
         <template v-if="f.cartoes.length">

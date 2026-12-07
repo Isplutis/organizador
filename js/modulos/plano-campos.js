@@ -20,7 +20,7 @@ export default {
     const tipoAtual = computed(() => props.cfg.tipos.find((t) => t.id === props.f.tipo));
     const ocultas = computed(() => new Set(tipoAtual.value?.ocultar || []));
     const desloc = computed(() => DS.deslocamento({ acordei: props.f.acordei }, props.cfg));
-    const horarios = computed(() => ocs.value.filter((o) => o.hora && !props.f.pular.includes(o.a.id) && !ocultas.value.has(o.a.id)).map((o) => {
+    const horarios = computed(() => ocs.value.filter((o) => o.hora && !(props.f.pular || []).includes(o.a.id) && !ocultas.value.has(o.a.id)).map((o) => {
       const k = o.a.id + '|' + o.hora, auto = DS.horaPlanejada(o, desloc.value);
       return { k, nome: o.a.nome, orig: o.hora, auto, v: props.f.horas[k] || auto, manual: !!props.f.horas[k], outro: !!o.a.outraPessoa };
     }).sort((a, b) => a.v.localeCompare(b.v)));
@@ -55,8 +55,8 @@ export default {
       <h3 class="pz-perg">Quer ajustar algo? <small>(opcional)</small></h3>
       <div class="pc-seg"><button :class="{ on: aba==='pular' }" @click="aba='pular'">Pular atividades{{ f.pular.length ? ' · ' + f.pular.length : '' }}</button><button :class="{ on: aba==='horas' }" @click="aba='horas'">Horários{{ Object.keys(f.horas).length ? ' · ' + Object.keys(f.horas).length : '' }}</button></div>
       <div v-if="aba==='pular'" class="pc-lista">
-        <button v-for="a in deDia" :key="a.id" class="pc-it" :class="{ off: f.pular.includes(a.id) || ocultas.has(a.id) }" :disabled="ocultas.has(a.id)" @click="alternarPular(a.id)">
-          <i>{{ f.pular.includes(a.id) || ocultas.has(a.id) ? '⊘' : '✓' }}</i><span>{{ a.nome }}</span><small>{{ ocultas.has(a.id) ? 'oculta' : a.hora }}</small>
+        <button v-for="a in deDia" :key="a.id" class="pc-it" :class="{ off: (f.pular || []).includes(a.id) || ocultas.has(a.id) }" :disabled="ocultas.has(a.id)" @click="alternarPular(a.id)">
+          <i>{{ (f.pular || []).includes(a.id) || ocultas.has(a.id) ? '⊘' : '✓' }}</i><span>{{ a.nome }}</span><small>{{ ocultas.has(a.id) ? 'oculta' : a.hora }}</small>
         </button>
       </div>
       <div v-else class="pc-lista">
