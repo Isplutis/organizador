@@ -18,6 +18,7 @@ const I = {
   lua: '<circle cx="7" cy="9" r="2"/><circle cx="12" cy="6.5" r="2"/><circle cx="17" cy="9" r="2"/><path d="M12 12c-3 0-5.5 3-5.5 5.2 0 1.6 1.3 2.3 2.8 2.3 1.1 0 1.8-.6 2.7-.6s1.6.6 2.7.6c1.5 0 2.8-.7 2.8-2.3C17.5 15 15 12 12 12z"/>',
   hobbies: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 9h4M3 15h4M17 9h4M17 15h4"/>',
   viagens: '<path d="M10 14l-6-2 1-2 7 0 4-6h2l-2 7 5 1v2l-5 1 2 7h-2l-4-6z"/>',
+  lore: '<path d="M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4z"/><path d="M9 8h6M9 12h6"/>',
   trabalho: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>',
   diario: '<path d="M5 19c0-9 6-14 15-14 0 9-5 15-14 15"/><path d="M5 19l8-8"/>',
   evolucao: '<path d="M4 20V4M4 20h16"/><path d="M8 16l4-5 3 3 5-7"/>',
@@ -29,7 +30,7 @@ export const AREAS_APP = [
   ['rotina', 'Rotina', '#7FCB9B'], ['diario', 'Diário', '#A8C97A'], ['metas', 'Metas', '#B49BE0'],
   ['evolucao', 'Evolução', '#C9A27A'], ['pos', 'Pós', '#8C9EF0'], ['cursos', 'Cursos', '#7FA8E0'], ['alemao', 'Alemão', '#E0C35B'],
   ['xadrez', 'Xadrez', '#C9C2B3'], ['hobbies', 'Hobbies', '#E0A458'], ['saude', 'Saúde', '#E58A80'], ['treino', 'Treino', '#6FB3C8'],
-  ['financas', 'Finanças', '#E6B85A'], ['lua', 'Lua', '#E2B6C4'], ['viagens', 'Viagens', '#5BC0BE'], ['trabalho', 'Trabalho', '#C9A27A'],
+  ['financas', 'Finanças', '#E6B85A'], ['lua', 'Lua', '#E2B6C4'], ['viagens', 'Viagens', '#5BC0BE'], ['trabalho', 'Trabalho', '#C9A27A'], ['lore', 'Lore', '#C9B48A'],
   ['casa', 'Casa', '#F5C542', 'fazer a triagem'], ['mais', 'Ajustes', '#A9A193']
 ];
 

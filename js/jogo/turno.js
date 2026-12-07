@@ -29,7 +29,7 @@ import { areaDe } from './fontes.js';
 import * as EH from '../servicos/estudos-hub.js';
 import { loreSugerida } from './lore.js';
 import { ESTRUTURAS } from './config.js';
-import { VALE, RODOVIA, REGIOES_LORE } from '../dados/lore-postos.js';
+import { VALE, RODOVIA, REGIOES_LORE, LORES } from '../dados/lore-postos.js';
 
 const FAIXA = { firme: ['Firme', '#8FC27A'], abalada: ['Abalada', '#F2C14A'], critica: ['Crítica', '#E8695C'] };
 const LUA = { animada: 'A Lua está animada', tranquila: 'A Lua cochila perto do fogo', preocupada: 'A Lua está inquieta', abatida: 'A Lua está abatida' };
@@ -228,7 +228,8 @@ export default {
     // ---------- Diário do Vale ----------
     const capitulo = computed(() => {
       const e = E.value; if (!e) return null; const p = e.postoInfo;
-      const LR = [VALE, RODOVIA][p.regiao];
+      if (p.chegou) { const f = LORES()[9][9]; return { n: 100, titulo: 'O Farol', texto: f.diario, radio: f.radio, prox: '' }; }
+      const LR = LORES()[p.regiao];
       if (LR) return { n: p.regiao * 10 + p.idx + 1, titulo: p.nome, texto: LR[p.idx]?.diario, radio: LR[p.idx]?.radio, trad: LR[p.idx]?.trad, prox: p.idx < 9 ? 'Próximo capítulo ao conquistar o posto ' + (p.idx + 2) + '.' : (p.regiao === 0 ? 'O próximo capítulo está depois da Passagem do Norte.' : 'O próximo capítulo está na próxima região.') };
       return { n: p.idx + 1, titulo: p.regiaoNome, texto: REGIOES_LORE[p.regiao], prox: '' };
     });

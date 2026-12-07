@@ -1,3 +1,4 @@
+import { NOMES_REGIOES_3A10 } from '../dados/lore-regioes.js';
 // DEPOIS DA QUEDA — todos os números do jogo (balanceamento aprovado em 04/12/2026).
 // Ajustar aqui muda o jogo inteiro; o estado é recalculado a partir dos registros do app.
 
@@ -49,7 +50,7 @@ export const EFEITO = {
 export const REGIOES = ['O Vale', 'Rodovia Morta', 'Cidade Afundada', 'Floresta Silenciosa', 'O Hospital', 'Zona Ferrugem', 'Metrô', 'Deserto de Vidro', 'Porto Cinza', 'Serra do Sinal'];
 export const POSTOS_VALE = ['A Torre', 'Fogueira do Lago', 'Barco Afundado', 'Posto de Gasolina', 'Ponte Quebrada', 'Celeiro Queimado', 'Antena de Rádio', 'A Capela', 'Túnel da Serra', 'Passagem do Norte'];
 export const POSTOS_RODOVIA = ['Pedágio Abandonado', 'Engarrafamento Eterno', 'Posto Saqueado', 'Ônibus Escolar', 'Viaduto Partido', 'Motel Beira-Estrada', 'Caminhão-Tanque', 'Barreira Militar', 'Parada dos Caminhoneiros', 'Saída para a Cidade Afundada'];
-export const NOMES_POSTOS = [POSTOS_VALE, POSTOS_RODOVIA];
+export const NOMES_POSTOS = [POSTOS_VALE, POSTOS_RODOVIA, ...NOMES_REGIOES_3A10];
 export const POSTO_DIAS = [2, 3, 3, 3, 4, 3, 4, 4, 4, 5];
 export const POSTO_MORAL = { base: 60, porRegiao: 2 };
 

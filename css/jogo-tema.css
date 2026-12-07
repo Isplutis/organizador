@@ -431,7 +431,7 @@ a.tj-btn { display: grid; place-items: center; text-decoration: none; }
 
 /* ===== Fase 6 · Rotina, Estudos (Evolução, Pós, Cursos, Alemão, Xadrez, Metas, Hobbies) e Finanças no visual do jogo ===== */
 :root { --m-rotina: #F2A24A; --m-estudos: #F2A24A; --m-financas: #F2A24A; --m-compras: #F2A24A; }
-.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-lua, .tela-trabalho {
+.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-lua, .tela-trabalho, .tela-lore {
   --w: rgba(18, 21, 26, .86); --wb: rgba(236, 230, 220, .10); --az: #F2A24A; --ev: #F2A24A; --azul: #F2A24A; --azul-claro: #FFD9A8; --c-rotina: #F2A24A; --c-desenv: #F2A24A; --trilho: rgba(236, 230, 220, .09); --mk: #F2A24A; --acento: #F2A24A;
   --cartao: rgba(18, 21, 26, .86); --borda: rgba(236, 230, 220, .10); --texto: #ECE6DC; --suave: #B3AA9C; }
 /* cartões: cantos e sombras do jogo */
@@ -888,3 +888,15 @@ html body main[class][class] .ca-grupo h3 span { font: 700 11px ui-monospace, 'S
 .pr3-it.on { border-color: #F2A24A; background: rgba(242,162,74,.14); } .pr3-st { color: #F2A24A; font-size: 18px; } .pr3-n { flex: 1; } .pr3-it small { color: #B3AA9C; }
 .tj-prio { color: #F2A24A; }
 .mp-mapa > .mp-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* ===== Lore (logbook) ===== */
+html body main[class][class] .lo .lo-abas { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.lo-hero { border-color: rgba(201,180,138,.4) !important; background: linear-gradient(135deg, rgba(201,180,138,.14), rgba(18,21,26,.94)) !important; } .lo-hero .fz-big > b { color: #C9B48A; }
+.lo-ini p { margin: 0; font-size: 14px; line-height: 1.55; color: #ECE6DC; }
+.lo-reg.off { opacity: .6; }
+.lo-reg-cab { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; padding: 0; min-height: 44px; }
+.lo-reg-cab span { display: flex; flex-direction: column; gap: 2px; } .lo-reg-cab b { font: 700 16px 'Oswald', sans-serif; } .lo-reg-cab em { font-style: normal; color: #B3AA9C; font-size: 12.5px; }
+.lo-p { padding: 10px 0; border-top: 1px solid rgba(236,230,220,.08); display: flex; flex-direction: column; gap: 6px; }
+.lo-p-cab b { font-size: 14px; color: #FFE2A0; } .lo-trav { font-size: 13px; color: #8F887C; }
+.lo-diario { margin: 0; font-size: 14px; line-height: 1.55; font-style: italic; color: #ECE6DC; } .lo-diario small { font-style: normal; color: #B3AA9C; margin-left: 6px; }
+.lo-radio { margin: 0; font: 12.5px/1.5 ui-monospace, 'Space Mono', monospace; color: #9FC9D6; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; } .lo-radio small { color: #B3AA9C; font-family: Inter, sans-serif; }

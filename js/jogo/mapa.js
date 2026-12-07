@@ -2,8 +2,8 @@
 import { ref, computed, watch } from '../../lib/vue.esm-browser.prod.js';
 import { jogoVivo } from './jogo-servico.js';
 import { NOMES_POSTOS, POSTOS_VALE, POSTO_DIAS, POSTO_MORAL, DESAFIO_POSTO, DESAFIO, REGIOES, MORAL } from './config.js';
-import { VALE, RODOVIA, REGIOES_LORE } from '../dados/lore-postos.js';
-const LORES = [VALE, RODOVIA]; // regiões com mapa próprio
+import { REGIOES_LORE, LORES as LORES_F } from '../dados/lore-postos.js';
+const LORES = LORES_F(); // as 10 regiões têm mapa
 
 const COR_REG = ['#C9B48A', '#8C8270', '#5D8794', '#4E6B3A', '#B05A50', '#A0603A', '#5A5A66', '#C8A86A', '#7A8A92', '#AEBDBA'];
 
@@ -14,7 +14,7 @@ export default {
     const P = computed(() => E.value?.postoInfo || null);
     const regMapa = computed(() => Math.min(LORES.length - 1, P.value?.regiao ?? 0)); // região mostrada no mapa
     const noVale = computed(() => regMapa.value === 0);
-    const atual = computed(() => ((P.value?.regiao ?? 0) === regMapa.value ? (P.value?.idx ?? 0) : 10)); // região já passada: todos conquistados
+    const atual = computed(() => (P.value?.chegou ? 10 : (P.value?.regiao ?? 0) === regMapa.value ? (P.value?.idx ?? 0) : 10)); // região já passada: todos conquistados
     const postos = computed(() => LORES[regMapa.value].map((v, i) => ({ i, nome: NOMES_POSTOS[regMapa.value][i], x: v.x / 354 * 100, y: v.y / 620 * 100, st: i < atual.value ? 'feito' : i === atual.value ? 'atual' : 'bloq' })));
     const estrada = computed(() => 'M' + LORES[regMapa.value].map((v) => v.x + ' ' + v.y).join(' L'));
     const sel = ref(null);
@@ -34,7 +34,8 @@ export default {
     });
     const regioes = computed(() => REGIOES.map((n, i) => ({ n, i, cor: COR_REG[i], atual: (P.value?.regiao ?? 0) === i, aberta: i <= (P.value?.regiao ?? 0), lore: REGIOES_LORE[i] })));
     const faixa = computed(() => { const m = E.value?.moralSemana; return m == null ? null : m >= MORAL.firme ? ['Firme', '#8FC27A'] : m >= MORAL.abalada ? ['Abalada', '#F2C14A'] : ['Crítica', '#E8695C']; });
-    return { E, jogo, P, postos, sel, info, regioes, faixa, noVale, MORAL, estrada };
+    const corReg = computed(() => COR_REG[regMapa.value]);
+    return { E, jogo, P, postos, sel, info, regioes, faixa, noVale, MORAL, estrada, corReg, nomeReg: computed(() => REGIOES[regMapa.value]) };
   },
   template: `
   <section class="mp">
@@ -47,7 +48,7 @@ export default {
     </header>
     <div v-if="E && E.nevoa" class="tj-nevoa"><b>A Névoa avançou.</b> Você recuou um posto. Faça {{ MORAL.resgateDias }} dias seguidos com moral {{ MORAL.resgateMin }} ou mais para recuperar.</div>
     <div class="mp-mapa">
-      <svg v-if="!noVale" class="mp-svg" viewBox="0 0 354 620" preserveAspectRatio="none" role="img" aria-label="Mapa da Rodovia Morta: a estrada sobe do pedágio, ao sul, até a descida para a água, ao norte"><defs><linearGradient id="mpr" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#2A2622"/><stop offset=".6" stop-color="#1E2326"/><stop offset="1" stop-color="#1B2A33"/></linearGradient></defs><rect width="354" height="620" fill="url(#mpr)"/><path :d="estrada" stroke="#3A3530" stroke-width="26" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path :d="estrada" stroke="#C9A27A" stroke-opacity=".55" stroke-width="2" stroke-dasharray="10 9" fill="none"/><rect x="0" y="0" width="354" height="40" fill="#6FB3C8" fill-opacity=".18"/></svg>
+      <svg v-if="!noVale" class="mp-svg" viewBox="0 0 354 620" preserveAspectRatio="none" role="img" :aria-label="'Mapa da região ' + nomeReg + ': o caminho sobe do sul ao norte, passando pelos 10 postos'"><defs><linearGradient id="mpr" x1="0" y1="1" x2="0" y2="0"><stop offset="0" :stop-color="corReg" stop-opacity=".45"/><stop offset=".55" stop-color="#1E2326"/><stop offset="1" :stop-color="corReg" stop-opacity=".3"/></linearGradient></defs><rect width="354" height="620" fill="#15181A"/><rect width="354" height="620" fill="url(#mpr)"/><path :d="estrada" stroke="#000" stroke-opacity=".35" stroke-width="26" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path :d="estrada" :stroke="corReg" stroke-opacity=".8" stroke-width="2" stroke-dasharray="10 9" fill="none"/></svg>
       <img v-else src="img/jogo/mapa-vale.webp" alt="Mapa ilustrado do Vale: a torre ao sul, o lago, a estrada, a vila em ruínas, a antena e a serra coberta pela Névoa ao norte">
       <button v-for="p in postos" :key="p.i" class="mp-pt" :class="[p.st, { sel: sel === p.i }]" :style="{ left: p.x + '%', top: p.y + '%' }"
         :aria-label="'Posto ' + (p.i + 1) + ': ' + p.nome" :aria-pressed="sel === p.i" @click="sel = p.i">
