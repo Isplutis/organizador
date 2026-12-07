@@ -252,7 +252,7 @@ export default {
     const irPlanejar = () => { sessionStorage.setItem('finAba', 'planejar'); emit('ir', 'financas'); };
     // Estudos (Fase 5): desafio diário de xadrez e revisões do caderno lembrados no Turno
     const eDes = vivo(() => db.eDesafio.toArray(), []), eNot = vivo(() => db.eNotas.toArray(), []);
-    const estudoPend = computed(() => { const hj = hoje; return { desafio: !EH.diasDesafio(eDes.value).has(hj), rev: EH.devidas(eNot.value, hj).length }; });
+    const estudoPend = computed(() => { const hj = hoje; return { desafio: EH.diaDeXadrez(hj) && !EH.diasDesafio(eDes.value).has(hj), rev: EH.devidas(eNot.value, hj).length }; });
     const irEstudo = (k) => { if (k === 'rev') sessionStorage.setItem('evoAbrir', 'revisao'); emit('ir', k === 'rev' ? 'evolucao' : 'xadrez'); };
     const casaInfo = vivo(async () => ({ triagem: !!(await db.meta.get('casaTriagem')), tarefas: (await db.casaTarefas.toArray()).filter((t) => !t.excluido).length, reserva: (await db.casaTarefas.toArray()).filter((t) => !t.excluido && t.reserva).length }), { triagem: true, tarefas: 0, reserva: 0 });
     // ---------- Rádio: pendentes (selo na barra de baixo) ----------

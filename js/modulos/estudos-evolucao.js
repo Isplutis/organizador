@@ -46,6 +46,7 @@ export default {
     const desSet = computed(() => H.diasDesafio(desafios.value));
     const desafioHoje = computed(() => desSet.value.has(hoje));
     const seqDes = computed(() => H.sequencia(desSet.value, hoje));
+    const diaX = H.diaDeXadrez(hoje), idiomaHoje = diaX ? 'Xadrez' : 'Alemão'; // desafio só nos dias de xadrez do Duolingo
     const duoHoje = computed(() => duoMarc.value.some((m) => m.data === hoje && (m.valor === 'f' || m.valor === 'o')));
     const lista = computed(() => H.tarefasDoDia(tarefas.value, hoje));
     const nova = reactive({ aberto: false, t: '', trilha: 'pos' });
@@ -189,7 +190,7 @@ export default {
     }
 
     const fragmentos = computed(() => notas.value.length % H.FRAG);
-    return { POMO_ATALHOS: H.POMO_ATALHOS, tela, ir, hoje, dev, desafioHoje, seqDes, duoHoje, lista, nova, addTarefa, tocarTarefa, apagarTarefa, tocarDesafio, tocarDuo, semana, hm, sug, aberto, METODOS: H.METODOS, metodo: H.metodo,
+    return { POMO_ATALHOS: H.POMO_ATALHOS, diaX, idiomaHoje, tela, ir, hoje, dev, desafioHoje, seqDes, duoHoje, lista, nova, addTarefa, tocarTarefa, apagarTarefa, tocarDesafio, tocarDuo, semana, hm, sug, aberto, METODOS: H.METODOS, metodo: H.metodo,
       alvos, cfg, prepararSessao, comecar, pomo, relogio, alternar, pular, ideia, guardarIdeia, encerrar, fim, busca, pags, nomeCurso, ed, novaPerg, abrirPagina, discs, aulas, escolherAula, addPerg, salvarPagina, apagarPagina,
       rev, abrirRevisao, cartao, responder, grade, gIni, horasG, G0, GP, bloco, togDia, criarBloco, TRILHAS: H.TRILHAS, LET, fragmentos, FRAG: H.FRAG, metasAtivas, notas, fdia, cursos: computed(() => est.dados.cursos.value.filter((c) => !c.excluido)),
       mudarSemana: (n) => { gIni.value = R.somaDias(gIni.value, 7 * n); } };
@@ -205,10 +206,10 @@ export default {
           <select v-model="nova.trilha" aria-label="Trilha"><option v-for="(t, k) in TRILHAS" :key="k" :value="k">{{ t.nome }}</option></select>
           <button class="btn primario" @click="addTarefa">Adicionar</button></div>
         <button v-if="dev.length" class="es5-item" @click="abrirRevisao"><i class="es5-ck" style="--c:#8C9EF0"></i><span><b>Revisar {{ dev.length }} pergunta{{ dev.length > 1 ? 's' : '' }} do caderno</b><small>repetição espaçada · leva poucos minutos</small></span><em class="es5-tag" style="--c:#8C9EF0">REVISÃO</em></button>
-        <div class="es5-item"><button class="es5-ck" :class="{ ok: desafioHoje }" style="--c:#8FC27A" :aria-label="desafioHoje ? 'Desmarcar desafio' : 'Marcar desafio como resolvido'" @click="tocarDesafio">{{ desafioHoje ? '✓' : '' }}</button>
+        <div v-if="diaX || desafioHoje" class="es5-item"><button class="es5-ck" :class="{ ok: desafioHoje }" style="--c:#8FC27A" :aria-label="desafioHoje ? 'Desmarcar desafio' : 'Marcar desafio como resolvido'" @click="tocarDesafio">{{ desafioHoje ? '✓' : '' }}</button>
           <button class="es5-txt" @click="$emit('ir', 'xadrez')"><b :class="{ feito: desafioHoje }">Xadrez · Desafio diário</b><small>{{ seqDes }} dia{{ seqDes === 1 ? '' : 's' }} seguido{{ seqDes === 1 ? '' : 's' }}{{ desafioHoje ? '' : ' · até 23h59' }}</small></button><em class="es5-tag" style="--c:#8FC27A">FIXO</em></div>
         <div class="es5-item"><button class="es5-ck" :class="{ ok: duoHoje }" style="--c:#6FB3C8" :aria-label="duoHoje ? 'Desmarcar Duolingo' : 'Marcar Duolingo'" @click="tocarDuo">{{ duoHoje ? '✓' : '' }}</button>
-          <button class="es5-txt" @click="$emit('ir', 'alemao')"><b :class="{ feito: duoHoje }">Alemão · Duolingo</b><small>lição do dia</small></button></div>
+          <button class="es5-txt" @click="$emit('ir', diaX ? 'xadrez' : 'alemao')"><b :class="{ feito: duoHoje }">Duolingo · {{ idiomaHoje }}</b><small>lição do dia</small></button></div>
         <div v-for="t in lista" :key="t.id" class="es5-item"><button class="es5-ck" :class="{ ok: t.feita }" :style="{ '--c': TRILHAS[t.trilha] ? TRILHAS[t.trilha].cor : '#8C9EF0' }" :aria-label="t.feita ? 'Desmarcar' : 'Concluir'" @click="tocarTarefa(t)">{{ t.feita ? '✓' : '' }}</button>
           <span class="es5-txt"><b :class="{ feito: t.feita }">{{ t.titulo }}</b><small>{{ (TRILHAS[t.trilha] || TRILHAS.outro).nome }}{{ t.data < hoje && !t.feita ? ' · desde ' + fdia(t.data) : '' }}</small></span>
           <button class="btn-icone" aria-label="Excluir tarefa" @click="apagarTarefa(t)">×</button></div>
@@ -220,7 +221,7 @@ export default {
         <button @click="ir('grade')"><b>🗓 Grade</b><small>semana de estudos</small></button>
         <button @click="ir('caderno')"><b>📓 Caderno</b><small>{{ notas.length }} página{{ notas.length === 1 ? '' : 's' }}</small></button>
         <button @click="$emit('ir', 'metas')"><b>🎯 Metas</b><small>{{ metasAtivas }} ativa{{ metasAtivas === 1 ? '' : 's' }}</small></button></div>
-      <section class="f3-card f3-jogo"><span class="tj-et">NO JOGO</span><small>Estudar alimenta o pilar Foco e rende Conhecimento. Cada página do caderno decifra um fragmento do <b>Arquivo do Farol</b> ({{ fragmentos }} de {{ FRAG }}): a cada {{ FRAG }} páginas, um baú. O desafio diário de xadrez vale um baú a cada 7 dias seguidos.</small></section>
+      <section class="f3-card f3-jogo"><span class="tj-et">NO JOGO</span><small>Estudar alimenta o pilar Foco e rende Conhecimento. Cada página do caderno decifra um fragmento do <b>Arquivo do Farol</b> ({{ fragmentos }} de {{ FRAG }}): a cada {{ FRAG }} páginas, um baú. O desafio diário de xadrez (nos dias de Xadrez do Duolingo) vale um baú a cada 7 dias de xadrez seguidos.</small></section>
     </template>
 
     <!-- ================= métodos ================= -->

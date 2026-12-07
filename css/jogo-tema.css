@@ -850,3 +850,6 @@ html body main[class][class] .fz .fz-l b.of-txt { font: 600 13px/1.35 Inter, sys
 .of-pick { width: 100%; background: none; border-left: 0; border-right: 0; border-top: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .of-pick .fz-ck { display: grid; place-items: center; }
 .of-fab { background: #C9A27A !important; color: #14100A !important; }
+/* Grade do dia estilo Teams (07/12): blocos lado a lado */
+.rc-bl b, .rc-bl small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rc-bl.estreito { padding: 3px 5px; border-left-width: 3px; } .rc-bl.estreito b { font-size: 11px; line-height: 1.15; white-space: normal; overflow-wrap: normal; word-break: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }

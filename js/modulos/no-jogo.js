@@ -36,7 +36,7 @@ const T = {
   ],
   xadrez: [
     ['♟', '#8FC27A', 'Mapas do velho Tomé', '3 xeque-mates no último posto de cada região entregam o mapa da próxima zona.'],
-    ['🎁', '#F2A24A', 'Desafio diário', 'Baú a cada 7 dias seguidos; troféu "Mente de estrategista" aos 30.'],
+    ['🎁', '#F2A24A', 'Desafio diário', 'Só nos dias de Xadrez do Duolingo. Baú a cada 7 dias de xadrez seguidos (dias de Alemão não quebram); troféu "Mente de estrategista" aos 30.'],
     ['📖', '#C9A27A', 'Aberturas revisadas', 'Dia com treino de abertura: +8 XP e +3 Sucata (pilar Engenho).'],
     ['🎯', '#8FC27A', 'Táticas', '7 dias seguidos com 10 táticas: baú.'],
     ['🔍', '#8FC27A', 'Partida analisada', 'A lição vira página e pergunta no caderno (+10 XP e Conhecimento) e volta para revisão.'],

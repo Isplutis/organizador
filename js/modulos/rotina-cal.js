@@ -11,7 +11,7 @@ import Falhas from './rotina-falhas.js';
 import { jogoVivo } from '../jogo/jogo-servico.js';
 import { MORAL, ID_PASSEIO } from '../jogo/config.js';
 
-const H0 = 5, PX = 52; // grade começa às 05:00; 52 px por hora
+const H0 = 5, PX = 64; // grade começa às 05:00; 64 px por hora (mais espaço para blocos lado a lado)
 const SIG = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const hm = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
 const pct = (c, d) => { const x = c.dia(d, d === c.hoje); return x && x.t ? Math.round(x.f / x.t * 100) : null; };
@@ -31,11 +31,21 @@ export const RotGrade = {
     const dia = ref(sessionStorage.getItem('rotinaDia') || r.hoje.value); sessionStorage.removeItem('rotinaDia');
     const mudar = (n) => { dia.value = R.somaDias(dia.value, n); };
     const todos = computed(() => (r.calc.value ? blocosDoDia(r.calc.value, dia.value) : []));
-    const comHora = computed(() => todos.value.filter((b) => b.hora).sort((a, b) => a.hora.localeCompare(b.hora)).map((b, i, L) => {
-      const ini = hm(b.hora); let col = 0; // blocos que se sobrepõem vão lado a lado
-      for (let j = 0; j < i; j++) if (hm(L[j].hora) + L[j].dur > ini && L[j]._col === col) col++;
-      b._col = col; return { ...b, top: (ini / 60 - H0) * PX, h: Math.max(26, b.dur / 60 * PX - 3), col };
-    }));
+    // Estilo Teams (pedido de 07/12): blocos que se sobrepõem (na tela) dividem a largura lado a lado, em colunas por grupo
+    const comHora = computed(() => {
+      const L = todos.value.filter((b) => b.hora).sort((a, b) => a.hora.localeCompare(b.hora) || b.dur - a.dur)
+        .map((b) => { const ini = hm(b.hora), top = (ini / 60 - H0) * PX, h = Math.max(40, b.dur / 60 * PX - 3); return { ...b, top, h, fim: top + h + 2 }; });
+      const out = []; let grupo = [], fimGrupo = -1;
+      const fechar = () => { const n = Math.max(1, ...grupo.map((x) => x.col + 1)); for (const x of grupo) out.push({ ...x, n }); grupo = []; };
+      for (const b of L) {
+        if (grupo.length && b.top >= fimGrupo) fechar();
+        const cols = []; for (const x of grupo) if (x.fim > b.top) cols[x.col] = true; // colunas ocupadas neste ponto
+        let col = 0; while (cols[col]) col++;
+        grupo.push({ ...b, col }); fimGrupo = Math.max(fimGrupo, b.fim);
+      }
+      if (grupo.length) fechar();
+      return out;
+    });
     const semHora = computed(() => todos.value.filter((b) => !b.hora));
     const feitos = computed(() => todos.value.filter((b) => b.feito).length);
     const agoraTop = computed(() => { if (dia.value !== r.hoje.value) return null; const d = new Date(); return ((d.getHours() * 60 + d.getMinutes()) / 60 - H0) * PX; });
@@ -55,8 +65,8 @@ export const RotGrade = {
       <button v-for="b in semHora" :key="b.o.a.id" class="rc-chip" :class="{ ok: b.feito, falhou: b.falhou }" :style="{ '--c': b.cor }" @click="tocar(b)">{{ b.feito ? '✓ ' : '' }}{{ b.nome }}</button></div>
     <div class="rc-grade" :style="{ height: horas.length * PX + 'px' }">
       <div v-for="h in horas" :key="h" class="rc-h" :style="{ top: (h - H0) * PX + 'px' }"><span>{{ String(h).padStart(2, '0') }}:00</span></div>
-      <button v-for="b in comHora" :key="b.o.a.id + b.hora" class="rc-bl" :class="{ ok: b.feito, falhou: b.falhou }" :style="{ top: b.top + 'px', height: b.h + 'px', '--c': b.cor, left: 'calc(52px + ' + b.col * 14 + 'px)' }" @click="tocar(b)" :aria-label="b.real + ' às ' + b.hora + (b.feito ? ', feita' : '')">
-        <b>{{ b.feito ? '✓ ' : '' }}{{ b.nome }}</b><small v-if="b.h > 34">{{ b.real }} · {{ b.hora }}</small></button>
+      <button v-for="b in comHora" :key="b.o.a.id + b.hora" class="rc-bl" :class="{ ok: b.feito, falhou: b.falhou, estreito: b.n >= 3 }" :style="{ top: b.top + 'px', height: b.h + 'px', '--c': b.cor, left: 'calc(52px + (100% - 52px) * ' + b.col + ' / ' + b.n + ')', width: 'calc((100% - 52px) / ' + b.n + ' - 3px)', right: 'auto' }" @click="tocar(b)" :aria-label="b.real + ' às ' + b.hora + (b.feito ? ', feita' : '')">
+        <b>{{ b.feito ? '✓ ' : '' }}{{ b.nome }}</b><small v-if="b.h > 34 && b.n < 3">{{ b.real }} · {{ b.hora }}</small><small v-else-if="b.h > 34">{{ b.hora }}</small></button>
       <div v-if="agoraTop != null && agoraTop >= 0" class="rc-agora" :style="{ top: agoraTop + 'px' }"></div>
     </div>
     <p class="dica">Toque num bloco para marcar ou desmarcar. Para editar, mudar horário ou marcar "não fiz", use a Lista. A cor é a área no jogo.</p>

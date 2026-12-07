@@ -2,7 +2,7 @@
 // sessões de foco (Pomodoro) e blocos da grade semanal. Tudo sincroniza; nada é apagado (exclusão = excluido: true).
 import { db, uid } from '../db.js';
 import { hojeStr, somaDias, inicioSemana } from './rotina-servico.js';
-import { lancarTempo } from './estudos-servico.js';
+import { lancarTempo, duoIdioma } from './estudos-servico.js';
 
 const agora = () => new Date().toISOString();
 
@@ -104,17 +104,30 @@ export async function marcarDesafio(data, feito) {
   await db.eDesafio.put({ id: data, data, atualizadoEm: agora(), excluido: !feito });
 }
 export const diasDesafio = (regs) => new Set(regs.filter((r) => !r.excluido).map((r) => r.id));
+// O desafio só aparece nos dias em que o Duolingo é Xadrez (pedido de 07/12): a sequência conta dias de xadrez seguidos;
+// dia de Alemão não quebra nem soma (se marcado mesmo assim, soma).
+export const diaDeXadrez = (d) => duoIdioma(d) === 'Xadrez';
+export function proximoDiaXadrez(hoje) { let d = somaDias(hoje, 1); for (let i = 0; i < 10 && !diaDeXadrez(d); i++) d = somaDias(d, 1); return d; }
+// percorre os dias de 'ini' a 'fim' e chama f(dia, run) a cada dia marcado; run zera num dia de xadrez sem marcação
+function percorrer(set, ini, fim, f) {
+  let run = 0;
+  for (let d = ini; d <= fim; d = somaDias(d, 1)) {
+    if (set.has(d)) { run++; f && f(d, run); } else if (diaDeXadrez(d)) run = 0;
+  }
+  return run;
+}
 // sequência atual: conta até hoje (se feito) ou até ontem (hoje ainda dá tempo)
 export function sequencia(set, hoje) {
   let d = set.has(hoje) ? hoje : somaDias(hoje, -1), n = 0;
-  while (set.has(d)) { n++; d = somaDias(d, -1); }
+  for (let i = 0; i < 800; i++, d = somaDias(d, -1)) { if (set.has(d)) n++; else if (diaDeXadrez(d)) break; }
   return n;
 }
 export function recordeSeq(set) {
-  const L = [...set].sort(); let m = 0, run = 0, ant = null;
-  for (const x of L) { run = ant && somaDias(ant, 1) === x ? run + 1 : 1; m = Math.max(m, run); ant = x; }
+  const L = [...set].sort(); if (!L.length) return 0; let m = 0;
+  percorrer(set, L[0], L[L.length - 1], (d, run) => { m = Math.max(m, run); });
   return m;
 }
+export function ultimosDiasXadrez(hoje, n = 7) { const r = []; let d = hoje; for (let i = 0; i < 60 && r.length < n; i++, d = somaDias(d, -1)) if (diaDeXadrez(d)) r.unshift(d); return r; }
 
 // ---------- jogo: páginas do caderno e desafios viram bônus (só datas e contagens) ----------
 export const FRAG = 10; // fragmentos do Arquivo do Farol por transmissão
@@ -122,11 +135,8 @@ export function bonusEstudos(notas, desafios, hoje = hojeStr(), treinos = []) {
   const r = {}, add = (d, it) => (r[d] ||= []).push(it);
   const pags = notas.filter((n) => !n.excluido && n.data < hoje).sort((a, b) => a.data.localeCompare(b.data) || (a.criadoEm || '').localeCompare(b.criadoEm || ''));
   pags.forEach((n, i) => add(n.data, { id: 'caderno|' + n.id, area: 'foco', xp: 10, rec: 2, ...((i + 1) % FRAG === 0 ? { bau: true, xp: 40 } : {}) }));
-  const set = diasDesafio(desafios); let run = 0, ant = null;
-  for (const d of [...set].filter((x) => x < hoje).sort()) {
-    run = ant && somaDias(ant, 1) === d ? run + 1 : 1; ant = d;
-    add(d, { id: 'xdesafio|' + d, area: 'foco', xp: run % 7 === 0 ? 40 : 5, rec: run % 7 === 0 ? 15 : 1, ...(run % 7 === 0 ? { bau: true } : {}) });
-  }
+  const set = diasDesafio(desafios), L = [...set].filter((x) => x < hoje).sort();
+  if (L.length) percorrer(new Set(L), L[0], L[L.length - 1], (d, run) => add(d, { id: 'xdesafio|' + d, area: 'foco', xp: run % 7 === 0 ? 40 : 5, rec: run % 7 === 0 ? 15 : 1, ...(run % 7 === 0 ? { bau: true } : {}) }));
   // aberturas de xadrez revisadas (Fase 6): dia com treino de abertura vale Sucata (pilar Engenho)
   for (const d of new Set(treinos.filter((t) => !t.excluido && t.tipo === 'abertura' && t.data < hoje).map((t) => t.data))) add(d, { id: 'xabertura|' + d, area: 'engenho', xp: 8, rec: 3 });
   return r;
