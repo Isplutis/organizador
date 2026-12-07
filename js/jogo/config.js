@@ -153,3 +153,12 @@ export const MERCADOR_CARO = 1.25; // limite de gasto estourado em Finanças no 
 export const TIPOS_MERCADOR = { titulo: 'Títulos', lua: 'Para a Lua', equip: 'Equipamento' };
 // recompensas reais: preço em recursos (qualquer tipo); referência R$ 1 ≈ 2 recursos
 export const REAL_POR_REAL = 2;
+
+// v2.4 (07/12): cada região tem o próprio ritmo — dias por posto (35 por região) e travas do alemão em postos diferentes.
+// O último posto de cada região continua sendo a passagem (mapa do Tomé + Pós em dia + transmissão decifrada), porque é ele que abre a próxima zona.
+export const DIAS_REGIAO = [
+  [2, 3, 3, 4, 3, 3, 4, 4, 4, 5], [3, 2, 4, 3, 3, 5, 3, 4, 3, 5], [2, 4, 3, 3, 5, 3, 3, 4, 4, 4], [3, 3, 2, 5, 3, 4, 3, 3, 4, 5], [2, 3, 5, 3, 3, 4, 4, 3, 3, 5],
+  [4, 2, 3, 4, 3, 3, 5, 3, 3, 5], [2, 3, 3, 3, 6, 2, 4, 4, 3, 5], [3, 4, 2, 3, 4, 4, 3, 5, 2, 5], [2, 3, 4, 4, 3, 3, 3, 4, 4, 5], [3, 3, 3, 4, 4, 3, 4, 3, 2, 6]];
+export const ALEMAO_REGIAO = [[2, 6], [4, 7], [1, 5], [3, 8], [2, 7], [4, 6], [1, 8], [3, 5], [2, 8], [5, 7]]; // índices (0 = posto 1)
+export const diasPosto = (r, i) => DIAS_REGIAO[Math.min(9, r)]?.[i] ?? POSTO_DIAS[i];
+export const desafiosPosto = (r, i) => (i === 9 ? ['tome', 'pos', 'decifrar'] : (ALEMAO_REGIAO[Math.min(9, r)] || []).includes(i) ? ['alemao'] : []);

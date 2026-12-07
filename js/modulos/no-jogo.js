@@ -29,7 +29,7 @@ const T = {
     ['📣', '#E0A458', 'Cursos de marketing', 'Com uma aula feita, os comerciantes trazem itens novos ao Mercador.']
   ],
   alemao: [
-    ['📻', '#6FB3C8', 'Trechos dos postos 4 e 7', 'Decifre 4 de 5 trechos em alemão para seguir viagem.'],
+    ['📻', '#6FB3C8', 'Trechos em alemão', 'Em 2 postos de cada região (diferentes em cada uma; o Mapa mostra quais): decifre 4 de 5 trechos para seguir viagem.'],
     ['✉️', '#F2A24A', 'Mensagem da Anna', 'No último posto de cada região: a mensagem inteira, só em alemão, sem pistas. Junto com o mapa do Tomé, abre a próxima zona.'],
     ['🔥', '#E0A458', 'Ofensiva do Duolingo', 'Missão diária do Turno e troféus de constância ("Cem transmissões").'],
     ['🗣️', '#6FB3C8', 'Palavras dominadas', 'A cada 25 palavras dominadas: baú e +80 XP de Foco. Troféu "Poliglota do Vale" aos 300.'],

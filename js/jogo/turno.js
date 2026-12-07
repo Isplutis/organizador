@@ -231,7 +231,7 @@ export default {
       const e = E.value; if (!e) return null; const p = e.postoInfo;
       if (p.chegou) { const f = LORES()[9][9]; return { n: 100, titulo: 'O Farol', texto: f.diario, radio: f.radio, prox: '' }; }
       const LR = LORES()[p.regiao];
-      if (LR) return { n: p.regiao * 10 + p.idx + 1, titulo: p.nome, texto: LR[p.idx]?.diario, radio: LR[p.idx]?.radio, trad: LR[p.idx]?.trad, prox: p.idx < 9 ? 'Próximo capítulo ao conquistar o posto ' + (p.idx + 2) + '.' : (p.regiao === 0 ? 'O próximo capítulo está depois da Passagem do Norte.' : 'O próximo capítulo está na próxima região.') };
+      if (LR) return { img: 'img/postos/p' + (p.regiao * 10 + p.idx) + '.webp', n: p.regiao * 10 + p.idx + 1, titulo: p.nome, texto: LR[p.idx]?.diario, radio: LR[p.idx]?.radio, trad: LR[p.idx]?.trad, prox: p.idx < 9 ? 'Próximo capítulo ao conquistar o posto ' + (p.idx + 2) + '.' : (p.regiao === 0 ? 'O próximo capítulo está depois da Passagem do Norte.' : 'O próximo capítulo está na próxima região.') };
       return { n: p.idx + 1, titulo: p.regiaoNome, texto: REGIOES_LORE[p.regiao], prox: '' };
     });
     // ---------- Triagem da Casa e Reserva ----------
@@ -369,7 +369,7 @@ export default {
           <div v-for="p in poderes" :key="p.t" class="tj-poder"><b>{{ p.t }}</b><span>{{ p.v }}</span></div>
           <p v-if="maq.n && maq.prox" class="tj-txt">Próximo nível: <b>{{ maq.prox.nome }}</b> → {{ maq.prox.poder }}.</p>
         </div>
-        <section v-if="capitulo" class="tj-diario"><span class="tj-et" style="color:#6FB3C8">DIÁRIO DO VALE · CAPÍTULO {{ capitulo.n }}</span><h3>{{ capitulo.titulo }}</h3>
+        <section v-if="capitulo" class="tj-diario"><span class="tj-et" style="color:#6FB3C8">DIÁRIO DO VALE · CAPÍTULO {{ capitulo.n }}</span><img v-if="capitulo.img" class="tj-cap-img" :src="capitulo.img" :alt="'Ilustração: ' + capitulo.titulo" loading="lazy"><h3>{{ capitulo.titulo }}</h3>
           <p>"{{ capitulo.texto }}"</p><small v-if="capitulo.prox">{{ capitulo.prox }}</small>
           <div v-for="m in missoesSaude" :key="m.id" class="tj-estante"><span class="tj-et" style="color:#7FC98F">ENFERMARIA · {{ m.nome.toUpperCase() }}</span><p>"{{ m.lore || 'Missão de saúde cumprida.' }} Feito em {{ m.concluidaEm.split('-').reverse().join('/') }}."</p></div>
           <div v-if="relatorios.length" class="tj-estante"><span class="tj-et" style="color:#C9A27A">RELATÓRIOS DE EXPEDIÇÃO · {{ relatorios.length }}</span>

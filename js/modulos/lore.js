@@ -66,6 +66,7 @@ export default {
           <div v-for="p in g.postos" :key="p.g" class="lo-p" :class="{ ok: p.ok }">
             <template v-if="p.ok">
               <span class="lo-p-cab"><b>{{ p.n }}. {{ p.nome }}</b></span>
+              <img class="lo-p-img" :src="'img/postos/p' + p.g + '.webp'" :alt="'Ilustração do posto ' + p.nome" loading="lazy">
               <p class="lo-diario">"{{ p.diario }}"</p>
               <p class="lo-radio">📻 {{ p.radio }}<button v-if="p.trad" class="fz-link" @click="trad[p.g] = !trad[p.g]">{{ trad[p.g] ? 'esconder tradução' : 'ver tradução' }}</button><small v-if="p.trad && trad[p.g]">{{ p.trad }}</small></p>
             </template>

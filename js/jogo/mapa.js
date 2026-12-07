@@ -1,7 +1,7 @@
 // MAPA DA JORNADA: o Vale ilustrado com os 10 postos. Toque num posto para ver a história, a transmissão e o desafio.
 import { ref, computed, watch } from '../../lib/vue.esm-browser.prod.js';
 import { jogoVivo } from './jogo-servico.js';
-import { NOMES_POSTOS, POSTOS_VALE, POSTO_DIAS, POSTO_MORAL, DESAFIO_POSTO, DESAFIO, REGIOES, MORAL } from './config.js';
+import { diasPosto, desafiosPosto, NOMES_POSTOS, POSTOS_VALE, POSTO_DIAS, POSTO_MORAL, DESAFIO_POSTO, DESAFIO, REGIOES, MORAL } from './config.js';
 import { REGIOES_LORE, LORES as LORES_F } from '../dados/lore-postos.js';
 const LORES = LORES_F(); // as 10 regiões têm mapa
 
@@ -21,8 +21,8 @@ export default {
     watch(atual, (a) => { if (sel.value == null) sel.value = Math.min(a, 9); }, { immediate: true });
     const info = computed(() => {
       const i = sel.value ?? 0, p = postos.value[i], v = LORES[regMapa.value][i], aberto = p.st !== 'bloq';
-      const extras = (DESAFIO_POSTO[i] || []).map((s) => DESAFIO[s]?.nome).filter(Boolean);
-      const dias = POSTO_DIAS[i], lim = POSTO_MORAL.base + POSTO_MORAL.porRegiao * regMapa.value; // o limite sobe +2 por região
+      const extras = desafiosPosto(regMapa.value, i).map((s) => DESAFIO[s]?.nome).filter(Boolean);
+      const dias = diasPosto(regMapa.value, i), lim = POSTO_MORAL.base + POSTO_MORAL.porRegiao * regMapa.value; // o limite sobe +2 por região
       return {
         ...p, aberto, diario: aberto ? v.diario : 'Ainda não explorado. Conquiste o posto anterior para chegar até aqui.',
         radio: aberto ? v.radio : '', trad: aberto ? v.trad : '',

@@ -1,7 +1,7 @@
 // DEPOIS DA QUEDA — motor do jogo. Puro e determinístico: o mesmo histórico gera o mesmo estado em qualquer aparelho.
 // Entrada: dias (de fontes.js) + livro (eventos exclusivos do jogo: gastos, construções, consertos, descansos).
 import { AREAS, RECURSOS, XP, NIVEL, ATRIB, REC, MORAL, faixaMoral, NEGOC, FALHA, ESTRUTURAS, CUSTO_NIVEL, custoEstrutura, CONSERTO, EFEITO,
-  POSTO_DIAS, POSTO_MORAL, BAU, DESCANSO_SEMANA, REGIOES, POSTOS_VALE, NOMES_POSTOS, DESAFIO_POSTO, DESAFIO } from './config.js';
+  POSTO_DIAS, diasPosto, desafiosPosto, POSTO_MORAL, BAU, DESCANSO_SEMANA, REGIOES, POSTOS_VALE, NOMES_POSTOS, DESAFIO_POSTO, DESAFIO } from './config.js';
 
 // Número 0–1 estável a partir de um texto (mesmo sorteio em qualquer aparelho)
 export function sorte(t) { let h = 2166136261; for (const c of String(t)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; }
@@ -37,7 +37,7 @@ export function infoPosto(p) {
   return {
     global: p, regiao, idx, chegou: p >= 100,
     regiaoNome: REGIOES[regiao], nome: NOMES_POSTOS[regiao]?.[idx] || `Posto ${idx + 1}`,
-    dias: POSTO_DIAS[idx], limite: POSTO_MORAL.base + POSTO_MORAL.porRegiao * regiao
+    dias: diasPosto(regiao, idx), limite: POSTO_MORAL.base + POSTO_MORAL.porRegiao * regiao
   };
 }
 
@@ -62,7 +62,7 @@ export function simular(dias, livro = [], opcoes = {}) {
     for (let i = 1; i <= DESAFIO.pos.semanas; i++) { const d = new Date(seg + 'T12:00'); d.setDate(d.getDate() - 7 * i); if ((posSemanas[d.toISOString().slice(0, 10)] || 0) >= DESAFIO.pos.minutosSemana) ok++; }
     return ok >= DESAFIO.pos.semanas;
   };
-  const faltando = (P, data) => (DESAFIO_POSTO[P.idx] || []).filter((sub) => (sub === 'pos' ? !posOk(data) : !resolvido(P.global, sub, data)));
+  const faltando = (P, data) => desafiosPosto(P.regiao, P.idx).filter((sub) => (sub === 'pos' ? !posOk(data) : !resolvido(P.global, sub, data)));
   let xpConquista = 0;
   const tentarConquistar = (data) => {
     if (E.posto >= 100 || E.nevoa) return;
@@ -204,7 +204,7 @@ export function simular(dias, livro = [], opcoes = {}) {
   E.nivel = nivel(E.xp);
   E.atrib = Object.fromEntries(Object.entries(E.atributos).map(([k, v]) => [k, { xp: v, ...nivelAtributo(v) }]));
   const PI = infoPosto(E.posto);
-  E.postoInfo = { ...PI, progresso: E.progresso, desafios: DESAFIO_POSTO[PI.idx] || [], faltam: E.posto < 100 ? faltando(PI, dias[dias.length - 1]?.data || '9999') : [] };
+  E.postoInfo = { ...PI, progresso: E.progresso, desafios: desafiosPosto(PI.regiao, PI.idx), faltam: E.posto < 100 ? faltando(PI, dias[dias.length - 1]?.data || '9999') : [] };
   E.maquina = maquina.reduce((m, x) => Math.max(m, x.nivel || 0), 0);
   E.negociacao = limitesNegociacao(E);
   E.luaHumor = E.nevoa ? 'abatida' : E.faixaSemana === 'firme' ? 'animada' : E.faixaSemana === 'critica' ? 'preocupada' : 'tranquila';

@@ -1141,3 +1141,6 @@ html[data-regiao='10'][data-periodo='noite'] .tj-hero { background: linear-gradi
 html[data-regiao='10'][data-periodo='noite'] .tl-over { background: linear-gradient(180deg, rgba(11,13,16,.55) 0, rgba(11,13,16,.95) 320px, #0B0D10 520px), url(../img/jogo/cena-r10-noite.webp) center top / 100% auto no-repeat, #0B0D10 !important; }
 html[data-regiao='10'][data-periodo='noite'] body .fundo-app, html[data-regiao='10'][data-periodo='noite'] body .fundo-app[class] { background: #0B0D10 url(../img/jogo/cena-r10-noite-borrado.webp) center top / cover no-repeat !important; }
 html[data-regiao='10'][data-periodo='noite'] .mo-cena { background-image: url(../img/jogo/cena-r10-noite.webp); }
+.mo-cena.mo-posto { background-size: cover !important; background-position: center !important; height: 180px; }
+.lo-p-img, .tj-cap-img { width: 100%; aspect-ratio: 2 / 1; object-fit: cover; border-radius: 12px; border: 1px solid rgba(201,180,138,.25); display: block; }
+.tj-cap-img { margin: 6px 0; }

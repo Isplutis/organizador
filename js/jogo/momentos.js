@@ -25,7 +25,7 @@ export default {
           const g = ev.posto, reg = Math.floor(g / 10), i = g % 10;
           if (g === 99) r.push({ id: 'final', tipo: 'final', data: ev.data });
           else if (i === 9) r.push({ id: 'regiao|' + (reg + 1), tipo: 'regiao', de: reg, para: reg + 1, data: ev.data });
-          else { const p = L[reg][i + 1]; r.push({ id: 'posto|' + g + '|' + ev.data, tipo: 'posto', reg, n: i + 2, nome: NOMES_POSTOS[reg]?.[i + 1], diario: p?.diario, radio: p?.radio, data: ev.data }); }
+          else { const p = L[reg][i + 1]; r.push({ id: 'posto|' + g + '|' + ev.data, tipo: 'posto', reg, n: i + 2, img: 'img/postos/p' + (g + 1) + '.webp', nome: NOMES_POSTOS[reg]?.[i + 1], diario: p?.diario, radio: p?.radio, data: ev.data }); }
         } else if (ev.tipo === 'nevoa') r.push({ id: 'nevoa|' + ev.data, tipo: 'nevoa', data: ev.data });
         else if (ev.tipo === 'resgate') r.push({ id: 'resgate|' + ev.data, tipo: 'resgate', data: ev.data });
       }
@@ -66,7 +66,7 @@ export default {
         <div class="mo-bts"><button class="btn primario" @click="fechar">Começar a jornada</button></div>
       </template>
       <template v-else-if="atual.tipo === 'posto'">
-        <span class="tj-et">POSTO CONQUISTADO · {{ REGIOES[atual.reg].toUpperCase() }}</span><div class="mo-cena"></div>
+        <span class="tj-et">POSTO CONQUISTADO · {{ REGIOES[atual.reg].toUpperCase() }}</span><div class="mo-cena mo-posto" :style="{ backgroundImage: 'url(' + atual.img + ')' }"></div>
         <h2>Posto {{ atual.n }} · {{ atual.nome }}</h2><small class="mo-sub">+150 XP · capítulo novo no logbook</small>
         <p class="mo-cit">"{{ (atual.diario || '').split('. ')[0] }}…"</p>
         <div class="mo-bts"><button class="btn" @click="irLore">Ler no logbook</button><button class="btn primario" @click="fechar">Seguir</button></div>
