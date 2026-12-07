@@ -2,7 +2,7 @@
 // Quando um troféu é alcançado, a data fica gravada (meta 'jConquistas', por jornada): ele não some se uma sequência quebrar depois.
 // Recompensa: o XP do troféu entra no nível do sobrevivente.
 
-export const CATS_CONQ = ['Constância', 'Jornada', 'Rádio', 'Mente', 'Corpo', 'Laços', 'Finanças'];
+export const CATS_CONQ = ['Constância', 'Jornada', 'Rádio', 'Mente', 'Corpo', 'Laços', 'Viagens', 'Finanças'];
 const somaDia = (s, n) => { const d = new Date(s + 'T12:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 const domingo = (s) => { const d = new Date(s + 'T12:00'); d.setDate(d.getDate() - d.getDay()); return d.toISOString().slice(0, 10); };
 const segunda = (s) => { const d = new Date(s + 'T12:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
@@ -65,6 +65,10 @@ export const CONQUISTAS = [
   ['sessao-a-dois', 'Laços', 'Sessão a dois', '10 filmes ou episódios com a Lavinia', 'O projetor velho, um cobertor e a Lavinia rindo das cenas.', 200, 10, (x) => x.comLavi],
   ['laco-forte', 'Laços', 'Laço forte', '1.500 XP de Laço', 'Ninguém sobrevive sozinho. Vocês três, muito menos.', 300, 1500, (x) => x.E.atributos.laco || 0],
   ['chamar-os-seus', 'Laços', 'Chamar os seus', '20 Chamados de Laço', 'Do outro lado da serra, sempre alguém atende.', 200, 20, (x) => x.chamados.filter((r) => x.chamadoPorId[r.chamadoId]?.area === 'laco').length],
+  ['guardiao-lua', 'Laços', 'Guardião da Lua', 'um mês com remédios e preventivos da Lua sem atraso', 'Nenhuma dose esquecida, nenhuma vacina vencida. A Farejadora dorme tranquila.', 250, 1, (x) => x.mesesLua],
+  ['mochila-batedor', 'Viagens', 'Mochila de batedor', 'mala pronta antes de partir', 'Tudo no lugar antes do amanhecer. Batedor bom não volta para buscar nada.', 150, 1, (x) => x.malas],
+  ['primeira-fronteira', 'Viagens', 'Primeira fronteira', 'visitar um país novo', 'Do outro lado da serra, o mundo continuava.', 200, 1, (x) => x.paisesN],
+  ['cinco-bandeiras', 'Viagens', 'Cinco bandeiras', 'visitar 5 países novos', 'Cinco nomes novos pintados no mapa do Refúgio.', 500, 5, (x) => x.paisesN],
   ['lanc-30', 'Finanças', 'Posto de troca', '30 dias com lançamento em Finanças', 'Quem anota o combustível nunca fica parado na estrada.', 200, 30, (x) => x.lancDias],
   ['lanc-100', 'Finanças', 'Contador do Vale', '100 dias com lançamento', 'Os mercadores confiam nos seus números.', 400, 100, (x) => x.lancDias],
   ['bau-cheio', 'Finanças', 'Baú cheio', 'concluir uma meta de caixinha', 'O baú da viagem pesa. Do jeito bom.', 300, 1, (x) => x.metasCaixa]
@@ -99,6 +103,8 @@ export function avaliarConquistas(c) {
     treinosN: (c.treinos || []).filter((t) => !t.excluido && depois(t.data)).length, semanasPeso: c.semanasPeso || 0,
     missao: (id) => ((c.missoesSaude || []).some((m) => m.id === id && !m.excluido && m.concluidaEm && depois(m.concluidaEm)) ? 1 : 0),
     hobBatidos: (c.hobDesafios || []).filter((d) => c.leituras.filter((l) => !l.excluido && l.status === 'concluido' && (l.fim || '').startsWith(d.ano) && depois(l.fim) && (!d.tipo || l.tipo === d.tipo) && (!d.comLavinia || l.comLavinia)).length >= d.alvo).length, desafioRecorde: c.desafioRecorde || 0,
+    malas: (c.viagens || []).filter((v) => !v.excluido && v.malaPronta && v.inicio && v.malaPronta <= v.inicio && depois(v.malaPronta)).length,
+    paisesN: (c.paises || []).filter((p) => !p.excluido && p.status === 'fui' && depois(p.desde)).length, mesesLua: (c.luaGuardiao || []).filter(depois).length,
     metasCaixa: c.metas.filter((m) => !m.excluido && m.fonte === 'caixinha' && depois(m.concluidaEm)).length
   };
   return CONQUISTAS.map((k) => { let v = 0; try { v = k.valor(x) || 0; } catch { v = 0; } return { ...k, v, pct: Math.min(1, v / k.alvo) }; });

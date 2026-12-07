@@ -68,6 +68,19 @@ T.treino = [
   ['🏗', '#C9A27A', 'Campo de treino', 'Estrutura do Refúgio: cada treino rende 10/20/30% a mais de XP e Água.']
 ];
 T.compras = T.financas;
+T.viagens = [
+  ['🗺', '#E0A458', 'País novo visitado', '+120 XP de Laço, +30 Laço e um baú no dia; o país vira um capítulo do Diário do Vale e conta para o troféu "Primeira fronteira".'],
+  ['🎒', '#F2A24A', 'Mala pronta antes da partida', '+60 XP de Disciplina e o troféu "Mochila de batedor".'],
+  ['🔥', '#E2B6C4', 'Juramento da viagem', 'O orçamento vira uma meta em Metas ligada à caixinha: com 4 meses ou mais pela frente, é um Juramento (+3000 XP e baú ao cumprir).'],
+  ['⏸', '#6FB3C8', 'Viagem pausa o jogo', 'Com "pausar" marcado, os dias de viagem não contam para a moral nem chamam a Névoa.']
+];
+T.lua = [
+  ['🐾', '#E2B6C4', 'Cuidados do dia', 'Refeições, remédios e preventivos marcados contam como missões de Laço (+Laço) e entram na moral.'],
+  ['💉', '#8FC27A', 'Vacina no prazo', 'Aplicada até a data marcada: +40 XP de Laço e +15 Laço.'],
+  ['🛁', '#6FB3C8', 'Chamados da Farejadora', 'Banho, unhas ou tártaro vencidos aparecem no rádio. Resolver rende +30 XP de Laço.'],
+  ['🏆', '#F2A24A', 'Guardião da Lua', 'Um mês inteiro com remédios e preventivos sem atraso: baú, +100 XP de Laço e o troféu.'],
+  ['🔥', '#E0A458', 'Lua animada', 'Com a moral da semana firme, a Lua fica animada no Refúgio. 60 passeios dão o troféu "Ronda da Farejadora".']
+];
 
 export default {
   props: { area: { type: String, required: true } },

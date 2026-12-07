@@ -79,6 +79,8 @@ db.version(24).stores({ dHabitos: 'id', dRecaidas: 'id, habitoId, data', dTela: 
 db.version(25).stores({ eTarefas: 'id, data', eNotas: 'id, data', eMat: 'id, trilha', eDesafio: 'id', eFoco: 'id, data' });
 // v26: Saúde (peso, medidas, fotos cifradas, ficha SOS clara + ficha privada cifrada, consultas, sintomas e exames cifrados, missões) e Treino (treinos, fichas)
 db.version(26).stores({ sPeso: 'id', sMedidas: 'id', sFotos: 'id, mes', sFicha: 'id', sConsultas: 'id, data', sSintomas: 'id, data', sExames: 'id, data', sMissoes: 'id', tTreinos: 'id, data', tFichas: 'id' });
+// v27: Viagens (Fase 8): países do globo (quero ir / planejada / já fui) e viagens com roteiro, mala, orçamento e SOS (claros)
+db.version(27).stores({ vPaises: 'id', vViagens: 'id, inicio' });
 // IMPORTANTE: novas versões só ACRESCENTAM tabelas/campos. Nada é apagado ao atualizar o app.
 }
 esquema(db); esquema(dbCru);

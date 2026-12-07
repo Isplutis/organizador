@@ -22,7 +22,8 @@ import { DESAFIO } from './config.js';
 import * as DS from '../servicos/dia-servico.js';
 import { db, vivo } from '../db.js';
 import { marcar } from '../servicos/rotina-servico.js';
-import { ATIV_PASSEIO } from '../servicos/lua-servico.js';
+import { ATIV_PASSEIO, cuidadosVencidos, CATS as LUA_CATS } from '../servicos/lua-servico.js';
+import { capituloPais } from '../servicos/viagens-servico.js';
 import { areaDe } from './fontes.js';
 import * as EH from '../servicos/estudos-hub.js';
 import { loreSugerida } from './lore.js';
@@ -234,6 +235,12 @@ export default {
     const estanteDb = vivo(() => db.pLeituras.toArray(), []);
     const missoesSaude = vivo(async () => (await db.sMissoes.toArray()).filter((m) => !m.excluido && m.concluidaEm), []);
     const estante = computed(() => estanteDb.value.filter((l) => !l.excluido && l.tipo === 'livro' && l.status === 'concluido' && l.fim && (!jogo.value?.inicio || l.fim >= jogo.value.inicio)).sort((a, b) => b.fim.localeCompare(a.fim)));
+    // Fase 8: países visitados viram capítulos do Diário do Vale; cuidados vencidos da Lua viram Chamados da Farejadora
+    const paisesDb = vivo(() => db.vPaises.toArray(), []);
+    const mapaViajante = computed(() => paisesDb.value.filter((p) => !p.excluido && p.status === 'fui' && p.desde && (!jogo.value?.inicio || p.desde >= jogo.value.inicio)).sort((a, b) => b.desde.localeCompare(a.desde)).map((p) => ({ ...p, txt: capituloPais(p) })));
+    const luaPlanosDb = vivo(() => db.luaPlanos.toArray(), []);
+    const chamadosLua = computed(() => cuidadosVencidos(luaPlanosDb.value, hoje).map((p) => ({ ...p, ic: LUA_CATS[p.cat]?.ic || '🐾' })));
+    const irLua = () => { sessionStorage.setItem('luaAba', 'saude'); emit('ir', 'lua'); };
     const irPlanejar = () => { sessionStorage.setItem('finAba', 'planejar'); emit('ir', 'financas'); };
     // Estudos (Fase 5): desafio diário de xadrez e revisões do caderno lembrados no Turno
     const eDes = vivo(() => db.eDesafio.toArray(), []), eNot = vivo(() => db.eNotas.toArray(), []);
@@ -242,7 +249,7 @@ export default {
     const casaInfo = vivo(async () => ({ triagem: !!(await db.meta.get('casaTriagem')), tarefas: (await db.casaTarefas.toArray()).filter((t) => !t.excluido).length, reserva: (await db.casaTarefas.toArray()).filter((t) => !t.excluido && t.reserva).length }), { triagem: true, tarefas: 0, reserva: 0 });
     // ---------- Rádio: pendentes (selo na barra de baixo) ----------
     watch(() => radioHoje.value.filter((x) => !x.feito && !x.adiado).length, (n) => window.dispatchEvent(new CustomEvent('radio-pendentes', { detail: n })), { immediate: true });
-    return { missoesSaude, estante, estudoPend, irEstudo, lembrarPlano, nomeProx, irPlanejar, casaInfo, agora, turnoHoje, feitosHoje, nMissoes: computed(() => missoes.value.length), cumprir, focar, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, vocab, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
+    return { missoesSaude, estante, mapaViajante, chamadosLua, irLua, estudoPend, irEstudo, lembrarPlano, nomeProx, irPlanejar, casaInfo, agora, turnoHoje, feitosHoje, nMissoes: computed(() => missoes.value.length), cumprir, focar, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, vocab, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
       E, jogo, diaN, faixaSem, faixaHoje, lavinia, LUA, recursos, posto, ultimo, descansoHoje, descansoValeu, dash, comecar, descansar, cfg, abrirCfg, salvarCfg, voltarApresentacao, MORAL, fmtData };
   },
   template: `
@@ -342,6 +349,8 @@ export default {
         <section v-if="capitulo" class="tj-diario"><span class="tj-et" style="color:#6FB3C8">DIÁRIO DO VALE · CAPÍTULO {{ capitulo.n }}</span><h3>{{ capitulo.titulo }}</h3>
           <p>"{{ capitulo.texto }}"</p><small v-if="capitulo.prox">{{ capitulo.prox }}</small>
           <div v-for="m in missoesSaude" :key="m.id" class="tj-estante"><span class="tj-et" style="color:#7FC98F">ENFERMARIA · {{ m.nome.toUpperCase() }}</span><p>"{{ m.lore || 'Missão de saúde cumprida.' }} Feito em {{ m.concluidaEm.split('-').reverse().join('/') }}."</p></div>
+          <div v-if="mapaViajante.length" class="tj-estante"><span class="tj-et" style="color:#E0A458">MAPA DO VIAJANTE · {{ mapaViajante.length }} {{ mapaViajante.length > 1 ? 'PAÍSES' : 'PAÍS' }}</span>
+            <p v-for="p in mapaViajante.slice(0, 3)" :key="p.id">"{{ p.txt }}" <small>{{ p.desde.split('-').reverse().join('/') }}</small></p></div>
           <div v-if="estante.length" class="tj-estante"><span class="tj-et" style="color:#E2B6C4">ESTANTE DO REFÚGIO · {{ estante.length }} LIVRO{{ estante.length > 1 ? 'S' : '' }}</span>
             <p v-for="l in estante.slice(0, 3)" :key="l.id">"Li <b>{{ l.titulo }}</b> à luz da fogueira{{ l.comLavinia ? ', com a Lavinia' : '' }}.{{ l.nota ? ' ' + '★'.repeat(l.nota) : '' }}{{ l.comentario ? ' ' + l.comentario : '' }}"</p></div></section>
         </template>
@@ -356,6 +365,10 @@ export default {
               <em>"{{ x.c.lore }}"</em></div>
             <button v-if="!x.feito && !x.adiado" class="tj-mais" :aria-label="'Negociar ' + x.c.nome" @click="neg = { x, modo: 'menu' }">⋯</button>
           </div>
+        </div>
+        <div v-if="secao === 'radio' && chamadosLua.length" class="tj-radio tj-lua-ch">
+          <span class="tj-et" style="color:#E2B6C4">CHAMADOS DA FAREJADORA · LAÇO</span>
+          <button v-for="c in chamadosLua" :key="c.id" class="tj-dz-it" @click="irLua"><div class="tj-ch-t"><b>{{ c.ic }} {{ c.nome }} da Lua</b><span>venceu há {{ c.dias }} dia{{ c.dias > 1 ? 's' : '' }} · resolver rende +30 XP de Laço</span><em>"A Lua coça a orelha e olha para você. Ela sabe que passou da hora."</em></div><span class="tj-btn2">Resolver</span></button>
         </div>
         <ArquivoRadio v-if="secao === 'radio'"></ArquivoRadio>
         <template v-if="secao === 'refugio'">

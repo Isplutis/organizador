@@ -7,10 +7,10 @@ export const ATIV_PASSEIO = 'lua-passeio';
 export const CFG_PADRAO = { passeios: { meta: 2, minutos: 30, horarios: ['08:00', '19:00'] }, refeicoes: { horarios: ['08:00', '19:00'], gDia: 0, racao: '' }, pessoas: ['Eu', 'Lavinia'] };
 export const CATS = {
   vacina: { n: 'Vacina', ic: '💉', grupo: 'prev' }, vermifugo: { n: 'Vermífugo', ic: '🪱', grupo: 'prev' }, antipulgas: { n: 'Antipulgas', ic: '🐜', grupo: 'prev' },
-  checkup: { n: 'Check-up', ic: '🩺', grupo: 'prev' }, bucal: { n: 'Limpeza de tártaro', ic: '🦷', grupo: 'prev' }, banho: { n: 'Banho e tosa', ic: '🛁', grupo: 'rotina' }, remedio: { n: 'Remédio', ic: '💊', grupo: 'trat' }
+  checkup: { n: 'Check-up', ic: '🩺', grupo: 'prev' }, bucal: { n: 'Limpeza de tártaro', ic: '🦷', grupo: 'prev' }, banho: { n: 'Banho e tosa', ic: '🛁', grupo: 'rotina' }, unhas: { n: 'Unhas', ic: '✂️', grupo: 'rotina' }, remedio: { n: 'Remédio', ic: '💊', grupo: 'trat' }
 };
 // sugestões de preventivos (intervalo em dias) — o usuário edita tudo antes de salvar
-export const SUG_PLANOS = [['vacina', 'V10 (polivalente)', 365], ['vacina', 'Raiva', 365], ['vacina', 'Gripe canina', 365], ['vacina', 'Giárdia', 365], ['vermifugo', 'Vermífugo', 90], ['antipulgas', 'Antipulgas', 30], ['checkup', 'Check-up anual', 365], ['banho', 'Banho', 15]];
+export const SUG_PLANOS = [['vacina', 'V10 (polivalente)', 365], ['vacina', 'Raiva', 365], ['vacina', 'Gripe canina', 365], ['vacina', 'Giárdia', 365], ['vermifugo', 'Vermífugo', 90], ['antipulgas', 'Antipulgas', 30], ['checkup', 'Check-up anual', 365], ['banho', 'Banho', 15], ['unhas', 'Cortar as unhas', 30], ['bucal', 'Limpeza de tártaro', 365]];
 
 const vivo = (x) => !x.excluido;
 export async function lerPerfil() { return (await db.meta.get('luaPerfil')) || { chave: 'luaPerfil', nome: 'Lua', docs: [] }; }
@@ -135,3 +135,41 @@ export async function marcarRotina(item, dia, feito) {
   else if (L.acao === 'desfazer' && !feito) await desfazerAplicacao(L.reg);
 }
 
+
+// ---- jogo (Fase 8) ----
+// cuidados que, vencidos, viram "Chamados da Farejadora" no rádio do Refúgio
+export const CUIDADOS = ['banho', 'unhas', 'bucal'];
+export const cuidadosVencidos = (planos, hoje = hojeStr()) => planos.filter((p) => vivo(p) && p.ativo !== false && CUIDADOS.includes(p.cat) && p.proxima && p.proxima < hoje).map((p) => ({ ...p, dias: difDias(hoje, p.proxima) })).sort((a, b) => a.proxima.localeCompare(b.proxima));
+const proxMes = (m) => { const [a, mm] = m.split('-').map(Number); return mm === 12 ? `${a + 1}-01-01` : `${a}-${String(mm + 1).padStart(2, '0')}-01`; };
+// meses fechados com remédios e preventivos sem atraso (troféu "Guardião da Lua"); precisa ter havido algum cuidado no mês
+export function mesesGuardiao(regs, planos, hoje = hojeStr()) {
+  const R = regs.filter(vivo), P = planos.filter(vivo), atual = hoje.slice(0, 7);
+  const apl = R.filter((r) => r.tipo === 'aplicacao' && CATS[r.cat]?.grupo === 'prev');
+  const doses = new Set(R.filter((r) => r.tipo === 'dose').map((r) => r.planoId + '|' + r.data + '|' + r.hora));
+  const rem = P.filter((p) => p.cat === 'remedio' && p.inicio && (p.horarios || []).length);
+  const datas = [...apl.map((a) => a.data), ...rem.map((p) => p.inicio)].filter(Boolean).sort();
+  if (!datas.length) return [];
+  const out = [];
+  for (let m = datas[0].slice(0, 7); m < atual; m = proxMes(m).slice(0, 7)) {
+    const ini = m + '-01', fim = somaDias(proxMes(m), -1);
+    let esperado = 0, falhou = false;
+    for (const p of rem) for (let d = p.inicio > ini ? p.inicio : ini; d <= fim && (!p.fim || d <= p.fim); d = somaDias(d, 1)) for (const h of p.horarios) { esperado++; if (!doses.has(p.id + '|' + d + '|' + h)) falhou = true; }
+    for (const a of apl) {
+      if (a.data >= ini && a.data <= fim) { esperado++; if (a.proxAntes && a.data > a.proxAntes) falhou = true; }
+      else if (a.proxAntes && a.proxAntes <= fim && a.data > fim) falhou = true; // venceu neste mês e só foi feito depois
+    }
+    for (const p of P) if (CATS[p.cat]?.grupo === 'prev' && p.ativo !== false && p.proxima && p.proxima <= fim) falhou = true; // ainda em atraso
+    if (esperado && !falhou) out.push(m);
+  }
+  return out;
+}
+export function bonusLua({ regs = [], planos = [] }, inicio = '', hoje = hojeStr()) {
+  const r = {}, add = (d, it) => { if (d && d < hoje && (!inicio || d >= inicio)) (r[d] ||= []).push(it); };
+  for (const a of regs.filter((x) => vivo(x) && x.tipo === 'aplicacao')) {
+    if (a.cat === 'vacina' && (!a.proxAntes || a.data <= a.proxAntes)) add(a.data, { id: 'lua-vacina|' + a.id, area: 'laco', xp: 40, rec: 15 });
+    if (CUIDADOS.includes(a.cat) && a.proxAntes && a.data > a.proxAntes) add(a.data, { id: 'lua-chamado|' + a.id, area: 'laco', xp: 30, rec: 10 });
+  }
+  for (const m of mesesGuardiao(regs, planos, hoje)) add(proxMes(m), { id: 'lua-guardiao|' + m, area: 'laco', xp: 100, rec: 30, bau: true });
+  return r;
+}
+export const dataGuardiao = proxMes;

@@ -13,6 +13,7 @@ import Rotina from './modulos/rotina.js';
 import Estudos from './modulos/estudos.js';
 import CronFlutuante from './modulos/cron-flutuante.js';
 import Lua from './modulos/lua.js';
+import Viagens from './modulos/viagens.js';
 import Casa from './modulos/casa.js';
 import LuaFlutuante from './modulos/lua-flutuante.js';
 import DiaPlano from './modulos/dia-plano.js';
@@ -59,7 +60,7 @@ const MODULOS = {
   saude:      { titulo: 'Saúde', jogo: 'Enfermaria', comp: Saude }, // Água e Sono
   treino:     { titulo: 'Treino', jogo: 'Campo de treino', comp: Treino },
   lua:        { titulo: 'Lua', jogo: 'Canil da Farejadora', comp: Lua }, // pet: passeios, saúde, rotina, vet
-  viagens:    { titulo: 'Viagens', jogo: 'Rumo ao mar', comp: EmBreve('viagens') },
+  viagens:    { titulo: 'Viagens', jogo: 'Rumo ao mar', comp: Viagens }, // globo, roteiro, mala, orçamento, SOS
   casa:       { titulo: 'Casa', jogo: 'Tarefas do lar', comp: Casa }, // vira Chamados na Fase 2
   financas:   { titulo: 'Finanças', jogo: 'Posto de troca', comp: Financas },
   compras:    { titulo: 'Finanças', jogo: 'Posto de troca · Compras', comp: Financas, preset: ['finAba', 'compras'] }, // Compras mora em Finanças (Fase 3)
