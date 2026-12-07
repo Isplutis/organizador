@@ -18,6 +18,7 @@ import { desafiosResolvidos, niveisMaquina } from './desafios-servico.js';
 import * as LU from '../servicos/lua-servico.js';
 import { bonusViagens } from '../servicos/viagens-servico.js';
 import { bonusFrentes, horasImersaoAno } from '../servicos/frentes-servico.js';
+import { bonusTrabalho } from '../servicos/trabalho-servico.js';
 
 // meta 'jogo': { inicio: 'AAAA-MM-DD', descansos: [datas] }
 const juntarBonus = (...L) => { const r = {}; for (const b of L) for (const [d, v] of Object.entries(b || {})) (r[d] ||= []).push(...v); return r; };
@@ -86,6 +87,7 @@ export function jogoVivo(calcExterno = null) {
   const sMiss = vivo(() => db.sMissoes.toArray(), []), sCons = vivo(() => db.sConsultas.toArray(), []), sExa = vivo(() => db.sExames.toArray(), []), sPeso = vivo(() => db.sPeso.toArray(), []),
     sMed = vivo(() => db.sMedidas.toArray(), []), sFot = vivo(async () => (await db.sFotos.toArray()).map((f) => ({ id: f.id, data: f.data, mes: f.mes, excluido: f.excluido })), []), tTre = vivo(() => db.tTreinos.toArray(), []),
     sSos = vivo(() => db.sFicha.get('sos'), null);
+  const wTar = vivo(() => db.wTarefas.toArray(), []), wPla = vivo(() => db.wPlanos.toArray(), []), wHor = vivo(() => db.wHoras.toArray(), []), wRev = vivo(() => db.wRevisao.toArray(), []); // Trabalho (Fase 11)
   const lIme = vivo(() => db.lImersao.toArray(), []), aleMarcos = vivo(async () => (await db.meta.get('aleMarcos'))?.marcos || {}, {}), xPart = vivo(() => db.xPartidas.toArray(), []), ccCache = vivo(() => db.meta.get('chesscomCache'), null); // Alemão e Xadrez (Fase 10)
   const vPai = vivo(() => db.vPaises.toArray(), []), vVia = vivo(() => db.vViagens.toArray(), []); // Viagens (Fase 8)
   const hobDes = vivo(async () => (await db.meta.get('hobDesafios'))?.lista || [], []);
@@ -94,7 +96,7 @@ export function jogoVivo(calcExterno = null) {
     const j = jogo.value;
     if (!j?.inicio || !calc.value) return null;
     try {
-      const dias = diasDoJogo(calc.value, { inicio: j.inicio, hoje, descansos: new Set(j.descansos || []), bonus: juntarBonus(bonusFinancas(lancDatas.value, finJogo.value), marcosDetox(habitos.value, recaidas.value, hoje), bonusEstudos(eNotas.value, eDesafio.value, hoje, xTreinos.value), bonusSaude({ missoes: sMiss.value, consultas: sCons.value, exames: sExa.value, pesos: sPeso.value, medidas: sMed.value, fotos: sFot.value }, hoje), bonusTreino(tTre.value, hoje), bonusViagens({ paises: vPai.value, viagens: vVia.value }, j.inicio, hoje), bonusFrentes({ imersao: lIme.value, marcos: aleMarcos.value, treinos: xTreinos.value }, j.inicio, hoje), LU.bonusLua({ regs: luaRegs.value, planos: luaPlanos.value }, j.inicio, hoje), Object.fromEntries(diarioDias.value.filter((d) => d < hoje).map((d) => [d, [{ id: 'diario|' + d, area: 'disciplina', xp: 5, rec: 2 }]]))), radios: radios.value, chamados: chamados.value.filter((c) => !c.excluido), registros: registros.value, metas: metas.value, leituras: leituras.value,
+      const dias = diasDoJogo(calc.value, { inicio: j.inicio, hoje, descansos: new Set(j.descansos || []), bonus: juntarBonus(bonusFinancas(lancDatas.value, finJogo.value), marcosDetox(habitos.value, recaidas.value, hoje), bonusEstudos(eNotas.value, eDesafio.value, hoje, xTreinos.value), bonusSaude({ missoes: sMiss.value, consultas: sCons.value, exames: sExa.value, pesos: sPeso.value, medidas: sMed.value, fotos: sFot.value }, hoje), bonusTreino(tTre.value, hoje), bonusViagens({ paises: vPai.value, viagens: vVia.value }, j.inicio, hoje), bonusFrentes({ imersao: lIme.value, marcos: aleMarcos.value, treinos: xTreinos.value }, j.inicio, hoje), bonusTrabalho({ tarefas: wTar.value, planos: wPla.value, horas: wHor.value, revisoes: wRev.value }, j.inicio, hoje), LU.bonusLua({ regs: luaRegs.value, planos: luaPlanos.value }, j.inicio, hoje), Object.fromEntries(diarioDias.value.filter((d) => d < hoje).map((d) => [d, [{ id: 'diario|' + d, area: 'disciplina', xp: 5, rec: 2 }]]))), radios: radios.value, chamados: chamados.value.filter((c) => !c.excluido), registros: registros.value, metas: metas.value, leituras: leituras.value,
         luaDia: (d) => LU.itensRotina(d, { regs: luaRegs.value, planos: luaPlanos.value, cfg: luaCfg.value, hoje }) });
       return simular(dias, livro.value, { desafios: desafiosResolvidos(registros.value), posSemanas: posSemanas.value, maquina: niveisMaquina(registros.value), posConcluida: posConcluida.value, fichaCompleta: fichaCompleta(sSos.value) });
     } catch (e) { console.error('[jogo]', e); return null; }

@@ -24,6 +24,7 @@ import { db, vivo } from '../db.js';
 import { marcar } from '../servicos/rotina-servico.js';
 import { ATIV_PASSEIO, cuidadosVencidos, CATS as LUA_CATS } from '../servicos/lua-servico.js';
 import { capituloPais } from '../servicos/viagens-servico.js';
+import { atrasadas as atrasadasTrab } from '../servicos/trabalho-servico.js';
 import { areaDe } from './fontes.js';
 import * as EH from '../servicos/estudos-hub.js';
 import { loreSugerida } from './lore.js';
@@ -242,6 +243,9 @@ export default {
     const mapaViajante = computed(() => paisesDb.value.filter((p) => !p.excluido && p.status === 'fui' && p.desde && (!jogo.value?.inicio || p.desde >= jogo.value.inicio)).sort((a, b) => b.desde.localeCompare(a.desde)).map((p) => ({ ...p, txt: capituloPais(p) })));
     const luaPlanosDb = vivo(() => db.luaPlanos.toArray(), []);
     const chamadosLua = computed(() => cuidadosVencidos(luaPlanosDb.value, hoje).map((p) => ({ ...p, ic: LUA_CATS[p.cat]?.ic || '🐾' })));
+    const wTarefas = vivo(() => db.wTarefas.toArray(), []);
+    const urgTrab = computed(() => atrasadasTrab(wTarefas.value, hoje));
+    const irTrab = () => { sessionStorage.setItem('trabAba', 'hoje'); emit('ir', 'trabalho'); };
     const irLua = () => { sessionStorage.setItem('luaAba', 'saude'); emit('ir', 'lua'); };
     const irPlanejar = () => { sessionStorage.setItem('finAba', 'planejar'); emit('ir', 'financas'); };
     // Estudos (Fase 5): desafio diário de xadrez e revisões do caderno lembrados no Turno
@@ -251,7 +255,7 @@ export default {
     const casaInfo = vivo(async () => ({ triagem: !!(await db.meta.get('casaTriagem')), tarefas: (await db.casaTarefas.toArray()).filter((t) => !t.excluido).length, reserva: (await db.casaTarefas.toArray()).filter((t) => !t.excluido && t.reserva).length }), { triagem: true, tarefas: 0, reserva: 0 });
     // ---------- Rádio: pendentes (selo na barra de baixo) ----------
     watch(() => radioHoje.value.filter((x) => !x.feito && !x.adiado).length, (n) => window.dispatchEvent(new CustomEvent('radio-pendentes', { detail: n })), { immediate: true });
-    return { casaChamados, missoesSaude, estante, mapaViajante, chamadosLua, irLua, estudoPend, irEstudo, lembrarPlano, nomeProx, irPlanejar, casaInfo, agora, turnoHoje, feitosHoje, nMissoes: computed(() => missoes.value.length), cumprir, focar, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, vocab, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
+    return { urgTrab, irTrab, casaChamados, missoesSaude, estante, mapaViajante, chamadosLua, irLua, estudoPend, irEstudo, lembrarPlano, nomeProx, irPlanejar, casaInfo, agora, turnoHoje, feitosHoje, nMissoes: computed(() => missoes.value.length), cumprir, focar, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, vocab, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
       E, jogo, diaN, faixaSem, faixaHoje, lavinia, LUA, recursos, posto, ultimo, descansoHoje, descansoValeu, dash, comecar, descansar, cfg, abrirCfg, salvarCfg, voltarApresentacao, MORAL, fmtData };
   },
   template: `
@@ -367,6 +371,10 @@ export default {
               <em>"{{ x.c.lore }}"</em></div>
             <button v-if="!x.feito && !x.adiado" class="tj-mais" :aria-label="'Negociar ' + x.c.nome" @click="neg = { x, modo: 'menu' }">⋯</button>
           </div>
+        </div>
+        <div v-if="secao === 'radio' && urgTrab.length" class="tj-radio tj-lua-ch tj-urg">
+          <span class="tj-et" style="color:#F3A39A">CHAMADOS URGENTES DA OFICINA · TRABALHO</span>
+          <button v-for="t in urgTrab" :key="t.id" class="tj-dz-it" @click="irTrab"><div class="tj-ch-t"><b>⏰ {{ t.titulo }}</b><span>prazo {{ t.prazo.split('-').reverse().slice(0, 2).join('/') }} · faça ou replaneje</span></div><span class="tj-btn2">Resolver</span></button>
         </div>
         <div v-if="secao === 'radio' && casaChamados.length" class="tj-radio tj-lua-ch tj-casa-ch">
           <span class="tj-et" style="color:#C9A27A">CHAMADOS DA CASA HOJE · ESTÃO NA ROTINA</span>

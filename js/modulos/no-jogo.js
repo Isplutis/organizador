@@ -74,6 +74,14 @@ T.treino = [
   ['🏗', '#C9A27A', 'Campo de treino', 'Estrutura do Refúgio: cada treino rende 10/20/30% a mais de XP e Água.']
 ];
 T.compras = T.financas;
+T.trabalho = [
+  ['📋', '#C9A27A', 'Missões do dia', 'Escolhidas no Encerrar o dia anterior; cumprir todas: +60 XP de Disciplina. Sexta com todas cumpridas: baú.'],
+  ['🌙', '#F2A24A', 'Encerrar o dia', 'Planejar o próximo dia útil até as 21h conta como missão do Turno (pesa na moral).'],
+  ['⏱', '#C9A27A', 'Blocos de foco', 'Cada bloco completo: +15 XP de Disciplina; 4 no dia: baú.'],
+  ['⏰', '#E8695C', 'Tarefa atrasada', 'Vira Chamado urgente no Rádio até ser feita ou replanejada.'],
+  ['🗓', '#C9A27A', 'Revisão da semana', 'Na sexta: entreguei, travou, próxima semana. Feita = baú.'],
+  ['📵', '#8FC27A', 'Celular fora no trabalho', 'Hábito do Detox: a cada 7 dias limpos, um baú.']
+];
 T.financas = [...T.financas, ['💳', '#E2B6C4', 'Fatura paga em dia', 'Fatura do cartão quitada até o vencimento: +40 XP e +10 Combustível no dia do pagamento.']];
 T.viagens = [
   ['🗺', '#E0A458', 'País novo visitado', '+120 XP de Laço, +30 Laço e um baú no dia; o país vira um capítulo do Diário do Vale e conta para o troféu "Primeira fronteira".'],

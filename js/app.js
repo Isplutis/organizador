@@ -15,6 +15,7 @@ import Estudos from './modulos/estudos.js';
 import CronFlutuante from './modulos/cron-flutuante.js';
 import Lua from './modulos/lua.js';
 import Viagens from './modulos/viagens.js';
+import Trabalho from './modulos/trabalho.js';
 import Casa from './modulos/casa.js';
 import LuaFlutuante from './modulos/lua-flutuante.js';
 import DiaPlano from './modulos/dia-plano.js';
@@ -61,6 +62,7 @@ const MODULOS = {
   saude:      { titulo: 'Saúde', jogo: 'Enfermaria', comp: Saude }, // Água e Sono
   treino:     { titulo: 'Treino', jogo: 'Campo de treino', comp: Treino },
   lua:        { titulo: 'Lua', jogo: 'Canil da Farejadora', comp: Lua }, // pet: passeios, saúde, rotina, vet
+  trabalho:   { titulo: 'Trabalho', jogo: 'Oficina do Posto', comp: Trabalho }, // tarefas, missões do dia, foco, semana
   viagens:    { titulo: 'Viagens', jogo: 'Rumo ao mar', comp: Viagens }, // globo, roteiro, mala, orçamento, SOS
   casa:       { titulo: 'Casa', jogo: 'Tarefas do lar', comp: Casa }, // vira Chamados na Fase 2
   financas:   { titulo: 'Finanças', jogo: 'Posto de troca', comp: Financas },

@@ -80,10 +80,11 @@ export default {
       L.push({ k: 'alemao', tipo: 'livre', trilha: 'alemao', nome: 'Alemão' }, { k: 'xadrez', tipo: 'livre', trilha: 'xadrez', nome: 'Xadrez' }, { k: 'outro', tipo: 'livre', trilha: 'outro', nome: 'Outro estudo' });
       return L;
     });
-    const cfg = reactive({ alvo: '', metodo: 'pomodoro', foco: 25, pausa: 5, ciclos: 4 });
+    const cfg = reactive({ alvo: '', metodo: 'pomodoro', foco: 25, pausa: 5, ciclos: 4, longa: 15 });
     function prepararSessao(mid, foco, pausa) {
       const m = H.metodo(mid || sug.value.id);
-      Object.assign(cfg, { metodo: m.id, foco: foco || m.foco, pausa: pausa || m.pausa, ciclos: 4, alvo: cfg.alvo || alvos.value[0]?.k || 'outro' });
+      const pc = H.lerPomoCfg(); // tempos preferidos (iguais no estudo e no trabalho) valem para o Pomodoro
+      Object.assign(cfg, { metodo: m.id, foco: foco || (m.id === 'pomodoro' ? pc.foco : m.foco), pausa: pausa || (m.id === 'pomodoro' ? pc.pausa : m.pausa), longa: pc.longa, ciclos: pc.ciclos, alvo: cfg.alvo || alvos.value[0]?.k || 'outro' });
       ir('iniciar');
     }
     const pomo = ref(H.lerPomo()), tick = ref(0);
@@ -96,7 +97,8 @@ export default {
     function comecar() {
       const a = alvos.value.find((x) => x.k === cfg.alvo) || alvos.value[alvos.value.length - 1];
       if (!(cfg.foco >= 1 && cfg.pausa >= 1)) return avisar('Informe os minutos de foco e de pausa');
-      pomo.value = H.iniciarPomo({ alvo: a, metodoId: cfg.metodo, foco: +cfg.foco, pausa: +cfg.pausa, ciclos: Math.max(1, +cfg.ciclos || 4) });
+      if (cfg.metodo === 'pomodoro') H.salvarPomoCfg(cfg);
+      pomo.value = H.iniciarPomo({ alvo: a, metodoId: cfg.metodo, foco: +cfg.foco, pausa: +cfg.pausa, longa: +cfg.longa || null, ciclos: Math.max(1, +cfg.ciclos || 4) });
       ir('sessao');
     }
     const relogio = computed(() => {
@@ -187,7 +189,7 @@ export default {
     }
 
     const fragmentos = computed(() => notas.value.length % H.FRAG);
-    return { tela, ir, hoje, dev, desafioHoje, seqDes, duoHoje, lista, nova, addTarefa, tocarTarefa, apagarTarefa, tocarDesafio, tocarDuo, semana, hm, sug, aberto, METODOS: H.METODOS, metodo: H.metodo,
+    return { POMO_ATALHOS: H.POMO_ATALHOS, tela, ir, hoje, dev, desafioHoje, seqDes, duoHoje, lista, nova, addTarefa, tocarTarefa, apagarTarefa, tocarDesafio, tocarDuo, semana, hm, sug, aberto, METODOS: H.METODOS, metodo: H.metodo,
       alvos, cfg, prepararSessao, comecar, pomo, relogio, alternar, pular, ideia, guardarIdeia, encerrar, fim, busca, pags, nomeCurso, ed, novaPerg, abrirPagina, discs, aulas, escolherAula, addPerg, salvarPagina, apagarPagina,
       rev, abrirRevisao, cartao, responder, grade, gIni, horasG, G0, GP, bloco, togDia, criarBloco, TRILHAS: H.TRILHAS, LET, fragmentos, FRAG: H.FRAG, metasAtivas, notas, fdia, cursos: computed(() => est.dados.cursos.value.filter((c) => !c.excluido)),
       mudarSemana: (n) => { gIni.value = R.somaDias(gIni.value, 7 * n); } };
@@ -241,7 +243,8 @@ export default {
         <label class="campo">O que vai estudar<select v-model="cfg.alvo"><option v-for="a in alvos" :key="a.k" :value="a.k">{{ a.nome }}</option></select></label>
         <label class="campo">Método<select v-model="cfg.metodo" @change="cfg.foco = metodo(cfg.metodo).foco; cfg.pausa = metodo(cfg.metodo).pausa"><option v-for="m in METODOS" :key="m.id" :value="m.id">{{ m.nome }}</option></select></label>
         <div class="es5-3"><label class="campo">Foco (min)<input v-model.number="cfg.foco" type="number" min="1" inputmode="numeric"></label><label class="campo">Pausa (min)<input v-model.number="cfg.pausa" type="number" min="1" inputmode="numeric"></label><label class="campo">Ciclos<input v-model.number="cfg.ciclos" type="number" min="1" max="8" inputmode="numeric"></label></div>
-        <small>Cada bloco de foco entra na meta da semana{{ cfg.alvo.startsWith('c:') ? ' e na Rotina' : '' }}. A cada 4 ciclos a pausa é longa.</small>
+        <div class="es5-3"><label class="campo">Pausa longa (min)<input v-model.number="cfg.longa" type="number" min="1" inputmode="numeric"></label><div class="pomo-at"><button v-for="a in POMO_ATALHOS" :key="a[0]" type="button" class="chip" :class="{ ativo: cfg.foco === a[0] && cfg.pausa === a[1] }" @click="cfg.foco = a[0]; cfg.pausa = a[1]; cfg.longa = a[2]">{{ a[0] }}/{{ a[1] }}</button></div></div>
+        <small>Cada bloco de foco entra na meta da semana{{ cfg.alvo.startsWith('c:') ? ' e na Rotina' : '' }}. A cada 4 ciclos a pausa é longa. Os tempos do Pomodoro ficam guardados e valem também no Trabalho.</small>
         <button class="tj-btn" @click="comecar">▶ Começar</button></section>
     </template>
 

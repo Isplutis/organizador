@@ -134,20 +134,27 @@ export function bonusEstudos(notas, desafios, hoje = hojeStr(), treinos = []) {
 
 // ---------- sessão de foco (Pomodoro): fica no aparelho; o tempo de cada bloco vai para as sessões do curso ----------
 const POMO = 'pomodoro';
+// tempos preferidos do Pomodoro (07/12: valem para todos os Pomodoros, estudo e trabalho; ficam no aparelho)
+const POMO_CFG = 'pomoCfg';
+export const POMO_PADRAO = { foco: 25, pausa: 5, longa: 15, ciclos: 4 };
+export const POMO_ATALHOS = [[25, 5, 15], [40, 8, 20], [50, 10, 25]];
+export function lerPomoCfg() { try { return { ...POMO_PADRAO, ...(JSON.parse(localStorage.getItem(POMO_CFG)) || {}) }; } catch { return { ...POMO_PADRAO }; } }
+export function salvarPomoCfg(c) { try { localStorage.setItem(POMO_CFG, JSON.stringify({ foco: +c.foco || 25, pausa: +c.pausa || 5, longa: +c.longa || 15, ciclos: +c.ciclos || 4 })); } catch { /* sem armazenamento */ } }
 export function lerPomo() { try { return JSON.parse(localStorage.getItem(POMO)) || null; } catch { return null; } }
 function gravarPomo(p) { try { if (p) localStorage.setItem(POMO, JSON.stringify(p)); else localStorage.removeItem(POMO); } catch { /* sem armazenamento */ } }
 // alvo: { tipo: 'curso', cursoId, disciplinaId, nome } | { tipo: 'livre', trilha, nome }
-export function iniciarPomo({ alvo, metodoId, foco, pausa, ciclos = 4 }) {
-  const p = { alvo, metodoId, foco, pausa, ciclos, ciclo: 1, fase: 'foco', inicio: Date.now(), acum: 0, pausado: false, minFoco: 0, dia: hojeStr(), ideias: [] };
+export function iniciarPomo({ alvo, metodoId, foco, pausa, ciclos = 4, longa = null }) {
+  const p = { alvo, metodoId, foco, pausa, ciclos, longa: longa || Math.max(pausa * 3, 15), ciclo: 1, fase: 'foco', inicio: Date.now(), acum: 0, pausado: false, minFoco: 0, dia: hojeStr(), ideias: [] };
   gravarPomo(p); return p;
 }
-const durFase = (p) => (p.fase === 'foco' ? p.foco : (p.ciclo % 4 === 0 ? Math.max(p.pausa * 3, 15) : p.pausa)) * 60;
+const durFase = (p) => (p.fase === 'foco' ? p.foco : (p.ciclo % 4 === 0 ? (p.longa || Math.max(p.pausa * 3, 15)) : p.pausa)) * 60;
 export const segFase = (p) => (p.acum || 0) + (p.pausado || !p.inicio ? 0 : Math.floor((Date.now() - p.inicio) / 1000));
 export const restante = (p) => Math.max(0, durFase(p) - segFase(p));
 export const totalFase = durFase;
 async function registrarFoco(p, minutos) {
   minutos = Math.round(minutos); if (minutos < 1) return;
   const data = p.dia || hojeStr();
+  if (p.alvo?.tipo === 'trabalho') { const { lancarHoras } = await import('./trabalho-servico.js'); await lancarHoras({ data, tipo: p.alvo.tipoAtv || 'analise', minutos, tarefaId: p.alvo.tarefaId || '', origem: 'foco' }); return; }
   if (p.alvo?.tipo === 'curso' && p.alvo.disciplinaId) await lancarTempo({ cursoId: p.alvo.cursoId, disciplinaId: p.alvo.disciplinaId, data, minutos });
   await db.eFoco.put({ id: uid(), data, minutos, metodo: p.metodoId, trilha: p.alvo?.trilha || (p.alvo?.cursoId === 'pos-puc' ? 'pos' : p.alvo?.cursoId ? 'curso' : 'outro'),
     cursoId: p.alvo?.tipo === 'curso' ? p.alvo.cursoId : '', nome: p.alvo?.nome || '', atualizadoEm: agora(), excluido: false });
@@ -173,7 +180,8 @@ export function guardarIdeia(p, texto) { const n = { ...p, ideias: [...(p.ideias
 export async function encerrarPomo(p) {
   let min = p.minFoco;
   if (p.fase === 'foco') { const parcial = Math.floor(segFase(p) / 60); await registrarFoco(p, parcial); min += parcial; }
-  for (const t of p.ideias || []) await salvarTarefa({ titulo: t, trilha: 'outro' });
+  if (p.alvo?.tipo === 'trabalho') { const { anotar } = await import('./trabalho-servico.js'); for (const t of p.ideias || []) await anotar(t); }
+  else for (const t of p.ideias || []) await salvarTarefa({ titulo: t, trilha: 'outro' });
   gravarPomo(null);
   return { minutos: min, alvo: p.alvo, metodoId: p.metodoId, ideias: (p.ideias || []).length };
 }

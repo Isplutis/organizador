@@ -83,6 +83,8 @@ db.version(26).stores({ sPeso: 'id', sMedidas: 'id', sFotos: 'id, mes', sFicha: 
 db.version(27).stores({ vPaises: 'id', vViagens: 'id, inicio' });
 // v28: Alemão e Xadrez (Fase 10): imersão e Score do Duolingo (claros)
 db.version(28).stores({ lImersao: 'id, data', lScore: 'id, data' });
+// v29: Trabalho (Fase 11): tarefas e caixa de entrada, planos do dia, horas, distrações e revisão da semana (claros)
+db.version(29).stores({ wTarefas: 'id, status', wPlanos: 'id', wHoras: 'id, data', wDistr: 'id, data', wRevisao: 'id' });
 // IMPORTANTE: novas versões só ACRESCENTAM tabelas/campos. Nada é apagado ao atualizar o app.
 }
 esquema(db); esquema(dbCru);
