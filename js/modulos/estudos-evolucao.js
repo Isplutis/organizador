@@ -30,7 +30,7 @@ export default {
     const notas = vivo(async () => (await db.eNotas.toArray()).filter((n) => !n.excluido), []);
     const desafios = vivo(() => db.eDesafio.toArray(), []);
     const focos = vivo(() => db.eFoco.toArray(), []);
-    const duoMarc = vivo(() => db.marcacoes.where('atividadeId').equals('duolingo').toArray(), []);
+    const duoMarc = vivo(() => db.marcacoes.where('atividadeId').anyOf('duolingo', 'r27-duo').toArray(), []);
     const metasAtivas = vivo(() => db.pMetas.filter((m) => !m.excluido && (m.estado || 'ativa') === 'ativa').count(), 0);
 
     // tela interna: '' (painel), 'metodos', 'iniciar', 'sessao', 'fim', 'caderno', 'pagina', 'revisao', 'grade'
@@ -54,7 +54,7 @@ export default {
     async function tocarTarefa(t) { await H.alternarTarefa(t); if (!t.feita) avisar('✓ ' + t.titulo); }
     async function apagarTarefa(t) { if (await confirmar({ titulo: 'Excluir tarefa?', texto: t.titulo, ok: 'Excluir', perigo: true })) await H.excluirTarefa(t.id); }
     async function tocarDesafio() { await H.marcarDesafio(hoje, !desafioHoje.value); avisar(desafioHoje.value ? 'Desafio desmarcado' : '♟ Desafio diário resolvido'); }
-    async function tocarDuo() { await R.marcar(hoje, 'duolingo', '', duoHoje.value ? null : 'f'); }
+    async function tocarDuo() { const E = await import('../servicos/estudos-servico.js'); await E.marcarDuo(hoje, !duoHoje.value); }
 
     // ---------- semana (domingo a sábado) ----------
     const semana = computed(() => {

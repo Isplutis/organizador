@@ -53,7 +53,7 @@ export async function limpar(corte, grupos) {
   if ((G.has('financas') || G.has('diario')) && !F.desbloqueadoRecente()) throw new Error('Desbloqueie Finanças (senha) antes de apagar Finanças ou o Diário.');
   if (G.has('rotina')) {
     // a ofensiva do Duolingo é guardada antes de apagar os dias marcados
-    const marcDuo = await db.marcacoes.where('atividadeId').equals('duolingo').toArray(), hoje = hojeStr();
+    const marcDuo = await db.marcacoes.where('atividadeId').anyOf('duolingo', 'r27-duo').toArray(), hoje = hojeStr();
     const dias = new Set(marcDuo.filter((m) => m.valor === 'f' || m.valor === 'o').map((m) => m.data));
     await E.corrigirOfensiva(E.ofensiva(await db.meta.get('duoBase'), dias, hoje), dias.has(hoje));
     const ate = [corte, somaDias(hoje, -1)].sort()[0];

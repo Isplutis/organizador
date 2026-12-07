@@ -16,7 +16,7 @@ export default {
   props: { foco: { type: String, default: '' } },
   setup(props) {
     const est = inject('est');
-    const marc = vivo(() => db.marcacoes.where('atividadeId').equals('duolingo').toArray(), []);
+    const marc = vivo(() => db.marcacoes.where('atividadeId').anyOf('duolingo', 'r27-duo').toArray(), []);
     const base = vivo(() => db.meta.get('duoBase'), null);
     const ratings = vivo(() => db.duoRating.filter((r) => !r.excluido).sortBy('data'), []);
     const hoje = computed(() => est.hoje.value);
@@ -55,7 +55,7 @@ export default {
     async function salvarChess() { await I.salvarCfg({ chesscom: chess.v.trim() }); chess.aberto = false; avisar('Usuário salvo'); }
 
     async function concluir() {
-      await R.marcar(hoje.value, 'duolingo', '', feitoHoje.value ? null : 'f');
+      await E.marcarDuo(hoje.value, !feitoHoje.value);
       if (!feitoHoje.value) avisar('Duolingo feito! Ofensiva atualizada.');
     }
     // ontem pode ser ajustado (esqueceu de marcar no app)
@@ -63,7 +63,7 @@ export default {
     const feitoOntem = computed(() => feitos.value.has(ontem.value));
     async function alternarDia(h) {
       if (h.s !== hoje.value && h.s !== ontem.value) return avisar('Só hoje e ontem podem ser ajustados');
-      await R.marcar(h.s, 'duolingo', '', h.feito ? null : 'f');
+      await E.marcarDuo(h.s, !h.feito);
       avisar(h.feito ? 'Desmarcado' : (h.s === ontem.value ? 'Ontem marcado como feito' : 'Duolingo feito!'));
     }
     const ed = reactive({ tipo: null, v: '' });

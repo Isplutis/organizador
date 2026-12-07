@@ -52,7 +52,7 @@ export default {
     { const cid = sessionStorage.getItem('estudosAbrirCurso'); if (cid) { sessionStorage.removeItem('estudosAbrirCurso'); tela.value = { cursoId: cid }; } }
     provide('est', { dados, cron, cronSeg, calcDe, hoje, abrir: (x) => { tela.value = x; window.scrollTo(0, 0); }, voltar: () => { tela.value = tela.value?.disciplinaId && tela.value.cursoId !== 'pos-puc' ? { cursoId: tela.value.cursoId } : null; } });
     // resumo do dia (topo da aba): estudo de hoje, semana e ofensiva do Duolingo
-    const marcDuo = vivo(() => db.marcacoes.where('atividadeId').equals('duolingo').toArray(), []);
+    const marcDuo = vivo(() => db.marcacoes.where('atividadeId').anyOf('duolingo', 'r27-duo').toArray(), []);
     const duoBase = vivo(() => db.meta.get('duoBase'), null);
     const metasAtivas = vivo(() => db.pMetas.filter((m) => !m.excluido && (m.estado || 'ativa') === 'ativa').count(), 0);
     const resumo = computed(() => {

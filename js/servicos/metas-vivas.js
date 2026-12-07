@@ -54,7 +54,7 @@ export function metasVivas() {
     const ids = new Set(jCh.value.filter((c) => !c.excluido && (norm(c.nome).includes(t) || norm(c.jogoNome).includes(t))).map((c) => c.id));
     return jReg.value.filter((r) => !r.excluido && r.tipo === 'chamado' && ids.has(r.chamadoId)).map((r) => r.data);
   };
-  const duoDias = computed(() => new Set(marcacoes.value.filter((m) => m.atividadeId === 'duolingo' && (m.valor === 'f' || m.valor === 'o')).map((m) => m.data)));
+  const duoDias = computed(() => new Set(marcacoes.value.filter((m) => (m.atividadeId === 'duolingo' || m.atividadeId === 'r27-duo') && (m.valor === 'f' || m.valor === 'o')).map((m) => m.data)));
   const lista = computed(() => {
     const c = calc.value;
     return P.calcularMetas(metas.value, { duoScore: duoScore.value, hoje, sessoes: sessoes.value, leituras: leituras.value, duoDias: duoDias.value, caixinhas: caixas.value, posAulas: posAulas.value, posDias: posDias.value, atividadeDias, chamadoDatas, ccRating, ccPartidas: ccPartidas.value, deUnidades: deUnidades.value, dePalavras: dePalavras.value,

@@ -2,7 +2,8 @@
 // Rodam ao abrir o app e depois de cada sincronização (os dados podem chegar do Drive depois).
 import { db, agora } from '../db.js';
 
-const ENSAIO = '2026-12-07'; // Rotina 2027 em ensaio desde esta data (antes valia só a partir de 01/01/2027)
+const ENSAIO = '2026-12-07';
+export const INICIO_2027 = '2027-01-01'; // a jornada de verdade (o que vem antes é ensaio) // Rotina 2027 em ensaio desde esta data (antes valia só a partir de 01/01/2027)
 
 export async function ajustesUnicos() {
   try {
@@ -42,5 +43,18 @@ export async function ajustesUnicos() {
     // 7) Rotina 2027: "Duolingo alemão (10 min)" vira "Alemão e Xadrez (10 min)" (o dia alterna; pedido de 07/12). Só se o nome ainda for o original.
     const duo = await db.atividades.get('r27-duo');
     if (duo && !duo.excluido && duo.nome === 'Duolingo alemão (10 min)') await db.atividades.update('r27-duo', { nome: 'Alemão e Xadrez (10 min)', atualizadoEm: agora() });
+    // 8) Duolingo duplicado na Rotina: fica só a missão das 22h15 (r27-duo); a antiga "duolingo" (sem horário) é desativada, não apagada
+    const velho = await db.atividades.get('duolingo'), novo = await db.atividades.get('r27-duo');
+    if (velho && !velho.excluido && !velho.desativadoEm && novo && !novo.excluido && !novo.desativadoEm) {
+      const h = new Date(), hoje = `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`;
+      await db.atividades.update('duolingo', { desativadoEm: hoje, atualizadoEm: agora() });
+    }
+    // 9) A jornada de verdade começa em 01/01/2027 (decisão de 07/12): o que vier antes é ensaio. Na primeira abertura a partir de 01/01,
+    //    o início passa para 01/01/2027 (nível, recursos, postos e troféus recomeçam; registros do app e o livro ficam guardados). Só uma vez.
+    {
+      const h = new Date(), hoje = `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`;
+      const j = await db.meta.get('jogo');
+      if (hoje >= INICIO_2027 && j && j.inicio && j.inicio < INICIO_2027 && !j.zerado2027) await db.meta.put({ ...j, inicio: INICIO_2027, ensaioDesde: j.inicio, zerado2027: true, atualizadoEm: agora() });
+    }
   } catch (e) { console.error('ajustesUnicos', e); }
 }

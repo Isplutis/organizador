@@ -1,6 +1,6 @@
 // Regras do módulo Estudos (Pós, Cursos, Duolingo) — sem interface.
 import { db, uid, agora, r3 } from '../db.js';
-import { ds, pd, hojeStr, somaDias, difDias, segundaDe, inicioSemana } from './rotina-servico.js';
+import { ds, pd, hojeStr, somaDias, difDias, segundaDe, inicioSemana, versaoEm, marcar } from './rotina-servico.js';
 
 // Registros criados automaticamente usam data antiga: qualquer edição real sempre vence na sincronização.
 const SEMENTE = '2026-11-25T00:00:00.000Z';
@@ -39,6 +39,18 @@ export async function garantirEstudos() {
 }
 
 // ---------- Duolingo ----------
+// Desde 07/12 a missão é a da Rotina 2027 ("Alemão e Xadrez", 22h15, id r27-duo); a antiga "duolingo" fica desativada.
+// Quem lê a ofensiva/dias feitos aceita as duas (o histórico antigo continua contando).
+export const DUO_IDS = ['duolingo', 'r27-duo'];
+export const ehDuo = (id) => DUO_IDS.includes(id);
+export async function marcarDuo(dia, feito) {
+  const r = await db.atividades.get('r27-duo');
+  const ativa = r && !r.excluido && r.criadoEm <= dia && (!r.desativadoEm || dia < r.desativadoEm);
+  const hora = ativa ? (versaoEm(r.versoes, dia)?.horarios?.[pd(dia).getDay()] || [])[0] || '' : '';
+  if (feito) return marcar(dia, ativa ? 'r27-duo' : 'duolingo', ativa ? hora : '', 'f');
+  if (ativa) await marcar(dia, 'r27-duo', hora, null);
+  return marcar(dia, 'duolingo', '', null);
+}
 // Idioma do dia: sorteio reproduzível (igual em qualquer aparelho), nunca 3 dias seguidos do mesmo.
 const IDIOMAS = ['Alemão', 'Xadrez'];
 const memoDuo = new Map();

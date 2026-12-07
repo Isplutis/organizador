@@ -104,7 +104,7 @@ export function jogoVivo(calcExterno = null) {
     } catch (e) { console.error('[jogo]', e); return null; }
   });
   // ---------- conquistas (troféus): calculadas dos registros; a data de cada uma fica gravada por jornada ----------
-  const duoDias = vivo(async () => (await db.marcacoes.where('atividadeId').equals('duolingo').toArray()).filter((m) => m.valor === 'f' || m.valor === 'o').map((m) => m.data), []);
+  const duoDias = vivo(async () => (await db.marcacoes.where('atividadeId').anyOf('duolingo', 'r27-duo').toArray()).filter((m) => m.valor === 'f' || m.valor === 'o').map((m) => m.data), []);
   const salvas = vivo(async () => (await db.meta.get('jConquistas')) || null, 'carregando'); // 'carregando' até ler: nunca gravar por cima antes disso
   const aguaDias = computed(() => {
     const c = calc.value, ini = jogo.value?.inicio; if (!c || !ini) return [];
