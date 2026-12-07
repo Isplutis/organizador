@@ -42,6 +42,7 @@ export default {
     const ehPc = () => innerWidth >= 900 && innerWidth / innerHeight >= 1.15;
     const pc = ref(ehPc());
     const pre = computed(() => (pc.value ? 'pc-' : ''));
+    const reg = (() => { try { const r = +localStorage.getItem('regiaoAtual') || 1; return r > 1 ? 'r' + r + '-' : ''; } catch { return ''; } })(); // abertura da região atual
     const svgs = ref({});
     const garantir = () => mix.value.camadas.forEach(async (c) => { const n = pre.value + c.k; if (!svgs.value[n]) { const t = await carregarCena(n); svgs.value = { ...svgs.value, [n]: t }; } });
     garantir();
@@ -140,15 +141,15 @@ export default {
     });
     onUnmounted(() => { clearInterval(tm); clearInterval(tm2); clearTimeout(tFim); clearTimeout(tQ); removeEventListener('resize', medir); removeEventListener('keydown', tecla); removeEventListener('questionario', aoQuestionario); document.body.classList.remove('com-abertura'); });
     const estiloIn = computed(() => ({ background: FUNDO[dom.value], transform: fase.value === 'ab' && arrasto.value ? `translateX(${(arrasto.value * 0.35).toFixed(1)}px)` : null, transition: segurando.value ? 'none' : null }));
-    return { animar, questionario, pc, largo, pre, resumo, mix, dom, svgs, saud, dataTxt, claro, frase, outra, card, palco, fase, trans, fx, ir, pDown, pMove, pUp, toque, estiloIn, anim, entrando: computed(() => props.entrando) };
+    return { reg, animar, questionario, pc, largo, pre, resumo, mix, dom, svgs, saud, dataTxt, claro, frase, outra, card, palco, fase, trans, fx, ir, pDown, pMove, pUp, toque, estiloIn, anim, entrando: computed(() => props.entrando) };
   },
   template: `
   <div class="abt" :class="[pc ? 'abt-pc' : 'abt-cel', { largo }, animar ? 'tr-' + trans : 'simples', 'f-' + fase, { entra: entrando }]" role="dialog" aria-label="Tela de abertura"
        @pointerdown="pDown" @pointermove="pMove" @pointerup="pUp" @pointercancel="pUp">
-    <div class="abt-fundo" :style="{ backgroundColor: '#0B1530', backgroundImage: 'url(img/abertura/' + pre + dom + '.webp)' }"></div>
+    <div class="abt-fundo" :style="{ backgroundColor: '#0B1530', backgroundImage: 'url(img/abertura/' + reg + pre + dom + '.webp)' }"></div>
     <div class="abt-palco" :style="palco">
       <div class="ab"><div class="ab-in" :style="estiloIn">
-        <div v-for="c in mix.camadas" :key="pre + c.k" class="viva" :style="{ opacity: c.op }" v-html="svgs[pre + c.k] || ''"></div>
+        <div v-for="c in (reg ? [] : mix.camadas)" :key="pre + c.k" class="viva" :style="{ opacity: c.op }" v-html="svgs[pre + c.k] || ''"></div>
         <img class="r" :src="'img/abertura/' + pre + trans + '.webp'" alt="">
         <h1 class="g1" :style="{ color: claro ? '#0F2236' : '#fff' }">{{ saud }}, Bernardo</h1>
         <p class="data" :style="{ color: claro ? '#25415E' : '#E2E6F5' }">{{ dataTxt }}</p>

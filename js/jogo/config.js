@@ -146,6 +146,9 @@ export const MERCADOR = [
 ];
 // Comerciante viajante (Evento da semana): item exclusivo só nessas semanas
 MERCADOR.push({ id: 'e-mapa-velho', tipo: 'equip', nome: 'Mapa rabiscado do comerciante', preco: { combustivel: 40, sucata: 20 }, lore: 'Comprado de um viajante que nunca diz de onde vem.', evento: 'comerciante' });
+// Títulos de nível (v2.1): a cada 10 níveis, um título novo (aparece na Ficha e no momento do marco)
+export const TITULOS_NIVEL = { 10: 'Rastreador', 20: 'Guia de estrada', 30: 'Batedor veterano', 40: 'Mestre de travessia', 50: 'Sentinela da Névoa', 60: 'Guardião de rotas', 70: 'Lenda do rádio', 80: 'Voz do Farol', 90: 'Lanterna da serra', 100: 'Aquele que chegou' };
+export const tituloNivel = (n) => { let t = 'Sobrevivente'; for (const k of Object.keys(TITULOS_NIVEL).map(Number).sort((a, b) => a - b)) if (n >= k) t = TITULOS_NIVEL[k]; return t; };
 export const MERCADOR_CARO = 1.25; // limite de gasto estourado em Finanças no mês: Mercador 25% mais caro até o mês virar
 export const TIPOS_MERCADOR = { titulo: 'Títulos', lua: 'Para a Lua', equip: 'Equipamento' };
 // recompensas reais: preço em recursos (qualquer tipo); referência R$ 1 ≈ 2 recursos

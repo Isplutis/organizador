@@ -6,7 +6,7 @@ import { ref, computed } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo, fmtNum } from '../db.js';
 import { Modal, avisar } from '../ui.js';
 import { jogoVivo } from './jogo-servico.js';
-import { AREAS, MORAL } from './config.js';
+import { tituloNivel, AREAS, MORAL } from './config.js';
 import { areaDe } from './fontes.js';
 import { somaDias, segundaDe } from '../servicos/rotina-servico.js';
 import { metasVivas } from '../servicos/metas-vivas.js';
@@ -76,7 +76,7 @@ export default {
         [hm, 'de estudo'],
         [(E.value?.historico || []).filter((h) => h.data >= seg).reduce((a, h) => a + (h.xp || 0), 0), 'XP ganho'],
         [sem.filter((h) => !h.aberto && h.moral >= MORAL.firme).length, 'dias firmes'],
-        [E.value ? 'Nível ' + E.value.nivel.nivel : '–', E.value ? E.value.nivel.xpNoNivel + ' / ' + E.value.nivel.xpProx + ' XP' : '']
+        [E.value ? 'Nível ' + E.value.nivel.nivel : '–', E.value ? tituloNivel(E.value.nivel.nivel) + ' · ' + E.value.nivel.xpNoNivel + ' / ' + E.value.nivel.xpProx + ' XP' : '']
       ];
     });
     // Meu sonho: a meta escolhida (padrão: a de longo prazo mais adiantada)

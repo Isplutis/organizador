@@ -112,7 +112,7 @@ export function simular(dias, livro = [], opcoes = {}) {
     }
 
     // ganhos das ações feitas
-    let xpDia = 0;
+    let xpDia = 0; const areaDia = {}; // XP por pilar no dia (linha do tempo, retrospectiva)
     const evDia = evento ? evento(dia.data) : null;
     for (const i of dia.itens) {
       if (!i.feito) continue;
@@ -128,7 +128,7 @@ export function simular(dias, livro = [], opcoes = {}) {
       if (String(i.id).startsWith('caderno|')) r *= 1 + ef('arquivo');
       if (i.treino) r *= 1 + ef('campo');
       x = Math.round(x); r = Math.round(r);
-      xpDia += x; E.atributos[area] += x; ganhar(rec, r);
+      xpDia += x; E.atributos[area] += x; ganhar(rec, r); areaDia[area] = (areaDia[area] || 0) + x;
       const chance = i.bau ? 1 : i.chamado ? BAU[i.chamado] : i.passeio ? BAU.passeio + ef('canil') : BAU.rotina;
       if (sorte('bau|' + i.id) < chance) {
         const s2 = sorte('conteudo|' + i.id), tipo = s2 < 0.7 ? 'recursos' : s2 < 0.95 ? 'item' : 'lore';
@@ -142,7 +142,7 @@ export function simular(dias, livro = [], opcoes = {}) {
     const m0 = moralDia(dia.itens); // hoje: o pendente conta como ainda não feito (a moral sobe ao longo do dia)
     const bonusMoral = dia.itens.reduce((a, i) => a + (i.feito && i.moral ? i.moral : 0), 0); // ex.: saúde financeira 70+ no mês anterior
     const moral = m0 == null ? m0 : Math.min(100, m0 + bonusMoral);
-    E.historico.push({ data: dia.data, moral, descanso, aberto: !fechado });
+    E.historico.push({ data: dia.data, moral, descanso, aberto: !fechado, areas: areaDia });
 
     if (fechado) {
       // falhas de Chamado: os Ocos chegam
@@ -185,7 +185,7 @@ export function simular(dias, livro = [], opcoes = {}) {
     }
     tentarConquistar(dia.data); // vale também no dia de hoje (desafio resolvido agora conquista na hora)
     xpDia += xpConquista; xpConquista = 0;
-    E.xp += xpDia;
+    E.xp += xpDia; { const h = E.historico[E.historico.length - 1]; if (h && h.data === dia.data) { h.xp = xpDia; h.xpTotal = E.xp; h.posto = E.posto; } }
     E.historico[E.historico.length - 1].xp = xpDia;
     (livroPorDia[dia.data] || []).forEach(aplicarLivro);
   }

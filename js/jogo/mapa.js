@@ -67,7 +67,7 @@ export default {
     <h3 class="mp-tit">A jornada até o Farol</h3>
     <div class="mp-reg">
       <div v-for="r in regioes" :key="r.i" class="mp-r" :class="{ atual: r.atual, off: !r.aberta }">
-        <span class="mp-r-img" :style="{ background: 'linear-gradient(160deg,' + r.cor + '66,#15181A)' }">{{ r.aberta ? '' : '🔒' }}</span>
+        <span class="mp-r-img" :style="{ background: r.aberta ? 'linear-gradient(180deg,rgba(11,13,16,0),rgba(11,13,16,.6)), url(img/jogo/' + (r.i ? 'cena-r' + (r.i + 1) : 'vale') + '.webp) center / cover' : 'linear-gradient(160deg,' + r.cor + '66,#15181A)' }">{{ r.aberta ? '' : '🔒' }}</span>
         <small>REGIÃO {{ String(r.i + 1).padStart(2, '0') }}</small><b>{{ r.n }}</b><em v-if="r.aberta">{{ r.lore }}</em>
       </div>
     </div>

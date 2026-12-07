@@ -1,6 +1,7 @@
 // DEPOIS DA QUEDA — telas do jogo na barra de baixo: secao='refugio' (tela inicial: Agora, Turno de hoje, a base, desafios, lazer)
 // e secao='radio' (Chamados do dia, lista, negociação). Refúgio e Mercador abrem em tela cheia por cima.
-import { ref, computed, watch, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
+import { ref, reactive, computed, watch, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
+import { somLigado, ligarSom, tocar } from './sons.js';
 import { avisar, confirmar, Modal } from '../ui.js';
 import { jogoVivo, iniciarJogo, alternarDescanso, salvarJogo, limparDuplicadasLua } from './jogo-servico.js';
 import { salvarLeitura } from '../servicos/pessoal-servico.js';
@@ -247,6 +248,14 @@ export default {
     // relatórios de expedição (Expedição da semana cumprida): uma página curta no Diário do Vale
     const REL = ['Voltamos antes da Névoa, com a mochila pesada e as botas gastas.', 'Uma semana inteira na estrada. A Lua dormiu a viagem de volta inteira.', 'Mapa atualizado, mantimentos no depósito, ninguém ferido.', 'Saímos com dúvida e voltamos com sobra. O Refúgio comeu bem esta noite.', 'O rádio ficou ligado a semana toda esperando a nossa volta. Voltamos.'];
     const relatorios = computed(() => (estado.value?.baus || []).filter((b) => String(b.id).startsWith('expedicao|')).map((b, i) => ({ id: b.id, data: b.data, txt: REL[i % REL.length] })).reverse());
+    // datas especiais e sons (v2.1)
+    const som = ref(somLigado()); const alternarSom = (v) => { som.value = v; ligarSom(v); if (v) tocar('bau'); };
+    const datasEspM = vivo(() => db.meta.get('datasEspeciais'), null);
+    const datasEsp = computed(() => (datasEspM.value?.lista || []).filter((x) => !x.excluido));
+    const nd = reactive({ nome: '', data: '' });
+    async function addData() { if (!nd.nome.trim() || !nd.data) return avisar('Dê um nome e escolha a data'); const l = datasEspM.value?.lista || []; await db.meta.put({ chave: 'datasEspeciais', lista: [...l, { id: 'de' + Date.now().toString(36), nome: nd.nome.trim(), md: nd.data.slice(5), desde: hoje, excluido: false }], atualizadoEm: new Date().toISOString() }); Object.assign(nd, { nome: '', data: '' }); avisar('Data especial guardada'); }
+    async function removerData(x) { const l = (datasEspM.value?.lista || []).map((y) => (y.id === x.id ? { ...y, excluido: true } : y)); await db.meta.put({ chave: 'datasEspeciais', lista: l, atualizadoEm: new Date().toISOString() }); }
+    const especialHoje = computed(() => datasEsp.value.filter((x) => x.md === hoje.slice(5)));
     const mapaViajante = computed(() => paisesDb.value.filter((p) => !p.excluido && p.status === 'fui' && p.desde && (!jogo.value?.inicio || p.desde >= jogo.value.inicio)).sort((a, b) => b.desde.localeCompare(a.desde)).map((p) => ({ ...p, txt: capituloPais(p) })));
     const luaPlanosDb = vivo(() => db.luaPlanos.toArray(), []);
     const chamadosLua = computed(() => cuidadosVencidos(luaPlanosDb.value, hoje).map((p) => ({ ...p, ic: LUA_CATS[p.cat]?.ic || '🐾' })));
@@ -262,7 +271,7 @@ export default {
     const casaInfo = vivo(async () => ({ triagem: !!(await db.meta.get('casaTriagem')), tarefas: (await db.casaTarefas.toArray()).filter((t) => !t.excluido).length, reserva: (await db.casaTarefas.toArray()).filter((t) => !t.excluido && t.reserva).length }), { triagem: true, tarefas: 0, reserva: 0 });
     // ---------- Rádio: pendentes (selo na barra de baixo) ----------
     watch(() => radioHoje.value.filter((x) => !x.feito && !x.adiado).length, (n) => window.dispatchEvent(new CustomEvent('radio-pendentes', { detail: n })), { immediate: true });
-    return { relatorios, semana, ensaio: hoje < '2027-01-01', urgTrab, irTrab, casaChamados, missoesSaude, estante, mapaViajante, chamadosLua, irLua, estudoPend, irEstudo, lembrarPlano, nomeProx, irPlanejar, casaInfo, agora, turnoHoje, feitosHoje, nMissoes: computed(() => missoes.value.length), cumprir, focar, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, vocab, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
+    return { som, alternarSom, datasEsp, nd, addData, removerData, especialHoje, relatorios, semana, ensaio: hoje < '2027-01-01', urgTrab, irTrab, casaChamados, missoesSaude, estante, mapaViajante, chamadosLua, irLua, estudoPend, irEstudo, lembrarPlano, nomeProx, irPlanejar, casaInfo, agora, turnoHoje, feitosHoje, nMissoes: computed(() => missoes.value.length), cumprir, focar, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, vocab, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
       E, jogo, diaN, faixaSem, faixaHoje, lavinia, LUA, recursos, posto, ultimo, descansoHoje, descansoValeu, dash, comecar, descansar, cfg, abrirCfg, salvarCfg, voltarApresentacao, MORAL, fmtData };
   },
   template: `
@@ -323,6 +332,7 @@ export default {
             </button>
           </div>
         </section>
+        <section v-if="secao === 'refugio' && especialHoje.length" class="tj-radio tj-esp"><span class="tj-et" style="color:#E2B6C4">HOJE É UM DIA ESPECIAL</span><b v-for="x in especialHoje" :key="x.id" class="tj-esp-t">{{ x.nome }}</b><small>A fogueira está mais alta hoje. Ao fim do dia, um baú garantido.</small></section>
         <section v-if="secao === 'refugio' && (estudoPend.desafio || estudoPend.rev)" class="tj-turno es5-turno"><div class="tj-nv-l"><h3>Também no estudo</h3></div>
           <button v-if="estudoPend.desafio" class="tj-ms" @click="irEstudo('xadrez')"><span class="tj-ck2"></span><span class="tj-ms-t"><b>Desafio diário de xadrez</b><small>Lances do velho Tomé · até meia-noite</small></span></button>
           <button v-if="estudoPend.rev" class="tj-ms" @click="irEstudo('rev')"><span class="tj-ck2"></span><span class="tj-ms-t"><b>Revisar {{ estudoPend.rev }} pergunta{{ estudoPend.rev > 1 ? 's' : '' }} do caderno</b><small>Arquivo do Farol · repetição espaçada</small></span></button>
@@ -475,6 +485,12 @@ export default {
       <label class="campo">Início da jornada <input type="date" v-model="cfg.inicio"></label>
       <p class="dica">Mudar a data recalcula o jogo a partir dela. Use na virada para começar em 01/01/2027. Nenhum registro do app é apagado.</p>
       <button class="btn" style="width:100%;margin:6px 0" @click="cfg = null; r27 = true">Montar a rotina de 2027</button>
+      <label class="tj-sw"><input type="checkbox" :checked="som" @change="alternarSom($event.target.checked)"> Sons do jogo nos momentos importantes</label>
+      <b class="tj-sub2">Datas especiais</b>
+      <p class="dica">Aniversários e datas importantes viram um cartão no Refúgio e rendem um baú garantido no fim do dia.</p>
+      <div v-for="x in datasEsp" :key="x.id" class="fz-l"><span>{{ x.nome }}</span><b>{{ x.md.split('-').reverse().join('/') }} <button class="fz-link" @click="removerData(x)">remover</button></b></div>
+      <div class="grade-2"><input v-model="nd.nome" placeholder="Ex.: aniversário da Lua" aria-label="Nome da data"><input type="date" v-model="nd.data" aria-label="Data"></div>
+      <button class="btn" style="width:100%;margin:6px 0" @click="addData">+ Data especial</button>
       <div class="acoes"><button class="btn" @click="voltarApresentacao">Voltar à apresentação</button><span class="espaco"></span><button class="btn" @click="cfg = null">Cancelar</button><button class="btn primario" @click="salvarCfg">Salvar</button></div>
     </Modal>
   </div>`

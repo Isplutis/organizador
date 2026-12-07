@@ -89,7 +89,8 @@ export function jogoVivo(calcExterno = null) {
   const sMiss = vivo(() => db.sMissoes.toArray(), []), sCons = vivo(() => db.sConsultas.toArray(), []), sExa = vivo(() => db.sExames.toArray(), []), sPeso = vivo(() => db.sPeso.toArray(), []),
     sMed = vivo(() => db.sMedidas.toArray(), []), sFot = vivo(async () => (await db.sFotos.toArray()).map((f) => ({ id: f.id, data: f.data, mes: f.mes, excluido: f.excluido })), []), tTre = vivo(() => db.tTreinos.toArray(), []),
     sSos = vivo(() => db.sFicha.get('sos'), null);
-  const diaPlanos = vivo(() => DS.lerPlanos(), {}); // 3 prioridades do dia (Bom dia)
+  const diaPlanos = vivo(() => DS.lerPlanos(), {});
+  const datasEsp = vivo(async () => (await db.meta.get('datasEspeciais'))?.lista || [], []); // datas especiais (v2.1) // 3 prioridades do dia (Bom dia)
   const cItens = vivo(() => db.itens.toArray(), []), cMovs = vivo(() => db.movimentos.toArray(), []), compJogo = vivo(() => db.meta.get('compJogo'), null); // Compras (Fase 12)
   const wTar = vivo(() => db.wTarefas.toArray(), []), wPla = vivo(() => db.wPlanos.toArray(), []), wHor = vivo(() => db.wHoras.toArray(), []), wRev = vivo(() => db.wRevisao.toArray(), []); // Trabalho (Fase 11)
   const lIme = vivo(() => db.lImersao.toArray(), []), aleMarcos = vivo(async () => (await db.meta.get('aleMarcos'))?.marcos || {}, {}), xPart = vivo(() => db.xPartidas.toArray(), []), ccCache = vivo(() => db.meta.get('chesscomCache'), null); // Alemão e Xadrez (Fase 10)
@@ -106,7 +107,9 @@ export function jogoVivo(calcExterno = null) {
       const ctxSemana = { dias, aguaDias: new Set(aguaDias.value), diarioDias: new Set(diarioDias.value), listas: compJogo.value?.listas || {}, planos: diaPlanos.value,
         posMin: (d) => sessoesPos.value.filter((x) => x.data === d).reduce((a, x) => a + (+x.minutos || 0), 0),
         focoTrab: wHor.value.filter((h) => !h.excluido && h.origem === 'foco').reduce((m, h) => { m[h.data] = (m[h.data] || 0) + 1; return m; }, {}) };
-      juntarNosDias(dias, bonusSemana(dias, ctxSemana, hoje)); ultimoCtx = ctxSemana; // Expedição, Desafio do pilar fraco, eventos com prêmio, 3 prioridades
+      juntarNosDias(dias, bonusSemana(dias, ctxSemana, hoje)); ultimoCtx = ctxSemana;
+      // dia especial (aniversários etc.): baú garantido no fim do dia (conta só a partir do dia em que a data foi cadastrada)
+      for (const d of dias) for (const x of datasEsp.value) if (!x.excluido && x.md === d.data.slice(5) && d.data >= (x.desde || '') && d.data < hoje) d.itens.push({ feito: true, bonus: true, id: 'especial|' + x.id + '|' + d.data, area: 'laco', xp: 30, rec: 10, bau: true }); // Expedição, Desafio do pilar fraco, eventos com prêmio, 3 prioridades
       return simular(dias, livro.value, { evento: eventoEm, desafios: desafiosResolvidos(registros.value), posSemanas: posSemanas.value, maquina: niveisMaquina(registros.value), posConcluida: posConcluida.value, fichaCompleta: fichaCompleta(sSos.value) });
     } catch (e) { console.error('[jogo]', e); return null; }
   });
@@ -152,6 +155,7 @@ export function jogoVivo(calcExterno = null) {
       desafio: ds ? { ...ds, feito: Math.min(ds.alvo, feitoPilar), dica: DICAS_PILAR[ds.area] } : null,
       prioridades: statusPrioridades(hoje, c.planos, c.dias.find((d) => d.data === hoje)) };
   });
+  watch(() => estado.value?.postoInfo?.regiao, (r) => { if (r == null) return; const n = String(Math.min(9, r) + 1); document.documentElement.dataset.regiao = n; try { localStorage.setItem('regiaoAtual', n); } catch { /* ok */ } }, { immediate: true });
   return { estado, jogo, hoje, chamados, registros, radios, livro, calc, conquistas, semana };
 }
 

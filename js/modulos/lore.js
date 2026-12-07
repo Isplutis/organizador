@@ -7,6 +7,8 @@ import { REGIOES, NOMES_POSTOS } from '../jogo/config.js';
 import { LORES, REGIOES_LORE } from '../dados/lore-postos.js';
 import Arquivo from '../jogo/arquivo.js';
 import { capituloPais } from '../servicos/viagens-servico.js';
+import { linhaDoTempo, diarioSemanas, retrospectivas } from '../jogo/logbook.js';
+import { hojeStr } from '../servicos/rotina-servico.js';
 
 const fd = (s) => (s ? s.split('-').reverse().join('/') : '');
 export default {
@@ -33,14 +35,18 @@ export default {
     const viajante = computed(() => paises.value.filter((p) => !p.excluido && p.status === 'fui' && p.desde && p.desde >= ini.value).sort((a, b) => b.desde.localeCompare(a.desde)));
     const REL = ['Voltamos antes da Névoa, com a mochila pesada e as botas gastas.', 'Uma semana inteira na estrada. A Lua dormiu a viagem de volta inteira.', 'Mapa atualizado, mantimentos no depósito, ninguém ferido.', 'Saímos com dúvida e voltamos com sobra. O Refúgio comeu bem esta noite.', 'O rádio ficou ligado a semana toda esperando a nossa volta. Voltamos.'];
     const relatorios = computed(() => (E.value?.baus || []).filter((b) => String(b.id).startsWith('expedicao|')).map((b, i) => ({ id: b.id, data: b.data, txt: REL[i % REL.length] })).reverse());
-    return { capituloPais, aba, irAba, jogo, regioes, lidos, aberta, trad, estante, viajante, relatorios, fd };
+    const hoje = hojeStr();
+    const tempo = computed(() => linhaDoTempo(E.value, jogo.value?.inicio));
+    const semanas = computed(() => diarioSemanas(E.value, jogo.value?.inicio, hoje));
+    const retros = computed(() => retrospectivas(E.value, jogo.value?.inicio, hoje));
+    return { tempo, semanas, retros, capituloPais, aba, irAba, jogo, regioes, lidos, aberta, trad, estante, viajante, relatorios, fd };
   },
   template: `
   <section class="pilha fz lo">
     <section class="fz-hero lo-hero"><span class="tj-et" style="color:#C9B48A">LOGBOOK DO BATEDOR</span>
       <div class="fz-big"><b>{{ lidos }}/100</b><span><b>capítulos da jornada</b><small>o que você já viveu fica aqui para reler; o resto abre andando</small></span></div>
       <span class="fz-bar"><i :style="{ width: lidos + '%', background: '#C9B48A' }"></i></span></section>
-    <div class="seg-visao fz-abas lo-abas" role="tablist" aria-label="Seções da Lore"><button v-for="[k, n] in [['jornada','Jornada'],['radio','Rádio'],['registros','Registros']]" :key="k" role="tab" :aria-selected="String(aba===k)" :class="{ ativo: aba===k }" @click="irAba(k)">{{ n }}</button></div>
+    <div class="seg-visao fz-abas lo-abas" role="tablist" aria-label="Seções da Lore"><button v-for="[k, n] in [['jornada','Jornada'],['tempo','Linha do tempo'],['radio','Rádio'],['registros','Registros']]" :key="k" role="tab" :aria-selected="String(aba===k)" :class="{ ativo: aba===k }" @click="irAba(k)">{{ n }}</button></div>
 
     <template v-if="aba==='jornada'">
       <section class="fz-card lo-ini"><span class="tj-et" style="color:#C9B48A">O COMEÇO</span>
@@ -65,9 +71,19 @@ export default {
       </section>
     </template>
 
+    <section v-else-if="aba==='tempo'" class="fz-card"><span class="tj-et" style="color:#C9B48A">LINHA DO TEMPO DA JORNADA</span>
+      <p v-if="!tempo.length" class="fz-mut">A linha do tempo começa no dia 1 da jornada.</p>
+      <div v-for="(x, i) in tempo" :key="i" class="lo-lt"><i :style="{ background: x.c }"></i><span><b>{{ x.t }}</b><small>{{ x.s }}</small></span><em>{{ fd(x.data).slice(0, 5) }}</em></div></section>
     <Arquivo v-else-if="aba==='radio'"></Arquivo>
 
     <template v-else>
+      <section class="fz-card"><div class="fz-tl"><span class="tj-et" style="color:#E0A458">DIÁRIO DA SEMANA</span><small>{{ semanas.length }}</small></div>
+        <p v-if="!semanas.length" class="fz-mut">🔒 Todo domingo, uma página da semana que passou.</p>
+        <div v-for="w in semanas.slice(0, 12)" :key="w.dom" class="lo-sem"><small class="tj-et" style="color:#B3AA9C">{{ fd(w.dom).slice(0, 5) }} A {{ fd(w.fim).slice(0, 5) }}</small><p class="lo-diario">"{{ w.txt }}"</p></div></section>
+      <section class="fz-card"><div class="fz-tl"><span class="tj-et" style="color:#C9B48A">RETROSPECTIVAS DO MÊS</span><small>{{ retros.length }}</small></div>
+        <p v-if="!retros.length" class="fz-mut">🔒 No dia 1º de cada mês, o resumo do mês anterior.</p>
+        <div v-for="r in retros" :key="r.mes" class="lo-sem"><b style="text-transform:capitalize">{{ r.nome }} {{ r.mes.slice(0, 4) }}</b>
+          <div class="fz-l"><span>Dias firmes · postos</span><b>{{ r.firmes }} · {{ r.postos }}</b></div><div class="fz-l"><span>Melhor semana</span><b>{{ r.melhor }}</b></div><div class="fz-l"><span>Mais cresceu · mais fraco</span><b>{{ r.cresceu }} · {{ r.fraco }}</b></div></div></section>
       <section class="fz-card"><div class="fz-tl"><span class="tj-et" style="color:#C9A27A">RELATÓRIOS DE EXPEDIÇÃO</span><small>{{ relatorios.length }}</small></div>
         <p v-if="!relatorios.length" class="fz-mut">🔒 Cumpra as 3 etapas de uma Expedição da semana (Rádio) para o primeiro relatório.</p>
         <p v-for="r in relatorios" :key="r.id" class="lo-diario">"{{ r.txt }}" <small>{{ fd(r.data) }}</small></p></section>

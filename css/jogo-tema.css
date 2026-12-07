@@ -900,3 +900,67 @@ html body main[class][class] .lo .lo-abas { grid-template-columns: repeat(3, min
 .lo-p-cab b { font-size: 14px; color: #FFE2A0; } .lo-trav { font-size: 13px; color: #8F887C; }
 .lo-diario { margin: 0; font-size: 14px; line-height: 1.55; font-style: italic; color: #ECE6DC; } .lo-diario small { font-style: normal; color: #B3AA9C; margin-left: 6px; }
 .lo-radio { margin: 0; font: 12.5px/1.5 ui-monospace, 'Space Mono', monospace; color: #9FC9D6; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; } .lo-radio small { color: #B3AA9C; font-family: Inter, sans-serif; }
+
+/* ===== Cena por região e hora do dia (v2.1) ===== */
+:root { --tinta: rgba(0,0,0,0); }
+html[data-periodo='amanhecer'] { --tinta: rgba(216,143,160,.16); } html[data-periodo='dia'] { --tinta: rgba(116,179,230,.10); } html[data-periodo='entardecer'] { --tinta: rgba(249,162,87,.08); } html[data-periodo='noite'] { --tinta: rgba(5,10,32,.42); }
+html[data-regiao='1'] .tj-hero { background: linear-gradient(var(--tinta), var(--tinta)), linear-gradient(180deg, rgba(11,13,16,.15) 0%, rgba(11,13,16,.55) 55%, rgba(11,13,16,.96) 100%), url(../img/jogo/vale.webp) center 70% / cover !important; }
+html[data-regiao='1'] .tl-over { background: linear-gradient(var(--tinta), var(--tinta)), linear-gradient(180deg, rgba(11,13,16,.55) 0, rgba(11,13,16,.95) 320px, #0B0D10 520px), url(../img/jogo/vale.webp) center top / 100% auto no-repeat, #0B0D10 !important; }
+html[data-regiao='1'] body .fundo-app, html[data-regiao='1'] body .fundo-app[class] { background: linear-gradient(var(--tinta), var(--tinta)), #0B0D10 url(../img/jogo/vale-borrado.webp) center top / cover no-repeat !important; }
+html[data-regiao='2'] .tj-hero { background: linear-gradient(var(--tinta), var(--tinta)), linear-gradient(180deg, rgba(11,13,16,.15) 0%, rgba(11,13,16,.55) 55%, rgba(11,13,16,.96) 100%), url(../img/jogo/cena-r2.webp) center 70% / cover !important; }
+html[data-regiao='2'] .tl-over { background: linear-gradient(var(--tinta), var(--tinta)), linear-gradient(180deg, rgba(11,13,16,.55) 0, rgba(11,13,16,.95) 320px, #0B0D10 520px), url(../img/jogo/cena-r2.webp) center top / 100% auto no-repeat, #0B0D10 !important; }
+html[data-regiao='2'] body .fundo-app, html[data-regiao='2'] body .fundo-app[class] { background: linear-gradient(var(--tinta), var(--tinta)), #0B0D10 url(../img/jogo/cena-r2-borrado.webp) center top / cover no-repeat !important; }
+html[data-regiao='3'] .tj-hero { background: linear-gradient(var(--tinta), var(--tinta)), linear-gradient(180deg, rgba(11,13,16,.15) 0%, rgba(11,13,16,.55) 55%, rgba(11,13,16,.96) 100%), url(../img/jogo/cena-r3.webp) center 70% / cover !important; }
+html[data-regiao='3'] .tl-over { background: linear-gradient(var(--tinta), var(--tinta)), linear-gradient(180deg, rgba(11,13,16,.55) 0, rgba(11,13,16,.95) 320px, #0B0D10 520px), url(../img/jogo/cena-r3.webp) center top / 100% auto no-repeat, #0B0D10 !important; }
+html[data-regiao='3'] body .fundo-app, html[data-regiao='3'] body .fundo-app[class] { background: linear-gradient(var(--tinta), var(--tinta)), #0B0D10 url(../img/jogo/cena-r3-borrado.webp) center top / cover no-repeat !important; }
+html[data-regiao='4'] .tj-hero { background: linear-gradient(var(--tinta), var(--tinta)), linear-gradient(180deg, rgba(11,13,16,.15) 0%, rgba(11,13,16,.55) 55%, rgba(11,13,16,.96) 100%), url(../img/jogo/cena-r4.webp) center 70% / cover !important; }
+html[data-regiao='4'] .tl-over { background: linear-gradient(var(--tinta), var(--tinta)), linear-gradient(180deg, rgba(11,13,16,.55) 0, rgba(11,13,16,.95) 320px, #0B0D10 520px), url(../img/jogo/cena-r4.webp) center top / 100% auto no-repeat, #0B0D10 !important; }
+html[data-regiao='4'] body .fundo-app, html[data-regiao='4'] body .fundo-app[class] { background: linear-gradient(var(--tinta), var(--tinta)), #0B0D10 url(../img/jogo/cena-r4-borrado.webp) center top / cover no-repeat !important; }
+html[data-regiao='5'] .tj-hero { background: linear-gradient(var(--tinta), var(--tinta)), linear-gradient(180deg, rgba(11,13,16,.15) 0%, rgba(11,13,16,.55) 55%, rgba(11,13,16,.96) 100%), url(../img/jogo/cena-r5.webp) center 70% / cover !important; }
+html[data-regiao='5'] .tl-over { background: linear-gradient(var(--tinta), var(--tinta)), linear-gradient(180deg, rgba(11,13,16,.55) 0, rgba(11,13,16,.95) 320px, #0B0D10 520px), url(../img/jogo/cena-r5.webp) center top / 100% auto no-repeat, #0B0D10 !important; }
+html[data-regiao='5'] body .fundo-app, html[data-regiao='5'] body .fundo-app[class] { background: linear-gradient(var(--tinta), var(--tinta)), #0B0D10 url(../img/jogo/cena-r5-borrado.webp) center top / cover no-repeat !important; }
+html[data-regiao='6'] .tj-hero { background: linear-gradient(var(--tinta), var(--tinta)), linear-gradient(180deg, rgba(11,13,16,.15) 0%, rgba(11,13,16,.55) 55%, rgba(11,13,16,.96) 100%), url(../img/jogo/cena-r6.webp) center 70% / cover !important; }
+html[data-regiao='6'] .tl-over { background: linear-gradient(var(--tinta), var(--tinta)), linear-gradient(180deg, rgba(11,13,16,.55) 0, rgba(11,13,16,.95) 320px, #0B0D10 520px), url(../img/jogo/cena-r6.webp) center top / 100% auto no-repeat, #0B0D10 !important; }
+html[data-regiao='6'] body .fundo-app, html[data-regiao='6'] body .fundo-app[class] { background: linear-gradient(var(--tinta), var(--tinta)), #0B0D10 url(../img/jogo/cena-r6-borrado.webp) center top / cover no-repeat !important; }
+html[data-regiao='7'] .tj-hero { background: linear-gradient(var(--tinta), var(--tinta)), linear-gradient(180deg, rgba(11,13,16,.15) 0%, rgba(11,13,16,.55) 55%, rgba(11,13,16,.96) 100%), url(../img/jogo/cena-r7.webp) center 70% / cover !important; }
+html[data-regiao='7'] .tl-over { background: linear-gradient(var(--tinta), var(--tinta)), linear-gradient(180deg, rgba(11,13,16,.55) 0, rgba(11,13,16,.95) 320px, #0B0D10 520px), url(../img/jogo/cena-r7.webp) center top / 100% auto no-repeat, #0B0D10 !important; }
+html[data-regiao='7'] body .fundo-app, html[data-regiao='7'] body .fundo-app[class] { background: linear-gradient(var(--tinta), var(--tinta)), #0B0D10 url(../img/jogo/cena-r7-borrado.webp) center top / cover no-repeat !important; }
+html[data-regiao='8'] .tj-hero { background: linear-gradient(var(--tinta), var(--tinta)), linear-gradient(180deg, rgba(11,13,16,.15) 0%, rgba(11,13,16,.55) 55%, rgba(11,13,16,.96) 100%), url(../img/jogo/cena-r8.webp) center 70% / cover !important; }
+html[data-regiao='8'] .tl-over { background: linear-gradient(var(--tinta), var(--tinta)), linear-gradient(180deg, rgba(11,13,16,.55) 0, rgba(11,13,16,.95) 320px, #0B0D10 520px), url(../img/jogo/cena-r8.webp) center top / 100% auto no-repeat, #0B0D10 !important; }
+html[data-regiao='8'] body .fundo-app, html[data-regiao='8'] body .fundo-app[class] { background: linear-gradient(var(--tinta), var(--tinta)), #0B0D10 url(../img/jogo/cena-r8-borrado.webp) center top / cover no-repeat !important; }
+html[data-regiao='9'] .tj-hero { background: linear-gradient(var(--tinta), var(--tinta)), linear-gradient(180deg, rgba(11,13,16,.15) 0%, rgba(11,13,16,.55) 55%, rgba(11,13,16,.96) 100%), url(../img/jogo/cena-r9.webp) center 70% / cover !important; }
+html[data-regiao='9'] .tl-over { background: linear-gradient(var(--tinta), var(--tinta)), linear-gradient(180deg, rgba(11,13,16,.55) 0, rgba(11,13,16,.95) 320px, #0B0D10 520px), url(../img/jogo/cena-r9.webp) center top / 100% auto no-repeat, #0B0D10 !important; }
+html[data-regiao='9'] body .fundo-app, html[data-regiao='9'] body .fundo-app[class] { background: linear-gradient(var(--tinta), var(--tinta)), #0B0D10 url(../img/jogo/cena-r9-borrado.webp) center top / cover no-repeat !important; }
+html[data-regiao='10'] .tj-hero { background: linear-gradient(var(--tinta), var(--tinta)), linear-gradient(180deg, rgba(11,13,16,.15) 0%, rgba(11,13,16,.55) 55%, rgba(11,13,16,.96) 100%), url(../img/jogo/cena-r10.webp) center 70% / cover !important; }
+html[data-regiao='10'] .tl-over { background: linear-gradient(var(--tinta), var(--tinta)), linear-gradient(180deg, rgba(11,13,16,.55) 0, rgba(11,13,16,.95) 320px, #0B0D10 520px), url(../img/jogo/cena-r10.webp) center top / 100% auto no-repeat, #0B0D10 !important; }
+html[data-regiao='10'] body .fundo-app, html[data-regiao='10'] body .fundo-app[class] { background: linear-gradient(var(--tinta), var(--tinta)), #0B0D10 url(../img/jogo/cena-r10-borrado.webp) center top / cover no-repeat !important; }
+
+html body main[class][class] .lo .lo-abas { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.lo-lt { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(236,230,220,.07); } .lo-lt i { width: 10px; height: 10px; margin-top: 5px; border-radius: 50%; flex: none; }
+.lo-lt span { flex: 1; display: flex; flex-direction: column; gap: 1px; } .lo-lt b { font-size: 13.5px; } .lo-lt small { font-size: 11.5px; color: #B3AA9C; } .lo-lt em { font: 700 11px ui-monospace, monospace; color: #B3AA9C; font-style: normal; }
+.lo-sem { display: flex; flex-direction: column; gap: 4px; padding: 8px 0; border-top: 1px solid rgba(236,230,220,.07); }
+/* Momentos */
+.mo-fundo { position: fixed; inset: 0; z-index: 90; background: rgba(5,6,8,.86); display: grid; place-items: center; padding: 16px; overflow-y: auto; animation: moIn .35s ease; }
+@keyframes moIn { from { opacity: 0; } to { opacity: 1; } }
+.mo { width: min(460px, 100%); padding: 20px 16px; border-radius: 22px; background: #0B0D10; border: 1px solid rgba(201,180,138,.35); display: flex; flex-direction: column; gap: 12px; box-shadow: 0 20px 60px rgba(0,0,0,.6); color: #ECE6DC; }
+.mo h2 { margin: 0; font: 700 28px/1.05 'Oswald', sans-serif; text-transform: uppercase; } .mo .mo-gr { font-size: 38px; text-align: center; } .mo-sub { font-size: 12.5px; color: #B3AA9C; }
+.mo-cit { margin: 0; font-size: 14px; line-height: 1.55; font-style: italic; } .mo-rad { margin: 0; font: 12.5px/1.5 ui-monospace, monospace; color: #9FC9D6; }
+.mo-cena { height: 150px; border-radius: 16px; background: url(../img/jogo/vale.webp) center 70% / cover; border: 1px solid rgba(201,180,138,.25); } .mo-cena-g { height: 200px; }
+html[data-regiao='2'] .mo-cena { background-image: url(../img/jogo/cena-r2.webp); }
+html[data-regiao='3'] .mo-cena { background-image: url(../img/jogo/cena-r3.webp); }
+html[data-regiao='4'] .mo-cena { background-image: url(../img/jogo/cena-r4.webp); }
+html[data-regiao='5'] .mo-cena { background-image: url(../img/jogo/cena-r5.webp); }
+html[data-regiao='6'] .mo-cena { background-image: url(../img/jogo/cena-r6.webp); }
+html[data-regiao='7'] .mo-cena { background-image: url(../img/jogo/cena-r7.webp); }
+html[data-regiao='8'] .mo-cena { background-image: url(../img/jogo/cena-r8.webp); }
+html[data-regiao='9'] .mo-cena { background-image: url(../img/jogo/cena-r9.webp); }
+html[data-regiao='10'] .mo-cena { background-image: url(../img/jogo/cena-r10.webp); }
+
+.mo-mapa { height: 120px; border-radius: 16px; display: grid; place-items: center; font: 700 13px ui-monospace, monospace; color: #F2A24A; border: 1px solid rgba(242,162,74,.4); background: linear-gradient(160deg, #2A2622, #15181A); }
+.mo-nevoa { height: 110px; border-radius: 16px; background: radial-gradient(circle at 50% 60%, rgba(174,189,186,.5), #0B0D10 70%); }
+.mo-selo { display: grid; grid-template-columns: 40px 1fr; gap: 2px 10px; align-items: center; padding: 10px; border-radius: 14px; border: 1px solid rgba(143,194,122,.5); background: rgba(143,194,122,.1); }
+.mo-selo span { grid-row: span 2; width: 36px; height: 36px; border-radius: 50%; border: 2px solid #8FC27A; display: grid; place-items: center; } .mo-selo small { color: #B3AA9C; font-size: 12px; }
+.mo-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .mo-nums div { padding: 10px; border-radius: 12px; background: rgba(236,230,220,.05); display: flex; flex-direction: column; } .mo-nums b { font: 700 22px 'Oswald', sans-serif; } .mo-nums small { font-size: 11.5px; color: #B3AA9C; }
+.mo-bts { display: flex; gap: 8px; } .mo-bts .btn { flex: 1; min-height: 46px; }
+.tj-esp { border-color: rgba(226,182,196,.45) !important; display: flex; flex-direction: column; gap: 4px; } .tj-esp-t { font: 700 20px 'Oswald', sans-serif; text-transform: uppercase; } .tj-esp small { color: #B3AA9C; font-size: 12.5px; }
+.tj-sw { display: flex; gap: 8px; align-items: center; margin: 8px 0; font-size: 14px; } .tj-sub2 { display: block; margin-top: 10px; color: #E2B6C4; }
