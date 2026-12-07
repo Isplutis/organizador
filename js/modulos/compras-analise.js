@@ -50,7 +50,7 @@ export default {
       const g = {};
       for (const [id, val] of Object.entries(porItem.value.v)) {
         const it = itemPor.value[id]; const c = tops.value.find((x) => x.id === it?.categoriaId);
-        const k = c?.id || '_sem'; g[k] = g[k] || { c: c || { id: '_sem', nome: 'Sem categoria', emoji: '❔', hue: 220 }, total: 0, subs: {}, itens: {} };
+        const k = c?.id || '_sem'; g[k] = g[k] || { c: c || { id: '_sem', nome: 'Outros', emoji: '', hue: 220 }, total: 0, subs: {}, itens: {} };
         g[k].total += val;
         const s = it?.subId && cats.value.find((x) => x.id === it.subId);
         const sk = s ? s.id : '_'; g[k].subs[sk] = g[k].subs[sk] || { nome: s ? s.nome : 'sem subcategoria', total: 0 }; g[k].subs[sk].total += val;

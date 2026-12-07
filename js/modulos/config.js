@@ -9,7 +9,7 @@ import { hojeStr } from '../servicos/rotina-servico.js';
 import * as F from '../servicos/fin-servico.js';
 import { sync, conectar, resolverPrimeira, desconectar, sincronizar, carregarLogin, ID_FIXO } from '../sync.js';
 
-export const VERSAO = '1.42.3';
+export const VERSAO = '1.43.0';
 
 export default {
   components: { Modal },
@@ -117,7 +117,9 @@ export default {
     <button v-if="sec" class="btn-voltar" @click="irSec('')">‹ Configurações</button>
     <div v-if="sec" class="cfg-cab"><b>{{ tituloSec }}</b></div>
 
-    <div v-if="!sec" class="cfg-pag">
+    <section v-if="!sec" class="fz-hero cfg-hero"><span class="tj-et" style="color:#C9BFAE">OFICINA DO RÁDIO · AJUSTES</span>
+      <div class="fz-big"><b style="color:#C9BFAE">v{{ VERSAO }}</b><span><b>{{ sync.conectado ? 'sincronizado com o Drive' : 'tudo salvo neste aparelho' }}</b><small>último backup: {{ fmtData(bkUlt) }}{{ sync.conectado ? '' : ' · ligue a sincronização ou faça backup' }}</small></span></div></section>
+    <div v-if="!sec" class="cfg-pag cfg-grade">
       <button v-for="x in secoes" :key="x.k" class="cfg-it" @click="irSec(x.k)"><span class="cfg-ic" v-html="icone(x.ic, 20)"></span><span class="cfg-t"><b>{{ x.n }}</b><small :class="{ 'cfg-al': x.st==='alerta', 'cfg-ok': x.st==='ok' }">{{ x.st==='alerta' ? '● ' : x.st==='ok' ? '✓ ' : '' }}{{ x.info }}</small></span><span class="cfg-s">›</span></button>
     </div>
 

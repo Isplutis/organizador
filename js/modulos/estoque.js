@@ -29,7 +29,7 @@ export default {
       for (const it of itens.value) {
         const c = porId[it.categoriaId] && !porId[it.categoriaId].paiId ? porId[it.categoriaId] : null;
         const k = c?.id || '_sem';
-        const g = (mapa[k] ||= { c: c || { id: '_sem', nome: 'Sem categoria', emoji: '❔' }, subs: {} });
+        const g = (mapa[k] ||= { c: c || { id: '_sem', nome: 'Outros', emoji: '' }, subs: {} });
         const sb = it.subId && porId[it.subId]?.paiId === c?.id ? porId[it.subId] : null;
         const saldo = saldos.value[it.id] || 0, p = prev.value[it.id];
         (g.subs[sb?.id || '_'] ||= { s: sb, itens: [] }).itens.push({ ...it, saldo, zerado: saldo <= 0, prev: saldo > 0 ? p : null, prevTxt: saldo > 0 ? S.textoPrevisao(p) : '' });
@@ -108,13 +108,16 @@ export default {
     <Analise v-else-if="aba==='analise'"></Analise>
     <Historico v-else-if="aba==='historico'"></Historico>
     <template v-else>
-    <div v-if="resumo.n" class="cm-res"><button :class="{ on: busca==='' && !filtroCat }" @click="busca=''; filtroCat && setFiltro(filtroCat)"><b class="num">{{ resumo.n }}</b><small>itens</small></button><div class="cm-res-i z"><b class="num">{{ resumo.zer }}</b><small>zerados</small></div><div class="cm-res-i b"><b class="num">{{ resumo.acab }}</b><small>acabando em 3 dias</small></div></div>
+    <section v-if="resumo.n" class="fz-hero cm-hero"><span class="tj-et" style="color:#E6B85A">DESPENSA DO POSTO · ESTOQUE</span>
+      <div class="fz-big"><b>{{ resumo.n - resumo.zer }}/{{ resumo.n }}</b><span><b>itens com saldo</b><small>{{ resumo.zer }} zerado{{ resumo.zer === 1 ? '' : 's' }} · {{ resumo.acab }} acabando em 3 dias</small></span></div>
+      <span class="fz-bar"><i :style="{ width: (resumo.n ? (resumo.n - resumo.zer) / resumo.n * 100 : 0) + '%', background: '#E6B85A' }"></i></span>
+      <small class="fz-mut">Repor um zerado em até 3 dias rende Sucata no jogo. <button v-if="busca || filtroCat" class="fz-link" @click="busca=''; filtroCat && setFiltro(filtroCat)">limpar filtro</button></small></section>
     <input v-if="resumo.n" v-model="busca" class="campo-busca cm-busca" type="search" placeholder="Buscar item…" aria-label="Buscar item">
     <div v-if="grupos.length > 1" class="cm-chips"><button v-for="g in grupos" :key="g.c.id" :class="{ on: filtroCat===g.c.id }" :style="filtroCat===g.c.id ? { borderColor: g.cor, color: g.cor } : {}" @click="setFiltro(g.c.id)">{{ emoCat(g.c) }} {{ g.c.nome }}<small v-if="g.zerados" class="cm-zer"> {{ g.zerados }}</small></button></div>
     <p v-if="!grupos.length" class="vazio">Nenhum item cadastrado. Toque em + para cadastrar.</p>
     <p v-else-if="!gruposV.length" class="vazio">Nada encontrado.</p>
     <div v-for="g in gruposV" :key="g.c.id" class="cm-grupo">
-      <h2 class="cm-gcab"><i class="cm-pt" :style="{ background: g.cor }"></i>{{ emoCat(g.c) }} {{ g.c.nome }}<small>{{ g.n }} {{ g.n === 1 ? 'item' : 'itens' }}<template v-if="g.zerados"> · <b class="cm-zer">{{ g.zerados }} zerado(s)</b></template></small></h2>
+      <h2 class="cm-gcab"><i class="cm-pt" :style="{ background: g.cor }"></i>{{ g.c.nome }}<small>{{ g.n }} {{ g.n === 1 ? 'item' : 'itens' }}<template v-if="g.zerados"> · <b class="cm-zer">{{ g.zerados }} zerado(s)</b></template></small></h2>
       <template v-for="x in g.subs" :key="x.s ? x.s.id : '_'">
         <h3 v-if="x.s || g.subs.length > 1" class="cm-gsub">{{ x.s ? x.s.nome : 'outros' }}</h3>
         <div v-for="it in x.itens" :key="it.id" class="cm-row" :class="{ zerado: it.zerado }">

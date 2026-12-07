@@ -66,6 +66,11 @@ export async function repor(itemId, qtd) {
 
 // Marca item da lista como comprado. Retorna { precisaCadastro } para item manual.
 export async function comprar(entradaId) {
+  const r = await comprarTx(entradaId);
+  if (!r.precisaCadastro) await listaJogo(); // jogo: lista toda comprada
+  return r;
+}
+async function comprarTx(entradaId) {
   return db.transaction('rw', TABELAS, async () => {
     const l = await db.lista.get(entradaId);
     if (!l || l.status !== 'pendente') return { precisaCadastro: false };
@@ -77,7 +82,10 @@ export async function comprar(entradaId) {
 }
 
 // Item manual comprado: cadastrar no estoque (sim) ou só tirar da lista (não).
-export async function resolverManual(entradaId, cadastrar, { categoriaId = null, subId = null, unidade } = {}) {
+const hojeLocal = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+async function listaJogo() { try { const J = await import('./compras-jogo.js'); await J.registrarListaCompleta(hojeLocal()); } catch { /* o jogo não bloqueia a compra */ } }
+export async function resolverManual(entradaId, cadastrar, opts = {}) { await resolverManualTx(entradaId, cadastrar, opts); if (cadastrar) await listaJogo(); }
+async function resolverManualTx(entradaId, cadastrar, { categoriaId = null, subId = null, unidade } = {}) {
   return db.transaction('rw', TABELAS, async () => {
     const l = await db.lista.get(entradaId);
     if (!l) return;

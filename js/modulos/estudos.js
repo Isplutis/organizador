@@ -44,7 +44,7 @@ export default {
     // guarda a meta da semana para a rotina "Estudar a Pós"
     watch(() => pos.value?.plano?.metaSem, (m) => { if (m) E.registrarMetaSemana(pos.value.seg, m); }, { immediate: true });
 
-    const aba = ref(props.fixa || sessionStorage.getItem('estudosAba') || 'ano');
+    const aba = ref(props.fixa || (((a) => (a === 'metas' || a === 'leit') ? 'ano' : a)(sessionStorage.getItem('estudosAba')) || 'ano'));
     // aberta por uma área da Mochila: os atalhos levam para a área própria (Pós, Alemão, Cursos, Metas, Hobbies)
     const AREA_DE = { pos: 'pos', duo: 'alemao', cursos: 'cursos', metas: 'metas', leit: 'hobbies', ano: 'evolucao' };
     const irAba = (k) => { if (props.fixa && k !== props.fixa) return emit('ir', AREA_DE[k] || 'evolucao'); aba.value = k; if (!props.fixa) sessionStorage.setItem('estudosAba', k); tela.value = null; };
@@ -77,14 +77,10 @@ export default {
         <button @click="irAba('metas')"><span class="ev-et" v-html="icone('alvo', 14) + ' METAS'"></span><b>{{ resumo.metas }}</b><em>ativa{{ resumo.metas === 1 ? '' : 's' }}</em></button>
       </div>
     </section>
-    <div v-if="!tela && !fixa" class="abas-seg">
-      <button :class="{ ativo: aba==='ano' }" @click="irAba('ano')">2027</button>
-      <button :class="{ ativo: aba==='pos' }" @click="irAba('pos')">Pós</button>
-      <button :class="{ ativo: aba==='duo' }" @click="irAba('duo')">Duolingo</button>
-      <button :class="{ ativo: aba==='cursos' }" @click="irAba('cursos')">Cursos</button>
-      <button :class="{ ativo: aba==='metas' }" @click="irAba('metas')">Metas</button>
-      <button :class="{ ativo: aba==='leit' }" @click="irAba('leit')">Hobbies</button>
-    </div>
+    <template v-if="!tela && !fixa">
+      <div class="abas-seg evo-abas"><button v-for="[k, n] in [['ano','Hoje'],['pos','Pós'],['cursos','Cursos'],['duo','Alemão']]" :key="k" :class="{ ativo: aba===k }" @click="irAba(k)">{{ n }}</button></div>
+      <div class="evo-atalhos"><button v-for="[k, n, c] in [['metas','Metas','#B49BE0'],['hobbies','Hobbies','#E0A458'],['xadrez','Xadrez','#C9C2B3']]" :key="k" :style="{ '--c': c }" @click="irArea(k)">{{ n }} ›</button></div>
+    </template>
     <Disciplina v-if="tela && tela.disciplinaId" :curso-id="tela.cursoId" :disciplina-id="tela.disciplinaId"></Disciplina>
     <Curso v-else-if="tela && tela.cursoId" :curso-id="tela.cursoId" :voltar="true"></Curso>
     <template v-else-if="aba==='ano'"><Evo @ir="irArea" @tela="evoTela = $event"></Evo><Ano v-if="!evoTela" :ofensiva="resumo.ofen" @ir="irArea"></Ano></template>

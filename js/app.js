@@ -66,8 +66,8 @@ const MODULOS = {
   viagens:    { titulo: 'Viagens', jogo: 'Rumo ao mar', comp: Viagens }, // globo, roteiro, mala, orçamento, SOS
   casa:       { titulo: 'Casa', jogo: 'Tarefas do lar', comp: Casa }, // vira Chamados na Fase 2
   financas:   { titulo: 'Finanças', jogo: 'Posto de troca', comp: Financas },
-  compras:    { titulo: 'Finanças', jogo: 'Posto de troca · Compras', comp: Financas, preset: ['finAba', 'compras'] }, // Compras mora em Finanças (Fase 3)
-  estoque:    { titulo: 'Finanças', jogo: 'Posto de troca · Compras', comp: Financas, preset: ['finAba', 'compras'] },  // endereço antigo
+  compras:    { titulo: 'Compras', jogo: 'Posto de troca', comp: Financas, preset: ['finAba', 'compras'] }, // Compras mora em Finanças (Fase 3)
+  estoque:    { titulo: 'Compras', jogo: 'Posto de troca', comp: Financas, preset: ['finAba', 'compras'] },  // endereço antigo
   mais:       { titulo: 'Ajustes', jogo: 'Oficina do rádio', comp: Config }
 };
 const ALIAS = { inicio: 'refugio', estudar: 'evolucao', resumo: 'refugio' }; // Resumo removido em 06/12 (pedido dele); nada foi apagado // endereços antigos

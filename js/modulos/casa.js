@@ -48,7 +48,8 @@ const Hoje = {
       return { ...k, itens, f: itens.filter(feita).length };
     }).filter((g) => g.itens.length));
     const tot = computed(() => ocs.value.length), fei = computed(() => ocs.value.filter(feita).length);
-    const sub = (o) => [o.hora ? 'às ' + o.hora : '', o.atrasada ? 'atrasada ' + o.atrasada + 'd' : '', !CA.ehFixa(o.t) ? o.t.freq : ''].filter(Boolean).join(' · ');
+    const quem = (t) => { const ps = (t.pessoas || []).map((id) => c.nomeP(id)).filter(Boolean); return !ps.length ? 'eu' : ps.length === 1 && /lavinia/i.test(ps[0]) ? 'nós dois' : 'eu + ' + ps.join(', '); };
+    const sub = (o) => [o.hora ? 'às ' + o.hora : '', o.atrasada ? 'atrasada ' + o.atrasada + 'd' : '', !CA.ehFixa(o.t) ? o.t.freq : '', quem(o.t), o.t.noRadio ? 'vale Chamado' : ''].filter(Boolean).join(' · ');
     const proxL = computed(() => c.tarefas.value.filter((t) => !CA.ehFixa(t) && !t.pausadaEm).map((t) => ({ t, d: R.difDias(CA.vencimento(t, c.feitas.value[t.id] || [], R.somaDias(c.hoje.value, 1)), c.hoje.value) })).filter((x) => x.d > 0 && x.d <= 7).sort((a, b) => a.d - b.d));
     const prox = computed(() => proxL.value.length);
     const data = computed(() => { const t = R.pd(c.hoje.value).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }); return t[0].toUpperCase() + t.slice(1); });
@@ -56,10 +57,13 @@ const Hoje = {
   },
   template: `
   <div class="ca-hoje">
-    <div class="ca-topo"><div><b>{{ data }}</b><small>{{ tot ? fei + ' de ' + tot + ' feitas' : 'nada para hoje' }}</small></div><div class="ca-anel" :style="{ '--p': tot ? Math.round(fei / tot * 100) : 0 }"><span>{{ tot ? Math.round(fei / tot * 100) + '%' : '–' }}</span></div></div>
+    <section class="fz-hero ca-hero"><span class="tj-et" style="color:#F5C542">TAREFAS DO LAR · {{ data.toUpperCase() }}</span>
+      <div class="fz-big"><b>{{ tot ? fei + '/' + tot : '—' }}</b><span><b>{{ tot ? 'feitas hoje' : 'nada para hoje' }}</b><small>também estão na Rotina e no Turno</small></span></div>
+      <span class="fz-bar"><i :style="{ width: (tot ? fei / tot * 100 : 0) + '%', background: '#F5C542' }"></i></span>
+      <small class="fz-mut">Semanais e mensais valem Chamado no Rádio · marcar aqui = marcar na Rotina</small></section>
     <button v-if="prox" class="ca-alerta" @click="$emit('ir', 'proximas')"><span>🗓</span><span class="cresce"><b>{{ prox }} tarefa(s)</b> vencem nos próximos 7 dias · {{ proxL[0].t.nome }} em {{ proxL[0].d }}d</span><span>›</span></button>
     <section v-for="g in grupos" :key="g.k" class="ca-grupo">
-      <h3><span>{{ g.ic }} {{ g.n }}</span><small>{{ g.f }}/{{ g.itens.length }}</small></h3>
+      <h3><span>{{ g.n }}</span><small>{{ g.f }}/{{ g.itens.length }}</small></h3>
       <Linha v-for="o in g.itens" :key="o.id" :t="o.t" :s="c.hoje.value" :sub="sub(o)"></Linha>
     </section>
   </div>`

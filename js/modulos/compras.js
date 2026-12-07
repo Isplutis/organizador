@@ -62,7 +62,7 @@ export default {
       for (const l of linhas.value.filter(casa).filter(doLocal)) {
         const c = porId[l.catId] && !porId[l.catId].paiId ? porId[l.catId] : null;
         const k = c?.id || '_sem';
-        const x = (g[k] ||= { c: c || { id: k, nome: 'Sem categoria', emoji: '❔' }, itens: [], sub: 0 });
+        const x = (g[k] ||= { c: c || { id: k, nome: 'Outros', emoji: '' }, itens: [], sub: 0 });
         const sb = l.subIdV && porId[l.subIdV] ? porId[l.subIdV].nome : '';
         x.itens.push({ ...l, subNome: sb }); x.sub += l.sub || 0;
       }

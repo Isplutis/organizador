@@ -853,3 +853,23 @@ html body main[class][class] .fz .fz-l b.of-txt { font: 600 13px/1.35 Inter, sys
 /* Grade do dia estilo Teams (07/12): blocos lado a lado */
 .rc-bl b, .rc-bl small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rc-bl.estreito { padding: 3px 5px; border-left-width: 3px; } .rc-bl.estreito b { font-size: 11px; line-height: 1.15; white-space: normal; overflow-wrap: normal; word-break: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+/* ===== Fase 12 · Revisão (Compras, Casa, Evolução, Ajustes) ===== */
+html body main[class][class] .compras .cm-abas { border: 1px solid rgba(236,230,220,.12) !important; background: rgba(18,21,26,.7) !important; border-radius: 16px; padding: 4px; }
+html body main[class][class] .compras .cm-abas button { border: 0 !important; background: none !important; color: #ECE6DC !important; border-radius: 12px !important; font-weight: 600; transform: none; }
+html body main[class][class] .compras .cm-abas button.on { background: #E6B85A !important; color: #14100A !important; }
+.cm-hero { --fz: #E6B85A; border-color: rgba(230,184,90,.4) !important; background: linear-gradient(135deg, rgba(230,184,90,.16), rgba(18,21,26,.94)) !important; }
+.cm-hero .fz-big > b { color: #E6B85A; }
+html body main[class][class] .compras .cm-gcab { font: 700 11px ui-monospace, 'Space Mono', monospace !important; letter-spacing: .12em; text-transform: uppercase; color: #E6B85A !important; }
+html body main[class][class] .evo-abas button.ativo { background: #F2A24A !important; color: #14100A !important; }
+html body main.tela-casa[class][class] .abas-seg button.ativo { background: #F5C542 !important; color: #14100A !important; }
+.evo-atalhos { display: flex; gap: 6px; flex-wrap: wrap; }
+.evo-atalhos button { padding: 6px 12px; border-radius: 99px; border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); background: color-mix(in srgb, var(--c) 14%, transparent); color: var(--c); font: 600 12.5px Inter, system-ui, sans-serif; cursor: pointer; min-height: 34px; }
+.cfg-hero { border-color: rgba(201,191,174,.35) !important; background: linear-gradient(135deg, rgba(201,191,174,.12), rgba(18,21,26,.94)) !important; }
+.cfg-grade { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; background: none !important; border: 0 !important; padding: 0 !important; }
+.cfg-grade .cfg-it { flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px !important; border-radius: 14px; background: rgba(236,230,220,.04) !important; border: 1px solid rgba(236,230,220,.08) !important; position: relative; min-height: 112px; }
+.cfg-grade .cfg-s { position: absolute; top: 12px; right: 12px; }
+.ca-hero { border-color: rgba(245,197,66,.4) !important; background: linear-gradient(135deg, rgba(245,197,66,.14), rgba(18,21,26,.94)) !important; } .ca-hero .fz-big > b { color: #F5C542; }
+html body main[class][class] .ca-grupo h3 span { font: 700 11px ui-monospace, 'Space Mono', monospace !important; letter-spacing: .12em; text-transform: uppercase; color: #F5C542 !important; }
+
+.cfg-hero .fz-big > b { font-size: 28px !important; }

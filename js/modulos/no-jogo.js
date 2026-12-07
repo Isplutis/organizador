@@ -73,7 +73,16 @@ T.treino = [
   ['🏆', '#8FC27A', 'Troféus', '"Doze treinos", "Quarenta treinos" e "Pulmão de serra" (80).'],
   ['🏗', '#C9A27A', 'Campo de treino', 'Estrutura do Refúgio: cada treino rende 10/20/30% a mais de XP e Água.']
 ];
-T.compras = T.financas;
+T.compras = [
+  ['🧺', '#E6B85A', 'Zerado reposto em até 3 dias', '+10 XP de Engenho e +2 Sucata por item.'],
+  ['📦', '#E6B85A', 'Domingo sem nada zerado', 'Baú (conta só itens que já tinham movimento).'],
+  ['🛒', '#8FC27A', 'Lista toda comprada', 'Marcar o último item pendente da lista: +15 XP e +8 Combustível (Comércio).'],
+  ['🏪', '#E0A458', 'Recompensas do Mercador', 'Trocas com dinheiro reservam o valor em Finanças.']
+];
+T.casa = [
+  ['🏠', '#F5C542', 'Tarefas da casa', 'Estão na Rotina: contam como missões do Turno (pesam na moral).'],
+  ['📻', '#F2A24A', 'Semanais e mensais', 'Também valem Chamado no Rádio.']
+];
 T.trabalho = [
   ['📋', '#C9A27A', 'Missões do dia', 'Escolhidas no Encerrar o dia anterior; cumprir todas: +60 XP de Disciplina. Sexta com todas cumpridas: baú.'],
   ['🌙', '#F2A24A', 'Encerrar o dia', 'Planejar o próximo dia útil até as 21h conta como missão do Turno (pesa na moral).'],
