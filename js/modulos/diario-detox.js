@@ -20,6 +20,11 @@ export const Detox = {
     const telaHoje = vivo(async () => (await db.dTela.get(hoje)) || null, null);
     const lista = computed(() => habitos.value.map((h) => ({ h, e: X.estadoHabito(h, recaidas.value, hoje) })));
     const ano = ref(null); const novo = ref(''); const criando = ref(false);
+    // ano em 12 mini-calendários (domingo primeiro), legível no celular
+    const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+    const mesesGrade = computed(() => { const g = grade.value; if (!g) return []; const out = MES.map((n) => ({ n, dias: [] }));
+      for (const d of g.dias) { if (!d.d) continue; const m = +d.d.slice(5, 7) - 1; if (!out[m].dias.length) { const off = new Date(d.d + 'T12:00').getDay(); for (let k = 0; k < off; k++) out[m].dias.push({ st: 'fora' }); } out[m].dias.push(d); }
+      return out; });
     const grade = computed(() => { if (!ano.value) return null; const x = lista.value.find((l) => l.h.id === ano.value); return x ? { nome: x.h.nome, ...X.gradeAno(x.h, x.e.rs, hoje.slice(0, 4), hoje) } : null; });
     const tela = reactive({ abrir: false, cel: 0, red: 0 });
     const abrirTela = () => { tela.cel = telaHoje.value?.celular || 0; tela.red = telaHoje.value?.redes || 0; tela.abrir = true; };
@@ -31,7 +36,7 @@ export const Detox = {
     }
     async function criar() { if (!novo.value.trim()) return; await X.novoHabito(novo.value); novo.value = ''; criando.value = false; avisar('Hábito adicionado'); }
     async function apagar(x) { if (!await confirmar({ titulo: 'Remover "' + x.h.nome + '"?', texto: 'Some da lista (as recaídas registradas ficam guardadas).', ok: 'Remover', perigo: true })) return; await X.excluirHabito(x.h.id); ano.value = null; }
-    return { lista, telaHoje, tela, abrirTela, salvarTela, recair, ano, grade, novo, criando, criar, apagar, hmTxt, META: X.META_TELA };
+    return { lista, telaHoje, tela, abrirTela, salvarTela, recair, ano, grade, mesesGrade, novo, criando, criar, apagar, hmTxt, META: X.META_TELA };
   },
   template: `
   <div class="f3">
@@ -50,7 +55,7 @@ export const Detox = {
         <div class="dx-bts"><button class="tj-btn2" :class="{ neg: !x.e.recaiuHoje }" @click="recair(x)">{{ x.e.recaiuHoje ? 'Desfazer recaída de hoje' : 'Recaí hoje' }}</button><button class="tj-btn2" @click="ano = ano === x.h.id ? null : x.h.id">{{ ano === x.h.id ? 'Fechar o ano' : 'Ver o ano' }}</button></div>
       </div></section>
     <section v-if="grade" class="f3-card"><span class="tj-et">{{ grade.nome.toUpperCase() }} · {{ new Date().getFullYear() }}</span>
-      <div class="dx-ano"><i v-for="(d, i) in grade.dias" :key="i" :class="d.st" :title="d.d || ''"></i></div>
+      <div class="dx-meses"><div v-for="m in mesesGrade" :key="m.n" class="dx-mes"><b>{{ m.n }}</b><div class="dx-g"><i v-for="(d, i) in m.dias" :key="i" :class="d.st" :title="d.d ? d.d.split('-').reverse().join('/') : ''"></i></div></div></div>
       <small>Verde = dia limpo · vermelho = recaída · cinza = antes de começar ou ainda por vir. {{ grade.limpos }} dias limpos no ano.</small>
       <button class="fc-link" style="align-self:flex-start;color:#E8695C" @click="apagar(lista.find((l) => l.h.id === ano))">Remover este hábito</button></section>
     <section class="f3-card f3-jogo"><span class="tj-et">NO JOGO</span><small>Cada 7 dias limpos num hábito rende um baú. Uma semana e um mês limpos viram troféus. Recair não tira nada: o contador só recomeça.</small></section>
@@ -72,11 +77,15 @@ export const Ocorrencias = {
     const pad = computed(() => X.padroes(lista.value, [], diario.value));
     const ed = ref(null);
     const novo = () => { const d = new Date(); ed.value = { data: hojeStr(), hora: String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'), tipo: X.TIPOS_OCORR[0], outro: '', intensidade: 3, oQue: '', gatilhos: [], ajudou: '' }; };
+    // gatilhos: os padrão + os que você já usou (ficam só dentro dos registros, cifrados) + os novos deste registro
+    const gatilhos = computed(() => { const s = new Set(X.GATILHOS); for (const o of lista.value) for (const g of o.gatilhos || []) s.add(g); for (const g of ed.value?.gatilhos || []) s.add(g); return [...s]; });
+    const novoGat = ref('');
+    const addGat = () => { const g = novoGat.value.trim().toLowerCase(); if (!g) return; if (!ed.value.gatilhos.includes(g)) ed.value.gatilhos.push(g); novoGat.value = ''; };
     const alternar = (g) => { const l = ed.value.gatilhos, i = l.indexOf(g); if (i >= 0) l.splice(i, 1); else l.push(g); };
     async function salvar() { const v = ed.value; if (v.tipo === 'outro' && !v.outro.trim()) return avisar('Diga o tipo'); await X.salvarOcorr({ ...v, tipo: v.tipo === 'outro' ? v.outro.trim() : v.tipo }); ed.value = null; avisar('Registrado'); }
     async function excluir() { if (!await confirmar({ titulo: 'Excluir este registro?', ok: 'Excluir', perigo: true })) return; await X.excluirOcorr(ed.value.id); ed.value = null; }
     const fmt = (s) => new Date(s + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' });
-    return { estado, lista, pad, ed, novo, alternar, salvar, excluir, fmt, TIPOS: X.TIPOS_OCORR, GATILHOS: X.GATILHOS };
+    return { estado, lista, pad, ed, novo, alternar, salvar, excluir, fmt, TIPOS: X.TIPOS_OCORR, GATILHOS: gatilhos, novoGat, addGat };
   },
   template: `
   <div class="f3">
@@ -86,11 +95,11 @@ export const Ocorrencias = {
       <section class="f3-card"><span class="tj-et">PADRÕES DOS ÚLTIMOS 30 DIAS</span>
         <p v-if="!pad.n" class="dica">Nenhum registro ainda. Registrar logo depois ajuda a enxergar o que dispara cada episódio.</p>
         <template v-else><p>{{ pad.n }} ocorrência{{ pad.n > 1 ? 's' : '' }}{{ pad.sonoRuim ? ' · ' + pad.sonoRuim + ' em dias de sono ruim' : '' }}{{ pad.tarde ? ' · ' + pad.tarde + ' entre 14h e 18h' : '' }}{{ pad.noite ? ' · ' + pad.noite + ' depois das 22h' : '' }}.</p>
-          <small v-if="pad.gat">Gatilho mais comum: <b>{{ pad.gat[0] }}</b> ({{ pad.gat[1] }}×).<template v-if="pad.aj"> O que mais ajudou: <b>{{ pad.aj[0] }}</b>.</template></small></template></section>
+          <small v-if="pad.gat">Gatilho mais comum: <b>{{ pad.gat[0] }}</b> ({{ pad.gat[1] }}×).<template v-if="pad.aj"> Depois, o mais comum: <b>{{ pad.aj[0] }}</b>.</template></small></template></section>
       <section v-if="lista.length" class="f3-card">
         <button v-for="o in lista" :key="o.id" class="dx-oc" @click="ed = JSON.parse(JSON.stringify({ ...o, outro: '' }))">
           <span class="f3-cab"><b>{{ o.tipo }}</b><small>{{ fmt(o.data) }}{{ o.hora ? ' · ' + o.hora : '' }}</small></span>
-          <span v-if="o.oQue">{{ o.oQue }}</span><small v-if="o.gatilhos && o.gatilhos.length">gatilhos: {{ o.gatilhos.join(', ') }}</small><small v-if="o.ajudou" class="ok">o que ajudou: {{ o.ajudou }}</small></button></section>
+          <span v-if="o.oQue">{{ o.oQue }}</span><small v-if="o.gatilhos && o.gatilhos.length">gatilhos: {{ o.gatilhos.join(', ') }}</small><small v-if="o.ajudou" class="ok">depois: {{ o.ajudou }}</small></button></section>
       <p class="dica">Cifrado com a senha de Finanças, como o Diário. Não entra no jogo: é só para você enxergar padrões (e, se quiser, levar na avaliação de TDAH).</p>
     </template>
     <Modal v-if="ed" :titulo="ed.id ? 'Editar registro' : 'O que aconteceu?'" @fechar="ed = null">
@@ -99,8 +108,9 @@ export const Ocorrencias = {
       <div class="acoes" style="gap:8px"><label class="campo" style="flex:1">Dia<input v-model="ed.data" type="date"></label><label class="campo" style="flex:1">Hora<input v-model="ed.hora" type="time"></label></div>
       <label class="campo">Intensidade: {{ ed.intensidade }} de 5<input v-model.number="ed.intensidade" type="range" min="1" max="5"></label>
       <label class="campo">O que aconteceu<textarea v-model="ed.oQue" rows="2"></textarea></label>
-      <div class="campo">Gatilhos<div class="di-tags dx-gat"><button v-for="g in GATILHOS" :key="g" type="button" :class="{ on: ed.gatilhos.includes(g) }" @click="alternar(g)">{{ g }}</button></div></div>
-      <label class="campo">O que ajudou<input v-model="ed.ajudou" placeholder="Ex.: pausa curta, sair para andar"></label>
+      <div class="campo">Gatilhos<div class="di-tags dx-gat"><button v-for="g in GATILHOS" :key="g" type="button" :class="{ on: ed.gatilhos.includes(g) }" @click="alternar(g)">{{ g }}</button></div>
+        <form class="dx-gat-add" @submit.prevent="addGat"><input v-model="novoGat" placeholder="+ outro gatilho" aria-label="Novo gatilho"><button class="btn" type="submit">Pôr</button></form></div>
+      <label class="campo">O que aconteceu depois<input v-model="ed.ajudou" placeholder="Ex.: parei e saí para andar · perdi a tarde · consegui voltar"></label>
       <div class="acoes"><button v-if="ed.id" class="btn perigo" @click="excluir">Excluir</button><span class="espaco"></span><button class="btn" @click="ed = null">Cancelar</button><button class="btn primario" @click="salvar">Salvar</button></div>
     </Modal>
   </div>`

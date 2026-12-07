@@ -81,7 +81,7 @@ export default {
       <template v-else-if="A.ultima">
         <div class="sn-topo">
           <div class="sn-anel">
-            <svg viewBox="0 0 110 110" aria-hidden="true"><defs><linearGradient id="snGrad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#6C7CFF"/><stop offset="1" stop-color="#3FD0A0"/></linearGradient></defs>
+            <svg viewBox="0 0 110 110" aria-hidden="true"><defs><linearGradient id="snGrad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#C07A3A"/><stop offset="1" stop-color="#FFD08A"/></linearGradient></defs>
               <circle cx="55" cy="55" :r="R0" class="sn-trilha"></circle><circle cx="55" cy="55" :r="R0" class="sn-prog" :stroke-dasharray="anel.dash" transform="rotate(-90 55 55)"></circle></svg>
             <div class="sn-centro"><b class="num">{{ fmtDur(A.ultima.dur) }}</b><small>{{ anel.pct }}% da meta</small></div>
           </div>

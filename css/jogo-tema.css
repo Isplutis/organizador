@@ -607,3 +607,92 @@ main.tela-lua a.lua-alerta { text-decoration: none; display: block; }
 .tj-lua-ch { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; } .tj-lua-ch .tj-dz-it { width: 100%; text-align: left; color: inherit; font: inherit; cursor: pointer; border-color: rgba(226, 182, 196, .35); background: rgba(226, 182, 196, .07); }
 .vg .lua-seta { background: transparent; border-color: rgba(236, 230, 220, .2); color: #ECE6DC; }
 .vg-st button, .vg-globo { -webkit-user-select: none; user-select: none; }
+
+/* ===== 07/12 · seletores (abas segmentadas, chips) mais visíveis em todas as áreas ===== */
+html body main[class][class] :is(.seg-visao, .abas-seg, .duo-abas, .cm-abas, .sub-abas, .al-menu, .x-menu, .tj-arq-abas, .vg-abas, .vg-sub, .rc-modo) { border: 1px solid rgba(236, 230, 220, .16) !important; }
+html body main[class][class] :is(.seg-visao, .abas-seg, .duo-abas, .cm-abas, .sub-abas, .al-menu, .x-menu, .tj-arq-abas, .vg-abas, .vg-sub, .rc-modo) button { color: #ECE6DC !important; }
+html body main[class][class] :is(.seg-visao, .abas-seg, .duo-abas, .cm-abas, .sub-abas, .al-menu, .x-menu, .tj-arq-abas, .vg-abas, .vg-sub, .rc-modo) button:is(.ativo, .on, [aria-selected=true], [aria-pressed=true]) { background: #F2A24A !important; color: #14100A !important; font-weight: 700 !important; border-color: #F2A24A !important; box-shadow: none !important; }
+html body main[class][class] .chip { color: #ECE6DC; border-color: rgba(236, 230, 220, .22) !important; }
+html body main[class][class] .chip:is(.ativo, [aria-pressed=true]) { background: rgba(242, 162, 74, .24) !important; border-color: #F2A24A !important; color: #FFE2BC !important; font-weight: 700; }
+html body main.tela-lua[class] .lua-abas button.on { background: #E2B6C4 !important; color: #14100A !important; font-weight: 700; }
+
+/* Casa na Rotina: degradê de Engenho (cobre) para diferenciar o que é da Casa / Chamado */
+html body main[class][class] .casa-it { border-left: 3px solid #C9A27A !important; background: linear-gradient(90deg, rgba(201, 162, 122, .22), rgba(201, 162, 122, .06) 55%, rgba(18, 21, 26, .86)) !important; }
+html body main[class][class] .casa-it.falhou { border-left-color: #E8695C !important; }
+.tj-casa-ch .tj-dz-it { border-color: rgba(201, 162, 122, .4); background: linear-gradient(90deg, rgba(201, 162, 122, .16), transparent); } .tj-casa-ch .tj-dz-it.ok { opacity: .6; }
+/* Triagem: 4 opções, editar e dias */
+.tg-bts4 button { font-size: 12.5px; padding: 0 4px; } .tg-bts .o-nos.on { background: #8FC27A; color: #14100A; }
+.tg-ed { background: none; border: 0; color: inherit; font: inherit; text-align: left; padding: 0; width: 100%; cursor: pointer; } .tg-ed b span { color: var(--suave); font-weight: 400; font-size: 12px; }
+.tg-nova { width: 100%; margin-top: 8px; }
+.tg-dias { display: flex; gap: 6px; margin-top: 6px; } .tg-dias button { width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(236, 230, 220, .2); background: transparent; color: #ECE6DC; font-weight: 700; cursor: pointer; } .tg-dias button[aria-pressed=true] { background: #F2A24A; color: #14100A; border-color: #F2A24A; }
+.dx-gat-add { display: flex; gap: 8px; margin-top: 8px; } .dx-gat-add input { flex: 1; min-width: 0; }
+.dx-meses { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } @media (min-width: 700px) { .dx-meses { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.dx-mes { padding: 7px; border-radius: 10px; background: rgba(236, 230, 220, .03); border: 1px solid rgba(236, 230, 220, .08); } .dx-mes b { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #B3AA9C; }
+.dx-g { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; margin-top: 4px; } .dx-g i { aspect-ratio: 1; border-radius: 2px; background: rgba(236, 230, 220, .06); }
+.dx-g i.limpo { background: rgba(143, 194, 122, .7); } .dx-g i.recaida { background: #E8695C; } .dx-g i.fora { background: transparent; }
+
+/* ===== 07/12 · Metas no visual do jogo ===== */
+html body main.tela-estudos .met-gcab { padding: 10px 0 2px; border: 0; color: inherit; cursor: pointer; text-align: left; }
+.met-gt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.met-gt b { font: 700 20px/1.1 'Oswald', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .02em; color: #F2A24A; display: flex; align-items: center; gap: 8px; }
+.met-gt b em { font: 700 12px ui-monospace, monospace; font-style: normal; color: #14100A; background: #F2A24A; border-radius: 99px; padding: 1px 8px; }
+.met-gt small { font: 600 11px ui-monospace, 'Space Mono', monospace; letter-spacing: .08em; text-transform: uppercase; color: #B3AA9C; }
+html body main.tela-estudos .met-lore { font-size: 12.5px; opacity: .8; }
+html body main.tela-estudos .met-card { background: rgba(18, 21, 26, .86) !important; border: 1px solid rgba(236, 230, 220, .10) !important; border-left: 3px solid #F2A24A !important; border-radius: 18px !important; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); }
+html body main.tela-estudos .met-card.atrasada { border-left-color: #E8695C !important; } html body main.tela-estudos .met-card.concluida { border-left-color: #E0A458 !important; background: linear-gradient(135deg, rgba(224, 164, 88, .14), rgba(18, 21, 26, .9)) !important; }
+html body main.tela-estudos .met-card.aguardando, html body main.tela-estudos .met-card.encerrada { border-left-color: rgba(236, 230, 220, .25) !important; }
+html body main.tela-estudos .met-topo b { font-size: 15.5px; line-height: 1.25; }
+html body main.tela-estudos .met-card .num { font-family: 'Oswald', 'Arial Narrow', sans-serif; font-size: 20px; letter-spacing: .01em; }
+html body main.tela-estudos .met-card .num small { font-family: inherit; font-size: 14px; }
+html body main.tela-estudos .met-barra { background: rgba(236, 230, 220, .10) !important; height: 8px; } html body main.tela-estudos .met-barra i { background: #F2A24A !important; }
+html body main.tela-estudos .met-card.atrasada .met-barra i { background: #E8695C !important; } html body main.tela-estudos .met-barra em { background: #ECE6DC !important; }
+html body main.tela-estudos .met-est { background: rgba(236, 230, 220, .08) !important; color: #ECE6DC !important; font-size: 11.5px; }
+html body main.tela-estudos .met-est.ritmo { background: rgba(143, 194, 122, .18) !important; color: #B9E3A6 !important; } html body main.tela-estudos .met-est.atrasada { background: rgba(232, 105, 92, .18) !important; color: #F3A39A !important; }
+html body main.tela-estudos .met-est.concluida { background: rgba(224, 164, 88, .22) !important; color: #FFD9A8 !important; }
+html body main.tela-estudos .met-anel { background: conic-gradient(#F2A24A calc(var(--p) * 1%), rgba(236, 230, 220, .10) 0) !important; }
+html body main.tela-estudos .met-ferr :is(input, select) { min-height: 44px; border-radius: 12px; background: rgba(18, 21, 26, .86) !important; border: 1px solid rgba(236, 230, 220, .16) !important; color: #ECE6DC !important; padding: 0 12px; font: inherit; box-shadow: none !important; }
+.tg-cont { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } .tg-cont small { font-size: 11px; }
+
+/* ===== 07/12 · Hobbies no visual do jogo (sem roxo) + capas ===== */
+html body main[class][class] .hobbies .hob-resumo > div { background: rgba(18, 21, 26, .86) !important; border: 1px solid rgba(236, 230, 220, .10) !important; border-radius: 16px !important; box-shadow: none !important; }
+html body main[class][class] .hobbies .hob-resumo b { color: #F2A24A !important; font-family: 'Oswald', 'Arial Narrow', sans-serif !important; }
+html body main[class][class] .hobbies .hob-resumo small { color: #B3AA9C !important; }
+html body main[class][class] .hobbies .hob-tipos button { background: rgba(18, 21, 26, .86) !important; border: 1px solid rgba(236, 230, 220, .12) !important; color: #ECE6DC !important; }
+html body main[class][class] .hobbies .hob-tipos button.ativo { background: rgba(242, 162, 74, .2) !important; border-color: #F2A24A !important; color: #FFE2BC !important; }
+html body main[class][class] .hobbies .hob-status button small { color: inherit !important; opacity: .8; }
+html body main[class][class] .hobbies .hob-card { background: rgba(18, 21, 26, .86) !important; border: 1px solid rgba(236, 230, 220, .10) !important; border-left: 3px solid #F2A24A !important; border-radius: 18px !important; }
+html body main[class][class] .hobbies .met-barra { background: rgba(236, 230, 220, .1) !important; } html body main[class][class] .hobbies .met-barra i { background: #F2A24A !important; }
+html body main[class][class] .hobbies :is(.estrelas, .hob-est) { color: #F2A24A !important; }
+html body main[class][class] .hobbies .rotulo { color: #F2A24A !important; }
+.hob-capa { flex: none; width: 56px; height: 84px; border-radius: 8px; border: 1px solid rgba(236, 230, 220, .14); background: #1a1d22 center / cover; cursor: pointer; box-shadow: 0 6px 14px rgba(0, 0, 0, .35); }
+.hob-ico-b { flex: none; width: 56px; height: 84px; border-radius: 8px; border: 1px dashed rgba(242, 162, 74, .45); background: rgba(242, 162, 74, .06); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 22px; cursor: pointer; color: inherit; }
+.hob-ico-b i { font: 600 10px inherit; font-style: normal; color: #FFD9A8; font-family: inherit; }
+.hobbies .hob-topo { align-items: flex-start; }
+
+/* ===== 07/12 · Água (azul do Vigor) e Sono (brasa da fogueira) no visual do jogo ===== */
+html body main[class][class] :is(.agua-s, .sono) :is(.cartao, .caixa, .ag-topo, .ag-ritmo, .sn-kpi, .sn-sem) { background: rgba(18, 21, 26, .86) !important; border: 1px solid rgba(236, 230, 220, .10) !important; border-radius: 18px !important; }
+html body main[class][class] .agua-s .ag-topo { border-color: rgba(111, 183, 224, .35) !important; background: linear-gradient(135deg, rgba(111, 183, 224, .12), rgba(18, 21, 26, .9)) !important; }
+html body main[class][class] .agua-s .recip { background: rgba(18, 21, 26, .86) !important; border-color: rgba(111, 183, 224, .35) !important; }
+html body main[class][class] .agua-s .recip.tracejado { border-color: rgba(236, 230, 220, .25) !important; background: transparent !important; }
+html body main[class][class] .agua-s :is(.ag-ritmo.no-ritmo, .ag-ritmo.ritmo, .ag-ritmo.acima, .ag-ritmo.meta) b, html body main[class][class] .agua-s .ag-prox b { color: #9CD3E4 !important; }
+html body main[class][class] .agua-s .ag-ritmo.abaixo { border-color: rgba(242, 162, 74, .45) !important; } html body main[class][class] .agua-s .ag-ritmo.abaixo b { color: #F2A24A !important; }
+html body main[class][class] .agua-s .ag-prox { background: rgba(111, 183, 224, .14) !important; color: #ECE6DC !important; }
+html body main[class][class] .agua-s .ag-col i { background: rgba(236, 230, 220, .12) !important; } html body main[class][class] .agua-s .ag-col.ok i { background: linear-gradient(180deg, #9CD3E4, #4F9BC4) !important; }
+html body main[class][class] .agua-s :is(a, .btn-link) { color: #9CD3E4 !important; }
+html body main[class][class] .agua-s .ag-pilulas > * { background: rgba(111, 183, 224, .12) !important; border-color: rgba(111, 183, 224, .3) !important; }
+html body main[class][class] .sono .sn-hero { background: linear-gradient(135deg, rgba(242, 162, 74, .14), rgba(18, 21, 26, .92)) !important; border: 1px solid rgba(242, 162, 74, .4) !important; }
+html body main[class][class] .sono .sn-btn { background: #F2A24A !important; color: #14100A !important; font-weight: 700; }
+html body main[class][class] .sono :is(.estrelas, .sn-est) { color: #F2A24A !important; }
+html body main[class][class] .sono :is(a, .btn-link) { color: #FFD9A8 !important; }
+html body main[class][class] .sono .sn-seg button.on, html body main[class][class] .sono .sn-seg button.ativo { background: #F2A24A !important; color: #14100A !important; }
+html body main[class][class] .sono :is(.sn-area, .sn-hc, .sn-leg) i.q1 { background: #5A3A32 !important; } html body main[class][class] .sono :is(.sn-area, .sn-hc, .sn-leg) i.q2 { background: #8A5A3A !important; }
+html body main[class][class] .sono :is(.sn-area, .sn-hc, .sn-leg) i.q3 { background: #C07A3A !important; } html body main[class][class] .sono :is(.sn-area, .sn-hc, .sn-leg) i.q4 { background: #F2A24A !important; } html body main[class][class] .sono :is(.sn-area, .sn-hc, .sn-leg) i.q5 { background: #FFD08A !important; }
+html body main[class][class] .sono .sn-area i.vazio { background: repeating-linear-gradient(45deg, transparent 0 4px, rgba(236, 230, 220, .08) 4px 6px) !important; }
+html body main[class][class] .sono :is(.sn-est, .sn-est-p) { color: #F2A24A !important; }
+html body main[class][class] .sono .sn-centro b { color: #ECE6DC !important; } html body main[class][class] .sono .sn-centro small { color: #FFD9A8 !important; }
+html body main[class][class] .sono .sn-hora { color: #ECE6DC !important; }
+html body main[class][class] .sono .sn-insc { background: rgba(242, 162, 74, .08) !important; border-color: rgba(242, 162, 74, .3) !important; }
+html body main[class][class] .agua-s .ag-rec-ed { background: rgba(111, 183, 224, .16) !important; color: #9CD3E4 !important; }
+html body main[class][class] .agua-s .ag-reg { background: rgba(111, 183, 224, .1) !important; border-color: rgba(111, 183, 224, .32) !important; }
+html body main[class][class] .agua-s .ag-reg i { background: #6FB7E0 !important; } html body main[class][class] .agua-s .ag-reg small { color: #9CD3E4 !important; }
+html body main[class][class] .agua-s .ag-lim { border-top-color: #9CD3E4 !important; } html body main[class][class] .agua-s .ag-lim span { color: #9CD3E4 !important; }

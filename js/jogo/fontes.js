@@ -23,7 +23,8 @@ export function itemDe(o, st) {
   return {
     id: o.id, area: areaDe(o), feito: st === 'f' || st === 'o', pendente: st === 'p',
     passeio: o.a?.id === ID_PASSEIO,
-    chamado: o.surpresa ? (o.a?.jogoTamanho || 'medio') : null,
+    // tarefa da Casa que é Chamado (triagem "Eu faço" semanal/mensal): fica na Rotina e vale como Chamado no jogo
+    chamado: o.surpresa ? (o.a?.jogoTamanho || 'medio') : o.t?.noRadio ? (o.t.freq === 'mensal' ? 'grande' : 'medio') : null,
     urgente: !!o.atrasada
   };
 }

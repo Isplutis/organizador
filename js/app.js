@@ -1,8 +1,9 @@
 // Estrutura do app: navegação, módulos e aviso rápido.
-import { createApp, ref, computed } from '../lib/vue.esm-browser.prod.js';
+import { createApp, ref, computed, watch } from '../lib/vue.esm-browser.prod.js';
 import { instalarDicas } from './dica-grafico.js';
 import { ui, Confirmacao } from './ui.js';
 import { sync, iniciarSync, sincronizar } from './sync.js';
+import { ajustesUnicos } from './servicos/migracoes.js';
 import Busca from './modulos/busca.js';
 import Estoque from './modulos/estoque.js';
 import Financas from './modulos/financas.js';
@@ -170,6 +171,7 @@ navigator.storage?.persist?.();
 
 // Sincronização com o Google Drive
 iniciarSync();
+ajustesUnicos(); watch(() => sync.estado, (e) => { if (e === 'ok') ajustesUnicos(); }); // ajustes únicos de 07/12 (idempotentes)
 
 // Funcionamento offline
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');

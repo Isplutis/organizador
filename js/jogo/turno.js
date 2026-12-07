@@ -208,6 +208,8 @@ export default {
       return g.filter((x) => x[1].length);
     });
     const feitosHoje = computed(() => missoes.value.filter((m) => m.feito).length);
+    // Casa: tarefas semanais/mensais ficam na Rotina e valem Chamado; o Rádio só mostra (marcar aqui = marcar na Rotina)
+    const casaChamados = computed(() => missoes.value.filter((m) => m.o.a.casa && m.o.a.chamado));
     const agora = computed(() => {
       const p = missoes.value.filter((m) => !m.feito && !m.falhou); const c = p.filter((m) => m.hora).sort((a, b) => a.hora.localeCompare(b.hora));
       const x = c[0] || p[0]; return x ? { ...x, atrasada: !!x.hora && hm2(x.hora) < agoraMin.value - 30 } : null;
@@ -249,7 +251,7 @@ export default {
     const casaInfo = vivo(async () => ({ triagem: !!(await db.meta.get('casaTriagem')), tarefas: (await db.casaTarefas.toArray()).filter((t) => !t.excluido).length, reserva: (await db.casaTarefas.toArray()).filter((t) => !t.excluido && t.reserva).length }), { triagem: true, tarefas: 0, reserva: 0 });
     // ---------- Rádio: pendentes (selo na barra de baixo) ----------
     watch(() => radioHoje.value.filter((x) => !x.feito && !x.adiado).length, (n) => window.dispatchEvent(new CustomEvent('radio-pendentes', { detail: n })), { immediate: true });
-    return { missoesSaude, estante, mapaViajante, chamadosLua, irLua, estudoPend, irEstudo, lembrarPlano, nomeProx, irPlanejar, casaInfo, agora, turnoHoje, feitosHoje, nMissoes: computed(() => missoes.value.length), cumprir, focar, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, vocab, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
+    return { casaChamados, missoesSaude, estante, mapaViajante, chamadosLua, irLua, estudoPend, irEstudo, lembrarPlano, nomeProx, irPlanejar, casaInfo, agora, turnoHoje, feitosHoje, nMissoes: computed(() => missoes.value.length), cumprir, focar, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, vocab, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
       E, jogo, diaN, faixaSem, faixaHoje, lavinia, LUA, recursos, posto, ultimo, descansoHoje, descansoValeu, dash, comecar, descansar, cfg, abrirCfg, salvarCfg, voltarApresentacao, MORAL, fmtData };
   },
   template: `
@@ -365,6 +367,10 @@ export default {
               <em>"{{ x.c.lore }}"</em></div>
             <button v-if="!x.feito && !x.adiado" class="tj-mais" :aria-label="'Negociar ' + x.c.nome" @click="neg = { x, modo: 'menu' }">⋯</button>
           </div>
+        </div>
+        <div v-if="secao === 'radio' && casaChamados.length" class="tj-radio tj-lua-ch tj-casa-ch">
+          <span class="tj-et" style="color:#C9A27A">CHAMADOS DA CASA HOJE · ESTÃO NA ROTINA</span>
+          <button v-for="m in casaChamados" :key="m.id" class="tj-dz-it" :class="{ ok: m.feito }" @click="!m.feito && cumprir(m)"><div class="tj-ch-t"><b>{{ m.o.a.ic }} {{ m.real }}</b><span>{{ m.feito ? 'cumprido' : m.o.atrasada ? 'atrasado ' + m.o.atrasada + ' dia(s)' : 'hoje' }} · {{ m.o.t && m.o.t.freq === 'mensal' ? 'Chamado grande' : 'Chamado médio' }} de Engenho</span></div><span class="tj-btn2">{{ m.feito ? '✓' : 'Cumprir' }}</span></button>
         </div>
         <div v-if="secao === 'radio' && chamadosLua.length" class="tj-radio tj-lua-ch">
           <span class="tj-et" style="color:#E2B6C4">CHAMADOS DA FAREJADORA · LAÇO</span>

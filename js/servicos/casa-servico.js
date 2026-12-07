@@ -40,8 +40,8 @@ const ativa = (t, s) => !t.excluido && (t.desde || '') <= s && (!t.pausadaEm || 
 const cacheA = new Map();
 export function atividadeDe(t, pessoas) {
   const nomes = (t.pessoas || []).map((id) => pessoas.find((p) => p.id === id)?.nome).filter(Boolean);
-  const k = t.id + t.atualizadoEm + nomes.join();
-  if (!cacheA.has(k)) cacheA.set(k, { id: 'casa:' + t.id, nome: t.nome, casa: true, ic: t.ic || '🏠', tipo: 'casa', modoHora: 'as', outraPessoa: nomes.length === 1 ? nomes[0] : nomes.length ? 'Outra pessoa' : '' });
+  const k = t.id + t.atualizadoEm + nomes.join() + !!t.noRadio;
+  if (!cacheA.has(k)) cacheA.set(k, { id: 'casa:' + t.id, nome: t.nome, casa: true, chamado: !!t.noRadio, ic: t.ic || '🏠', tipo: 'casa', modoHora: 'as', outraPessoa: nomes.length === 1 ? nomes[0] : nomes.length ? 'Outra pessoa' : '' });
   return cacheA.get(k);
 }
 // ocorrências de um dia: fixas no dia da semana; por intervalo no dia devido, hoje se atrasada, ou no dia em que foi feita

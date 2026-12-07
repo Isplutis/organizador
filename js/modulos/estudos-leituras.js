@@ -3,13 +3,15 @@ import { reactive, ref, computed } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
 import { avisar, confirmar, Modal } from '../ui.js';
 import * as P from '../servicos/pessoal-servico.js';
+import { imagensVivas, ImagemPicker } from '../servicos/imagens-servico.js';
 
 const ICO = { livro: '📚', filme: '🎬', serie: '📺', curso: '🎓', lugar: '📍', outro: '✨' };
 const CURTO = { quero: 'Quero', andamento: 'Agora', concluido: 'Feitos', abandonado: 'Parei' };
 
 export default {
-  components: { Modal },
+  components: { Modal, ImagemPicker },
   setup() {
+    const imgs = imagensVivas(), picker = ref(null); // capa / foto de cada item (galeria, câmera ou link)
     const itens = vivo(() => db.pLeituras.toArray(), []);
     const tipo = ref(sessionStorage.getItem('leitTipo') || ''), status = ref(sessionStorage.getItem('leitStatus') || 'andamento');
     const irTipo = (k) => { tipo.value = k; sessionStorage.setItem('leitTipo', k); };
@@ -55,7 +57,7 @@ export default {
     async function comecar(l) { await P.salvarLeitura({ ...l, status: 'andamento' }); avisar('Começou: ' + l.titulo); }
     const fd = (s) => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : '';
     const abrirLink = (u) => window.open(u, '_blank', 'noopener');
-    return { desafios, des, novoDesafio, salvarDesafio, apagarDesafio, ICO, CURTO, resumo, porAno, mais10, comecar, ano, tipo, status, irTipo, irStatus, contagem, lista, ed, novo, editar, salvar, excluir, pg, abrirPag, salvarPag, fd, abrirLink, TIPOS: P.TIPOS_LEIT, STATUS: P.STATUS_LEIT };
+    return { imgs, picker, desafios, des, novoDesafio, salvarDesafio, apagarDesafio, ICO, CURTO, resumo, porAno, mais10, comecar, ano, tipo, status, irTipo, irStatus, contagem, lista, ed, novo, editar, salvar, excluir, pg, abrirPag, salvarPag, fd, abrirLink, TIPOS: P.TIPOS_LEIT, STATUS: P.STATUS_LEIT };
   },
   template: `
   <div class="pilha hobbies">
@@ -77,7 +79,8 @@ export default {
       <section v-for="[a, itens] in porAno" :key="a" class="pilha-p"><h3 class="rotulo">{{ a }} <span class="suave">· {{ itens.length }}</span></h3>
         <div class="met-grade"><template v-for="l in itens" :key="l.id"><div class="hob-card" :class="'t-' + l.tipo">
           <div class="hob-topo">
-            <span class="hob-ico">{{ ICO[l.tipo] }}</span>
+            <button v-if="imgs['hob:' + l.id]" class="hob-capa" :style="{ backgroundImage: 'url(' + imgs['hob:' + l.id] + ')' }" :aria-label="'Trocar a capa de ' + l.titulo" @click="picker = l"></button>
+            <button v-else class="hob-ico hob-ico-b" :aria-label="'Pôr capa em ' + l.titulo" @click="picker = l">{{ ICO[l.tipo] }}<i>+ capa</i></button>
             <button class="cresce pilha-p btn-sem hob-info" @click="editar(l)"><b>{{ l.titulo }}</b><small class="suave">{{ TIPOS[l.tipo] }}{{ l.detalhe ? ' · ' + l.detalhe : '' }}</small></button>
             <span v-if="l.nota" class="estrelas hob-est" :aria-label="l.nota + ' de 5'">{{ '★'.repeat(l.nota) }}<i>{{ '★'.repeat(5 - l.nota) }}</i></span>
           </div>
@@ -93,7 +96,8 @@ export default {
     </template>
     <div v-else class="met-grade"><template v-for="l in lista" :key="l.id"><div class="hob-card" :class="'t-' + l.tipo">
           <div class="hob-topo">
-            <span class="hob-ico">{{ ICO[l.tipo] }}</span>
+            <button v-if="imgs['hob:' + l.id]" class="hob-capa" :style="{ backgroundImage: 'url(' + imgs['hob:' + l.id] + ')' }" :aria-label="'Trocar a capa de ' + l.titulo" @click="picker = l"></button>
+            <button v-else class="hob-ico hob-ico-b" :aria-label="'Pôr capa em ' + l.titulo" @click="picker = l">{{ ICO[l.tipo] }}<i>+ capa</i></button>
             <button class="cresce pilha-p btn-sem hob-info" @click="editar(l)"><b>{{ l.titulo }}</b><small class="suave">{{ TIPOS[l.tipo] }}{{ l.detalhe ? ' · ' + l.detalhe : '' }}</small></button>
             <span v-if="l.nota" class="estrelas hob-est" :aria-label="l.nota + ' de 5'">{{ '★'.repeat(l.nota) }}<i>{{ '★'.repeat(5 - l.nota) }}</i></span>
           </div>
@@ -107,6 +111,7 @@ export default {
           <button v-if="l.link" class="btn-link esq" @click="abrirLink(l.link)">Abrir link ↗</button>
         </div></template></div>
     <button class="fab" @click="novo" aria-label="Adicionar">+</button>
+    <ImagemPicker v-if="picker" :chave="'hob:' + picker.id" :titulo="'Capa de ' + picker.titulo" :tem-imagem="!!imgs['hob:' + picker.id]" @fechar="picker=null"></ImagemPicker>
     <Modal v-if="ed.aberto" :titulo="ed.v.id ? 'Editar' : 'Adicionar'" @fechar="ed.aberto=false">
       <label class="campo">Título <input v-model="ed.v.titulo"></label>
       <div class="grade-2">

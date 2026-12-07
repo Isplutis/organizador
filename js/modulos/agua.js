@@ -107,7 +107,7 @@ export default {
     <div class="ag-topo">
       <div class="ag-anel">
         <svg viewBox="0 0 120 120" aria-hidden="true">
-          <defs><linearGradient id="agGrad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#5AA9FF"/><stop offset="1" stop-color="#3FD0A0"/></linearGradient></defs>
+          <defs><linearGradient id="agGrad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#4F9BC4"/><stop offset="1" stop-color="#9CD3E4"/></linearGradient></defs>
           <circle cx="60" cy="60" :r="R0" class="ag-trilha"></circle>
           <circle cx="60" cy="60" :r="R0" class="ag-prog" :stroke-dasharray="anel.dash" transform="rotate(-90 60 60)"></circle>
           <circle :cx="anel.mx" :cy="anel.my" r="4" class="ag-marca"></circle>
@@ -161,7 +161,7 @@ export default {
           <em v-if="media30" class="ag-med" :style="{ bottom: linhaMedia + '%' }"></em>
           <div v-for="b in histG" :key="b.s" class="ag-col" :class="{ ok: b.ok, hoje: b.hoje }" :data-tip="b.tit" :aria-label="b.tit" role="button" tabindex="0" @click="dia.s = b.s" @keydown.enter="dia.s = b.s"><i :style="{ height: b.h + '%' }"></i><small>{{ b.rot }}</small></div>
         </div>
-        <p class="dica">Verde-água = concluiu o dia · tracejado claro = mínimo · tracejado escuro = média. Toque numa barra para ver o dia.</p>
+        <p class="dica">Azul = concluiu o dia · tracejado claro = mínimo · tracejado escuro = média. Toque numa barra para ver o dia.</p>
       </div>
     </div>
 
