@@ -3,7 +3,6 @@ import { createApp, ref, computed } from '../lib/vue.esm-browser.prod.js';
 import { instalarDicas } from './dica-grafico.js';
 import { ui, Confirmacao } from './ui.js';
 import { sync, iniciarSync, sincronizar } from './sync.js';
-import Dashboard from './modulos/dashboard.js';
 import Busca from './modulos/busca.js';
 import Estoque from './modulos/estoque.js';
 import Financas from './modulos/financas.js';
@@ -45,7 +44,6 @@ const MODULOS = {
   mapa:       { titulo: 'Mapa', jogo: 'A jornada até o Farol', comp: Mapa, nav: true },
   ficha:      { titulo: 'Ficha', jogo: 'Sobrevivente', comp: Ficha, nav: true },
   areas:      { titulo: 'Mochila', jogo: 'Fora do jogo', comp: Areas, nav: true },
-  resumo:     { titulo: 'Resumo', jogo: 'Mural da torre', comp: Dashboard },
   rotina:     { titulo: 'Rotina', jogo: 'Escala de turnos', comp: Rotina, props: { sem: 'diario' } },
   diario:     { titulo: 'Diário', jogo: 'Diário de bordo', comp: Rotina, props: { fixa: 'diario' } },
   evolucao:   { titulo: 'Evolução', jogo: 'Registro do sobrevivente', comp: Estudos, props: { fixa: 'ano' } }, // curva de aprendizagem e trilhas do ano
@@ -66,7 +64,7 @@ const MODULOS = {
   estoque:    { titulo: 'Finanças', jogo: 'Posto de troca · Compras', comp: Financas, preset: ['finAba', 'compras'] },  // endereço antigo
   mais:       { titulo: 'Ajustes', jogo: 'Oficina do rádio', comp: Config }
 };
-const ALIAS = { inicio: 'refugio', estudar: 'evolucao' }; // endereços antigos
+const ALIAS = { inicio: 'refugio', estudar: 'evolucao', resumo: 'refugio' }; // Resumo removido em 06/12 (pedido dele); nada foi apagado // endereços antigos
 
 const ICONES = {
   refugio: '<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-6 1 1 2 2 3 1-1-2 0-4 0-5z"/>',
