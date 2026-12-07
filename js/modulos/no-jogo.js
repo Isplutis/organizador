@@ -54,6 +54,19 @@ const T = {
     ['🛒', '#E0A458', 'Recompensas do Mercador', 'Trocas com dinheiro reservam o valor aqui, para o prêmio ser sem culpa.']
   ]
 };
+T.saude = [
+  ['💧', '#6FB3C8', 'Água e sono', 'Meta de água e dormir no horário são missões do Turno (pilar Vigor).'],
+  ['🦷', '#7FC98F', 'Missões de saúde', 'Cada etapa: +60 XP e +15 Água. Missão concluída: baú, troféu ("Sorriso de sobrevivente", "Mente mapeada") e uma página da Enfermaria no Diário do Vale.'],
+  ['🏥', '#E0A458', 'Consulta ou exame feito', 'Conta como Chamado médio de Vigor no dia (sintomas não entram no jogo).'],
+  ['⚖️', '#8FC27A', 'Peso e medidas', 'Peso semanal: +20 XP (troféu "Corpo de batedor" com 12 semanas seguidas). Medida do mês: baú. Foto do mês: +20 XP.'],
+  ['🩺', '#E8695C', 'Ficha SOS completa', 'Tipo sanguíneo e telefone de emergência preenchidos: a Enfermaria do Refúgio custa 25% menos.']
+];
+T.treino = [
+  ['💪', '#6FB3C8', 'Treino registrado', '+40 XP e +20 Água (pilar Vigor); cumpre os Chamados do futebol e do treino em casa quando estão no rádio.'],
+  ['🎁', '#F2A24A', 'Semana com 3 treinos', 'Baú. Semana com 150 min: +5 de moral no domingo seguinte.'],
+  ['🏆', '#8FC27A', 'Troféus', '"Doze treinos", "Quarenta treinos" e "Pulmão de serra" (80).'],
+  ['🏗', '#C9A27A', 'Campo de treino', 'Estrutura do Refúgio: cada treino rende 10/20/30% a mais de XP e Água.']
+];
 T.compras = T.financas;
 
 export default {

@@ -54,6 +54,12 @@ export const CONQUISTAS = [
   ['agua-30', 'Corpo', 'Fonte limpa', '30 dias com a meta de água', 'Você conhece cada fonte limpa do Vale.', 250, 30, (x) => x.aguaDias.length],
   ['folego', 'Corpo', 'Fôlego de batedor', '1.500 XP de Vigor', 'A serra já não parece tão alta.', 300, 1500, (x) => x.E.atributos.vigor || 0],
   ['passeios-60', 'Laços', 'Ronda da Farejadora', '60 passeios com a Lua', 'Sessenta rondas. A Lua conhece cada pedra do caminho.', 250, 60, (x) => x.passeios],
+  ['treino-12', 'Corpo', 'Doze treinos', '12 treinos registrados', 'A subida da serra já não parece tão longa.', 150, 12, (x) => x.treinosN],
+  ['treino-40', 'Corpo', 'Quarenta treinos', '40 treinos registrados', 'A milícia começou a te chamar para a frente da fila.', 300, 40, (x) => x.treinosN],
+  ['treino-80', 'Corpo', 'Pulmão de serra', '80 treinos registrados', 'Oitenta. O shape prometido diante da fogueira chegou.', 600, 80, (x) => x.treinosN],
+  ['corpo-batedor', 'Corpo', 'Corpo de batedor', '12 semanas seguidas com o peso registrado', 'Doze semanas na balança velha da enfermaria, sem faltar uma.', 250, 12, (x) => x.semanasPeso],
+  ['missao-siso', 'Corpo', 'Sorriso de sobrevivente', 'concluir a missão "Tirar o siso"', 'A dor foi embora antes da subida da serra.', 300, 1, (x) => x.missao('missao-siso')],
+  ['missao-tdah', 'Corpo', 'Mente mapeada', 'concluir a missão "Avaliação de TDAH"', 'Agora você tem o mapa da própria cabeça.', 400, 1, (x) => x.missao('missao-tdah')],
   ['cinema-52', 'Laços', 'Cinema no Refúgio', '52 filmes ou episódios com a Lavinia', 'Um ano de sessões. O projetor já tem lugar marcado no sofá.', 400, 52, (x) => x.comLavi],
   ['hob-desafio', 'Laços', 'Promessa do ano', 'bater um desafio do ano em Hobbies', 'Você disse que ia fazer, e fez. Escolha a capa deste troféu.', 300, 1, (x) => x.hobBatidos],
   ['sessao-a-dois', 'Laços', 'Sessão a dois', '10 filmes ou episódios com a Lavinia', 'O projetor velho, um cobertor e a Lavinia rindo das cenas.', 200, 10, (x) => x.comLavi],
@@ -90,6 +96,8 @@ export function avaliarConquistas(c) {
     lancDias: new Set(c.lancDatas.filter(depois)).size,
     detoxRecorde: c.detoxRecorde || 0, diarioDias: (c.diarioDias || []).filter(depois),
     cadernoPags: (c.cadernoDatas || []).filter(depois).length,
+    treinosN: (c.treinos || []).filter((t) => !t.excluido && depois(t.data)).length, semanasPeso: c.semanasPeso || 0,
+    missao: (id) => ((c.missoesSaude || []).some((m) => m.id === id && !m.excluido && m.concluidaEm && depois(m.concluidaEm)) ? 1 : 0),
     hobBatidos: (c.hobDesafios || []).filter((d) => c.leituras.filter((l) => !l.excluido && l.status === 'concluido' && (l.fim || '').startsWith(d.ano) && depois(l.fim) && (!d.tipo || l.tipo === d.tipo) && (!d.comLavinia || l.comLavinia)).length >= d.alvo).length, desafioRecorde: c.desafioRecorde || 0,
     metasCaixa: c.metas.filter((m) => !m.excluido && m.fonte === 'caixinha' && depois(m.concluidaEm)).length
   };

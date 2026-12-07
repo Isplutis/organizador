@@ -30,6 +30,7 @@ import { garantirEstudos } from './servicos/estudos-servico.js';
 import { garantirFinancas } from './servicos/fin-servico.js';
 import { garantirCasa } from './servicos/casa-servico.js';
 import NoJogo from './modulos/no-jogo.js';
+import Treino from './modulos/treino.js';
 import * as LUA from './servicos/lua-servico.js';
 import { iniciarCripto } from './servicos/cripto-servico.js';
 
@@ -56,7 +57,7 @@ const MODULOS = {
   hobbies:    { titulo: 'Hobbies', jogo: 'Projetor da vila', comp: Estudos, props: { fixa: 'leit' } },
   estudos:    { titulo: 'Evolução', jogo: 'Registro do sobrevivente', comp: Estudos }, // módulo completo (busca e endereços antigos)
   saude:      { titulo: 'Saúde', jogo: 'Enfermaria', comp: Saude }, // Água e Sono
-  treino:     { titulo: 'Treino', jogo: 'Campo de treino', comp: EmBreve('treino') },
+  treino:     { titulo: 'Treino', jogo: 'Campo de treino', comp: Treino },
   lua:        { titulo: 'Lua', jogo: 'Canil da Farejadora', comp: Lua }, // pet: passeios, saúde, rotina, vet
   viagens:    { titulo: 'Viagens', jogo: 'Rumo ao mar', comp: EmBreve('viagens') },
   casa:       { titulo: 'Casa', jogo: 'Tarefas do lar', comp: Casa }, // vira Chamados na Fase 2

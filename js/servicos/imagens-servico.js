@@ -6,7 +6,7 @@ import { Modal, avisar } from '../ui.js';
 
 export const imagensVivas = () => vivo(async () => Object.fromEntries((await db.jImagens.toArray()).filter((x) => !x.excluido && x.src).map((x) => [x.id, x.src])), {});
 
-function reduzir(arquivo, lado = 900) {
+export function reduzir(arquivo, lado = 900) {
   return new Promise((ok, erro) => {
     const url = URL.createObjectURL(arquivo), img = new Image();
     img.onload = () => {

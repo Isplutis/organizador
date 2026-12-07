@@ -2,7 +2,7 @@
 import { computed } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
 import { avisar, confirmar } from '../ui.js';
-import { ESTRUTURAS, ESTRUTURA_INFO, CUSTO_NIVEL, AREAS } from './config.js';
+import { ESTRUTURAS, ESTRUTURA_INFO, CUSTO_NIVEL, custoEstrutura, AREAS } from './config.js';
 import * as J from './jogo-servico.js';
 
 const RN = Object.fromEntries(Object.values(AREAS).map((a) => [a.recurso, a.rnome]));
@@ -14,7 +14,7 @@ export default {
       const us = (await db.unidades.toArray()).filter((u) => !u.excluido);
       return ds.filter((d) => { const at = us.filter((u) => u.disciplinaId === d.id && u.atividade?.maximo > 0 && u.atividade?.obtido != null); const ob = d.prova.obtido + at.reduce((a, u) => a + u.atividade.obtido, 0), mx = d.prova.maximo + at.reduce((a, u) => a + u.atividade.maximo, 0); return mx > 0 && ob / mx >= 0.6; }).length; }, 0);
     const lista = computed(() => Object.entries(ESTRUTURAS).filter(([k, x]) => !x.requer || props.E.estruturas[k]?.nivel > 0 || (x.requer === 'disciplina' && aprovadas.value > 0)).map(([k, x]) => {
-      const st = props.E.estruturas[k], n = st.nivel, prox = n < 3 ? CUSTO_NIVEL[n] : null;
+      const st = props.E.estruturas[k], n = st.nivel, prox = n < 3 ? custoEstrutura(props.E, k, n) : null;
       return { k, nome: x.nome, n, danificada: st.danificada, lore: ESTRUTURA_INFO[k].lore, agora: n ? ESTRUTURA_INFO[k].efeito(n) : 'ainda não construída', depois: n < 3 ? ESTRUTURA_INFO[k].efeito(n + 1) : null,
         custo: prox ? x.custo.map((r) => ({ r, nome: RN[r], v: prox, falta: Math.max(0, prox - props.E.recursos[r]) })) : [], pode: J.podeConstruir(props.E, k), conserto: J.custoConserto(props.E, k) };
     }));

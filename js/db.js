@@ -77,6 +77,8 @@ db.version(23).stores({ fPlanos: 'id', fInvest: 'id' });
 db.version(24).stores({ dHabitos: 'id', dRecaidas: 'id, habitoId, data', dTela: 'id', dOcorr: 'id, data' });
 // v25: Estudos (Fase 5): tarefas de estudo, caderno (páginas com perguntas de revisão), materiais/links, desafio diário de xadrez, sessões de foco
 db.version(25).stores({ eTarefas: 'id, data', eNotas: 'id, data', eMat: 'id, trilha', eDesafio: 'id', eFoco: 'id, data' });
+// v26: Saúde (peso, medidas, fotos cifradas, ficha SOS clara + ficha privada cifrada, consultas, sintomas e exames cifrados, missões) e Treino (treinos, fichas)
+db.version(26).stores({ sPeso: 'id', sMedidas: 'id', sFotos: 'id, mes', sFicha: 'id', sConsultas: 'id, data', sSintomas: 'id, data', sExames: 'id, data', sMissoes: 'id', tTreinos: 'id, data', tFichas: 'id' });
 // IMPORTANTE: novas versões só ACRESCENTAM tabelas/campos. Nada é apagado ao atualizar o app.
 }
 esquema(db); esquema(dbCru);

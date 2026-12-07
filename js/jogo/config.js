@@ -32,15 +32,18 @@ export const ESTRUTURAS = {
   biblioteca: { nome: 'Biblioteca', custo: ['conhecimento', 'comida'] },
   canil: { nome: 'Canil da Lua', custo: ['laco', 'sucata'] },
   muralha: { nome: 'Muralha', custo: ['sucata', 'comida'] },
+  campo: { nome: 'Campo de treino', custo: ['agua', 'sucata'] }, // Fase 7: cada treino rende mais
   arquivo: { nome: 'Sala do Arquivo', custo: ['conhecimento', 'sucata'], requer: 'disciplina' } // Fase 6: liberada por disciplina da Pós aprovada (60%+)
 };
-export const CUSTO_NIVEL = [60, 150, 300];               // de cada um dos dois recursos
+export const CUSTO_NIVEL = [60, 150, 300];
+// Fase 7: com a ficha médica completa (Saúde › Médico), a Enfermaria custa 25% menos
+export const custoEstrutura = (E, k, n) => Math.round(CUSTO_NIVEL[n] * (k === 'enfermaria' && E?.fichaCompleta ? 0.75 : 1));               // de cada um dos dois recursos
 export const CONSERTO = 0.3;                              // fração do custo do nível, em Sucata
 // Efeitos por nível (índice 0 = sem a estrutura)
 export const EFEITO = {
   horta: [0, 0.1, 0.2, 0.3], filtro: [0, 0.1, 0.2, 0.3], biblioteca: [0, 0.1, 0.2, 0.3],
   enfermaria: [0, 0.25, 0.35, 0.5], oficina: [0, 0.25, 0.5, 0.75], canil: [0, 0.02, 0.04, 0.06],
-  muralha: [0, 1, 1, 2], gerador: [0, 1, 2, 3], arquivo: [0, 0.5, 1, 1.5]
+  muralha: [0, 1, 1, 2], gerador: [0, 1, 2, 3], arquivo: [0, 0.5, 1, 1.5], campo: [0, 0.1, 0.2, 0.3]
 };
 
 export const REGIOES = ['O Vale', 'Rodovia Morta', 'Cidade Afundada', 'Floresta Silenciosa', 'O Hospital', 'Zona Ferrugem', 'Metrô', 'Deserto de Vidro', 'Porto Cinza', 'Serra do Sinal'];
@@ -105,6 +108,7 @@ export const TOME_REGIAO = (r) => (r < 3 ? ['m1', 'm1', 'm1'] : r < 6 ? ['m1', '
 
 // ---------- Refúgio: lore e descrição dos efeitos ----------
 export const ESTRUTURA_INFO = {
+  campo: { lore: 'Um terreno limpo atrás da torre, com troncos para levantar e cordas para pular. A milícia treina aqui.', efeito: (n) => `+${[0, 10, 20, 30][n]}% de XP e Água por treino` },
   arquivo: { lore: 'Prateleiras com os manuais do Instituto que você já domina. Só abre para quem passou na prova.', efeito: (n) => `+${[0, 50, 100, 150][n]}% de Conhecimento por página do caderno` },
   horta: { lore: 'Terra boa ao pé da torre. O que nasce aqui não precisa ser saqueado.', efeito: (n) => `+${[0, 10, 20, 30][n]}% de Comida` },
   filtro: { lore: 'Areia, carvão e paciência: água limpa todo dia.', efeito: (n) => `+${[0, 10, 20, 30][n]}% de Água` },

@@ -1,132 +1,132 @@
 /* GERADO por ferr/areas_css.py (Fase 6): troca o roxo/azul antigo pelo âmbar do jogo nas áreas da Mochila. Não editar à mão. */
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .duo-hist span.feito.x { background: #F2A24A !important; color: #14100A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .grafico-rating i { background: #F2A24A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .barra-prog i { background: linear-gradient(90deg, var(--azul, #F2A24A), var(--acento)) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .cx.dica { box-shadow: inset 0 0 0 4px #F2A24A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .btn-feito:hover { background: rgba(242, 162, 74,.12) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .rs-dia.sel { background: rgba(242, 162, 74,.10) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .mini-anel.teste { background: conic-gradient(rgba(242, 162, 74,.55) calc(var(--p) * 1%), #2E3331 0) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .rs-cab { border: 1px solid rgba(242, 162, 74, .25) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .rs .btn-st.f.on { color: #14100A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .rs .linha.ok { border-color: rgba(242, 162, 74, .25) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .rs-fiz { color: #14100A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .duo-hist span.feito.x { background: #F2A24A !important; color: #14100A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .grafico-rating i { background: #F2A24A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .barra-prog i { background: linear-gradient(90deg, var(--azul, #F2A24A), var(--acento)) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .cx.dica { box-shadow: inset 0 0 0 4px #F2A24A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .btn-feito:hover { background: rgba(242, 162, 74,.12) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .rs-dia.sel { background: rgba(242, 162, 74,.10) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .mini-anel.teste { background: conic-gradient(rgba(242, 162, 74,.55) calc(var(--p) * 1%), #2E3331 0) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .rs-cab { border: 1px solid rgba(242, 162, 74, .25) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .rs .btn-st.f.on { color: #14100A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .rs .linha.ok { border-color: rgba(242, 162, 74, .25) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .rs-fiz { color: #14100A !important; }
 main.tela-rotina .seg-visao button.ativo { color: #14100A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .rh .cel.h4 { background: #F2A24A !important; color: #14100A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .rh .cel.h3 { background: #B9772F !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .rh .cel.h2 { background: #6B4519 !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .rh .cel.andamento { background: rgba(242, 162, 74, .12) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .rh .h4 { background: #F2A24A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .rh .h3 { background: #B9772F !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .rh .h2 { background: #6B4519 !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .rh-resumo { border: 1px solid rgba(242, 162, 74, .25) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .rh-dia { border-color: rgba(242, 162, 74, .25) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .rh-ico.f, main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .rh-ico.o { color: #14100A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .rh-abrir { border-color: rgba(242, 162, 74, .25) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .rh-mini i.andamento { background: rgba(242, 162, 74, .12) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .rh .cel.h4 { background: #F2A24A !important; color: #14100A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .rh .cel.h3 { background: #B9772F !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .rh .cel.h2 { background: #6B4519 !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .rh .cel.andamento { background: rgba(242, 162, 74, .12) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .rh .h4 { background: #F2A24A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .rh .h3 { background: #B9772F !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .rh .h2 { background: #6B4519 !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .rh-resumo { border: 1px solid rgba(242, 162, 74, .25) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .rh-dia { border-color: rgba(242, 162, 74, .25) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .rh-ico.f, main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .rh-ico.o { color: #14100A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .rh-abrir { border-color: rgba(242, 162, 74, .25) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .rh-mini i.andamento { background: rgba(242, 162, 74, .12) !important; }
 main.tela-rotina .chip.ativo { background: rgba(242, 162, 74, .12) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .rc-aviso { border-color: rgba(242, 162, 74, .25) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .rc-card.aberto { border-color: rgba(242, 162, 74, .25) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .rc-barra.t2 i { background: #B9772F !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .rc-dow .t4 { background: #F2A24A !important; color: #14100A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .rc-dow .t3 { background: #B9772F !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .rc-dow .t2 { background: #6B4519 !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .rc-quad .ok { background: #F2A24A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .rc-quad .parc { background: #B9772F !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .rc-faixa.emdia { background: rgba(242, 162, 74, .12) !important; border-color: #B9772F !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .rc-faixa.emdia .rc-ico-g { background: #F2A24A !important; color: #14100A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .rc-card.emdia { border-color: #B9772F !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .rc-aviso { border-color: rgba(242, 162, 74, .25) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .rc-card.aberto { border-color: rgba(242, 162, 74, .25) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .rc-barra.t2 i { background: #B9772F !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .rc-dow .t4 { background: #F2A24A !important; color: #14100A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .rc-dow .t3 { background: #B9772F !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .rc-dow .t2 { background: #6B4519 !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .rc-quad .ok { background: #F2A24A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .rc-quad .parc { background: #B9772F !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .rc-faixa.emdia { background: rgba(242, 162, 74, .12) !important; border-color: #B9772F !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .rc-faixa.emdia .rc-ico-g { background: #F2A24A !important; color: #14100A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .rc-card.emdia { border-color: #B9772F !important; }
 main.tela-rotina { --acento: #F2A24A !important; --acento-texto: #14100A !important; }
 main.tela-rotina .dias-alarme button.on { color: #14100A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .rot-aj-btn:hover { border-color: #B9772F !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .rot-aj-btn:hover { border-color: #B9772F !important; }
 main.tela-rotina .fab { color: #14100A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .aj-cab { background: linear-gradient(135deg, rgba(242, 162, 74, .12), #121A26) !important; border: 1px solid rgba(242, 162, 74, .25) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .aj-ico { background: #F2A24A !important; color: #14100A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .aj-busca:focus { border-color: #B9772F !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .aj-dias i.on { background: #B9772F !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .aj-pill { background: rgba(242, 162, 74, .12) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .aj-caixa { border-color: rgba(242, 162, 74, .25) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .aj-status { background: rgba(242, 162, 74, .12) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .aj-previa { background: rgba(242, 162, 74, .12) !important; border: 1px solid rgba(242, 162, 74, .25) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .rs-res-cab { border: 1px solid rgba(242, 162, 74, .25) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .rs-res-ico { background: #F2A24A !important; color: #14100A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .rs-tudo { background: rgba(242, 162, 74, .12) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .aj-cab { background: linear-gradient(135deg, rgba(242, 162, 74, .12), #121A26) !important; border: 1px solid rgba(242, 162, 74, .25) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .aj-ico { background: #F2A24A !important; color: #14100A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .aj-busca:focus { border-color: #B9772F !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .aj-dias i.on { background: #B9772F !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .aj-pill { background: rgba(242, 162, 74, .12) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .aj-caixa { border-color: rgba(242, 162, 74, .25) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .aj-status { background: rgba(242, 162, 74, .12) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .aj-previa { background: rgba(242, 162, 74, .12) !important; border: 1px solid rgba(242, 162, 74, .25) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .rs-res-cab { border: 1px solid rgba(242, 162, 74, .25) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .rs-res-ico { background: #F2A24A !important; color: #14100A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .rs-tudo { background: rgba(242, 162, 74, .12) !important; }
 main.tela-estudos .abas-seg button.ativo { color: var(--c-desenv, #F2A24A) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .estpos, main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .disc { --acento: #F2A24A !important; --acento-texto: #14100A !important; --azul: #F2A24A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .estpos .barra i, main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .disc .barra i { background: #F2A24A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .estpos .anel, main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .disc .anel { --c-rotina: #F2A24A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .estpos .anel { background: conic-gradient(#F2A24A calc(var(--p) * 1%), rgba(236, 230, 220, .08) 0) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .disc .anel { background: conic-gradient(#F2A24A calc(var(--p) * 1%), rgba(236, 230, 220, .08) 0) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .pos-hoje { background: linear-gradient(135deg, rgba(242, 162, 74, .14), #17141F) !important; border: 1px solid rgba(242, 162, 74, .2) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .pos-cron .cron { color: #FFE9CC !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .pos-play { background: #F2A24A !important; color: #14100A !important; box-shadow: 0 6px 18px rgba(242, 162, 74,.25) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .pos-play.rodando { background: rgba(236, 230, 220, .08) !important; color: #F2A24A !important; box-shadow: 0 0 0 2px #F2A24A inset !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .pos-continuar { background: rgba(242, 162, 74, .08) !important; border: 1px solid rgba(242, 162, 74, .2) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .pos-continuar small { color: #F2A24A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .pos-cont-ico { background: #F2A24A !important; color: #14100A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .pos-dia.ok .pos-col i { background: #F2A24A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .pos-dia.hoje small { color: #F2A24A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .pos-bar.pb-c i { background: #F2A24A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .estpos .status-plano.em-dia { background: rgba(242, 162, 74, .14) !important; color: #F2A24A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .estpos .cartao-disc.atual { border-color: #F2A24A !important; background: rgba(242, 162, 74, .08) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .pos-pend { border: 1px dashed rgba(242, 162, 74, .2) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .disc-cab { background: linear-gradient(135deg, rgba(242, 162, 74, .14), #17141F) !important; border: 1px solid rgba(242, 162, 74, .2) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .aula-q.on { background: #F2A24A !important; border-color: #F2A24A !important; color: #14100A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .aula-q.prox { border-color: #F2A24A !important; color: #FFE9CC !important; box-shadow: 0 0 0 2px rgba(242, 162, 74,.3) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .duo { --acento: #F2A24A !important; --acento-texto: #14100A !important; --azul: #F2A24A !important; --c-xz: #F2A24A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .duo .barra-prog i { background: #F2A24A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .duo .seg-visao button.ativo { background: #F2A24A !important; color: #14100A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .duo-fogo { border: 1px solid rgba(242, 162, 74, .2) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .duo-concluir.feito { background: rgba(242, 162, 74, .14) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .duo-anel { background: conic-gradient(var(--c-al) calc(var(--p) * 1%), rgba(236, 230, 220, .08) 0) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .uni-anel { background: conic-gradient(var(--c-al, #E59BF0) calc(var(--p) * 1%), rgba(236, 230, 220, .08) 0) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .xadrez { --acento: var(--c-xz, #F2A24A) !important; --azul: var(--c-xz, #F2A24A) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .xadrez .barra-prog i { background: var(--c-xz, #F2A24A) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .xadrez .chip.ativo { border-color: var(--c-xz, #F2A24A) !important; color: var(--c-xz, #F2A24A) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .xadrez .btn.primario { background: var(--c-xz, #F2A24A) !important; border-color: var(--c-xz, #F2A24A) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .x-menu button.ativo { border-color: var(--c-xz, #F2A24A) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .x-ab-card.dom { border-color: var(--c-xz, #F2A24A) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .x-dom i { background: var(--c-xz, #F2A24A) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .x-prox.hoje { background: var(--c-xz, #F2A24A) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .x-cont { color: var(--c-xz, #F2A24A) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .x-pl.t b { color: var(--c-xz, #F2A24A) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .l-duo { stroke: #F2A24A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .p-duo { fill: #F2A24A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .x-leg .duo { background: #F2A24A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .x-sem-c i { background: var(--c-xz, #F2A24A) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .cursos { --acento: #F2A24A !important; --acento-texto: #14100A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .cursos .fab, main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .estpos ~ .fab { background: #F2A24A !important; color: #14100A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .cur-card { border: 1px solid rgba(242, 162, 74, .2) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .cur-anel { background: conic-gradient(#F2A24A calc(var(--p) * 1%), rgba(236, 230, 220, .08) 0) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .cur-sit.ok { background: rgba(242, 162, 74, .14) !important; color: #F2A24A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .cur-vazio { border-color: rgba(242, 162, 74, .2) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .metas { --acento: #F2A24A !important; --acento-texto: #14100A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .metas .fab { background: #F2A24A !important; color: #14100A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .metas .seg-visao button.ativo { background: #F2A24A !important; color: #14100A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .met-card { border: 1px solid rgba(242, 162, 74, .2) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .met-est.ritmo, main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .met-est.concluida { background: rgba(242, 162, 74, .14) !important; color: #F2A24A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .met-barra i { background: #F2A24A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .hobbies { --acento: #F2A24A !important; --acento-texto: #14100A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .hobbies .fab { background: #F2A24A !important; color: #14100A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .hobbies .seg-visao button.ativo { background: #F2A24A !important; color: #14100A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .hob-resumo > div { background: linear-gradient(135deg, rgba(242, 162, 74, .14), #17141F) !important; border: 1px solid rgba(242, 162, 74, .2) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .hob-resumo b { color: #FFE9CC !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .hob-tipos button.ativo { border-color: #F2A24A !important; background: rgba(242, 162, 74, .14) !important; color: #FFE9CC !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .hob-card { border-left: 4px solid var(--hc, #F2A24A) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .hob-card.t-livro { --hc: #F2A24A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .hob-card.t-serie { --hc: #F2A24A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .rot-aj, main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .aj-pag { background: linear-gradient(160deg, rgba(242, 162, 74, .12) 0%, #141820 55%) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .dp-chips button, main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .dp-pular button { border: 1px solid rgba(242, 162, 74,.35) !important; background: rgba(242, 162, 74,.06) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .dp-chips button.on { background: linear-gradient(135deg, #F2A24A, #D98A35) !important; color: #14100A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .dp-ex { background: rgba(242, 162, 74,.08) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .rs-plano { border: 1px dashed rgba(242, 162, 74,.5) !important; color: #F2A24A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .dp-toggle { color: #F2A24A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .dp-h { background: rgba(242, 162, 74,.05) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .dp-prev { background: rgba(242, 162, 74,.10) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .rv-passos button.on { background: linear-gradient(135deg, rgba(195,177,225,.25), rgba(242, 162, 74,.15)) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .rv-passos button.ok b { color: #14100A !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .pz-nota { background: rgba(242, 162, 74,.12) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .rs-topo-fixo { border: 1px solid rgba(242, 162, 74,.55) !important; background: rgba(242, 162, 74,.08) !important; }
-main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque) .rs-topo-tit { color: #F2A24A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .estpos, main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .disc { --acento: #F2A24A !important; --acento-texto: #14100A !important; --azul: #F2A24A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .estpos .barra i, main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .disc .barra i { background: #F2A24A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .estpos .anel, main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .disc .anel { --c-rotina: #F2A24A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .estpos .anel { background: conic-gradient(#F2A24A calc(var(--p) * 1%), rgba(236, 230, 220, .08) 0) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .disc .anel { background: conic-gradient(#F2A24A calc(var(--p) * 1%), rgba(236, 230, 220, .08) 0) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .pos-hoje { background: linear-gradient(135deg, rgba(242, 162, 74, .14), #17141F) !important; border: 1px solid rgba(242, 162, 74, .2) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .pos-cron .cron { color: #FFE9CC !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .pos-play { background: #F2A24A !important; color: #14100A !important; box-shadow: 0 6px 18px rgba(242, 162, 74,.25) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .pos-play.rodando { background: rgba(236, 230, 220, .08) !important; color: #F2A24A !important; box-shadow: 0 0 0 2px #F2A24A inset !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .pos-continuar { background: rgba(242, 162, 74, .08) !important; border: 1px solid rgba(242, 162, 74, .2) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .pos-continuar small { color: #F2A24A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .pos-cont-ico { background: #F2A24A !important; color: #14100A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .pos-dia.ok .pos-col i { background: #F2A24A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .pos-dia.hoje small { color: #F2A24A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .pos-bar.pb-c i { background: #F2A24A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .estpos .status-plano.em-dia { background: rgba(242, 162, 74, .14) !important; color: #F2A24A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .estpos .cartao-disc.atual { border-color: #F2A24A !important; background: rgba(242, 162, 74, .08) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .pos-pend { border: 1px dashed rgba(242, 162, 74, .2) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .disc-cab { background: linear-gradient(135deg, rgba(242, 162, 74, .14), #17141F) !important; border: 1px solid rgba(242, 162, 74, .2) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .aula-q.on { background: #F2A24A !important; border-color: #F2A24A !important; color: #14100A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .aula-q.prox { border-color: #F2A24A !important; color: #FFE9CC !important; box-shadow: 0 0 0 2px rgba(242, 162, 74,.3) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .duo { --acento: #F2A24A !important; --acento-texto: #14100A !important; --azul: #F2A24A !important; --c-xz: #F2A24A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .duo .barra-prog i { background: #F2A24A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .duo .seg-visao button.ativo { background: #F2A24A !important; color: #14100A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .duo-fogo { border: 1px solid rgba(242, 162, 74, .2) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .duo-concluir.feito { background: rgba(242, 162, 74, .14) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .duo-anel { background: conic-gradient(var(--c-al) calc(var(--p) * 1%), rgba(236, 230, 220, .08) 0) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .uni-anel { background: conic-gradient(var(--c-al, #E59BF0) calc(var(--p) * 1%), rgba(236, 230, 220, .08) 0) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .xadrez { --acento: var(--c-xz, #F2A24A) !important; --azul: var(--c-xz, #F2A24A) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .xadrez .barra-prog i { background: var(--c-xz, #F2A24A) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .xadrez .chip.ativo { border-color: var(--c-xz, #F2A24A) !important; color: var(--c-xz, #F2A24A) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .xadrez .btn.primario { background: var(--c-xz, #F2A24A) !important; border-color: var(--c-xz, #F2A24A) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .x-menu button.ativo { border-color: var(--c-xz, #F2A24A) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .x-ab-card.dom { border-color: var(--c-xz, #F2A24A) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .x-dom i { background: var(--c-xz, #F2A24A) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .x-prox.hoje { background: var(--c-xz, #F2A24A) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .x-cont { color: var(--c-xz, #F2A24A) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .x-pl.t b { color: var(--c-xz, #F2A24A) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .l-duo { stroke: #F2A24A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .p-duo { fill: #F2A24A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .x-leg .duo { background: #F2A24A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .x-sem-c i { background: var(--c-xz, #F2A24A) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .cursos { --acento: #F2A24A !important; --acento-texto: #14100A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .cursos .fab, main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .estpos ~ .fab { background: #F2A24A !important; color: #14100A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .cur-card { border: 1px solid rgba(242, 162, 74, .2) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .cur-anel { background: conic-gradient(#F2A24A calc(var(--p) * 1%), rgba(236, 230, 220, .08) 0) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .cur-sit.ok { background: rgba(242, 162, 74, .14) !important; color: #F2A24A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .cur-vazio { border-color: rgba(242, 162, 74, .2) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .metas { --acento: #F2A24A !important; --acento-texto: #14100A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .metas .fab { background: #F2A24A !important; color: #14100A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .metas .seg-visao button.ativo { background: #F2A24A !important; color: #14100A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .met-card { border: 1px solid rgba(242, 162, 74, .2) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .met-est.ritmo, main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .met-est.concluida { background: rgba(242, 162, 74, .14) !important; color: #F2A24A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .met-barra i { background: #F2A24A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .hobbies { --acento: #F2A24A !important; --acento-texto: #14100A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .hobbies .fab { background: #F2A24A !important; color: #14100A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .hobbies .seg-visao button.ativo { background: #F2A24A !important; color: #14100A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .hob-resumo > div { background: linear-gradient(135deg, rgba(242, 162, 74, .14), #17141F) !important; border: 1px solid rgba(242, 162, 74, .2) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .hob-resumo b { color: #FFE9CC !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .hob-tipos button.ativo { border-color: #F2A24A !important; background: rgba(242, 162, 74, .14) !important; color: #FFE9CC !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .hob-card { border-left: 4px solid var(--hc, #F2A24A) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .hob-card.t-livro { --hc: #F2A24A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .hob-card.t-serie { --hc: #F2A24A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .rot-aj, main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .aj-pag { background: linear-gradient(160deg, rgba(242, 162, 74, .12) 0%, #141820 55%) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .dp-chips button, main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .dp-pular button { border: 1px solid rgba(242, 162, 74,.35) !important; background: rgba(242, 162, 74,.06) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .dp-chips button.on { background: linear-gradient(135deg, #F2A24A, #D98A35) !important; color: #14100A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .dp-ex { background: rgba(242, 162, 74,.08) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .rs-plano { border: 1px dashed rgba(242, 162, 74,.5) !important; color: #F2A24A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .dp-toggle { color: #F2A24A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .dp-h { background: rgba(242, 162, 74,.05) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .dp-prev { background: rgba(242, 162, 74,.10) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .rv-passos button.on { background: linear-gradient(135deg, rgba(195,177,225,.25), rgba(242, 162, 74,.15)) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .rv-passos button.ok b { color: #14100A !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .pz-nota { background: rgba(242, 162, 74,.12) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .rs-topo-fixo { border: 1px solid rgba(242, 162, 74,.55) !important; background: rgba(242, 162, 74,.08) !important; }
+main:is(.tela-rotina, .tela-diario, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino) .rs-topo-tit { color: #F2A24A !important; }
 main.tela-rotina { --az: #F2A24A !important; }
 main.tela-rotina .rs-et.c-lil { color: #F2A24A !important; }
 main.tela-rotina .rs-dia.sel { background: rgba(242, 162, 74, .14) !important; }

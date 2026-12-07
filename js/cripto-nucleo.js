@@ -16,7 +16,12 @@ export const CLAROS = {
   fPlanos: [],
   dOcorr: ['data'],
   fInvest: [],
-  diario: ['data']
+  diario: ['data'],
+  // Saúde (Fase 7): fotos, sintomas, exames e a parte privada da ficha ficam cifrados; a ficha SOS (id 'sos') e as consultas ficam claras
+  sFotos: ['data', 'mes'],
+  sSintomas: ['data'],
+  sExames: ['data'],
+  sFicha: ['tipo']
 };
 export const META_CIFRADA = new Set(['pluggyCfg']);
 const VAZIOS = { nome: '', descricao: '', valor: 0, moeda: 'BRL' };
@@ -37,7 +42,7 @@ export const deB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 function selar(obj) { const n = crypto.getRandomValues(new Uint8Array(24)); const ct = xchacha20poly1305(chave, n).encrypt(te.encode(JSON.stringify(obj))); const out = new Uint8Array(24 + ct.length); out.set(n); out.set(ct, 24); return b64(out); }
 function abrir(txt) { const u = deB64(txt); return JSON.parse(td.decode(xchacha20poly1305(chave, u.subarray(0, 24)).decrypt(u.subarray(24)))); }
 
-const alvo = (tabela, v) => tabela === 'meta' ? !!v && META_CIFRADA.has(v.chave) : !!CLAROS[tabela];
+const alvo = (tabela, v) => tabela === 'meta' ? !!v && META_CIFRADA.has(v.chave) : tabela === 'sFicha' ? !!v && v.id !== 'sos' : !!CLAROS[tabela]; // a ficha SOS fica legível (emergência)
 const claros = (tabela) => tabela === 'meta' ? ['chave', 'atualizadoEm'] : [...BASE, ...CLAROS[tabela]];
 export class FinancasBloqueada extends Error { constructor() { super('Finanças bloqueada: digite a senha para alterar'); } }
 

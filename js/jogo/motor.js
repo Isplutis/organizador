@@ -1,6 +1,6 @@
 // DEPOIS DA QUEDA — motor do jogo. Puro e determinístico: o mesmo histórico gera o mesmo estado em qualquer aparelho.
 // Entrada: dias (de fontes.js) + livro (eventos exclusivos do jogo: gastos, construções, consertos, descansos).
-import { AREAS, RECURSOS, XP, NIVEL, ATRIB, REC, MORAL, faixaMoral, NEGOC, FALHA, ESTRUTURAS, CUSTO_NIVEL, CONSERTO, EFEITO,
+import { AREAS, RECURSOS, XP, NIVEL, ATRIB, REC, MORAL, faixaMoral, NEGOC, FALHA, ESTRUTURAS, CUSTO_NIVEL, custoEstrutura, CONSERTO, EFEITO,
   POSTO_DIAS, POSTO_MORAL, BAU, DESCANSO_SEMANA, REGIOES, POSTOS_VALE, DESAFIO_POSTO, DESAFIO } from './config.js';
 
 // Número 0–1 estável a partir de um texto (mesmo sorteio em qualquer aparelho)
@@ -45,8 +45,8 @@ export function infoPosto(p) {
 const domingoDe = (s) => { const d = new Date(s + 'T12:00'); d.setDate(d.getDate() - d.getDay()); return d.toISOString().slice(0, 10); };
 // opcoes: { desafios: [{ posto, sub, data }], posSemanas: { 'domingo AAAA-MM-DD': minutos } | null, maquina: [{ nivel, data }] }
 export function simular(dias, livro = [], opcoes = {}) {
-  const { desafios = [], posSemanas = null, maquina = [], posConcluida = false } = opcoes;
-  const E = {
+  const { desafios = [], posSemanas = null, maquina = [], posConcluida = false, fichaCompleta = false } = opcoes;
+  const E = { fichaCompleta,
     xp: 0, atributos: Object.fromEntries(Object.keys(AREAS).map((k) => [k, 0])),
     recursos: Object.fromEntries(RECURSOS.map((r) => [r, 0])),
     estruturas: Object.fromEntries(Object.keys(ESTRUTURAS).map((k) => [k, { nivel: 0, danificada: false }])),
@@ -88,7 +88,7 @@ export function simular(dias, livro = [], opcoes = {}) {
     else if (l.tipo === 'ganho') for (const [r, v] of Object.entries(l.recursos || {})) ganhar(r, v);
     else if (l.tipo === 'construir' && ESTRUTURAS[l.estrutura]) {
       const st = E.estruturas[l.estrutura]; if (st.nivel >= 3) return;
-      const c = CUSTO_NIVEL[st.nivel]; for (const r of ESTRUTURAS[l.estrutura].custo) ganhar(r, -c);
+      const c = custoEstrutura(E, l.estrutura, st.nivel); for (const r of ESTRUTURAS[l.estrutura].custo) ganhar(r, -c);
       st.nivel++; ev(l.data, 'construcao', `${ESTRUTURAS[l.estrutura].nome} nível ${st.nivel}`);
     } else if (l.tipo === 'consertar' && ESTRUTURAS[l.estrutura]) {
       const st = E.estruturas[l.estrutura]; if (!st.danificada) return;
@@ -118,10 +118,12 @@ export function simular(dias, livro = [], opcoes = {}) {
       const area = AREAS[i.area] ? i.area : 'disciplina', rec = AREAS[area].recurso;
       let x = i.xp ?? (i.chamado ? XP.chamado[i.chamado] * (i.urgente ? XP.urgente : 1) : XP.rotina);
       if (area === 'foco') x *= 1 + ef('biblioteca');
+      if (i.treino) x *= 1 + ef('campo');
       let r = i.rec ?? (i.chamado ? REC.chamado[i.chamado] : i.passeio ? REC.passeio : REC.rotina);
       if (rec === 'comida') r *= 1 + ef('horta');
       if (rec === 'agua') r *= 1 + ef('filtro');
       if (String(i.id).startsWith('caderno|')) r *= 1 + ef('arquivo');
+      if (i.treino) r *= 1 + ef('campo');
       x = Math.round(x); r = Math.round(r);
       xpDia += x; E.atributos[area] += x; ganhar(rec, r);
       const chance = i.bau ? 1 : i.chamado ? BAU[i.chamado] : i.passeio ? BAU.passeio + ef('canil') : BAU.rotina;

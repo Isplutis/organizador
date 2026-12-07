@@ -27,7 +27,7 @@ const I = {
 export const AREAS_APP = [
   ['rotina', 'Rotina', '#7FCB9B'], ['diario', 'Diário', '#A8C97A'], ['metas', 'Metas', '#B49BE0'],
   ['evolucao', 'Evolução', '#C9A27A'], ['pos', 'Pós', '#8C9EF0'], ['cursos', 'Cursos', '#7FA8E0'], ['alemao', 'Alemão', '#E0C35B'],
-  ['xadrez', 'Xadrez', '#C9C2B3'], ['hobbies', 'Hobbies', '#E0A458'], ['saude', 'Saúde', '#E58A80'], ['treino', 'Treino', '#6FB3C8', 'em breve'],
+  ['xadrez', 'Xadrez', '#C9C2B3'], ['hobbies', 'Hobbies', '#E0A458'], ['saude', 'Saúde', '#E58A80'], ['treino', 'Treino', '#6FB3C8'],
   ['financas', 'Finanças', '#E6B85A'], ['lua', 'Lua', '#E2B6C4'], ['viagens', 'Viagens', '#5BC0BE', 'em breve'],
   ['casa', 'Casa', '#F5C542', 'fazer a triagem'], ['mais', 'Ajustes', '#A9A193']
 ];
