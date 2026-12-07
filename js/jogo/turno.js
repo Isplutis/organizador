@@ -202,9 +202,11 @@ export default {
     const ocsHoje = computed(() => (calc.value ? calc.value.ocorrencias(hoje).filter((o) => !o.a.agua).map((o) => ({ ...o, st: calc.value.status(o, hoje) })) : []));
     const missoes = computed(() => ocsHoje.value.map(missao));
     const turnoHoje = computed(() => {
-      const g = [['Manhã', []], ['Tarde', []], ['Noite', []], ['Ao longo do dia', []]];
-      for (const m of [...missoes.value].sort((a, b) => (a.hora || '99').localeCompare(b.hora || '99'))) {
-        const h = m.hora ? hm2(m.hora) : null; g[h == null ? 3 : h < 720 ? 0 : h < 1080 ? 1 : 2][1].push(m);
+      // sem horário no topo (organizadas por área e nome); com horário na linha do tempo
+      const g = [['Ao longo do dia', []], ['Manhã', []], ['Tarde', []], ['Noite', []]];
+      const ord = (a, b) => a.hora && b.hora ? a.hora.localeCompare(b.hora) : (a.area || '~').localeCompare(b.area || '~', 'pt') || a.real.localeCompare(b.real, 'pt');
+      for (const m of [...missoes.value].sort(ord)) {
+        const h = m.hora ? hm2(m.hora) : null; g[h == null ? 0 : h < 720 ? 1 : h < 1080 ? 2 : 3][1].push(m);
       }
       return g.filter((x) => x[1].length);
     });
