@@ -43,22 +43,24 @@ self.addEventListener('fetch', (e) => {
 // ---------- Notificações (v2.5.1): o servidor manda um push vazio; aqui buscamos o texto dos lembretes devidos ----------
 async function lerNotifCache(k, padrao) { try { const r = await (await caches.open('notif')).match('./' + k); return r ? await r.json() : padrao; } catch { return padrao; } }
 async function gravarNotifCache(k, v) { await (await caches.open('notif')).put('./' + k, new Response(JSON.stringify(v))); }
-async function mostrarDevidos() {
+async function mostrarDevidos(dados) {
   const cfg = await lerNotifCache('notif-cfg', null), vistos = await lerNotifCache('notif-vistos', []);
   let itens = [];
-  try {
+  // v2.5.4: o servidor manda o texto cifrado no próprio push; só busca em /push/devidos se vier vazio
+  try { const j = dados && dados.json(); if (Array.isArray(j?.itens)) itens = j.itens; } catch { /* push sem texto */ }
+  if (!itens.length) try {
     if (cfg?.url) { const r = await fetch(cfg.url + '/push/devidos', { headers: { 'X-Chave': cfg.chave || '' } }); if (r.ok) itens = (await r.json()).itens || []; }
   } catch { /* sem rede */ }
   const novos = itens.filter((x) => !vistos.includes(x.id));
   if (!novos.length) {
     // o navegador exige mostrar algo a cada push: só cai aqui se a busca falhar
-    if (!itens.length) return self.registration.showNotification('Depois da Queda', { body: 'Há um lembrete para você. Abra o app.', tag: 'lembrete', icon: './icones/icone-192.png', data: { url: 'refugio' } });
+    if (!itens.length) return self.registration.showNotification('Depois da Queda', { body: 'Lembrete do rádio: abra o app para ver.', tag: 'lembrete', icon: './icones/icone-192.png', data: { url: 'refugio' } });
     return;
   }
   for (const x of novos) await self.registration.showNotification(x.titulo || 'Depois da Queda', { body: x.corpo || '', tag: x.id, icon: './icones/icone-192.png', data: { url: x.url || 'refugio' } });
   await gravarNotifCache('notif-vistos', [...vistos, ...novos.map((x) => x.id)].slice(-200));
 }
-self.addEventListener('push', (e) => e.waitUntil(mostrarDevidos()));
+self.addEventListener('push', (e) => e.waitUntil(mostrarDevidos(e.data)));
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
   const destino = new URL('./#' + (e.notification.data?.url || 'refugio'), self.registration.scope).href;
