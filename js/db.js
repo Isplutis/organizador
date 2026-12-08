@@ -1,6 +1,6 @@
 // Banco local (IndexedDB) + utilitários compartilhados.
 import Dexie, { liveQuery } from '../lib/dexie.mjs';
-import { ref, onUnmounted, watch } from '../lib/vue.esm-browser.prod.js';
+import { ref, onUnmounted, watch, toRaw } from '../lib/vue.esm-browser.prod.js';
 import { middlewareCripto, versao as versaoCripto } from './cripto-nucleo.js';
 
 // db: uso normal (Finanças cifrada/decifrada automaticamente) · dbCru: dados como estão gravados (sincronização e backup)
@@ -89,6 +89,16 @@ db.version(29).stores({ wTarefas: 'id, status', wPlanos: 'id', wHoras: 'id, data
 }
 esquema(db); esquema(dbCru);
 db.use(middlewareCripto);
+// Proteção geral (v2.4.5): objetos reativos do Vue (Proxy) não podem ser gravados no IndexedDB (DataCloneError).
+// Antes de qualquer add/put (inclusive os gerados por update), converte para dados simples. Blob, Date etc. passam intactos.
+function semProxy(v) {
+  v = toRaw(v);
+  if (Array.isArray(v)) return v.map(semProxy);
+  if (v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype) { const o = {}; for (const k in v) o[k] = semProxy(v[k]); return o; }
+  return v;
+}
+const middlewareSemProxy = { stack: 'dbcore', name: 'semProxy', level: 100, create: (down) => ({ ...down, table: (nome) => { const t = down.table(nome); return { ...t, mutate: (req) => t.mutate(req.values && (req.type === 'add' || req.type === 'put') ? { ...req, values: req.values.map(semProxy) } : req) }; } }) };
+db.use(middlewareSemProxy); dbCru.use(middlewareSemProxy);
 
 export const uid = () => crypto.randomUUID();
 export const agora = () => new Date().toISOString();
