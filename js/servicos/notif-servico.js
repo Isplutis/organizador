@@ -81,6 +81,9 @@ export async function desativarAparelho() {
   try { localStorage.removeItem('notifAparelho'); } catch { /* */ }
 }
 export const testar = () => chamar('/push/teste', { id: idAparelho() });
+// Diagnóstico (v2.5.6): o que o servidor sabe (Cron rodando? lista de lembretes guardada? aparelhos?)
+export const estadoServidor = () => chamar('/push/estado');
+export async function reenviar() { const c = await lerCfg(); if (!c.ativo) await salvarCfg({ ...c, ativo: true }); await sincronizar(true); }
 
 // ---------- planejamento ----------
 const quando = (d, h) => new Date(d + 'T' + h + ':00').getTime();
@@ -155,18 +158,21 @@ export async function planejar(cfg) {
 }
 
 // envia a lista ao servidor só quando mudou (poupa o limite gratuito do Cloudflare)
-let ocupado = false;
-export async function sincronizar(forcar = false) {
-  if (ocupado) return; ocupado = true;
+// os envios entram em fila (um pedido não é mais descartado se outro estiver em andamento)
+let fila = Promise.resolve();
+export function sincronizar(forcar = false) { fila = fila.then(() => enviarPlano(forcar)); return fila; }
+async function enviarPlano(forcar) {
   try {
     const cfg = await lerCfg(); if (!(await servidor())) return;
     const itens = cfg.ativo ? await planejar(cfg) : [];
     const assin = JSON.stringify(itens);
     if (!forcar && LS('notifEnviado') === assin) return;
-    await chamar('/push/plano', { itens }); LS('notifEnviado', assin);
+    const r = await chamar('/push/plano', { itens }); LS('notifEnviado', assin);
+    LS('notifUltimo', { em: Date.now(), itens: r.itens ?? itens.length, erro: null });
     if (inscrito()) await guardarParaSW();
-  } catch { /* sem internet: tenta na próxima */ } finally { ocupado = false; }
+  } catch (e) { LS('notifUltimo', { em: Date.now(), itens: null, erro: String(e.message || e).slice(0, 160) }); }
 }
+export const ultimoEnvio = () => LS('notifUltimo');
 export function iniciarNotificacoes() {
   setTimeout(() => sincronizar(), 6000);
   setInterval(() => { if (document.visibilityState === 'visible') sincronizar(); }, 10 * 60e3);

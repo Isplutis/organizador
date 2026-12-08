@@ -1,5 +1,5 @@
 // Ajustes › Notificações (v2.5.1): ativar neste aparelho, testar, escolher lembretes e horários, silêncio.
-import { ref, reactive, onMounted } from '../../lib/vue.esm-browser.prod.js';
+import { ref, reactive, computed, onMounted } from '../../lib/vue.esm-browser.prod.js';
 import { avisar } from '../ui.js';
 import * as N from '../servicos/notif-servico.js';
 
@@ -18,9 +18,18 @@ export default {
     }
     async function desligar() { est.ocupado = true; await N.desativarAparelho(); est.ocupado = false; await carregar(); avisar('Notificações desligadas neste aparelho'); }
     async function testar() { est.ocupado = true; try { const r = await N.testar(); avisar(r.enviados ? 'Enviado: deve chegar em alguns segundos' : 'O servidor não encontrou este aparelho. Desligue e ative de novo.'); } catch (e) { avisar(e.message); } finally { est.ocupado = false; } }
+    const diag = ref(null), diagErro = ref(''), envio = ref(null);
+    async function verificar() {
+      est.ocupado = true; diagErro.value = '';
+      envio.value = N.ultimoEnvio();
+      try { diag.value = await N.estadoServidor(); } catch (e) { diag.value = null; diagErro.value = e.message; } finally { est.ocupado = false; }
+    }
+    async function reenviar() { est.ocupado = true; try { await N.reenviar(); await verificar(); avisar('Lista de lembretes reenviada'); } finally { est.ocupado = false; } }
+    const hhmm = (ms) => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+    const cronOk = computed(() => diag.value?.cron && diag.value.agora - diag.value.cron < 20 * 60e3);
     const irBanco = () => { sessionStorage.setItem('finAjAberto', '1'); emit('ir', 'financas'); };
     const fmt = (ms) => { const d = new Date(ms), hoje = new Date(); const dia = d.toDateString() === hoje.toDateString() ? 'hoje' : 'amanhã'; return dia + ' · ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
-    return { cfg, est, proximos, salvar, ativar, desligar, testar, irBanco, fmt, LEMBRETES: N.LEMBRETES, MINUTOS: N.MINUTOS };
+    return { envio, diag, diagErro, verificar, reenviar, hhmm, cronOk, cfg, est, proximos, salvar, ativar, desligar, testar, irBanco, fmt, LEMBRETES: N.LEMBRETES, MINUTOS: N.MINUTOS };
   },
   template: `
   <div class="cfg-pag pilha nt">
@@ -69,6 +78,19 @@ export default {
         <div v-for="p in proximos" :key="p.id" class="nt-l"><span><b>{{ p.titulo }}</b><small>{{ fmt(p.quando) }} · {{ p.corpo }}</small></span></div>
         <p v-if="!proximos.length" class="dica">Nada pendente para hoje e amanhã.</p>
         <p class="dica">Quando você cumpre a tarefa, o lembrete daquele dia some: a lista é refeita ao abrir e ao sair do app.</p>
+      </section>
+      <section v-if="est.servidor" class="nt-card">
+        <span class="tj-et" style="color:#B3AA9C">DIAGNÓSTICO DO SERVIDOR</span>
+        <p v-if="!diag && !diagErro" class="dica">Se o teste chega mas os lembretes não, toque em Verificar.</p>
+        <p v-if="diagErro" class="dica" style="color:#F3A39A">{{ diagErro }}</p>
+        <template v-if="diag">
+          <div class="nt-l"><span><b>{{ cronOk ? 'Cron funcionando ✓' : 'Cron sem sinal ✕' }}</b><small>{{ cronOk ? 'último sinal às ' + hhmm(diag.cron) : diag.cron ? 'último sinal às ' + hhmm(diag.cron) + ': parou. Confira o gatilho Cron no painel do Cloudflare' : 'nunca rodou: adicione o gatilho Cron "* * * * *" no painel (Configurações › Gatilhos). O sinal aparece a cada 15 min' }}</small></span></div>
+          <div class="nt-l"><span><b>{{ diag.lembretes ? diag.lembretes + ' lembretes guardados ✓' : 'Nenhum lembrete guardado ✕' }}</b><small>{{ diag.proximos.length ? 'próximo: ' + diag.proximos.map((p) => p.titulo + ' às ' + hhmm(p.quando)).join(' · ') : 'toque em Reenviar lembretes' }}</small></span></div>
+          <div class="nt-l"><span><b>{{ diag.aparelhos.length }} aparelho(s) inscrito(s)</b><small>{{ diag.aparelhos.join(', ') || 'ative neste aparelho acima' }}</small></span></div>
+          <div class="nt-l"><span><b>{{ envio && envio.erro ? 'Este aparelho não conseguiu enviar a lista ✕' : 'Lista enviada por este aparelho' }}</b><small>{{ !envio ? 'ainda não enviou: toque em Reenviar lembretes' : envio.erro ? hhmm(envio.em) + ' · ' + envio.erro : hhmm(envio.em) + ' · ' + envio.itens + ' lembretes' }}</small></span></div>
+          <div class="nt-l"><span><b>Último envio</b><small>{{ diag.ultimo ? hhmm(diag.ultimo.t) + ' · ' + diag.ultimo.titulos.join(', ') + ' · ' + diag.ultimo.n + ' aparelho(s)' : 'nenhum ainda' }}</small></span></div>
+        </template>
+        <div class="acoes"><button class="btn" :disabled="est.ocupado" @click="reenviar">Reenviar lembretes</button><span class="espaco"></span><button class="btn primario" :disabled="est.ocupado" @click="verificar">Verificar</button></div>
       </section>
     </template>
   </div>`
