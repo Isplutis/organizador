@@ -28,14 +28,14 @@ export const ROTINA_2027 = [
   { k: 'xadrez', nome: 'Xadrez (30 min)', modo: 'as', horas: [[[6], ['11:00']]], jn: 'Partida com Seu Tomás', lore: 'Seu Tomás, do Posto de Gasolina, só entrega mapas a quem lhe dá xeque-mate.', area: 'foco', parecidos: ['xadrez'] },
   { k: 'mapa', nome: 'Planejar a semana', modo: 'as', horas: [[[0], ['18:00']]], jn: 'Mapa da semana', lore: 'Antes de sair do Refúgio, todo batedor estuda o mapa: agenda, Expedição e cronograma da Pós.', area: 'disciplina', parecidos: ['planejar a semana'] },
   { k: 'separarlixo', nome: 'Deixar o lixo perto da porta', horas: [[[0, 2, 4], ['21:45']]], jn: 'Separar o lixo da ronda', lore: 'Deixe pronto à noite; de manhã a ronda já leva.', area: 'engenho' },
-  { k: 'duo', nome: 'Alemão e Xadrez (10 min)', horas: [[TODOS, ['22:15']]], jn: 'Frequência estrangeira', lore: 'O Farol também transmite em alemão, de um posto além-mar. Cada palavra é uma pista que os outros não ouvem.', area: 'foco', parecidos: ['duolingo', 'alemao'] },
+  { k: 'duo', nome: 'Alemão e Xadrez (10 min)', horas: [[TODOS, ['22:15']]], jn: 'Frequência e tabuleiro', lore: 'Um dia, a frequência estrangeira em alemão; no outro, uma partida com Seu Tomás. Dez minutos que abrem os caminhos do Vale.', area: 'foco', parecidos: ['duolingo', 'alemao'] },
   { k: 'luzes', nome: 'Apagar as luzes (celular fora do quarto)', modo: 'as', horas: [[TODOS, ['22:30']]], jn: 'Apagar as luzes', lore: 'Luz atrai os Ocos. Nenhuma tela acesa na torre.', area: 'disciplina', parecidos: ['celular fora', 'apagar as luzes'] },
   { k: 'ler', nome: 'Ler na cama', horas: [[TODOS, ['22:35']]], jn: 'Páginas à luz de vela', lore: 'Os livros que sobraram da biblioteca da cidade.', area: 'foco', parecidos: ['ler', 'leitura'] }
 ];
 
 // Regras para sugerir nome e lore a qualquer atividade (a primeira que casar com o nome vence)
 const REGRAS = [
-  ...ROTINA_2027.filter((r) => r.parecidos).map((r) => ({ p: r.parecidos, algum: true, jn: r.jn, lore: r.lore, area: r.area })),
+  ...ROTINA_2027.filter((r) => r.parecidos).sort((a, b) => (b.k === 'duo') - (a.k === 'duo')).map((r) => ({ p: r.parecidos, algum: true, jn: r.jn, lore: r.lore, area: r.area })),
   { p: ['passe', 'lua'], jn: 'Ronda com a Farejadora', lore: 'A Lua fareja o perímetro e avisa quando algo se move na Névoa.', area: 'laco' },
   { p: ['remedio', 'vitamina'], jn: 'Dose do curandeiro', lore: 'Remédio é raro depois da Queda. Quem tem, não desperdiça um dia.', area: 'vigor' },
   { p: ['agua'], jn: 'Encher o cantil', lore: 'Água limpa é a primeira moeda depois da Queda.', area: 'vigor' },

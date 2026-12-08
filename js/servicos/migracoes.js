@@ -58,5 +58,10 @@ export async function ajustesUnicos() {
     }
     // 10) "Puzzles de xadrez" sai do sorteio do Rádio (08/12): repetia o desafio diário, que só aparece nos dias de xadrez. Histórico fica.
     for (const c of await db.jChamados.toArray()) if (!c.excluido && c.ativo !== false && /^puzzles de xadrez$/i.test(c.nome || '')) await db.jChamados.update(c.id, { ativo: false, atualizadoEm: agora() });
+    // 11) Alemão e Xadrez (08/12): nome e lore no jogo falavam só de xadrez. Troca só se ainda for o texto automático.
+    for (const id of ['r27-duo', 'duolingo']) {
+      const a = await db.atividades.get(id);
+      if (a && !a.excluido && (!a.jogoNome || /tom[eéá]|partida|frequ[eê]ncia estrangeira/i.test(a.jogoNome))) await db.atividades.update(id, { jogoNome: 'Frequência e tabuleiro', jogoLore: 'Um dia, a frequência estrangeira em alemão; no outro, uma partida com Seu Tomás. Dez minutos que abrem os caminhos do Vale.', atualizadoEm: agora() });
+    }
   } catch (e) { console.error('ajustesUnicos', e); }
 }

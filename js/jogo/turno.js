@@ -10,6 +10,8 @@ import * as CH from './chamados-servico.js';
 import { opcoesTroca } from './radio.js';
 import ChamadosLista from './chamados-lista.js';
 import RadioGerenciar from './radio-gerenciar.js';
+import { usarOfensiva } from '../modulos/duo-ofensiva.js';
+import { DUO_IDS } from '../servicos/estudos-servico.js';
 import Rotina2027 from './rotina-2027-ui.js';
 import Refugio from './refugio.js';
 import Mercador from './mercador.js';
@@ -287,10 +289,11 @@ export default {
     // para as notificações (lembrete de Chamados e da Expedição): o que o Rádio sabe hoje
     watch(() => [radioHoje.value.filter((x) => !x.feito && !x.adiado).length + casaChamados.value.filter((m) => !m.feito).length, semana.value?.dom, semana.value ? semana.value.expedicao.filter((e) => e.feito < e.alvo).length : null],
       ([p, dom, f]) => { try { localStorage.setItem('notifJogo', JSON.stringify({ data: hoje, radioPend: p, expDom: dom, expFalta: f })); } catch { /* */ } }, { immediate: true });
+    const duoOf = usarOfensiva(), ehDuoM = (m) => DUO_IDS.includes(m.o.a.id);
     const radioTotal = computed(() => radioHoje.value.length + casaChamados.value.length + chamadosLua.value.length + urgTrab.value.length);
     const radioFeitos = computed(() => radioHoje.value.filter((x) => x.feito).length + casaChamados.value.filter((m) => m.feito).length);
     const irNotif = () => { sessionStorage.setItem('cfgSec', 'notif'); emit('ir', 'mais'); };
-    return { ciclo, irNotif, radioAba, irRadio, editarNoGerenciar, radioTotal, radioFeitos, som, alternarSom, datasEsp, nd, addData, removerData, especialHoje, relatorios, semana, ensaio: hoje < '2027-01-01', urgTrab, irTrab, casaChamados, missoesSaude, estante, mapaViajante, chamadosLua, irLua, estudoPend, irEstudo, lembrarPlano, nomeProx, irPlanejar, casaInfo, agora, turnoHoje, feitosHoje, nMissoes: computed(() => missoes.value.length), cumprir, focar, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, vocab, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
+    return { agoraMin, duoOf, ehDuoM, ciclo, irNotif, radioAba, irRadio, editarNoGerenciar, radioTotal, radioFeitos, som, alternarSom, datasEsp, nd, addData, removerData, especialHoje, relatorios, semana, ensaio: hoje < '2027-01-01', urgTrab, irTrab, casaChamados, missoesSaude, estante, mapaViajante, chamadosLua, irLua, estudoPend, irEstudo, lembrarPlano, nomeProx, irPlanejar, casaInfo, agora, turnoHoje, feitosHoje, nMissoes: computed(() => missoes.value.length), cumprir, focar, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, vocab, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
       E, jogo, diaN, faixaSem, faixaHoje, lavinia, LUA, recursos, posto, ultimo, descansoHoje, descansoValeu, dash, comecar, descansar, cfg, abrirCfg, salvarCfg, voltarApresentacao, MORAL, fmtData };
   },
   template: `
@@ -352,7 +355,7 @@ export default {
           <div v-for="g in turnoHoje" :key="g[0]" class="tj-per"><span class="tj-per-n">{{ g[0].toUpperCase() }}</span>
             <button v-for="m in g[1]" :key="m.id" class="tj-ms" :class="{ ok: m.feito, falhou: m.falhou }" :aria-label="m.real + (m.feito ? ' · feito (toque: não fiz)' : m.falhou ? ' · não fiz (toque: desmarcar)' : ' · toque: feito')" @click="ciclo(m)">
               <span class="tj-ck2">{{ m.feito ? '✓' : m.falhou ? '×' : '' }}</span>
-              <span class="tj-ms-t"><b><span v-if="semana && semana.prioridades.ids.includes(m.id)" class="tj-prio" title="Prioridade de hoje">★ </span>{{ m.nome }}</b><small>{{ m.real }}{{ m.hora ? ' · ' + m.hora : '' }}</small></span>
+              <span class="tj-ms-t"><b><span v-if="semana && semana.prioridades.ids.includes(m.id)" class="tj-prio" title="Prioridade de hoje">★ </span>{{ m.nome }}<span v-if="ehDuoM(m)" class="tj-fogo"> · 🔥 {{ duoOf.ofen.value }}</span></b><small>{{ m.real }}{{ m.hora ? ' · ' + m.hora : '' }}{{ ehDuoM(m) && !m.feito && agoraMin >= 1200 ? ' · não perca os ' + duoOf.ofen.value + ' dias' : '' }}</small></span>
             </button>
           </div>
         </section>

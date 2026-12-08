@@ -54,7 +54,7 @@ export const Desafio = {
   },
   template: `
   <section v-if="!diaX && !feito" class="es5-desafio feito">
-    <div class="f3-cab"><span class="tj-et">DESAFIO DO TOMÉ · DIAS DE XADREZ</span><b>{{ seq }} dia{{ seq === 1 ? '' : 's' }}</b></div>
+    <div class="f3-cab"><span class="tj-et">DESAFIO DO SEU TOMÁS · DIAS DE XADREZ</span><b>{{ seq }} dia{{ seq === 1 ? '' : 's' }}</b></div>
     <span>Hoje o Duolingo é Alemão: sem desafio. Próximo: <b>{{ proxTxt }}</b>. Dias de Alemão não quebram a sequência.</span>
     <div class="es5-7"><i v-for="d in ult7" :key="d.s" :class="{ ok: d.ok }" :title="d.s"></i><small>recorde {{ rec }}</small></div>
   </section>

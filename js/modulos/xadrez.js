@@ -13,6 +13,7 @@ import Tabuleiro from './xadrez-tabuleiro.js';
 import { Materiais, Desafio } from './estudos-materiais.js';
 import { Visualizador, Gravador, TreinoAbertura, TreinoPadrao } from './xadrez-pecas.js';
 import * as FR from '../servicos/frentes-servico.js';
+import Ofensiva from './duo-ofensiva.js';
 
 const SUBS = [['aberturas', '📖', 'Aberturas'], ['taticas', '⚔️', 'Mates e táticas'], ['partidas', '🗒️', 'Partidas'], ['progresso', '📈', 'Progresso'], ['materiais', '🔗', 'Materiais']];
 const TABS = [['hoje', 'Hoje'], ['partidas', 'Partidas'], ['taticas', 'Táticas'], ['aberturas', 'Aberturas'], ['analises', 'Análises']];
@@ -23,7 +24,7 @@ const fimDe = (lances, fen) => { const c = fen ? new Chess(fen) : new Chess(); l
 const fd = (d) => d ? d.split('-').reverse().join('/') : '';
 
 export default {
-  components: { Modal, Tabuleiro, Visualizador, Gravador, TreinoAbertura, TreinoPadrao, Materiais, Desafio },
+  components: { Modal, Tabuleiro, Visualizador, Gravador, TreinoAbertura, TreinoPadrao, Materiais, Desafio, Ofensiva },
   setup() {
     const sub = ref(TAB_DE[sessionStorage.getItem('xadrezSub')] ? sessionStorage.getItem('xadrezSub') : 'hoje');
     const irSub = (k) => { sub.value = k; sessionStorage.setItem('xadrezSub', k); tela.tipo = ''; window.scrollTo(0, 0); };
@@ -160,13 +161,14 @@ export default {
     <!-- HOJE -->
     <template v-if="sub==='hoje' && !tela.tipo">
       <section class="fz-hero xad">
-        <div class="fz-tl"><span class="tj-et">LANCES DO VELHO TOMÉ · RUMO A 800</span><span v-if="seqTaticas" class="fz-fogo">🎯 {{ seqTaticas }} {{ seqTaticas === 1 ? 'DIA' : 'DIAS' }}</span></div>
+        <div class="fz-tl"><span class="tj-et">LANCES DO SEU TOMÁS · RUMO A 800</span><span v-if="seqTaticas" class="fz-fogo">🎯 {{ seqTaticas }} {{ seqTaticas === 1 ? 'DIA' : 'DIAS' }}</span></div>
         <div class="fz-big"><b>{{ ratingAtual ? ratingAtual.v : '—' }}</b><span><b>Rating</b><small>{{ ratingAtual ? ratingAtual.src : 'busque suas partidas do Chess.com em Partidas' }}{{ difMes != null ? ' · ' + (difMes >= 0 ? '+' : '') + difMes + ' no mês' : '' }}</small></span></div>
         <span class="fz-bar"><i :style="{ width: pctMeta + '%' }"></i></span>
         <small class="fz-mut">Juramento de 2027: rating 800 no Chess.com (sonho 1.000). Marcos 600, 700 e 800 viram troféus.</small>
         <svg v-if="grafico.cc && grafico.cc.d" :viewBox="'0 0 ' + grafico.cc.W + ' ' + grafico.cc.H" class="fz-graf" role="img" aria-label="Rating do Chess.com"><path :d="grafico.cc.d" fill="none" stroke="#8FC27A" stroke-width="3"></path></svg>
       </section>
       <Desafio></Desafio>
+      <Ofensiva cor="xad"></Ofensiva>
       <section class="fz-card">
         <div class="fz-tl"><span class="tj-et xad">HOJE NO TABULEIRO</span><small>{{ [taticasHoje >= 10, !pendAb.length, analisarHoje].filter(Boolean).length }} de 3 · mais o Desafio acima</small></div>
         <div class="fz-t" :class="{ ok: taticasHoje >= 10 }"><button class="fz-ck" aria-label="Treinar táticas" @click="pendPad.length ? treinarPad(pendPad) : irSub('taticas')">{{ taticasHoje >= 10 ? '✓' : '' }}</button><span><b>10 táticas</b><small>{{ taticasHoje }} de 10 hoje{{ pendPad.length ? ' · ' + pendPad.length + ' para revisar' : '' }} · 7 dias seguidos = baú</small></span></div>

@@ -1222,3 +1222,9 @@ button.rd-l { cursor: pointer; }
 .nt-l.nt-sil .nt-faixa { order: 3; width: 100%; padding-top: 6px; }
 .nt-min { width: 104px; }
 .tj-dica-ciclo { display: block; margin: 6px 0 2px; font-size: 12px; color: #B3AA9C; }
+/* Ofensiva do Duolingo (v2.5.5) */
+.of-l { display: flex; align-items: center; gap: 14px; }
+.of-n { font: 800 30px 'Space Mono', monospace; color: #F2A24A; white-space: nowrap; }
+.of-l > span:last-child { display: flex; flex-direction: column; gap: 2px; }
+.of-l small { font-size: 12.5px; color: #B3AA9C; }
+.tj-fogo { font: 700 12px 'Space Mono', monospace; color: #F2A24A; white-space: nowrap; }

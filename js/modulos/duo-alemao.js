@@ -8,6 +8,7 @@ import Treino from './duo-treino.js';
 import { Materiais } from './estudos-materiais.js';
 import { db, vivo } from '../db.js';
 import * as FR from '../servicos/frentes-servico.js';
+import Ofensiva from './duo-ofensiva.js';
 import { somaDias as somaR } from '../servicos/rotina-servico.js';
 
 const SUBS = [['unidades', '📚', 'Unidades'], ['palavras', '🔤', 'Palavras'], ['treinar', '🎯', 'Treinar'], ['gramatica', '📐', 'Gramática'], ['diario', '📔', 'Diário'], ['progresso', '📈', 'Progresso'], ['materiais', '🔗', 'Materiais']];
@@ -18,7 +19,7 @@ const SUBTABS = { vocab: [['treinar', 'Revisar'], ['palavras', 'Lista'], ['diari
 const TAB_DE = { hoje: 'hoje', treinar: 'vocab', palavras: 'vocab', diario: 'vocab', gramatica: 'gramatica', imersao: 'imersao', materiais: 'imersao', unidades: 'trilha', progresso: 'trilha' };
 
 export default {
-  components: { Modal, Teclas, Falar, Artigo, EditorItem, CapturaRapida, Treino, Materiais },
+  components: { Modal, Teclas, Falar, Artigo, EditorItem, CapturaRapida, Treino, Materiais, Ofensiva },
   setup() {
     const idi = inject('idi'), duo = inject('duo', null);
     const sub = idi.subAlemao;
@@ -161,6 +162,7 @@ export default {
         <div class="fz-t" :class="{ ok: diarioHojeFeito }"><button class="fz-ck" @click="irSub('diario')" aria-label="Escrever a frase do dia">{{ diarioHojeFeito ? '✓' : '' }}</button><span><b>Frase do dia</b><small>{{ duo && duo.pdd.value ? 'use a palavra: ' + duo.pdd.value.termo + ' (' + duo.pdd.value.traducao + ')' : 'escreva 1 frase com uma palavra nova' }}</small></span></div>
         <div class="fz-t" :class="{ ok: imHoje >= 15 }"><button class="fz-ck" @click="novaIm" aria-label="Registrar imersão">{{ imHoje >= 15 ? '✓' : '' }}</button><span><b>15 min de imersão</b><small>{{ imHoje ? imHoje + ' min hoje' : 'podcast, série, música ou leitura' }}</small></span></div>
       </section>
+      <Ofensiva cor="ale"></Ofensiva>
       <section class="fz-card">
         <div class="fz-tl"><span class="tj-et ale">SEMANA · MINUTOS EM ALEMÃO</span><b class="fz-num">{{ Math.floor(totSemana / 60) }}h {{ String(totSemana % 60).padStart(2, '0') }}</b></div>
         <div class="fz-sem"><div v-for="x in semanaMin" :key="x.d" :class="{ hoje: x.hoje }"><span><i :style="{ height: Math.max(4, x.min / mxSemana * 100) + '%' }" :class="{ on: x.min }"></i></span><small>{{ x.l }}</small></div></div>
@@ -292,10 +294,11 @@ export default {
         <div v-if="plano && plano.ritmo != null" class="fz-l"><span>Seu ritmo (90 dias)</span><b :class="plano.noRitmo ? 'fz-ok' : 'fz-al'">{{ plano.ritmo >= 0 ? '+' : '' }}{{ String(plano.ritmo).replace('.', ',') }}/mês</b></div>
         <small class="fz-mut">O Juramento "Score 30" em Metas conta sozinho por aqui. Próximo baú de vocabulário: {{ proxMarco }} palavras dominadas ({{ idi.est.value.dominados }} agora).</small>
       </section>
+      <Ofensiva cor="ale"></Ofensiva>
       <section v-if="duo" class="fz-card">
-        <span class="tj-et ale">OFENSIVA · ÚLTIMOS 14 DIAS</span>
+        <span class="tj-et ale">ÚLTIMOS 14 DIAS</span>
         <div class="fz-hist"><button v-for="h in duo.hist.value" :key="h.s" :class="{ feito: h.feito, x: h.xadrez, hoje: h.hoje }" :disabled="!(h.hoje || h.s === duo.ontem.value)" :title="h.tit" @click="duo.alternarDia(h)">{{ h.l }}</button></div>
-        <small class="fz-mut">🔥 {{ duo.ofen.value }} dias · recorde {{ duo.recorde.value }} · hoje e ontem podem ser ajustados (toque).</small>
+        <small class="fz-mut">Hoje e ontem podem ser ajustados (toque). X = dia de xadrez.</small>
       </section>
       <div class="bx-resumo">
         <div class="mini-cartao"><small>Palavras</small><b class="num">{{ idi.est.value.palavras }}</b><small class="suave">{{ idi.est.value.frases }} frases · {{ idi.est.value.erros }} erros</small></div>

@@ -7,6 +7,7 @@ import * as H from '../servicos/estudos-hub.js';
 import * as R from '../servicos/rotina-servico.js';
 import { calcProprio } from '../jogo/jogo-servico.js';
 import { areaDe } from '../jogo/fontes.js';
+import Ofensiva from './duo-ofensiva.js';
 
 const hm = (m) => { m = Math.round(m || 0); return m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? String(m % 60).padStart(2, '0') : '') : m + ' min'; };
 const mmss = (s) => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
@@ -20,7 +21,7 @@ function bip() {
 }
 
 export default {
-  components: { Modal },
+  components: { Modal, Ofensiva },
   emits: ['ir', 'tela'],
   setup(_, { emit }) {
     const est = inject('est');
@@ -200,6 +201,7 @@ export default {
     <!-- ================= painel ================= -->
     <template v-if="!tela">
       <button v-if="pomo" class="es5-ativa" @click="ir('sessao')"><span>⏱ Sessão em andamento · {{ relogio && relogio.alvo }}</span><b>{{ relogio && relogio.txt }}</b></button>
+      <Ofensiva cor=""></Ofensiva>
       <section class="f3-card"><div class="f3-cab"><span class="tj-et">HOJE NO ESTUDO</span><button class="fc-link" @click="nova.aberto = !nova.aberto">+ tarefa</button></div>
         <div v-if="nova.aberto" class="es5-nova">
           <input v-model="nova.t" placeholder="Ex.: terminar a Unidade 3" aria-label="Nova tarefa de estudo" @keyup.enter="addTarefa">
