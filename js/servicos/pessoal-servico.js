@@ -97,7 +97,7 @@ export function calcularMetas(metas, ctx) {
 export async function salvarLeitura(l) {
   const base = { titulo: l.titulo.trim(), tipo: l.tipo, status: l.status, detalhe: (l.detalhe || '').trim(), link: (l.link || '').trim(),
     paginas: l.tipo === 'livro' ? (l.paginas || null) : null, paginaAtual: l.tipo === 'livro' ? (l.paginaAtual || 0) : null,
-    horas: (l.tipo === 'filme' || l.tipo === 'serie') && +l.horas > 0 ? Math.round(+l.horas * 10) / 10 : null, comLavinia: !!l.comLavinia,
+    horas: (l.tipo === 'filme' || l.tipo === 'serie') && +l.horas > 0 ? Math.round(+l.horas * 60) / 60 : null, comLavinia: !!l.comLavinia,
     nota: l.status === 'concluido' ? (l.nota || null) : null, comentario: l.status === 'concluido' ? (l.comentario || '').trim().slice(0, 280) : '', atualizadoEm: agora(), excluido: false };
   const atual = l.id ? await db.pLeituras.get(l.id) : null;
   if (l.status === 'andamento' && !atual?.inicio) base.inicio = hojeStr();

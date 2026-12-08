@@ -3,6 +3,7 @@ import { reactive, ref, computed } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
 import { avisar, confirmar, Modal } from '../ui.js';
 import * as P from '../servicos/pessoal-servico.js';
+import { lerHoras, fmtHoras } from '../servicos/estudos-servico.js';
 import { imagensVivas, ImagemPicker } from '../servicos/imagens-servico.js';
 
 const ICO = { livro: '📚', filme: '🎬', serie: '📺', curso: '🎓', lugar: '📍', outro: '✨' };
@@ -22,13 +23,14 @@ export default {
       .sort((a, b) => status.value === 'concluido' ? (b.fim || '').localeCompare(a.fim || '') : (b.atualizadoEm || '').localeCompare(a.atualizadoEm || '')));
     const ed = reactive({ aberto: false, v: {} });
     function novo() { Object.assign(ed, { aberto: true, v: { titulo: '', tipo: tipo.value || 'livro', status: status.value === 'concluido' ? 'concluido' : status.value, detalhe: '', link: '', paginas: '', paginaAtual: '', nota: 0, comentario: '' } }); }
-    function editar(l) { Object.assign(ed, { aberto: true, v: { horas: l.horas ? String(l.horas).replace('.', ',') : '', comLavinia: !!l.comLavinia, id: l.id, titulo: l.titulo, tipo: l.tipo, status: l.status, detalhe: l.detalhe || '', link: l.link || '', paginas: l.paginas ? String(l.paginas) : '', paginaAtual: l.paginaAtual ? String(l.paginaAtual) : '', nota: l.nota || 0, comentario: l.comentario || '' } }); }
+    function editar(l) { Object.assign(ed, { aberto: true, v: { horas: fmtHoras(l.horas), comLavinia: !!l.comLavinia, id: l.id, titulo: l.titulo, tipo: l.tipo, status: l.status, detalhe: l.detalhe || '', link: l.link || '', paginas: l.paginas ? String(l.paginas) : '', paginaAtual: l.paginaAtual ? String(l.paginaAtual) : '', nota: l.nota || 0, comentario: l.comentario || '' } }); }
     async function salvar() {
       const v = ed.v;
       if (!v.titulo.trim()) return avisar('Informe o título');
       const paginas = v.paginas ? parseInt(v.paginas, 10) : null, paginaAtual = v.paginaAtual ? parseInt(v.paginaAtual, 10) : 0;
       if (v.tipo === 'livro' && paginas && paginaAtual > paginas) return avisar('Página atual maior que o total');
-      await P.salvarLeitura({ ...v, paginas, paginaAtual, horas: parseFloat(String(v.horas || '').replace(',', '.')) || null }); ed.aberto = false; avisar('Salvo');
+      const horas = lerHoras(v.horas); if (Number.isNaN(horas)) return avisar('Horas: use 1h50min, 50min ou 2,5');
+      await P.salvarLeitura({ ...v, paginas, paginaAtual, horas }); ed.aberto = false; avisar('Salvo');
     }
     async function excluir() { if (!(await confirmar({ titulo: `Excluir “${ed.v.titulo}”?`, ok: 'Excluir', perigo: true }))) return; await P.excluirLeitura(ed.v.id); ed.aberto = false; avisar('Excluído'); }
     const pg = reactive({ aberto: false, l: null, valor: '' });
@@ -125,7 +127,7 @@ export default {
       </div>
       <div v-if="ed.v.status==='concluido'" class="campo"><span>Nota</span><div class="estrelas-ed"><button v-for="n in 5" :key="n" :class="{ on: n <= ed.v.nota }" :aria-label="n + ' estrelas'" @click="ed.v.nota = ed.v.nota===n ? 0 : n">★</button></div></div>
       <label v-if="ed.v.status==='concluido'" class="campo">Por que essa nota? (opcional) <textarea v-model="ed.v.comentario" maxlength="280" rows="3" placeholder="Uma frase curta sobre o que achou"></textarea><small class="suave">{{ (ed.v.comentario || '').length }}/280</small></label>
-      <label v-if="ed.v.tipo==='filme' || ed.v.tipo==='serie'" class="campo">Horas assistidas (opcional) <input v-model="ed.v.horas" inputmode="decimal" placeholder="Ex.: 2,5"></label>
+      <label v-if="ed.v.tipo==='filme' || ed.v.tipo==='serie'" class="campo">Horas assistidas (opcional) <input v-model="ed.v.horas" placeholder="Ex.: 1h50min"></label>
       <label v-if="['filme','serie','livro','lugar','outro'].includes(ed.v.tipo)" class="campo campo-check"><input v-model="ed.v.comLavinia" type="checkbox"> Com a Lavinia</label>
       <label class="campo">Link (opcional) <input v-model="ed.v.link" inputmode="url"></label>
       <div class="acoes"><button v-if="ed.v.id" class="btn perigo" @click="excluir">Excluir</button><span class="espaco"></span><button class="btn" @click="ed.aberto=false">Cancelar</button><button class="btn primario" @click="salvar">Salvar</button></div>

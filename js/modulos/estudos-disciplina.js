@@ -26,13 +26,13 @@ export default {
     const titulos = { aula: 'Aula', feita: 'Aula concluída', ativ: 'Atividade objetiva', prova: 'Prova final', unidade: 'Nova unidade', renUni: 'Unidade', secao: 'Nova seção', addAulas: 'Adicionar aulas', renDisc: 'Disciplina' };
 
     function clicarAula(a) {
-      if (a.concluida) abrir('feita', a, a.duracaoMin ?? '', a.nome);
-      else abrir('aula', a, a.duracaoMin ?? '', a.nome);
+      if (a.concluida) abrir('feita', a, a.duracaoMin ? E.fmtDur(a.duracaoMin) : '', a.nome);
+      else abrir('aula', a, a.duracaoMin ? E.fmtDur(a.duracaoMin) : '', a.nome);
     }
     // salva duração e nome sem marcar a aula como concluída
     async function salvarSemConcluir() {
       const min = E.lerDuracao(ed.a);
-      if (!(min > 0)) return avisar('Informe a duração da aula (ex.: 12, 12min, 1h05)');
+      if (!(min > 0)) return avisar('Informe a duração da aula (ex.: 12min, 6min17seg, 1h05)');
       try { await E.editarAula(ed.alvo.id, { duracaoMin: min, nome: ed.b.trim() }); avisar('Tempo salvo'); fechar(); } catch (e) { avisar('Erro: ' + e.message); }
     }
     async function salvar() {
@@ -40,7 +40,7 @@ export default {
       try {
         if (t === 'aula' || t === 'feita') {
           const min = E.lerDuracao(ed.a);
-          if (!(min > 0)) return avisar('Informe a duração da aula (ex.: 12, 12min, 1h05)');
+          if (!(min > 0)) return avisar('Informe a duração da aula (ex.: 12min, 6min17seg, 1h05)');
           if (t === 'aula') await E.concluirAula(x.id, min, ed.b);
           else await E.editarAula(x.id, { duracaoMin: min, nome: ed.b.trim() });
         } else if (t === 'ativ' || t === 'prova') {
@@ -74,7 +74,7 @@ export default {
     async function excluirUni() { if (await pergunta(`Excluir “${ed.alvo.nome}”?`, 'A unidade e as aulas dela saem da contagem.')) { await E.excluirUnidade(ed.alvo.id); fechar(); } }
     async function excluirSec(s) { if (await pergunta(`Excluir “${s.nome}”?`, 'A seção e as aulas dela saem da contagem.')) await E.excluirSecao(s.id); }
     async function excluirDisc() { menu.value = false; if (await pergunta(`Excluir a disciplina “${d.value.nome}”?`, 'Unidades, aulas e notas dela saem do plano. As sessões de estudo continuam no histórico.')) { await E.excluirDisciplina(props.disciplinaId); est.voltar(); } }
-    return { salvarSemConcluir, menu, proxima, irProxima, est, c, d, abertas, nomeAula, notaTxt, ed, abrir, fechar, titulos, clicarAula, salvar, desmarcar, excluirAula, excluirUni, excluirSec, excluirDisc, hm: E.hm, fmtNum };
+    return { salvarSemConcluir, menu, proxima, irProxima, est, c, d, abertas, nomeAula, notaTxt, ed, abrir, fechar, titulos, clicarAula, salvar, desmarcar, excluirAula, excluirUni, excluirSec, excluirDisc, hm: E.hm, fmtDur: E.fmtDur, fmtNum };
   },
   template: `
   <div v-if="d" class="pilha disc" @click="menu=false">
@@ -106,10 +106,10 @@ export default {
       <div v-if="abertas[u.id]" class="corpo-uni">
         <template v-for="s in u.secoes" :key="s.id">
           <div class="entre cab-sec"><span>{{ s.nome }} · {{ s.pct }}% ({{ s.feitas }}/{{ s.total }})</span><span><button class="btn-link" @click="abrir('addAulas', { unidadeId: u.id, secaoId: s.id })">+ aulas</button> <button class="btn-link perigo" @click="excluirSec(s)">excluir</button></span></div>
-          <div class="aulas-grade"><button v-for="a in s.aulas" :key="a.id" class="aula-q" :class="{ on: a.concluida, prox: proxima && proxima.a.id===a.id }" @click="clicarAula(a)" :data-tip="nomeAula(a) + (a.concluida ? ' · ' + hm(a.duracaoMin) : '')">{{ a.concluida ? '✓' : a.ordem }}</button></div>
+          <div class="aulas-grade"><button v-for="a in s.aulas" :key="a.id" class="aula-q" :class="{ on: a.concluida, prox: proxima && proxima.a.id===a.id }" @click="clicarAula(a)" :data-tip="nomeAula(a) + (a.concluida ? ' · ' + fmtDur(a.duracaoMin) : '')">{{ a.concluida ? '✓' : a.ordem }}</button></div>
         </template>
         <div v-if="u.secoes.length && u.aulasSoltas.length" class="cab-sec"><span>Sem seção</span></div>
-        <div v-if="u.aulasSoltas.length" class="aulas-grade"><button v-for="a in u.aulasSoltas" :key="a.id" class="aula-q" :class="{ on: a.concluida, prox: proxima && proxima.a.id===a.id }" @click="clicarAula(a)" :data-tip="nomeAula(a) + (a.concluida ? ' · ' + hm(a.duracaoMin) : '')">{{ a.concluida ? '✓' : a.ordem }}</button></div>
+        <div v-if="u.aulasSoltas.length" class="aulas-grade"><button v-for="a in u.aulasSoltas" :key="a.id" class="aula-q" :class="{ on: a.concluida, prox: proxima && proxima.a.id===a.id }" @click="clicarAula(a)" :data-tip="nomeAula(a) + (a.concluida ? ' · ' + fmtDur(a.duracaoMin) : '')">{{ a.concluida ? '✓' : a.ordem }}</button></div>
         <small v-if="u.total" class="suave">Toque num quadrado para concluir ou editar a aula.</small>
         <div class="acoes-uni">
           <button class="btn" @click="abrir('ativ', u, u.atividade?.obtido ?? '', u.atividade?.maximo ?? '')">Atividade {{ notaTxt(u.atividade) }}</button>
@@ -124,7 +124,7 @@ export default {
 
     <Modal v-if="ed.tipo" :titulo="titulos[ed.tipo]" @fechar="fechar">
       <template v-if="ed.tipo==='aula' || ed.tipo==='feita'">
-        <label class="campo">Duração da aula (ex.: 12, 12min, 1h05) <input v-model="ed.a" autofocus @keyup.enter="salvar"></label>
+        <label class="campo">Duração da aula (ex.: 12min, 6min17seg, 1h05) <input v-model="ed.a" autofocus @keyup.enter="salvar"></label>
         <label class="campo">Nome (opcional) <input v-model="ed.b" :placeholder="nomeAula(ed.alvo)"></label>
         <p class="dica">Tempo do vídeo/material. Seu tempo real vem do cronômetro.</p>
         <div class="acoes"><template v-if="ed.tipo==='feita'"><button class="btn" @click="desmarcar">Desmarcar</button></template><button class="btn perigo" @click="excluirAula">Excluir</button><span class="espaco"></span><button class="btn" @click="fechar">Cancelar</button><button v-if="ed.tipo==='aula'" class="btn" @click="salvarSemConcluir">Salvar tempo</button><button class="btn primario" @click="salvar">{{ ed.tipo==='aula' ? 'Concluir' : 'Salvar' }}</button></div>

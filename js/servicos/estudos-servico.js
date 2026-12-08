@@ -8,13 +8,25 @@ export const META_INICIAL_MIN = 300; // 5h por semana
 export const DIAS_ESTUDO = 5;
 
 // ---------- Leitura de duração: "12", "12min", "1h05", "1:05", "1h" ----------
+// Lê tempo em minutos (aceita segundos): 12 · 12min · 6min17seg · 6m17s · 1h05 · 1h50min · 1h2min30s · 1:05 (h:mm)
 export function lerDuracao(txt) {
-  const t = String(txt || '').toLowerCase().replace(/\s/g, '');
-  let m = t.match(/^(\d+)h(\d+)?(min|m)?$/); if (m) return +m[1] * 60 + +(m[2] || 0);
-  m = t.match(/^(\d+):(\d{1,2})$/); if (m) return +m[1] * 60 + +m[2];
-  m = t.match(/^(\d+)(min|m)?$/); if (m) return +m[1];
+  const t = String(txt || '').toLowerCase().replace(/\s/g, '').replace(',', '.');
+  let m = t.match(/^(\d+):(\d{1,2})$/); if (m) return +m[1] * 60 + +m[2];
+  m = t.match(/^(\d+)h(\d{1,2})$/); if (m) return +m[1] * 60 + +m[2];
+  m = t.match(/^(?:(\d+(?:\.\d+)?)h)?(?:(\d+)(?:min|m))?(?:(\d+)(?:seg|s))?$/);
+  if (m && (m[1] || m[2] || m[3])) return Math.round(((+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0))) / 60;
+  m = t.match(/^(\d+(?:\.\d+)?)$/); if (m) return +m[1];
   return NaN;
 }
+// Tempo com segundos para exibir/editar uma aula: 6min17seg · 1h05min · 12min
+export const fmtDur = (min) => { const s = Math.max(0, Math.round((min || 0) * 60)), h = Math.floor(s / 3600), mi = Math.floor((s % 3600) / 60), se = s % 60; return (h ? h + 'h' : '') + (mi || (h && se) ? String(mi).padStart(h ? 2 : 1, '0') + 'min' : '') + (se ? String(se).padStart(2, '0') + 'seg' : '') || '0min'; };
+// Horas (Hobbies): aceita 1h50min · 1h50 · 50min · 2,5 (horas) · 1:50. Devolve horas decimais.
+export function lerHoras(txt) {
+  const t = String(txt || '').trim(); if (!t) return null;
+  if (/^\d+([.,]\d+)?$/.test(t)) return parseFloat(t.replace(',', '.')) || null;
+  const min = lerDuracao(t); return min > 0 ? min / 60 : NaN;
+}
+export const fmtHoras = (h) => { if (!(h > 0)) return ''; const m = Math.round(h * 60); return Math.floor(m / 60) ? Math.floor(m / 60) + 'h' + (m % 60 ? String(m % 60).padStart(2, '0') + 'min' : '') : m + 'min'; };
 export const hm = (min) => { min = Math.max(0, Math.round(min || 0)); const h = Math.floor(min / 60), m = min % 60; return h ? `${h}h${String(m).padStart(2, '0')}` : `${m} min`; };
 
 // ---------- Dados iniciais (ids fixos: não duplicam entre aparelhos) ----------
