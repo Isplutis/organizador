@@ -22,7 +22,9 @@ export async function usarListaCombinada() {
   const atuais = await db.jChamados.toArray();
   let n = 0;
   for (const [nome, jogoNome, lore, vezes, periodo, tamanho, area, dias = []] of CHAMADOS_SUGERIDOS) {
-    if (atuais.some((c) => !c.excluido && c.nome === nome)) continue;
+    // não traz de volta o que você excluiu (v2.5.3)
+    const id = 'sug-' + nome.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-');
+    if (atuais.some((c) => c.id === id || c.nome === nome)) continue;
     // id fixo por nome: dois aparelhos não duplicam
     await db.jChamados.put({ id: 'sug-' + nome.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-'), nome, jogoNome, lore, vezes, periodo, tamanho, area, dias, ativo: true, excluido: false, atualizadoEm: agora() });
     n++;

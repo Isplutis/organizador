@@ -1221,3 +1221,4 @@ button.rd-l { cursor: pointer; }
 .nt-l.nt-sil { flex-wrap: wrap; }
 .nt-l.nt-sil .nt-faixa { order: 3; width: 100%; padding-top: 6px; }
 .nt-min { width: 104px; }
+.tj-dica-ciclo { display: block; margin: 6px 0 2px; font-size: 12px; color: #B3AA9C; }

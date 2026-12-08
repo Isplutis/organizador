@@ -7,8 +7,8 @@ import { avisar } from '../ui.js';
 
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 // seção de cada grupo (cor e ícone da aba)
-const SECAO = (nome) => /^Finan/.test(nome) ? 'financas' : /^Rotina/.test(nome) ? 'rotina' : /^(Evolução|Alemão|Metas)/.test(nome) ? 'estudos' : 'compras';
-const SEC = { rotina: { n: 'Rotina', ic: '📋', cor: '#7FB3FF' }, estudos: { n: 'Evolução', ic: '🎓', cor: '#A78BFA' }, financas: { n: 'Finanças', ic: '💳', cor: '#E3BF6A' }, compras: { n: 'Compras', ic: '🛒', cor: '#FFA94D' } };
+const SECAO = (nome) => /^Finan/.test(nome) ? 'financas' : /^Rádio/.test(nome) ? 'radio' : /^Trabalho/.test(nome) ? 'trabalho' : /^Lua/.test(nome) ? 'lua' : /^Saúde/.test(nome) ? 'saude' : /^Rotina/.test(nome) ? 'rotina' : /^(Evolução|Alemão|Metas)/.test(nome) ? 'estudos' : 'compras';
+const SEC = { radio: { n: 'Rádio', ic: '📻', cor: '#F2A24A' }, trabalho: { n: 'Trabalho', ic: '🛠️', cor: '#6FB3C8' }, lua: { n: 'Lua', ic: '🐾', cor: '#E2B6C4' }, saude: { n: 'Saúde', ic: '❤️', cor: '#7FC98F' }, rotina: { n: 'Rotina', ic: '📋', cor: '#7FB3FF' }, estudos: { n: 'Evolução', ic: '🎓', cor: '#A78BFA' }, financas: { n: 'Finanças', ic: '💳', cor: '#E3BF6A' }, compras: { n: 'Compras', ic: '🛒', cor: '#FFA94D' } };
 const LS_REC = 'buscasRecentes';
 const fd = (s) => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : '';
 
@@ -26,7 +26,8 @@ export default {
         db.itens.toArray(), db.lista.toArray(), db.oDesejos.toArray(), db.oPedidos.toArray(), db.atividades.toArray(),
         db.disciplinas.toArray(), db.cursos.toArray(), fin ? db.fLanc.toArray() : [], fin ? db.fCategorias.toArray() : []]);
       const lItens = await db.lItens.toArray();
-      dados.value = { leit, metas, itens, lista, desejos, pedidos, atividades, disciplinas, cursos, lanc, cats, lItens };
+      const [chamados, casaT, trab, luaP, missoes] = await Promise.all([db.jChamados.toArray(), db.casaTarefas.toArray(), db.wTarefas.toArray(), db.luaPlanos.toArray(), db.sMissoes.toArray()]);
+      dados.value = { leit, metas, itens, lista, desejos, pedidos, atividades, disciplinas, cursos, lanc, cats, lItens, chamados, casaT, trab, luaP, missoes };
     });
     // termos: palavras + ano (2026) + valor (>200, <50)
     const filtro = computed(() => {
@@ -54,7 +55,14 @@ export default {
       add('Lista de compras', semValor && !f.ano ? d.lista.filter((l) => !l.excluido && l.status === 'pendente' && casa(l.nome)).map((l) => ({ k: 'l' + l.id, t: l.nome, s: 'pendente', ir: () => ir('compras', { estoqueAba: 'compras' }) })) : []);
       add('Desejos online', d.desejos.filter((x) => !x.excluido && !x.compradoEm && casa(x.nome) && okData(x.criadoEm) && semValor).map((x) => ({ k: 'd' + x.id, t: x.nome, s: 'alvo ' + fmtR(x.alvo), ir: () => ir('compras', { estoqueAba: 'online', onlineSeg: 'desejos', onlineAbrir: JSON.stringify({ tipo: 'desejo', id: x.id }) }) })));
       add('Pedidos online', d.pedidos.filter((x) => !x.excluido && casa(x.nome) && okData(x.compra) && okValor(x.valor)).sort((a, b) => (b.compra || '').localeCompare(a.compra || '')).map((x) => ({ k: 'p' + x.id, t: x.nome, s: fd(x.compra) + ' · ' + fmtR(x.valor), ir: () => ir('compras', { estoqueAba: 'online', onlineSeg: 'pedidos', onlineAbrir: JSON.stringify({ tipo: 'pedido', id: x.id }) }) })));
-      add('Rotina', semValor && !f.ano ? d.atividades.filter((a) => !a.excluido && casa(a.nome)).map((a) => ({ k: 'a' + a.id, t: a.nome, s: a.desativadoEm ? 'pausada' : 'atividade', ir: () => ir('rotina', { rotinaAjustes: '1' }) })) : []);
+      // v2.5.3: Rádio (Chamados, Casa, Reserva), Trabalho, Lua e Saúde
+      const irRadio = (aba) => ir('radio', { radioAba: 'gerenciar', rgAba: aba, rgBusca: q.value.trim() });
+      add('Rádio › Chamados', semValor && !f.ano ? d.chamados.filter((c) => !c.excluido && casa(c.nome + ' ' + (c.jogoNome || ''))).map((c) => ({ k: 'ch' + c.id, t: c.nome, s: (c.jogoNome && c.jogoNome !== c.nome ? c.jogoNome + ' · ' : '') + (c.ativo === false ? 'desligado' : c.vezes + '× por ' + (c.periodo === 'mes' ? 'mês' : 'semana')), ir: () => irRadio('chamados') })) : []);
+      add('Rádio › Casa', semValor && !f.ano ? d.casaT.filter((t) => !t.excluido && casa(t.nome)).map((t) => ({ k: 'ct' + t.id, t: (t.ic ? t.ic + ' ' : '') + t.nome, s: t.reserva ? 'na Reserva' : 'na Rotina', ir: () => irRadio(t.reserva ? 'reserva' : 'casa') })) : []);
+      add('Trabalho', semValor && !f.ano ? d.trab.filter((t) => !t.excluido && casa(t.titulo)).map((t) => ({ k: 'w' + t.id, t: t.titulo, s: ({ caixa: 'caixa de entrada', afazer: 'a fazer', fazendo: 'fazendo', feito: 'feito' })[t.status] || t.status || '', ir: () => ir('trabalho', {}) })) : []);
+      add('Lua', semValor && !f.ano ? d.luaP.filter((x) => !x.excluido && x.ativo !== false && casa(x.nome)).map((x) => ({ k: 'lu' + x.id, t: x.nome, s: x.proxima ? 'próxima ' + fd(x.proxima) : 'cuidado da Lua', ir: () => ir('lua', {}) })) : []);
+      add('Saúde › Missões', semValor && !f.ano ? d.missoes.filter((x) => !x.excluido && casa(x.nome)).map((x) => ({ k: 'sm' + x.id, t: x.nome, s: x.concluidaEm ? 'concluída' : 'missão de saúde', ir: () => ir('saude', {}) })) : []);
+      add('Rotina', semValor && !f.ano ? d.atividades.filter((a) => !a.excluido && casa(a.nome + ' ' + (a.jogoNome || ''))).map((a) => ({ k: 'a' + a.id, t: a.nome, s: a.desativadoEm ? 'pausada' : 'atividade', ir: () => ir('rotina', { rotinaAjustes: '1' }) })) : []);
       add('Evolução', semValor && !f.ano ? [...d.cursos.filter((c) => casa(c.nome)).map((c) => ({ k: 'c' + c.id, t: c.nome, s: 'curso' })), ...d.disciplinas.filter((x) => casa(x.nome)).map((x) => ({ k: 'x' + x.id, t: x.nome, s: 'disciplina ' + (x.ordem || '') }))].map((r) => ({ ...r, ir: () => ir('estudos', { estudosAba: 'pos' }) })) : []);
       add('Evolução › Hobbies', semValor ? d.leit.filter((l) => !l.excluido && casa(l.titulo + ' ' + (l.detalhe || '')) && okData(l.fim || l.criadoEm)).map((l) => ({ k: 'r' + l.id, t: l.titulo, s: (l.detalhe ? l.detalhe + ' · ' : '') + ({ quero: 'quero', andamento: 'em andamento', concluido: 'concluído', abandonado: 'abandonado' })[l.status], ir: () => ir('estudos', { estudosAba: 'leit', leitStatus: l.status, leitTipo: '' }) })) : []);
       add('Alemão', semValor && !f.ano ? d.lItens.filter((i) => !i.excluido && casa([i.termo, i.traducao, i.plural, i.errado, i.certo].join(' '))).map((i) => ({ k: 'de' + i.id, t: (i.artigo ? i.artigo + ' ' : '') + (i.termo || i.certo), s: i.traducao || i.errado || '', ir: () => ir('estudos', { estudosAba: 'duo', duoAba: 'alemao', alemaoSub: 'palavras' }) })) : []);

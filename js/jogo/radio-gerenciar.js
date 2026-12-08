@@ -19,7 +19,7 @@ export default {
   setup(props) {
     const aba = ref(sessionStorage.getItem('rgAba') || 'chamados');
     const irAba = (k) => { aba.value = k; sessionStorage.setItem('rgAba', k); };
-    const busca = ref('');
+    const busca = ref(sessionStorage.getItem('rgBusca') || ''); sessionStorage.removeItem('rgBusca');
     const casa = vivo(async () => (await db.casaTarefas.toArray()).filter((t) => !t.excluido), []);
     const filtra = (L, f) => { const q = sem(busca.value.trim()); return q ? L.filter((x) => sem(f(x)).includes(q)) : L; };
     const listaCh = computed(() => filtra(props.chamados.filter((c) => !c.excluido), (c) => c.nome + ' ' + (c.jogoNome || ''))
