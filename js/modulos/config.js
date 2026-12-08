@@ -7,12 +7,14 @@ import * as LP from '../servicos/limpeza-servico.js';
 import * as B from '../servicos/backup-servico.js';
 import { hojeStr } from '../servicos/rotina-servico.js';
 import * as F from '../servicos/fin-servico.js';
+import Notificacoes from './notificacoes.js';
+import { inscrito as notifInscrito } from '../servicos/notif-servico.js';
 import { sync, conectar, resolverPrimeira, desconectar, sincronizar, carregarLogin, ID_FIXO } from '../sync.js';
 
-export const VERSAO = '2.5.0';
+export const VERSAO = '2.5.1';
 
 export default {
-  components: { Modal },
+  components: { Modal, Notificacoes },
   emits: ['ir'],
   setup(props, { emit }) {
     const persistente = ref('verificando…');
@@ -69,6 +71,7 @@ export default {
     const secoes = computed(() => [
       { k: 'sync', n: 'Sincronização', ic: 'nuvem', info: sync.conectado ? estadoTxt.value + ' · último ' + ultimoTxt.value : 'desconectado', st: sync.conectado ? (sync.estado === 'reconectar' || sync.estado === 'erro' ? 'alerta' : 'ok') : 'alerta' },
       { k: 'backup', n: 'Backup manual', ic: 'disco', info: diasBk.value == null ? 'nunca feito' : diasBk.value === 0 ? 'feito hoje' : 'há ' + diasBk.value + ' dia(s)', st: diasBk.value == null || diasBk.value > 30 ? 'alerta' : 'ok' },
+      { k: 'notif', n: 'Notificações', ic: 'sino', info: notifInscrito() ? 'ativas neste aparelho · lembretes e horários' : 'desligadas neste aparelho', st: notifInscrito() ? 'ok' : '' },
       { k: 'inicio', n: 'Início e limpeza', ic: 'calendario', info: inicioData.value ? 'contagem começa em ' + inicioData.value.split('-').reverse().join('/') + ' · apagar histórico' : 'sem data de início · apagar histórico', st: '' },
       { k: 'abas', n: 'Ajustes das áreas', ic: 'bussola', info: 'Jornada, Mochila, Rotina, Finanças, Compras, Lua, Casa, Xadrez', st: '' },
       { k: 'sobre', n: 'Sobre', ic: 'info', info: 'versão ' + VERSAO, st: '' }]);
@@ -137,6 +140,7 @@ export default {
       </div>
     </template>
 
+    <Notificacoes v-else-if="sec==='notif'" @ir="$emit('ir', $event)"/>
     <div v-else-if="sec==='backup'" class="cfg-pag pilha">
       <div class="cfg-l"><span>Último backup neste aparelho</span><i></i><b>{{ fmtData(bkUlt) }}</b></div>
       <button class="btn primario" @click="baixar">Baixar backup agora</button>

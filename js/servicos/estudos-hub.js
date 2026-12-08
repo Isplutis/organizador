@@ -151,7 +151,7 @@ export const POMO_ATALHOS = [[25, 5, 15], [40, 8, 20], [50, 10, 25]];
 export function lerPomoCfg() { try { return { ...POMO_PADRAO, ...(JSON.parse(localStorage.getItem(POMO_CFG)) || {}) }; } catch { return { ...POMO_PADRAO }; } }
 export function salvarPomoCfg(c) { try { localStorage.setItem(POMO_CFG, JSON.stringify({ foco: +c.foco || 25, pausa: +c.pausa || 5, longa: +c.longa || 15, ciclos: +c.ciclos || 4 })); } catch { /* sem armazenamento */ } }
 export function lerPomo() { try { return JSON.parse(localStorage.getItem(POMO)) || null; } catch { return null; } }
-function gravarPomo(p) { try { if (p) localStorage.setItem(POMO, JSON.stringify(p)); else localStorage.removeItem(POMO); } catch { /* sem armazenamento */ } }
+function gravarPomo(p) { try { if (p) localStorage.setItem(POMO, JSON.stringify(p)); else localStorage.removeItem(POMO); } catch { /* sem armazenamento */ } try { window.dispatchEvent(new Event('pomo-mudou')); } catch { /* */ } }
 // alvo: { tipo: 'curso', cursoId, disciplinaId, nome } | { tipo: 'livre', trilha, nome }
 export function iniciarPomo({ alvo, metodoId, foco, pausa, ciclos = 4, longa = null }) {
   const p = { alvo, metodoId, foco, pausa, ciclos, longa: longa || Math.max(pausa * 3, 15), ciclo: 1, fase: 'foco', inicio: Date.now(), acum: 0, pausado: false, minFoco: 0, dia: hojeStr(), ideias: [] };

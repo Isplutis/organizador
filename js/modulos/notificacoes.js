@@ -1,0 +1,74 @@
+// Ajustes › Notificações (v2.5.1): ativar neste aparelho, testar, escolher lembretes e horários, silêncio.
+import { ref, reactive, onMounted } from '../../lib/vue.esm-browser.prod.js';
+import { avisar } from '../ui.js';
+import * as N from '../servicos/notif-servico.js';
+
+export default {
+  emits: ['ir'],
+  setup(props, { emit }) {
+    const cfg = ref(null), est = reactive({ suportado: N.suportado(), permissao: N.permissao(), inscrito: N.inscrito(), servidor: true, ocupado: false });
+    const proximos = ref([]);
+    async function carregar() { cfg.value = await N.lerCfg(); est.servidor = await N.temServidor(); est.permissao = N.permissao(); est.inscrito = N.inscrito(); proximos.value = (await N.planejar(cfg.value)).slice(0, 5); }
+    onMounted(carregar);
+    let t = null;
+    const salvar = () => { clearTimeout(t); t = setTimeout(async () => { await N.salvarCfg(cfg.value); proximos.value = (await N.planejar(cfg.value)).slice(0, 5); }, 400); };
+    async function ativar() {
+      est.ocupado = true;
+      try { await N.ativarAparelho(); avisar('Notificações ativadas neste aparelho'); await carregar(); } catch (e) { avisar(e.message); est.permissao = N.permissao(); } finally { est.ocupado = false; }
+    }
+    async function desligar() { est.ocupado = true; await N.desativarAparelho(); est.ocupado = false; await carregar(); avisar('Notificações desligadas neste aparelho'); }
+    async function testar() { est.ocupado = true; try { const r = await N.testar(); avisar(r.enviados ? 'Enviado: deve chegar em alguns segundos' : 'O servidor não encontrou este aparelho. Desligue e ative de novo.'); } catch (e) { avisar(e.message); } finally { est.ocupado = false; } }
+    const irBanco = () => { sessionStorage.setItem('finAjAberto', '1'); emit('ir', 'financas'); };
+    const fmt = (ms) => { const d = new Date(ms), hoje = new Date(); const dia = d.toDateString() === hoje.toDateString() ? 'hoje' : 'amanhã'; return dia + ' · ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+    return { cfg, est, proximos, salvar, ativar, desligar, testar, irBanco, fmt, LEMBRETES: N.LEMBRETES };
+  },
+  template: `
+  <div class="cfg-pag pilha nt">
+    <section class="nt-card">
+      <span class="tj-et">NOTIFICAÇÕES · ESTE APARELHO</span>
+      <p v-if="!est.suportado" class="dica">Este navegador não aceita notificações. No celular, use o app instalado (Adicionar à tela inicial) pelo Chrome.</p>
+      <template v-else-if="!est.servidor">
+        <p class="dica">As notificações passam pelo seu servidor do Cloudflare. Configure o endereço e a chave em Finanças › Ajustes › Banco conectado.</p>
+        <button class="btn" @click="irBanco">Abrir a configuração do servidor</button>
+      </template>
+      <p v-else-if="est.permissao === 'denied'" class="dica">As notificações deste site estão bloqueadas. Libere em: configurações do navegador › Notificações › isplutis.github.io. Depois volte aqui.</p>
+      <template v-else-if="!est.inscrito">
+        <p class="dica">Ative para receber os lembretes abaixo mesmo com o app fechado.</p>
+        <button class="btn primario" :disabled="est.ocupado" @click="ativar">{{ est.ocupado ? 'Ativando…' : 'Ativar neste aparelho' }}</button>
+      </template>
+      <template v-else>
+        <div class="nt-l"><span><b>Ativo neste aparelho ✓</b><small>o servidor guarda só os horários e os textos dos lembretes</small></span></div>
+        <div class="acoes"><button class="btn" :disabled="est.ocupado" @click="desligar">Desligar aqui</button><span class="espaco"></span><button class="btn primario" :disabled="est.ocupado" @click="testar">Testar agora</button></div>
+      </template>
+    </section>
+
+    <template v-if="cfg">
+      <section class="nt-card">
+        <span class="tj-et">LEMBRETES</span>
+        <div v-for="l in LEMBRETES" :key="l.k" class="nt-l" :class="{ off: !cfg.itens[l.k].on }">
+          <span><b>{{ l.n }}</b><small>{{ l.s }}</small></span>
+          <input v-if="l.h" type="time" class="nt-h" v-model="cfg.itens[l.k].h" @change="salvar" :aria-label="'Horário: ' + l.n">
+          <label class="rg-sw"><input type="checkbox" v-model="cfg.itens[l.k].on" @change="salvar" :aria-label="l.n"><i></i></label>
+        </div>
+      </section>
+      <section class="nt-card">
+        <span class="tj-et" style="color:#B3AA9C">SILÊNCIO</span>
+        <div class="nt-l nt-sil" :class="{ off: !cfg.silencio.on }">
+          <span><b>Não avisar entre</b><small>nenhuma notificação nesse horário</small></span>
+          <span class="nt-faixa"><input type="time" class="nt-h" v-model="cfg.silencio.de" @change="salvar" aria-label="Silêncio a partir de">–<input type="time" class="nt-h" v-model="cfg.silencio.ate" @change="salvar" aria-label="Silêncio até"></span>
+          <label class="rg-sw"><input type="checkbox" v-model="cfg.silencio.on" @change="salvar" aria-label="Silêncio"><i></i></label>
+        </div>
+        <div class="nt-l" :class="{ off: !cfg.viagem }">
+          <span><b>Em viagem (jogo pausado)</b><small>sem lembretes nos dias de viagem</small></span>
+          <label class="rg-sw"><input type="checkbox" v-model="cfg.viagem" @change="salvar" aria-label="Sem lembretes em viagem"><i></i></label>
+        </div>
+      </section>
+      <section v-if="est.inscrito || cfg.ativo" class="nt-card">
+        <span class="tj-et" style="color:#7FCB9B">PRÓXIMOS LEMBRETES</span>
+        <div v-for="p in proximos" :key="p.id" class="nt-l"><span><b>{{ p.titulo }}</b><small>{{ fmt(p.quando) }} · {{ p.corpo }}</small></span></div>
+        <p v-if="!proximos.length" class="dica">Nada pendente para hoje e amanhã.</p>
+        <p class="dica">Quando você cumpre a tarefa, o lembrete daquele dia some: a lista é refeita ao abrir e ao sair do app.</p>
+      </section>
+    </template>
+  </div>`
+};

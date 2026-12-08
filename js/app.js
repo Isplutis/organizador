@@ -39,6 +39,7 @@ import NoJogo from './modulos/no-jogo.js';
 import Treino from './modulos/treino.js';
 import * as LUA from './servicos/lua-servico.js';
 import { iniciarCripto } from './servicos/cripto-servico.js';
+import { iniciarNotificacoes } from './servicos/notif-servico.js';
 
 
 // Para adicionar um módulo: importe-o e inclua uma linha aqui.
@@ -188,3 +189,4 @@ ajustesUnicos(); watch(() => sync.estado, (e) => { if (e === 'ok') ajustesUnicos
 
 // Funcionamento offline
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+iniciarNotificacoes();
