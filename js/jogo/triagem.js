@@ -44,7 +44,7 @@ export async function idLavinia() {
   if (!p) { p = { id: 'p-lavinia', nome: 'Lavinia' }; await db.meta.put({ ...c, chave: 'casaCfg', pessoas: [...(c.pessoas || []), p], atualizadoEm: agora() }); }
   return p.id;
 }
-async function aplicar(t, destino) {
+export async function aplicar(t, destino) {
   const hoje = hojeStr(), base = { atualizadoEm: agora() };
   const ch = await db.jChamados.get(idChamado(t));
   if (destino === 'eu' || destino === 'nos') {

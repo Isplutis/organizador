@@ -10,7 +10,7 @@ export const VALE = [
   { x: 292, y: 248, diario: 'A antena ainda está de pé. Com a peça do posto de gasolina, o rádio pegou uma segunda voz, em outra língua.', radio: '…Der Nebel kommt am Abend. Bleib im Turm…', trad: 'A névoa chega à noite. Fique na torre.' },
   { x: 196, y: 196, diario: 'A Névoa cobria a capela quando chegamos. Esperamos o sol. Lá dentro, velas e nomes escritos na parede. Escrevi os nossos três.', radio: '…a quem chegou à capela: vocês não estão sozinhos. Somos onze no Farol…' },
   { x: 100, y: 140, diario: 'O túnel é escuro e úmido. A Lua foi na frente, sem medo. Do outro lado, a estrada: carros parados até onde a vista alcança.', radio: '…a Rodovia Morta está cheia de carros, mas ainda há combustível nos tanques. Cuidado com o barulho…' },
-  { x: 176, y: 66, diario: 'O velho Tomé apertou minha mão depois do xeque-mate. "Você pensa antes de mexer. É raro." Me deu o mapa da Rodovia. Amanhã a gente parte.', radio: '…aqui é o Farol. Recebemos o sinal do Vale. Continuem para o norte. Estamos esperando…' }
+  { x: 176, y: 66, diario: 'Seu Tomás apertou minha mão depois do xeque-mate. "Você pensa antes de mexer. É raro." Me deu o mapa da Rodovia. Amanhã a gente parte.', radio: '…aqui é o Farol. Recebemos o sinal do Vale. Continuem para o norte. Estamos esperando…' }
 ];
 // Rodovia Morta (região 2, escrita em 07/12/2026): mesma estrutura do Vale. Postos 4 e 7: a segunda voz do rádio, em alemão (com tradução).
 export const RODOVIA = [

@@ -51,7 +51,7 @@ export default {
     const irLore = async () => { await fechar(); sessionStorage.setItem('loreAba', 'jornada'); location.hash = 'lore'; };
     const final = computed(() => { const e = E.value; if (!e) return null; const h = e.historico.filter((x) => !x.viagem && x.moral != null);
       return { firmes: h.filter((x) => x.moral >= MORAL.firme).length, nivel: e.nivel?.nivel || 0, xp: e.xp, baus: e.baus.length, dias: h.length }; });
-    const DES = { alemao: ['Transmissão decifrada', 'A trava em alemão deste posto foi resolvida.'], tome: ['Lances do velho Tomé', 'Xeque-mate. O mapa da próxima zona é seu.'], pos: ['Pós em dia', '2 semanas seguidas com 5 h: o caminho está livre.'], decifrar: ['Transmissão da região decifrada', 'A mensagem da região foi entendida.'] };
+    const DES = { alemao: ['Transmissão decifrada', 'A trava em alemão deste posto foi resolvida.'], tome: ['Lances do Seu Tomás', 'Xeque-mate. O mapa da próxima zona é seu.'], pos: ['Pós em dia', '2 semanas seguidas com 5 h: o caminho está livre.'], decifrar: ['Transmissão da região decifrada', 'A mensagem da região foi entendida.'] };
     return { atual, passo, fechar, irLore, final, REGIOES, REGIOES_LORE, MORAL, DES, fd: (s) => (s ? s.split('-').reverse().join('/') : '') };
   },
   template: `

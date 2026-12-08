@@ -58,7 +58,7 @@ const MODULOS = {
   cursos:     { titulo: 'Cursos', jogo: 'Biblioteca da torre', comp: Estudos, props: { fixa: 'cursos' } },
   pos:        { titulo: 'Pós', jogo: 'Academia do Farol', comp: Estudos, props: { fixa: 'pos' } },
   alemao:     { titulo: 'Alemão', jogo: 'Frequência estrangeira', comp: Estudos, props: { fixa: 'duo', duoFoco: 'alemao' } },
-  xadrez:     { titulo: 'Xadrez', jogo: 'Lances do velho Tomé', comp: Estudos, props: { fixa: 'duo', duoFoco: 'xadrez' } },
+  xadrez:     { titulo: 'Xadrez', jogo: 'Lances do Seu Tomás', comp: Estudos, props: { fixa: 'duo', duoFoco: 'xadrez' } },
   metas:      { titulo: 'Metas', jogo: 'Juramentos', comp: Estudos, props: { fixa: 'metas' } },
   hobbies:    { titulo: 'Hobbies', jogo: 'Projetor da vila', comp: Estudos, props: { fixa: 'leit' } },
   estudos:    { titulo: 'Evolução', jogo: 'Registro do sobrevivente', comp: Estudos }, // módulo completo (busca e endereços antigos)

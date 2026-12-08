@@ -56,5 +56,7 @@ export async function ajustesUnicos() {
       const j = await db.meta.get('jogo');
       if (hoje >= INICIO_2027 && j && j.inicio && j.inicio < INICIO_2027 && !j.zerado2027) await db.meta.put({ ...j, inicio: INICIO_2027, ensaioDesde: j.inicio, zerado2027: true, atualizadoEm: agora() });
     }
+    // 10) "Puzzles de xadrez" sai do sorteio do Rádio (08/12): repetia o desafio diário, que só aparece nos dias de xadrez. Histórico fica.
+    for (const c of await db.jChamados.toArray()) if (!c.excluido && c.ativo !== false && /^puzzles de xadrez$/i.test(c.nome || '')) await db.jChamados.update(c.id, { ativo: false, atualizadoEm: agora() });
   } catch (e) { console.error('ajustesUnicos', e); }
 }

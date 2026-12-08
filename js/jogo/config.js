@@ -79,7 +79,6 @@ export const CHAMADOS_SUGERIDOS = [
   ['Separar dinheiro da lua de mel', 'Baú da viagem ao mar', 'Você e a Lavinia juraram ver o mar quando o mundo acalmar.', 1, 'mes', 'medio', 'comercio'],
   ['Investir', 'Plantar sementes', 'O que se planta hoje alimenta o inverno.', 1, 'mes', 'medio', 'comercio'],
   ['Presente para a Lavinia', 'Achado para a Guardiã', 'Nas expedições, você sempre guarda algo para ela.', 1, 'mes', 'medio', 'laco'],
-  ['Puzzles de xadrez', 'Lances do velho Tomé', 'O velho Tomé só entrega mapas a quem lhe dá xeque-mate. Cada tática vencida é um mapa mais perto.', 3, 'semana', 'rapido', 'foco'],
   ['Treino em casa (15 min)', 'Fortalecer o corpo', 'A subida da serra cobra pernas e pulmão.', 3, 'semana', 'medio', 'vigor'],
   ['Jogar PC com os amigos', 'Noite no posto de troca', 'Rádios cruzados, conversa fiada, risada. Ninguém sobrevive sozinho.', 1, 'semana', 'medio', 'laco', [5, 6]],
   ['Melhoria da casa', 'Reforçar o Refúgio', 'Toda torre começou com uma tábua pregada.', 2, 'mes', 'grande', 'engenho'],
@@ -97,16 +96,16 @@ export const CHAMADOS_NOVOS = [
 ];
 
 // Desafios de conhecimento por posto (índice dentro da região, 0–9)
-// último posto de cada região: mapa do Tomé + Pós em dia + transmissão da Anna (alemão) decifrada
+// último posto de cada região: mapa do Seu Tomás + Pós em dia + transmissão da Anna (alemão) decifrada
 export const DESAFIO_POSTO = { 3: ['alemao'], 6: ['alemao'], 9: ['tome', 'pos', 'decifrar'] };
 export const DESAFIO = {
   alemao: { nome: 'Transmissão em alemão', perguntas: 5, acertos: 4 },
-  tome: { nome: 'Partida com o velho Tomé', puzzles: 3 },
+  tome: { nome: 'Partida com Seu Tomás', puzzles: 3 },
   decifrar: { nome: 'Transmissão da Anna (alemão)', perguntas: 5, acertos: 4 },
   pos: { nome: 'Manuais do Instituto em dia', semanas: 2, minutosSemana: 300 },
   maquina: { perguntas: 5, acertos: 4 }
 };
-// puzzles do Tomé por região: 'm1' = mate em 1, 'm2' = mate em 2
+// puzzles do Seu Tomás por região: 'm1' = mate em 1, 'm2' = mate em 2
 export const TOME_REGIAO = (r) => (r < 3 ? ['m1', 'm1', 'm1'] : r < 6 ? ['m1', 'm1', 'm2'] : ['m1', 'm2', 'm2']);
 
 // ---------- Refúgio: lore e descrição dos efeitos ----------
@@ -155,7 +154,7 @@ export const TIPOS_MERCADOR = { titulo: 'Títulos', lua: 'Para a Lua', equip: 'E
 export const REAL_POR_REAL = 2;
 
 // v2.4 (07/12): cada região tem o próprio ritmo — dias por posto (35 por região) e travas do alemão em postos diferentes.
-// O último posto de cada região continua sendo a passagem (mapa do Tomé + Pós em dia + transmissão decifrada), porque é ele que abre a próxima zona.
+// O último posto de cada região continua sendo a passagem (mapa do Seu Tomás + Pós em dia + transmissão decifrada), porque é ele que abre a próxima zona.
 export const DIAS_REGIAO = [
   [2, 3, 3, 4, 3, 3, 4, 4, 4, 5], [3, 2, 4, 3, 3, 5, 3, 4, 3, 5], [2, 4, 3, 3, 5, 3, 3, 4, 4, 4], [3, 3, 2, 5, 3, 4, 3, 3, 4, 5], [2, 3, 5, 3, 3, 4, 4, 3, 3, 5],
   [4, 2, 3, 4, 3, 3, 5, 3, 3, 5], [2, 3, 3, 3, 6, 2, 4, 4, 3, 5], [3, 4, 2, 3, 4, 4, 3, 5, 2, 5], [2, 3, 4, 4, 3, 3, 3, 4, 4, 5], [3, 3, 3, 4, 4, 3, 4, 3, 2, 6]];

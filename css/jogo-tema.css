@@ -1146,3 +1146,61 @@ html[data-regiao='10'][data-periodo='noite'] .mo-cena { background-image: url(..
 .mo-cena.mo-posto { background-size: cover !important; background-position: center !important; height: 180px; }
 .lo-p-img, .tj-cap-img { width: 100%; aspect-ratio: 2 / 1; object-fit: cover; border-radius: 12px; border: 1px solid rgba(201,180,138,.25); display: block; }
 .tj-cap-img { margin: 6px 0; }
+
+/* ---------- Rádio em abas (v2.5) ---------- */
+.rd-faixa { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: rgba(18,21,26,.86); border: 1px solid rgba(236,230,220,.10); margin-bottom: 10px; }
+.rd-fx-t { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rd-fx-t small { font: 700 10.5px 'Space Mono', monospace; letter-spacing: .1em; color: #F2A24A; }
+.rd-fx-t b { font-size: 14px; }
+.rd-fx-bar, .rd-bar { display: block; height: 6px; border-radius: 9px; background: rgba(236,230,220,.1); overflow: hidden; }
+.rd-fx-bar { width: 84px; flex: none; }
+.rd-fx-bar i, .rd-bar i { display: block; height: 100%; background: #F2A24A; border-radius: 9px; transition: width .3s; }
+.rd-bar { grid-column: 1 / -1; margin-top: 4px; width: 100%; }
+.tj-sm-it:has(.rd-bar) { flex-wrap: wrap; }
+.rd-abas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; border-radius: 12px; background: rgba(236,230,220,.06); margin-bottom: 12px; }
+.rd-abas button { min-height: 42px; border: 0; border-radius: 9px; background: none; color: #B3AA9C; font: 700 13px Inter, system-ui, sans-serif; cursor: pointer; }
+.rd-abas button.on { background: #F2A24A; color: #14100A; }
+.rd-abas button:focus-visible, .rg-chips button:focus-visible, .rg-op button:focus-visible { outline: 2px solid #ECE6DC; outline-offset: 2px; }
+.rd-hoje { display: flex; flex-direction: column; }
+.rd-g { font: 700 10.5px 'Space Mono', monospace; letter-spacing: .12em; color: #F2A24A; margin: 12px 0 2px; }
+.rd-g:first-of-type { margin-top: 0; }
+.rd-l { display: flex; align-items: center; gap: 12px; padding: 10px 0; border: 0; border-bottom: 1px solid rgba(236,230,220,.07); background: none; color: inherit; text-align: left; width: 100%; font: inherit; }
+.rd-l:last-child { border-bottom: 0; }
+button.rd-l { cursor: pointer; }
+.rd-l.feito, .rd-l.adiado { opacity: .55; }
+.rd-ck { width: 32px; height: 32px; flex: none; border-radius: 9px; border: 2px solid #F2A24A; background: none; color: #14100A; font-weight: 800; display: grid; place-items: center; cursor: pointer; padding: 0; }
+.rd-l.feito .rd-ck { background: #F2A24A; }
+.rd-casa .rd-ck { border-color: #C9A27A; } .rd-casa.feito .rd-ck { background: #C9A27A; }
+.rd-lua .rd-ck { border-color: #E2B6C4; } .rd-urg .rd-ck { border-color: #F3A39A; }
+.rd-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rd-t b { font-size: 15px; font-weight: 600; }
+.rd-t small { font-size: 12.5px; color: #B3AA9C; }
+.rd-mais { width: 40px; height: 40px; flex: none; border: 0; background: none; color: #B3AA9C; font-size: 20px; cursor: pointer; border-radius: 10px; }
+.rd-ir { font-size: 13px; font-weight: 700; color: #F2A24A; flex: none; }
+.tj-arq-mais { width: 100%; min-height: 44px; margin-top: 6px; border: 1px dashed rgba(236,230,220,.18); border-radius: 12px; background: none; color: #B3AA9C; font: 600 13.5px Inter, system-ui, sans-serif; cursor: pointer; }
+
+/* Rádio › Gerenciar */
+.rg { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 16px; background: rgba(18,21,26,.86); border: 1px solid rgba(236,230,220,.10); }
+.rg-busca { min-height: 44px; border-radius: 12px; border: 1px solid rgba(236,230,220,.14); background: #0B0D10; color: #ECE6DC; padding: 0 12px; font-size: 15px; margin-bottom: 6px; }
+.rg-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+.rg-chips button, .rg-op button { min-height: 38px; padding: 0 12px; border-radius: 99px; border: 0; background: rgba(236,230,220,.07); color: #ECE6DC; font: 600 13px Inter, system-ui, sans-serif; cursor: pointer; }
+.rg-chips button.on, .rg-op button.on { background: #F2A24A; color: #14100A; }
+.rg-dica { font-size: 12.5px; color: #B3AA9C; margin: 4px 0; }
+.rg-l { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid rgba(236,230,220,.07); }
+.rg-l.off .rg-t { opacity: .55; }
+.rg-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border: 0; background: none; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.rg-t b { font-size: 14.5px; font-weight: 600; }
+.rg-t small { font-size: 12px; color: #B3AA9C; }
+.rg-ed { width: 40px; height: 40px; flex: none; border: 0; background: none; color: #B3AA9C; font-size: 16px; cursor: pointer; border-radius: 10px; }
+.rg-sw { position: relative; width: 46px; height: 28px; flex: none; cursor: pointer; }
+.rg-sw input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.rg-sw i { position: absolute; inset: 0; border-radius: 99px; background: rgba(236,230,220,.15); transition: background .2s; pointer-events: none; }
+.rg-sw i::after { content: ''; position: absolute; top: 4px; left: 4px; width: 20px; height: 20px; border-radius: 50%; background: #ECE6DC; transition: left .2s; }
+.rg-sw input:checked + i { background: #F2A24A; } .rg-sw input:checked + i::after { left: 22px; }
+.rg-sw input:focus-visible + i { outline: 2px solid #ECE6DC; outline-offset: 2px; }
+.rg-novo { margin-top: 10px; }
+.rg-pe { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; }
+.rg-op { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.rg-dias button { min-width: 40px; padding: 0; }
+.rg-jogo { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; min-height: 46px; margin: 4px 0; border: 0; border-top: 1px solid rgba(236,230,220,.08); background: none; color: #ECE6DC; font: 500 14px Inter, system-ui, sans-serif; cursor: pointer; padding: 0; }
+.rg-jogo small { color: #B3AA9C; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 55%; }

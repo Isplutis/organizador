@@ -33,7 +33,7 @@ export function montarAlemao(regiao, posto, vocab = [], dia = hojeStr()) {
   });
 }
 
-// ---------- velho Tomé: puzzles de mate ----------
+// ---------- Seu Tomás: puzzles de mate ----------
 export function montarTome(regiao, posto) {
   const tipos = TOME_REGIAO(regiao);
   const m1 = embaralhar(MATE1, 'tome1|' + posto), m2 = embaralhar(MATE2, 'tome2|' + posto);

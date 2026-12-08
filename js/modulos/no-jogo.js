@@ -30,14 +30,14 @@ const T = {
   ],
   alemao: [
     ['📻', '#6FB3C8', 'Trechos em alemão', 'Em 2 postos de cada região (diferentes em cada uma; o Mapa mostra quais): decifre 4 de 5 trechos para seguir viagem.'],
-    ['✉️', '#F2A24A', 'Mensagem da Anna', 'No último posto de cada região: a mensagem inteira, só em alemão, sem pistas. Junto com o mapa do Tomé, abre a próxima zona.'],
+    ['✉️', '#F2A24A', 'Mensagem da Anna', 'No último posto de cada região: a mensagem inteira, só em alemão, sem pistas. Junto com o mapa do Seu Tomás, abre a próxima zona.'],
     ['🔥', '#E0A458', 'Ofensiva do Duolingo', 'Missão diária do Turno e troféus de constância ("Cem transmissões").'],
     ['🗣️', '#6FB3C8', 'Palavras dominadas', 'A cada 25 palavras dominadas: baú e +80 XP de Foco. Troféu "Poliglota do Vale" aos 300.'],
     ['🎧', '#6FB3C8', 'Imersão', 'Cada 30 min no dia: +20 XP de Foco (até 2 h). 10 h no ano: troféu "Ouvido treinado".'],
     ['📈', '#F2A24A', 'Score do Duolingo', 'Atualizado em Trilha, conta sozinho no Juramento "Score 30" de Metas.']
   ],
   xadrez: [
-    ['♟', '#8FC27A', 'Mapas do velho Tomé', '3 xeque-mates no último posto de cada região entregam o mapa da próxima zona.'],
+    ['♟', '#8FC27A', 'Mapas do Seu Tomás', '3 xeque-mates no último posto de cada região entregam o mapa da próxima zona.'],
     ['🎁', '#F2A24A', 'Desafio diário', 'Só nos dias de Xadrez do Duolingo. Baú a cada 7 dias de xadrez seguidos (dias de Alemão não quebram); troféu "Mente de estrategista" aos 30.'],
     ['📖', '#C9A27A', 'Aberturas revisadas', 'Dia com treino de abertura: +8 XP e +3 Sucata (pilar Engenho).'],
     ['🎯', '#8FC27A', 'Táticas', '7 dias seguidos com 10 táticas: baú.'],

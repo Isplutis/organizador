@@ -1,5 +1,5 @@
 // DEPOIS DA QUEDA — transmissões que fazem parte da lore e dependem dos estudos.
-// TRANS_DE: uma por região, no último posto (junto com o velho Tomé e a Pós). Vem só em alemão; a tradução
+// TRANS_DE: uma por região, no último posto (junto com Seu Tomás e a Pós). Vem só em alemão; a tradução
 // aparece no Arquivo do Rádio depois de decifrada. O nível sobe com as regiões (A1 → A2).
 // ARQUIVO_FAROL: um fragmento a cada 10 páginas do caderno de estudos.
 // perguntas: [pergunta, [opções], índice da certa]
@@ -8,7 +8,7 @@ export const TRANS_DE = [
   { titulo: 'Anna, do Farol', nivel: 'A1',
     de: ['Hallo, hier ist Anna vom Leuchtturm.', 'Ich bin allein am Radio.', 'Wir sind elf Personen.', 'Wir haben Wasser, aber wenig Brot.', 'Die Straße im Norden ist voll mit Autos.', 'Geht am Tag, nicht in der Nacht.', 'Bis bald!'],
     pt: ['Olá, aqui é Anna, do Farol.', 'Estou sozinha no rádio.', 'Somos onze pessoas.', 'Temos água, mas pouco pão.', 'A estrada ao norte está cheia de carros.', 'Andem de dia, não à noite.', 'Até logo!'],
-    perguntas: [['Quem está falando?', ['Anna, do Farol', 'O velho Tomé', 'A Lavinia', 'Um soldado'], 0], ['Quantas pessoas há no Farol?', ['11', '3', '7', '20'], 0],
+    perguntas: [['Quem está falando?', ['Anna, do Farol', 'Seu Tomás', 'A Lavinia', 'Um soldado'], 0], ['Quantas pessoas há no Farol?', ['11', '3', '7', '20'], 0],
       ['O que falta no Farol?', ['Pão', 'Água', 'Remédio', 'Combustível'], 0], ['Como está a estrada ao norte?', ['Cheia de carros', 'Alagada', 'Livre', 'Bloqueada por árvores'], 0],
       ['Quando vocês devem andar?', ['De dia', 'À noite', 'De madrugada', 'Só com névoa'], 0]] },
   { titulo: 'O barco vermelho', nivel: 'A1',
@@ -20,7 +20,7 @@ export const TRANS_DE = [
   { titulo: 'Jonas tem febre', nivel: 'A1',
     de: ['Guten Abend, hier ist der Leuchtturm.', 'Mein Bruder Jonas ist krank.', 'Er hat Fieber.', 'Wir brauchen Medizin.', 'Hinter der Stadt ist ein großer Wald.', 'Im Wald ist es sehr still.', 'Sprecht nicht laut! Die Ocos hören gut.'],
     pt: ['Boa noite, aqui é o Farol.', 'Meu irmão Jonas está doente.', 'Ele tem febre.', 'Precisamos de remédio.', 'Atrás da cidade há uma floresta grande.', 'Na floresta é muito silencioso.', 'Não falem alto! Os Ocos ouvem bem.'],
-    perguntas: [['Quem está doente?', ['Jonas, irmão de Anna', 'Anna', 'O cachorro do Farol', 'O velho Tomé'], 0], ['O que ele tem?', ['Febre', 'Fome', 'Uma perna quebrada', 'Frio'], 0],
+    perguntas: [['Quem está doente?', ['Jonas, irmão de Anna', 'Anna', 'O cachorro do Farol', 'Seu Tomás'], 0], ['O que ele tem?', ['Febre', 'Fome', 'Uma perna quebrada', 'Frio'], 0],
       ['O que há atrás da cidade?', ['Uma floresta grande', 'Um lago', 'Um deserto', 'Uma ponte'], 0], ['Por que não falar alto?', ['Os Ocos ouvem bem', 'A névoa vem', 'O rádio quebra', 'Jonas está dormindo'], 0],
       ['Do que o Farol precisa?', ['Remédio', 'Um barco', 'Pão', 'Gasolina'], 0]] },
   { titulo: 'O hospital ao norte', nivel: 'A1+',
@@ -51,7 +51,7 @@ export const TRANS_DE = [
     de: ['Hier ist Anna. Gestern war ein guter Tag.', 'Ein Schiff war im Hafen.', 'Die Händler hatten Salz, Fisch und Batterien.', 'Sie sagen, der Weg zum Leuchtturm ist frei.', 'Aber fragt im Hafen nach Kapitänin Mara.', 'Sie kennt den Weg durch den Nebel.'],
     pt: ['Aqui é Anna. Ontem foi um bom dia.', 'Um navio estava no porto.', 'Os comerciantes tinham sal, peixe e baterias.', 'Eles dizem que o caminho para o Farol está livre.', 'Mas perguntem no porto pela capitã Mara.', 'Ela conhece o caminho pela névoa.'],
     perguntas: [['Como foi ontem?', ['Um bom dia', 'Um dia de tempestade', 'Um dia triste', 'Um dia de névoa'], 0], ['O que estava no porto?', ['Um navio', 'Um trem', 'Um avião', 'Um caminhão'], 0],
-      ['O que os comerciantes tinham?', ['Sal, peixe e baterias', 'Armas e roupas', 'Água e pão', 'Remédios e livros'], 0], ['Por quem vocês devem perguntar?', ['Pela capitã Mara', 'Por Jonas', 'Pelo velho Tomé', 'Por Anna'], 0],
+      ['O que os comerciantes tinham?', ['Sal, peixe e baterias', 'Armas e roupas', 'Água e pão', 'Remédios e livros'], 0], ['Por quem vocês devem perguntar?', ['Pela capitã Mara', 'Por Jonas', 'Pelo Seu Tomás', 'Por Anna'], 0],
       ['O que Mara conhece?', ['O caminho pela névoa', 'O mar do sul', 'A cidade afundada', 'O hospital'], 0]] },
   { titulo: 'A subida da serra', nivel: 'A2',
     de: ['Mara hat gesagt, dass ihr im Hafen seid.', 'Wir sind so froh!', 'Die Serra ist steil und der Nebel ist dick.', 'Bleibt immer zusammen und haltet den Hund an der Leine.', 'Wenn ihr das Licht vom Leuchtturm seht, seid ihr fast da.'],
@@ -75,7 +75,7 @@ export const ARQUIVO_FAROL = [
   ['Medir para durar', 'Nos manuais do Instituto há um capítulo sobre medir as coisas. Antes da Queda chamavam de indicadores. Hoje medimos água, pão e moral. Quem mede atravessa o inverno.'],
   ['A máquina do porão', 'A máquina pensante do porão da torre foi feita para prever colheitas. Ainda funciona, se alguém souber falar a língua dela: dados limpos e perguntas certas.'],
   ['Como Anna aprendeu', 'Anna aprendeu português pelo rádio, ouvindo as transmissões do Vale. Repetia uma frase por noite, sempre a mesma, até sair sem esforço. Ela acha justo que vocês aprendam a língua dela também.'],
-  ['O velho Tomé', 'Tomé foi campeão regional de xadrez antes da Queda. Ensinou as crianças do Farol: "quem pensa três lances à frente não entra em túnel escuro sem lanterna".'],
+  ['Seu Tomás', 'Seu Tomás foi campeão regional de xadrez antes da Queda. Ensinou as crianças do Farol: "quem pensa três lances à frente não entra em túnel escuro sem lanterna".'],
   ['A planta da Serra', 'Encontramos a planta da Serra do Sinal. A antena principal pode falar com outros faróis, se houver energia e alguém que entenda o manual. Talvez não estejamos sozinhos.'],
   ['Como ferver a água', 'Ferva por um minuto inteiro depois que borbulhar. Na serra, três. Filtre antes num pano dobrado: tira a terra, não tira a doença. Só o fogo tira.'],
   ['O caderno do médico', 'Febre alta e seca pede água em goles pequenos, pano molhado na testa e descanso no escuro. Anotar a hora de cada dose salva mais gente que qualquer remédio.'],

@@ -9,6 +9,7 @@ import { AREAS, faixaMoral, MORAL, TAMANHOS, LAZER } from './config.js';
 import * as CH from './chamados-servico.js';
 import { opcoesTroca } from './radio.js';
 import ChamadosLista from './chamados-lista.js';
+import RadioGerenciar from './radio-gerenciar.js';
 import Rotina2027 from './rotina-2027-ui.js';
 import Refugio from './refugio.js';
 import Mercador from './mercador.js';
@@ -45,7 +46,7 @@ const fmtData = (s) => s.split('-').reverse().join('/');
 const difDias = (a, b) => Math.round((new Date(a + 'T12:00') - new Date(b + 'T12:00')) / 864e5);
 
 export default {
-  components: { Modal, ChamadosLista, Rotina2027, DesafioAlemao, DesafioTome, DesafioMaquina, DesafioDecifrar, ArquivoRadio, MetasVigia, Refugio, Mercador },
+  components: { Modal, ChamadosLista, RadioGerenciar, Rotina2027, DesafioAlemao, DesafioTome, DesafioMaquina, DesafioDecifrar, ArquivoRadio, MetasVigia, Refugio, Mercador },
   props: { calc: { type: Object, default: null }, secao: { type: String, default: 'refugio' } },
   emits: ['ir'],
   setup(props, { emit }) {
@@ -114,6 +115,10 @@ export default {
       avisar(ok ? 'Adiado para amanhã (amanhã não dá para adiar de novo)' : 'Este já foi adiado uma vez: hoje é obrigatório');
     }
     const lista = ref(false);
+    // Rádio em abas (v2.5): Hoje · Semana · Gerenciar · Arquivo
+    const radioAba = ref(sessionStorage.getItem('radioAba') || 'hoje');
+    const irRadio = (k) => { radioAba.value = k; sessionStorage.setItem('radioAba', k); };
+    const editarNoGerenciar = () => { neg.value = null; sessionStorage.setItem('rgAba', 'chamados'); irRadio('gerenciar'); };
     // ---------- lazer ----------
     const lazerHoje = computed(() => { const r = {}; for (const l of regsVivos.value) if (l.tipo === 'lazer' && l.data === hoje) r[l.sub] = (r[l.sub] || 0) + 1; return r; });
     const comLavi = ref(false);
@@ -271,7 +276,9 @@ export default {
     const casaInfo = vivo(async () => ({ triagem: !!(await db.meta.get('casaTriagem')), tarefas: (await db.casaTarefas.toArray()).filter((t) => !t.excluido).length, reserva: (await db.casaTarefas.toArray()).filter((t) => !t.excluido && t.reserva).length }), { triagem: true, tarefas: 0, reserva: 0 });
     // ---------- Rádio: pendentes (selo na barra de baixo) ----------
     watch(() => radioHoje.value.filter((x) => !x.feito && !x.adiado).length, (n) => window.dispatchEvent(new CustomEvent('radio-pendentes', { detail: n })), { immediate: true });
-    return { som, alternarSom, datasEsp, nd, addData, removerData, especialHoje, relatorios, semana, ensaio: hoje < '2027-01-01', urgTrab, irTrab, casaChamados, missoesSaude, estante, mapaViajante, chamadosLua, irLua, estudoPend, irEstudo, lembrarPlano, nomeProx, irPlanejar, casaInfo, agora, turnoHoje, feitosHoje, nMissoes: computed(() => missoes.value.length), cumprir, focar, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, vocab, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
+    const radioTotal = computed(() => radioHoje.value.length + casaChamados.value.length + chamadosLua.value.length + urgTrab.value.length);
+    const radioFeitos = computed(() => radioHoje.value.filter((x) => x.feito).length + casaChamados.value.filter((m) => m.feito).length);
+    return { radioAba, irRadio, editarNoGerenciar, radioTotal, radioFeitos, som, alternarSom, datasEsp, nd, addData, removerData, especialHoje, relatorios, semana, ensaio: hoje < '2027-01-01', urgTrab, irTrab, casaChamados, missoesSaude, estante, mapaViajante, chamadosLua, irLua, estudoPend, irEstudo, lembrarPlano, nomeProx, irPlanejar, casaInfo, agora, turnoHoje, feitosHoje, nMissoes: computed(() => missoes.value.length), cumprir, focar, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, vocab, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
       E, jogo, diaN, faixaSem, faixaHoje, lavinia, LUA, recursos, posto, ultimo, descansoHoje, descansoValeu, dash, comecar, descansar, cfg, abrirCfg, salvarCfg, voltarApresentacao, MORAL, fmtData };
   },
   template: `
@@ -291,7 +298,7 @@ export default {
       </div>
     </template>
     <template v-else-if="E">
-      <div class="tj-hero"><div class="tj-hero-in">
+      <div v-if="secao !== 'radio'" class="tj-hero"><div class="tj-hero-in">
         <div class="tj-topo"><span class="tj-et">{{ ensaio ? 'ENSAIO · ' : '' }}DIA {{ diaN }} · {{ posto.regiaoNome.toUpperCase() }} · POSTO {{ posto.idx + 1 }}/10</span>
           <button class="tj-cfg" aria-label="Configurar a jornada" @click="abrirCfg">⋯</button></div>
         <div class="tj-linha">
@@ -308,8 +315,12 @@ export default {
         </div>
       </div></div>
       <div class="tj-corpo">
+        <template v-if="secao === 'radio'">
+          <div class="rd-faixa"><span class="rd-fx-t"><small>{{ posto.regiaoNome.toUpperCase() }} · POSTO {{ posto.idx + 1 }}/10 · {{ ensaio ? 'ENSAIO · ' : '' }}DIA {{ diaN }}</small><b>Moral {{ E.moralHoje ?? '–' }} · {{ radioFeitos }} de {{ radioTotal }} Chamados feitos</b></span><span class="rd-fx-bar"><i :style="{ width: (radioTotal ? radioFeitos / radioTotal * 100 : 0) + '%' }"></i></span></div>
+          <div class="rd-abas" role="tablist"><button v-for="[k, n] in [['hoje', 'Hoje'], ['semana', 'Semana'], ['gerenciar', 'Gerenciar'], ['arquivo', 'Arquivo']]" :key="k" role="tab" :aria-selected="radioAba === k" :class="{ on: radioAba === k }" @click="irRadio(k)">{{ n }}</button></div>
+        </template>
         <div v-if="E.nevoa" class="tj-nevoa"><b>A Névoa avançou.</b> Faça 3 dias seguidos com moral {{ MORAL.resgateMin }} ou mais para reacender o rádio e recuperar o posto.</div>
-        <div class="tj-rec"><span v-for="r in recursos" :key="r.n" class="tj-chip"><i :style="{ background: r.cor }"></i><b>{{ r.v }}</b>{{ r.n }}</span></div>
+        <div v-if="secao !== 'radio'" class="tj-rec"><span v-for="r in recursos" :key="r.n" class="tj-chip"><i :style="{ background: r.cor }"></i><b>{{ r.v }}</b>{{ r.n }}</span></div>
         <template v-if="secao === 'refugio'">
         <section v-if="agora" class="tj-agora" :class="{ atras: agora.atrasada }">
           <span class="tj-et">{{ agora.atrasada ? 'ATRASADA' : 'AGORA' }}{{ agora.hora ? ' · ' + agora.hora : '' }}{{ agora.area ? ' · ' + agora.area.toUpperCase() : '' }}</span>
@@ -334,7 +345,7 @@ export default {
         </section>
         <section v-if="secao === 'refugio' && especialHoje.length" class="tj-radio tj-esp"><span class="tj-et" style="color:#E2B6C4">HOJE É UM DIA ESPECIAL</span><b v-for="x in especialHoje" :key="x.id" class="tj-esp-t">{{ x.nome }}</b><small>A fogueira está mais alta hoje. Ao fim do dia, um baú garantido.</small></section>
         <section v-if="secao === 'refugio' && (estudoPend.desafio || estudoPend.rev)" class="tj-turno es5-turno"><div class="tj-nv-l"><h3>Também no estudo</h3></div>
-          <button v-if="estudoPend.desafio" class="tj-ms" @click="irEstudo('xadrez')"><span class="tj-ck2"></span><span class="tj-ms-t"><b>Desafio diário de xadrez</b><small>Lances do velho Tomé · até meia-noite</small></span></button>
+          <button v-if="estudoPend.desafio" class="tj-ms" @click="irEstudo('xadrez')"><span class="tj-ck2"></span><span class="tj-ms-t"><b>Desafio diário de xadrez</b><small>Lances do Seu Tomás · até meia-noite</small></span></button>
           <button v-if="estudoPend.rev" class="tj-ms" @click="irEstudo('rev')"><span class="tj-ck2"></span><span class="tj-ms-t"><b>Revisar {{ estudoPend.rev }} pergunta{{ estudoPend.rev > 1 ? 's' : '' }} do caderno</b><small>Arquivo do Farol · repetição espaçada</small></span></button>
         </section>
         <section class="tj-base">
@@ -379,23 +390,30 @@ export default {
           <div v-if="estante.length" class="tj-estante"><span class="tj-et" style="color:#E2B6C4">ESTANTE DO REFÚGIO · {{ estante.length }} LIVRO{{ estante.length > 1 ? 'S' : '' }}</span>
             <p v-for="l in estante.slice(0, 3)" :key="l.id">"Li <b>{{ l.titulo }}</b> à luz da fogueira{{ l.comLavinia ? ', com a Lavinia' : '' }}.{{ l.nota ? ' ' + '★'.repeat(l.nota) : '' }}{{ l.comentario ? ' ' + l.comentario : '' }}"</p></div></section>
         </template>
-        <div v-if="secao === 'radio'" class="tj-radio">
-          <div class="tj-rd-cab"><span class="tj-et">RÁDIO DE HOJE</span><span class="tj-rd-links"><button v-if="casaInfo.triagem" class="tj-link" @click="$emit('ir', 'triagem')">Tarefas da Casa</button><button v-if="casaInfo.triagem" class="tj-link" @click="$emit('ir', 'reserva')">Reserva ({{ casaInfo.reserva }})</button><button class="tj-link" @click="lista = true">Chamados ({{ ativos.length }})</button></span></div>
-          <div v-if="aleatorias.length" class="tj-dz-it"><div class="tj-ch-t"><b>{{ aleatorias.length }} aleatória(s) na Rotina</b><span>Agora elas viram Chamados do rádio.</span></div><button class="tj-btn2" @click="migrarAleatorias">Virar Chamados</button></div>
-          <p v-if="!ativos.length" class="tj-txt">Nenhum Chamado na lista. Toque em "Chamados" para usar a lista combinada ou criar os seus.</p>
-          <p v-else-if="!radioHoje.length" class="tj-txt">Silêncio no rádio hoje. Nada pendente nas metas.</p>
-          <div v-for="x in radioHoje" :key="x.c.id" class="tj-ch" :class="{ feito: x.feito, adiado: x.adiado }">
-            <button class="tj-ck" :aria-label="(x.feito ? 'Desmarcar ' : 'Marcar ') + x.c.nome" :disabled="x.adiado" @click="marcarCh(x)">{{ x.feito ? '✓' : '' }}</button>
-            <div class="tj-ch-t"><b>{{ x.c.jogoNome || x.c.nome }}</b><span>{{ x.c.nome }} · {{ TAMANHOS[x.c.tamanho]?.split(' ')[0] }} · {{ AREAS[x.c.area]?.nome }}{{ x.obrigatorio ? ' · obrigatório' : '' }}{{ x.adiado ? ' · adiado para amanhã' : '' }}</span>
-              <em>"{{ x.c.lore }}"</em></div>
-            <button v-if="!x.feito && !x.adiado" class="tj-mais" :aria-label="'Negociar ' + x.c.nome" @click="neg = { x, modo: 'menu' }">⋯</button>
-          </div>
-        </div>
-        <section v-if="secao === 'radio' && semana" class="tj-radio tj-semana">
+        <template v-if="secao === 'radio'">
+        <section v-if="radioAba === 'hoje'" class="tj-radio rd-hoje">
+          <p v-if="!radioTotal" class="tj-txt">{{ !ativos.length ? 'Nenhum Chamado na lista. Abra Gerenciar para usar a lista combinada ou criar os seus.' : 'Silêncio no rádio hoje. Nada pendente.' }}</p>
+          <template v-if="radioHoje.length"><span class="rd-g">SORTEADOS PELO RÁDIO · {{ radioHoje.length }}</span>
+            <div v-for="x in radioHoje" :key="x.c.id" class="rd-l" :class="{ feito: x.feito, adiado: x.adiado }">
+              <button class="rd-ck" :aria-label="(x.feito ? 'Desmarcar ' : 'Marcar ') + x.c.nome" :disabled="x.adiado" @click="marcarCh(x)">{{ x.feito ? '✓' : '' }}</button>
+              <span class="rd-t"><b>{{ x.c.nome }}</b><small>{{ x.c.jogoNome && x.c.jogoNome !== x.c.nome ? x.c.jogoNome + ' · ' : '' }}{{ TAMANHOS[x.c.tamanho]?.split(' ')[0].toLowerCase() }} · {{ AREAS[x.c.area]?.nome }}{{ x.obrigatorio ? ' · obrigatório' : '' }}{{ x.adiado ? ' · adiado para amanhã' : '' }}</small></span>
+              <button v-if="!x.feito && !x.adiado" class="rd-mais" :aria-label="'Opções de ' + x.c.nome" @click="neg = { x, modo: 'menu' }">⋯</button>
+            </div></template>
+          <template v-if="casaChamados.length"><span class="rd-g" style="color:#C9A27A">CASA · ESTÃO NA ROTINA · {{ casaChamados.length }}</span>
+            <div v-for="m in casaChamados" :key="m.id" class="rd-l rd-casa" :class="{ feito: m.feito }">
+              <button class="rd-ck" :aria-label="(m.feito ? 'Feito: ' : 'Marcar ') + m.real" :disabled="m.feito" @click="cumprir(m)">{{ m.feito ? '✓' : '' }}</button>
+              <span class="rd-t"><b>{{ m.o.a.ic }} {{ m.real }}</b><small>{{ m.nome && m.nome !== m.real ? m.nome + ' · ' : '' }}{{ m.feito ? 'cumprido' : m.o.atrasada ? 'atrasado ' + m.o.atrasada + ' dia(s)' : 'hoje' }} · Engenho</small></span>
+            </div></template>
+          <template v-if="chamadosLua.length"><span class="rd-g" style="color:#E2B6C4">LUA · {{ chamadosLua.length }}</span>
+            <button v-for="c in chamadosLua" :key="c.id" class="rd-l rd-lua" @click="irLua"><span class="rd-ck"></span><span class="rd-t"><b>{{ c.ic }} {{ c.nome }} da Lua</b><small>venceu há {{ c.dias }} dia{{ c.dias > 1 ? 's' : '' }} · +30 XP de Laço</small></span><span class="rd-ir">Resolver ›</span></button></template>
+          <template v-if="urgTrab.length"><span class="rd-g" style="color:#F3A39A">TRABALHO · URGENTE · {{ urgTrab.length }}</span>
+            <button v-for="t in urgTrab" :key="t.id" class="rd-l rd-urg" @click="irTrab"><span class="rd-ck"></span><span class="rd-t"><b>⏰ {{ t.titulo }}</b><small>prazo {{ t.prazo.split('-').reverse().slice(0, 2).join('/') }} · faça ou replaneje</small></span><span class="rd-ir">Resolver ›</span></button></template>
+        </section>
+        <section v-if="radioAba === 'semana' && semana" class="tj-radio tj-semana">
           <span class="tj-et">A SEMANA NO VALE · {{ semana.dom.split('-').reverse().slice(0, 2).join('/') }} A {{ (() => { const d = new Date(semana.dom + 'T12:00'); d.setDate(d.getDate() + 6); return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0'); })() }}</span>
           <div class="tj-sm-ev" :style="{ '--c': semana.evento.cor }"><b>{{ semana.evento.ic }} {{ semana.evento.nome }}</b><small>{{ semana.evento.txt }}</small></div>
           <div class="tj-sm-bl"><span class="tj-sm-t">EXPEDIÇÃO DA SEMANA · {{ semana.expedicao.filter((e) => e.feito >= e.alvo).length }}/3</span>
-            <div v-for="e in semana.expedicao" :key="e.k" class="tj-sm-it" :class="{ ok: e.feito >= e.alvo }"><span>{{ e.feito >= e.alvo ? '✓' : '·' }} {{ e.nome }}</span><b>{{ e.feito }}/{{ e.alvo }}{{ e.un }}</b></div>
+            <div v-for="e in semana.expedicao" :key="e.k" class="tj-sm-it" :class="{ ok: e.feito >= e.alvo }"><span>{{ e.feito >= e.alvo ? '✓' : '·' }} {{ e.nome }}</span><b>{{ e.feito }}/{{ e.alvo }}{{ e.un }}</b><span class="rd-bar"><i :style="{ width: Math.min(100, e.feito / e.alvo * 100) + '%' }"></i></span></div>
             <small>Cada etapa +60 XP · as 3 até sábado: +300 XP, baú e relatório no Diário do Vale.</small></div>
           <div v-if="semana.desafio" class="tj-sm-bl"><span class="tj-sm-t">DESAFIO DO PILAR FRACO · {{ semana.desafio.nome.toUpperCase() }}</span>
             <div class="tj-sm-it" :class="{ ok: semana.desafio.feito >= semana.desafio.alvo }"><span>XP de {{ semana.desafio.nome }} na semana</span><b>{{ semana.desafio.feito }}/{{ semana.desafio.alvo }}</b></div>
@@ -403,19 +421,9 @@ export default {
           <div v-else class="tj-sm-bl"><span class="tj-sm-t">DESAFIO DO PILAR FRACO</span><small>Começa na segunda semana da jornada (precisa de uma semana para comparar).</small></div>
           <div class="tj-sm-bl"><span class="tj-sm-t">3 PRIORIDADES DE HOJE</span><small v-if="semana.prioridades.total">{{ semana.prioridades.feitas }} de {{ semana.prioridades.total }} feitas{{ semana.prioridades.total === 3 ? ' · as 3: +30 XP de Disciplina' : ' · escolha 3 para valer o bônus' }}</small><small v-else>Escolha no Bom dia (ou em Rotina › Dia) até 3 atividades de hoje. As 3 cumpridas: +30 XP; 7 dias seguidos: baú.</small></div>
         </section>
-        <div v-if="secao === 'radio' && urgTrab.length" class="tj-radio tj-lua-ch tj-urg">
-          <span class="tj-et" style="color:#F3A39A">CHAMADOS URGENTES DA OFICINA · TRABALHO</span>
-          <button v-for="t in urgTrab" :key="t.id" class="tj-dz-it" @click="irTrab"><div class="tj-ch-t"><b>⏰ {{ t.titulo }}</b><span>prazo {{ t.prazo.split('-').reverse().slice(0, 2).join('/') }} · faça ou replaneje</span></div><span class="tj-btn2">Resolver</span></button>
-        </div>
-        <div v-if="secao === 'radio' && casaChamados.length" class="tj-radio tj-lua-ch tj-casa-ch">
-          <span class="tj-et" style="color:#C9A27A">CHAMADOS DA CASA HOJE · ESTÃO NA ROTINA</span>
-          <button v-for="m in casaChamados" :key="m.id" class="tj-dz-it" :class="{ ok: m.feito }" @click="!m.feito && cumprir(m)"><div class="tj-ch-t"><b>{{ m.o.a.ic }} {{ m.real }}</b><span>{{ m.feito ? 'cumprido' : m.o.atrasada ? 'atrasado ' + m.o.atrasada + ' dia(s)' : 'hoje' }} · {{ m.o.t && m.o.t.freq === 'mensal' ? 'Chamado grande' : 'Chamado médio' }} de Engenho</span></div><span class="tj-btn2">{{ m.feito ? '✓' : 'Cumprir' }}</span></button>
-        </div>
-        <div v-if="secao === 'radio' && chamadosLua.length" class="tj-radio tj-lua-ch">
-          <span class="tj-et" style="color:#E2B6C4">CHAMADOS DA FAREJADORA · LAÇO</span>
-          <button v-for="c in chamadosLua" :key="c.id" class="tj-dz-it" @click="irLua"><div class="tj-ch-t"><b>{{ c.ic }} {{ c.nome }} da Lua</b><span>venceu há {{ c.dias }} dia{{ c.dias > 1 ? 's' : '' }} · resolver rende +30 XP de Laço</span><em>"A Lua coça a orelha e olha para você. Ela sabe que passou da hora."</em></div><span class="tj-btn2">Resolver</span></button>
-        </div>
-        <ArquivoRadio v-if="secao === 'radio'"></ArquivoRadio>
+        <RadioGerenciar v-if="radioAba === 'gerenciar'" :chamados="chamados" :aleatorias="aleatorias.length" @ir="$emit('ir', $event)" @migrar="migrarAleatorias"/>
+        <ArquivoRadio v-if="radioAba === 'arquivo'"></ArquivoRadio>
+        </template>
         <template v-if="secao === 'refugio'">
         <div class="tj-lazer">
           <div class="tj-rd-cab"><span class="tj-et">LAZER · BÔNUS</span><label class="tj-lavi"><input type="checkbox" v-model="comLavi"> com a Lavinia</label></div>
@@ -472,7 +480,7 @@ export default {
           <button class="btn" :disabled="!podeNegociar || custoTxt('troca') === 'sem recursos'" @click="neg.modo = 'troca'">Trocar por outro ({{ custoTxt('troca') }})</button>
           <button class="btn" :disabled="!podeNegociar || neg.x.obrigatorio || custoTxt('adiar') === 'sem recursos'" @click="adiar">Adiar para amanhã ({{ custoTxt('adiar') }})</button>
         </div>
-        <div class="acoes"><span class="espaco"></span><button class="btn" @click="neg = null">Cancelar</button></div>
+        <div class="acoes"><button class="btn" @click="editarNoGerenciar">Editar Chamado</button><span class="espaco"></span><button class="btn" @click="neg = null">Cancelar</button></div>
       </template>
       <template v-else>
         <p class="dica">Escolha o novo Chamado ({{ custoTxt('troca') }}).</p>

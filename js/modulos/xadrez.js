@@ -1,4 +1,4 @@
-// Xadrez (Fase 10 · "Lances do velho Tomé"): Hoje | Partidas | Táticas (Mates e táticas, Progresso) | Aberturas (Repertório, Materiais) | Análises
+// Xadrez (Fase 10 · "Lances do Seu Tomás"): Hoje | Partidas | Táticas (Mates e táticas, Progresso) | Aberturas (Repertório, Materiais) | Análises
 import { ref, reactive, computed, onMounted } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
 import { avisar, confirmar, Modal } from '../ui.js';
