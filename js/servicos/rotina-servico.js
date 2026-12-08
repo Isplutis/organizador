@@ -248,6 +248,7 @@ export async function semanalDesfazer(s, atividadeId) {
 
 // dados: { id?, nome, tipo, modoHora, horarios {dow: [..]}, vezes, aleatoria, outraPessoa, aguaMl }
 export async function salvarAtividade(dados) {
+  dados = JSON.parse(JSON.stringify(dados)); // remove Proxy reativo do Vue (IndexedDB não clona Proxy)
   const hoje = hojeStr();
   const versao = dados.tipo === 'semanal' ? { desde: hoje, vezes: dados.vezes, aleatoria: !!dados.aleatoria } : { desde: hoje, horarios: dados.horarios };
   const outraPessoa = (dados.outraPessoa || '').trim();
