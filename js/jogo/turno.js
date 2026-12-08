@@ -380,7 +380,7 @@ export default {
             <p v-for="l in estante.slice(0, 3)" :key="l.id">"Li <b>{{ l.titulo }}</b> à luz da fogueira{{ l.comLavinia ? ', com a Lavinia' : '' }}.{{ l.nota ? ' ' + '★'.repeat(l.nota) : '' }}{{ l.comentario ? ' ' + l.comentario : '' }}"</p></div></section>
         </template>
         <div v-if="secao === 'radio'" class="tj-radio">
-          <div class="tj-rd-cab"><span class="tj-et">RÁDIO DE HOJE</span><span class="tj-rd-links"><button v-if="casaInfo.triagem" class="tj-link" @click="$emit('ir', 'reserva')">Reserva ({{ casaInfo.reserva }})</button><button class="tj-link" @click="lista = true">Chamados ({{ ativos.length }})</button></span></div>
+          <div class="tj-rd-cab"><span class="tj-et">RÁDIO DE HOJE</span><span class="tj-rd-links"><button v-if="casaInfo.triagem" class="tj-link" @click="$emit('ir', 'triagem')">Tarefas da Casa</button><button v-if="casaInfo.triagem" class="tj-link" @click="$emit('ir', 'reserva')">Reserva ({{ casaInfo.reserva }})</button><button class="tj-link" @click="lista = true">Chamados ({{ ativos.length }})</button></span></div>
           <div v-if="aleatorias.length" class="tj-dz-it"><div class="tj-ch-t"><b>{{ aleatorias.length }} aleatória(s) na Rotina</b><span>Agora elas viram Chamados do rádio.</span></div><button class="tj-btn2" @click="migrarAleatorias">Virar Chamados</button></div>
           <p v-if="!ativos.length" class="tj-txt">Nenhum Chamado na lista. Toque em "Chamados" para usar a lista combinada ou criar os seus.</p>
           <p v-else-if="!radioHoje.length" class="tj-txt">Silêncio no rádio hoje. Nada pendente nas metas.</p>
