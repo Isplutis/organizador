@@ -20,7 +20,7 @@ export default {
     async function testar() { est.ocupado = true; try { const r = await N.testar(); avisar(r.enviados ? 'Enviado: deve chegar em alguns segundos' : 'O servidor não encontrou este aparelho. Desligue e ative de novo.'); } catch (e) { avisar(e.message); } finally { est.ocupado = false; } }
     const irBanco = () => { sessionStorage.setItem('finAjAberto', '1'); emit('ir', 'financas'); };
     const fmt = (ms) => { const d = new Date(ms), hoje = new Date(); const dia = d.toDateString() === hoje.toDateString() ? 'hoje' : 'amanhã'; return dia + ' · ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
-    return { cfg, est, proximos, salvar, ativar, desligar, testar, irBanco, fmt, LEMBRETES: N.LEMBRETES };
+    return { cfg, est, proximos, salvar, ativar, desligar, testar, irBanco, fmt, LEMBRETES: N.LEMBRETES, MINUTOS: N.MINUTOS };
   },
   template: `
   <div class="cfg-pag pilha nt">
@@ -48,6 +48,7 @@ export default {
         <div v-for="l in LEMBRETES" :key="l.k" class="nt-l" :class="{ off: !cfg.itens[l.k].on }">
           <span><b>{{ l.n }}</b><small>{{ l.s }}</small></span>
           <input v-if="l.h" type="time" class="nt-h" v-model="cfg.itens[l.k].h" @change="salvar" :aria-label="'Horário: ' + l.n">
+          <select v-else-if="l.min != null" class="nt-h nt-min" v-model.number="cfg.itens[l.k].min" @change="salvar" :aria-label="'Minutos ' + l.minTxt + ': ' + l.n"><option v-for="m in MINUTOS" :key="m" :value="m">{{ m ? m + ' min' : 'na hora' }}</option></select>
           <label class="rg-sw"><input type="checkbox" v-model="cfg.itens[l.k].on" @change="salvar" :aria-label="l.n"><i></i></label>
         </div>
       </section>

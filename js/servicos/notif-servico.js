@@ -3,7 +3,11 @@
 // Lembrete já cumprido some porque a lista é refeita ao abrir/sair do app e a cada 10 min com o app aberto.
 // Configuração (meta 'notifCfg') sincroniza entre aparelhos; a inscrição é de cada aparelho (localStorage).
 import { db, agora } from '../db.js';
-import { hojeStr, somaDias } from './rotina-servico.js';
+import { hojeStr, somaDias, criarCalc, lerCfgAgua, versaoEm } from './rotina-servico.js';
+import * as DS from './dia-servico.js';
+import { lerCfg as lerCfgCasa } from './casa-servico.js';
+import { ler as lerDiario, temConteudo } from './diario-servico.js';
+import { cuidadosVencidos } from './lua-servico.js';
 import { DUO_IDS } from './estudos-servico.js';
 import * as EH from './estudos-hub.js';
 import { planoDe, proximoDiaUtil } from './trabalho-servico.js';
@@ -16,12 +20,19 @@ export const LEMBRETES = [
   { k: 'revisoes', n: 'Revisões do caderno', s: 'quando houver perguntas vencendo', h: '19:30', off: true },
   { k: 'expedicao', n: 'Expedição da semana', s: 'sábado, se faltar alguma etapa', h: '10:00' },
   { k: 'datas', n: 'Data especial', s: 'no próprio dia', h: '08:00' },
-  { k: 'pomodoro', n: 'Fim do Pomodoro', s: 'quando o app está em segundo plano', h: '' }
+  { k: 'pomodoro', n: 'Fim do Pomodoro', s: 'quando o app está em segundo plano', h: '' },
+  // v2.5.2
+  { k: 'agua', n: 'Água', s: 'antes de ficar abaixo do ritmo · repete a cada 1 h enquanto estiver abaixo', h: '', min: 15, minTxt: 'antes' },
+  { k: 'rotina', n: 'Atividades da Rotina com horário', s: '"às": depois do horário · "até": antes do prazo · só se não marcou', h: '', min: 10, minTxt: 'depois/antes' },
+  { k: 'dormir', n: 'Hora de dormir', s: 'antes do horário de dormir (o mesmo da Água)', h: '', min: 30, minTxt: 'antes' },
+  { k: 'diario', n: 'Diário do dia', s: 'se ainda não escreveu', h: '21:00' },
+  { k: 'lua', n: 'Cuidados da Lua', s: 'vacina, vermífugo e afins no dia em que vencem', h: '09:00' }
 ];
-const PADRAO = () => ({ ativo: false, itens: Object.fromEntries(LEMBRETES.map((l) => [l.k, { on: !l.off, h: l.h }])), silencio: { on: true, de: '23:00', ate: '07:00' }, viagem: true });
+export const MINUTOS = [0, 5, 10, 15, 30, 45, 60];
+const PADRAO = () => ({ ativo: false, itens: Object.fromEntries(LEMBRETES.map((l) => [l.k, { on: !l.off, h: l.h, ...(l.min != null ? { min: l.min } : {}) }])), silencio: { on: true, de: '23:00', ate: '07:00' }, viagem: true });
 export async function lerCfg() {
   const c = await db.meta.get('notifCfg'), p = PADRAO();
-  return c ? { ...p, ...c, itens: { ...p.itens, ...(c.itens || {}) }, silencio: { ...p.silencio, ...(c.silencio || {}) } } : p;
+  return c ? { ...p, ...c, itens: Object.fromEntries(Object.entries(p.itens).map(([k, v]) => [k, { ...v, ...(c.itens?.[k] || {}) }])), silencio: { ...p.silencio, ...(c.silencio || {}) } } : p;
 }
 export async function salvarCfg(c) {
   await db.meta.put({ ...JSON.parse(JSON.stringify(c)), chave: 'notifCfg', atualizadoEm: agora() });
@@ -98,6 +109,45 @@ export async function planejar(cfg) {
     const nRev = EH.devidas(notas, d).length; if (nRev) add('revisoes', d, 'Revisões do caderno', nRev === 1 ? '1 pergunta para revisar hoje.' : nRev + ' perguntas para revisar hoje.', 'evolucao');
     if (new Date(d + 'T12:00').getDay() === 6 && !(jogo.expDom === somaDias(d, -6) && jogo.expFalta === 0)) add('expedicao', d, 'Expedição da semana', 'Último dia útil da expedição: confira as etapas que faltam no Rádio.', 'radio');
     for (const x of datas?.lista || []) if (!x.excluido && x.md === d.slice(5)) add('datas', d, 'Data especial', 'Hoje: ' + x.nome + '.', 'refugio');
+  }
+  // ----- v2.5.2: água, atividades com horário, dormir, diário, Lua -----
+  const addEm = (k, d, min, titulo, corpo, url, sufixo = '') => { const q = new Date(d + 'T00:00:00').getTime() + Math.round(min) * 60e3; if (I[k]?.on && q > agoraMs) r.push({ id: k + '|' + d + sufixo, quando: q, titulo, corpo, url }); };
+  const hm = (h) => { const [a, b] = String(h || '0:0').split(':').map(Number); return a * 60 + (b || 0); };
+  const cfgA = await lerCfgAgua(), ini = hm(cfgA.acorda || '06:00'), fimA = hm(cfgA.dorme || '22:00'), dur = Math.max(60, fimA - ini);
+  const rec = cfgA.recipientes?.[0] || { nome: 'Garrafa', ml: 500 }, agoraMin = new Date().getHours() * 60 + new Date().getMinutes();
+  const aguaHoje = (await db.agua.where('data').equals(hoje).toArray()).filter((x) => !x.excluido).reduce((a, x) => a + (+x.ml || 0), 0) / 1000;
+  const fmtL = (l) => String(Math.round(l * 10) / 10).replace('.', ',');
+  const precisaCalc = I.rotina?.on;
+  const calc = precisaCalc ? criarCalc({ atividades: await db.atividades.toArray(), marcacoes: await db.marcacoes.where('data').anyOf(dias).toArray(), agua: await db.agua.where('data').anyOf(dias).toArray(),
+    cfg: cfgA, hoje, viagens, planos: await DS.lerPlanos(), diaCfg: await DS.lerCfg(), casa: { tarefas: (await db.casaTarefas.toArray()).filter((t) => !t.excluido), pessoas: (await lerCfgCasa()).pessoas || [] } }) : null;
+  const luaPlanos = I.lua?.on ? await db.luaPlanos.toArray() : [];
+  for (const d of dias) {
+    if (cfg.viagem && emViagem(d)) continue;
+    const eHoje = d === hoje;
+    // Água: avisa antes do momento em que ficaria 0,1 L abaixo do esperado; repete a cada 1 h até a hora de dormir
+    const meta = versaoEm(cfgA.versoes, d)?.meta || 3, total = eHoje ? aguaHoje : 0;
+    if (I.agua?.on && total < meta) {
+      let t = ini + (total + 0.1) / meta * dur - (I.agua.min ?? 15);
+      if (eHoje && t < agoraMin + 5) t = agoraMin + 5;
+      for (let n = 0; t < fimA && n < 16; n++, t += 60)
+        addEm('agua', d, t, 'Água', n === 0 ? `Hora de beber água: ${rec.nome.toLowerCase()} de ${rec.ml} ml, para não ficar abaixo do ritmo. Faltam ${fmtL(meta - total)} L hoje.` : `Você está abaixo do ritmo da água. Faltam ${fmtL(meta - total)} L hoje.`, 'saude', '|' + n);
+    }
+    // Atividades da Rotina com horário ainda não marcadas
+    if (calc) for (const o of calc.ocorrencias(d)) {
+      if (!o.hora || o.a.agua || DUO_IDS.includes(o.a.id)) continue;
+      const st = calc.status(o, d); if (eHoje ? st !== 'p' : st !== 'x') continue;
+      const ate = o.a.modoHora === 'ate', m = I.rotina.min ?? 10;
+      addEm('rotina', d, hm(o.hora) + (ate ? -m : m), o.a.nome.replace(/\s*[\u{1F300}-\u{1FAFF}\u2600-\u27BF]+/gu, '').trim() || o.a.nome, ate ? `Prazo às ${o.hora} e ainda não foi marcada.` : m ? `Era às ${o.hora} e ainda não foi marcada.` : `Hora marcada: ${o.hora}.`, 'rotina', '|' + o.a.id + '|' + o.hora);
+    }
+    // Hora de dormir
+    if (I.dormir?.on) addEm('dormir', d, fimA - (I.dormir.min ?? 30), 'Hora de dormir', `Dormir às ${cfgA.dorme || '22:00'}. Hora de desacelerar e largar as telas.`, 'saude');
+    // Diário do dia
+    if (I.diario?.on && (!eHoje || !temConteudo(await lerDiario(d)))) add('diario', d, 'Diário do dia', 'Ainda dá tempo de escrever o Diário de hoje.', 'diario');
+    // Cuidados da Lua vencendo no dia (ou já vencidos, hoje)
+    if (I.lua?.on) {
+      const L = cuidadosVencidos(luaPlanos, somaDias(d, 1)).filter((x) => eHoje || x.proxima === d);
+      if (L.length) add('lua', d, 'Cuidados da Lua', L.length === 1 ? (L[0].proxima < d ? 'Atrasado: ' : 'Hoje: ') + L[0].nome + ' da Lua.' : L.length + ' cuidados da Lua para hoje: ' + L.map((x) => x.nome).join(', ') + '.', 'lua');
+    }
   }
   const p = EH.lerPomo();
   if (I.pomodoro?.on && p && !p.pausado && p.inicio) { const fim = agoraMs + EH.restante(p) * 1000; if (fim > agoraMs + 20e3) r.push({ id: 'pomo|' + p.inicio + '|' + p.fase + p.ciclo, quando: fim, titulo: p.fase === 'foco' ? 'Fim do foco' : 'Fim da pausa', corpo: p.fase === 'foco' ? 'Bloco de foco concluído. Hora da pausa.' : 'Pausa encerrada. Bora para o próximo bloco.', url: p.alvo?.tipo === 'trabalho' ? 'trabalho' : 'evolucao' }); }

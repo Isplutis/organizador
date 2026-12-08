@@ -56,7 +56,7 @@ async function mostrarDevidos() {
     return;
   }
   for (const x of novos) await self.registration.showNotification(x.titulo || 'Depois da Queda', { body: x.corpo || '', tag: x.id, icon: './icones/icone-192.png', data: { url: x.url || 'refugio' } });
-  await gravarNotifCache('notif-vistos', [...vistos, ...novos.map((x) => x.id)].slice(-60));
+  await gravarNotifCache('notif-vistos', [...vistos, ...novos.map((x) => x.id)].slice(-200));
 }
 self.addEventListener('push', (e) => e.waitUntil(mostrarDevidos()));
 self.addEventListener('notificationclick', (e) => {

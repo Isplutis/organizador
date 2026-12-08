@@ -1220,3 +1220,4 @@ button.rd-l { cursor: pointer; }
 .nt-h { width: 104px; }
 .nt-l.nt-sil { flex-wrap: wrap; }
 .nt-l.nt-sil .nt-faixa { order: 3; width: 100%; padding-top: 6px; }
+.nt-min { width: 104px; }
