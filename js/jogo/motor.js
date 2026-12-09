@@ -72,7 +72,8 @@ export function simular(dias, livro = [], opcoes = {}) {
     if (f.length) { E.bloqueio = { posto: E.posto, faltam: f }; return; }
     E.bloqueio = null; xpConquista += XP.posto; ev(data, 'posto', `Posto conquistado: ${P.nome}`, { posto: E.posto }); E.posto++; E.progresso = 0;
   };
-  const ganhar = (rec, v) => { E.recursos[rec] = Math.max(0, E.recursos[rec] + v); };
+  let recDia = null; // v2.5.7: recursos ganhos/perdidos no dia (resumo "Ontem no Vale")
+  const ganhar = (rec, v) => { E.recursos[rec] = Math.max(0, E.recursos[rec] + v); if (recDia && v) recDia[rec] = (recDia[rec] || 0) + v; };
   const nv = (k) => (E.estruturas[k].danificada ? 0 : E.estruturas[k].nivel);
   const ef = (k) => EFEITO[k]?.[nv(k)] || 0;
 
@@ -112,6 +113,7 @@ export function simular(dias, livro = [], opcoes = {}) {
     }
 
     // ganhos das ações feitas
+    recDia = {};
     let xpDia = 0; const areaDia = {}; // XP por pilar no dia (linha do tempo, retrospectiva)
     const evDia = evento ? evento(dia.data) : null;
     for (const i of dia.itens) {
@@ -142,7 +144,7 @@ export function simular(dias, livro = [], opcoes = {}) {
     const m0 = moralDia(dia.itens); // hoje: o pendente conta como ainda não feito (a moral sobe ao longo do dia)
     const bonusMoral = dia.itens.reduce((a, i) => a + (i.feito && i.moral ? i.moral : 0), 0); // ex.: saúde financeira 70+ no mês anterior
     const moral = m0 == null ? m0 : Math.min(100, m0 + bonusMoral);
-    E.historico.push({ data: dia.data, moral, descanso, aberto: !fechado, areas: areaDia });
+    E.historico.push({ data: dia.data, moral, descanso, aberto: !fechado, areas: areaDia, rec: recDia, feitos: dia.itens.filter((i) => i.feito).length, total: dia.itens.length });
 
     if (fechado) {
       // falhas de Chamado: os Ocos chegam
@@ -187,6 +189,7 @@ export function simular(dias, livro = [], opcoes = {}) {
     xpDia += xpConquista; xpConquista = 0;
     E.xp += xpDia; { const h = E.historico[E.historico.length - 1]; if (h && h.data === dia.data) { h.xp = xpDia; h.xpTotal = E.xp; h.posto = E.posto; } }
     E.historico[E.historico.length - 1].xp = xpDia;
+    recDia = null; // gastos do livro (Mercador, estruturas) não entram no resumo
     (livroPorDia[dia.data] || []).forEach(aplicarLivro);
   }
   // eventos do livro depois do último dia simulado (não deveria acontecer, mas não se perdem)

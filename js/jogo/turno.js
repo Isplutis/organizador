@@ -11,6 +11,7 @@ import { opcoesTroca } from './radio.js';
 import ChamadosLista from './chamados-lista.js';
 import RadioGerenciar from './radio-gerenciar.js';
 import { usarOfensiva } from '../modulos/duo-ofensiva.js';
+import DuoHoje from '../modulos/duo-hoje.js';
 import { DUO_IDS } from '../servicos/estudos-servico.js';
 import Rotina2027 from './rotina-2027-ui.js';
 import Refugio from './refugio.js';
@@ -25,7 +26,7 @@ const MetasVigia = { setup() { metasVivas(); return {}; }, template: '<span hidd
 import { DESAFIO } from './config.js';
 import * as DS from '../servicos/dia-servico.js';
 import { db, vivo } from '../db.js';
-import { marcar } from '../servicos/rotina-servico.js';
+import { marcar, somaDias } from '../servicos/rotina-servico.js';
 import { ATIV_PASSEIO, cuidadosVencidos, CATS as LUA_CATS } from '../servicos/lua-servico.js';
 import { capituloPais } from '../servicos/viagens-servico.js';
 import { atrasadas as atrasadasTrab } from '../servicos/trabalho-servico.js';
@@ -48,7 +49,7 @@ const fmtData = (s) => s.split('-').reverse().join('/');
 const difDias = (a, b) => Math.round((new Date(a + 'T12:00') - new Date(b + 'T12:00')) / 864e5);
 
 export default {
-  components: { Modal, ChamadosLista, RadioGerenciar, Rotina2027, DesafioAlemao, DesafioTome, DesafioMaquina, DesafioDecifrar, ArquivoRadio, MetasVigia, Refugio, Mercador },
+  components: { Modal, ChamadosLista, RadioGerenciar, DuoHoje, Rotina2027, DesafioAlemao, DesafioTome, DesafioMaquina, DesafioDecifrar, ArquivoRadio, MetasVigia, Refugio, Mercador },
   props: { calc: { type: Object, default: null }, secao: { type: String, default: 'refugio' } },
   emits: ['ir'],
   setup(props, { emit }) {
@@ -289,11 +290,25 @@ export default {
     // para as notificações (lembrete de Chamados e da Expedição): o que o Rádio sabe hoje
     watch(() => [radioHoje.value.filter((x) => !x.feito && !x.adiado).length + casaChamados.value.filter((m) => !m.feito).length, semana.value?.dom, semana.value ? semana.value.expedicao.filter((e) => e.feito < e.alvo).length : null],
       ([p, dom, f]) => { try { localStorage.setItem('notifJogo', JSON.stringify({ data: hoje, radioPend: p, expDom: dom, expFalta: f })); } catch { /* */ } }, { immediate: true });
+    // Ontem no Vale (v2.5.7): na primeira abertura do dia, o que você ganhou no último dia jogado
+    const REC_INFO = { ...Object.fromEntries(Object.values(AREAS).map((a) => [a.recurso, { n: a.rnome, cor: a.cor }])), combustivel: { n: 'Combustível', cor: '#E07A5F' } };
+    const DSEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+    const ontemVisto = ref((() => { try { return localStorage.getItem('ontemVisto'); } catch { return null; } })());
+    const ontem = computed(() => {
+      const h = [...(E.value?.historico || [])].reverse().find((x) => x.data < hoje);
+      if (!h) return null;
+      const quando = DSEM[new Date(h.data + 'T12:00').getDay()] + ' ' + h.data.slice(8) + '/' + h.data.slice(5, 7);
+      return { titulo: (h.data === somaDias(hoje, -1) ? 'ONTEM NO VALE · ' : 'ÚLTIMO DIA NO VALE · ') + quando, viagem: !!h.viagem, descanso: !!h.descanso, moral: h.moral, xp: h.xp || 0, feitos: h.feitos ?? null, total: h.total ?? null,
+        areas: Object.entries(h.areas || {}).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ k, n: AREAS[k]?.nome || k, v, cor: AREAS[k]?.cor || '#B3AA9C' })),
+        rec: Object.entries(h.rec || {}).filter(([, v]) => v).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ k, n: REC_INFO[k]?.n || k, v, cor: REC_INFO[k]?.cor || '#B3AA9C' })) };
+    });
+    const mostrarOntem = computed(() => !!ontem.value && ontemVisto.value !== hoje);
+    const fecharOntem = () => { ontemVisto.value = hoje; try { localStorage.setItem('ontemVisto', hoje); } catch { /* */ } };
     const duoOf = usarOfensiva(), ehDuoM = (m) => DUO_IDS.includes(m.o.a.id);
     const radioTotal = computed(() => radioHoje.value.length + casaChamados.value.length + chamadosLua.value.length + urgTrab.value.length);
     const radioFeitos = computed(() => radioHoje.value.filter((x) => x.feito).length + casaChamados.value.filter((m) => m.feito).length);
     const irNotif = () => { sessionStorage.setItem('cfgSec', 'notif'); emit('ir', 'mais'); };
-    return { agoraMin, duoOf, ehDuoM, ciclo, irNotif, radioAba, irRadio, editarNoGerenciar, radioTotal, radioFeitos, som, alternarSom, datasEsp, nd, addData, removerData, especialHoje, relatorios, semana, ensaio: hoje < '2027-01-01', urgTrab, irTrab, casaChamados, missoesSaude, estante, mapaViajante, chamadosLua, irLua, estudoPend, irEstudo, lembrarPlano, nomeProx, irPlanejar, casaInfo, agora, turnoHoje, feitosHoje, nMissoes: computed(() => missoes.value.length), cumprir, focar, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, vocab, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
+    return { ontem, mostrarOntem, fecharOntem, agoraMin, duoOf, ehDuoM, ciclo, irNotif, radioAba, irRadio, editarNoGerenciar, radioTotal, radioFeitos, som, alternarSom, datasEsp, nd, addData, removerData, especialHoje, relatorios, semana, ensaio: hoje < '2027-01-01', urgTrab, irTrab, casaChamados, missoesSaude, estante, mapaViajante, chamadosLua, irLua, estudoPend, irEstudo, lembrarPlano, nomeProx, irPlanejar, casaInfo, agora, turnoHoje, feitosHoje, nMissoes: computed(() => missoes.value.length), cumprir, focar, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, vocab, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
       E, jogo, diaN, faixaSem, faixaHoje, lavinia, LUA, recursos, posto, ultimo, descansoHoje, descansoValeu, dash, comecar, descansar, cfg, abrirCfg, salvarCfg, voltarApresentacao, MORAL, fmtData };
   },
   template: `
@@ -337,6 +352,19 @@ export default {
         <div v-if="E.nevoa" class="tj-nevoa"><b>A Névoa avançou.</b> Faça 3 dias seguidos com moral {{ MORAL.resgateMin }} ou mais para reacender o rádio e recuperar o posto.</div>
         <div v-if="secao !== 'radio'" class="tj-rec"><span v-for="r in recursos" :key="r.n" class="tj-chip"><i :style="{ background: r.cor }"></i><b>{{ r.v }}</b>{{ r.n }}</span></div>
         <template v-if="secao === 'refugio'">
+        <section v-if="mostrarOntem" class="on-card" aria-label="Resumo do último dia">
+          <div class="on-top"><span class="tj-et">{{ ontem.titulo }}</span><button class="on-fechar" aria-label="Fechar resumo" @click="fecharOntem">✕</button></div>
+          <p v-if="ontem.viagem" class="on-res">Dia de viagem: o jogo ficou pausado.</p>
+          <template v-else>
+            <p class="on-res"><b>+{{ ontem.xp }} XP</b><template v-if="ontem.total"> · {{ ontem.feitos }} de {{ ontem.total }} missões</template> · moral {{ ontem.moral ?? '–' }}{{ ontem.descanso ? ' · dia de descanso' : '' }}</p>
+            <template v-if="ontem.areas.length"><span class="on-sub">ATRIBUTOS</span>
+              <div class="on-chips"><span v-for="a in ontem.areas" :key="a.k" class="on-chip" :style="{ '--c': a.cor }"><i></i>+{{ a.v }} {{ a.n }}</span></div></template>
+            <template v-if="ontem.rec.length"><span class="on-sub">RECURSOS</span>
+              <div class="on-chips"><span v-for="r in ontem.rec" :key="r.k" class="on-chip" :class="{ neg: r.v < 0 }" :style="{ '--c': r.cor }"><i></i>{{ r.v > 0 ? '+' : '' }}{{ r.v }} {{ r.n }}</span></div></template>
+            <p v-if="!ontem.areas.length && !ontem.rec.length" class="on-res" style="color:#B3AA9C">Nenhuma missão cumprida nesse dia.</p>
+          </template>
+        </section>
+        <DuoHoje @ir="$emit('ir', $event)"></DuoHoje>
         <section v-if="agora" class="tj-agora" :class="{ atras: agora.atrasada }">
           <span class="tj-et">{{ agora.atrasada ? 'ATRASADA' : 'AGORA' }}{{ agora.hora ? ' · ' + agora.hora : '' }}{{ agora.area ? ' · ' + agora.area.toUpperCase() : '' }}</span>
           <h3>{{ agora.nome }}</h3>

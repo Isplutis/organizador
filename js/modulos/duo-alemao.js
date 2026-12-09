@@ -9,24 +9,25 @@ import { Materiais } from './estudos-materiais.js';
 import { db, vivo } from '../db.js';
 import * as FR from '../servicos/frentes-servico.js';
 import Ofensiva from './duo-ofensiva.js';
+import DuoHoje from './duo-hoje.js';
 import { somaDias as somaR } from '../servicos/rotina-servico.js';
 
 const SUBS = [['unidades', '📚', 'Unidades'], ['palavras', '🔤', 'Palavras'], ['treinar', '🎯', 'Treinar'], ['gramatica', '📐', 'Gramática'], ['diario', '📔', 'Diário'], ['progresso', '📈', 'Progresso'], ['materiais', '🔗', 'Materiais']];
 const NIVEIS = ['A1', 'A1–A2', 'A2–B1'];
 // abas de cima e as sub-seções de cada uma (as sub-seções antigas continuam, só mudaram de lugar)
-const TABS = [['hoje', 'Hoje'], ['vocab', 'Palavras'], ['gramatica', 'Gramática'], ['imersao', 'Imersão'], ['trilha', 'Trilha']];
-const SUBTABS = { vocab: [['treinar', 'Revisar'], ['palavras', 'Lista'], ['diario', 'Frases do dia']], imersao: [['imersao', 'Registro'], ['materiais', 'Materiais']], trilha: [['unidades', 'Unidades'], ['progresso', 'Progresso e Score']] };
-const TAB_DE = { hoje: 'hoje', treinar: 'vocab', palavras: 'vocab', diario: 'vocab', gramatica: 'gramatica', imersao: 'imersao', materiais: 'imersao', unidades: 'trilha', progresso: 'trilha' };
+const TABS = [['hoje', 'Hoje'], ['estudar', 'Estudar'], ['imersao', 'Imersão'], ['progresso', 'Progresso']]; // v2.5.7: 4 abas no mesmo padrão do Xadrez
+const SUBTABS = { estudar: [['treinar', 'Revisar'], ['palavras', 'Palavras'], ['gramatica', 'Gramática'], ['diario', 'Frases do dia']], imersao: [['imersao', 'Registro'], ['materiais', 'Materiais']], progresso: [['progresso', 'Score e ofensiva'], ['unidades', 'Unidades']] };
+const TAB_DE = { hoje: 'hoje', treinar: 'estudar', palavras: 'estudar', diario: 'estudar', gramatica: 'estudar', imersao: 'imersao', materiais: 'imersao', unidades: 'progresso', progresso: 'progresso' };
 
 export default {
-  components: { Modal, Teclas, Falar, Artigo, EditorItem, CapturaRapida, Treino, Materiais, Ofensiva },
+  components: { Modal, Teclas, Falar, Artigo, EditorItem, CapturaRapida, Treino, Materiais, Ofensiva, DuoHoje },
   setup() {
     const idi = inject('idi'), duo = inject('duo', null);
     const sub = idi.subAlemao;
     const irSub = (k) => { sub.value = k; sessionStorage.setItem('alemaoSub', k); };
     if (!TAB_DE[sub.value]) irSub('hoje');
     const tab = computed(() => TAB_DE[sub.value] || 'hoje');
-    const irTab = (t) => irSub(t === 'hoje' ? 'hoje' : t === 'gramatica' ? 'gramatica' : SUBTABS[t][0][0]);
+    const irTab = (t) => irSub(t === 'hoje' ? 'hoje' : SUBTABS[t][0][0]);
     // ---------- Fase 10: Hoje, imersão e Score ----------
     const imersao = vivo(() => db.lImersao.toArray(), []), scores = vivo(() => db.lScore.toArray(), []);
     const imVivas = computed(() => imersao.value.filter((x) => !x.excluido).sort((a, b) => b.data.localeCompare(a.data)));
@@ -148,29 +149,17 @@ export default {
 
     <!-- HOJE -->
     <template v-if="sub==='hoje'">
-      <section class="fz-hero ale">
-        <div class="fz-tl"><span class="tj-et">FREQUÊNCIA ESTRANGEIRA · RUMO AO A2</span><span v-if="duo" class="fz-fogo" :title="'recorde ' + duo.recorde.value">🔥 {{ duo.ofen.value }} {{ duo.ofen.value === 1 ? 'DIA' : 'DIAS' }}</span></div>
-        <div class="fz-big"><b>{{ sc ? String(sc.valor).replace('.', ',') : '—' }}</b><span><b>Duolingo Score</b><small>{{ idi.unidadeAtual.value ? nomeU(idi.unidadeAtual.value) : 'cadastre a unidade atual em Trilha' }}</small></span></div>
-        <span class="fz-bar"><i :style="{ width: (plano ? plano.pct : 0) + '%' }"></i></span>
-        <small class="fz-mut">{{ plano ? 'Meta de 2027: Score 30 (início do A2) · precisa de +' + String(plano.precisa).replace('.', ',') + '/mês' + (plano.noRitmo === true ? ' · no ritmo' : plano.noRitmo === false ? ' · abaixo do ritmo' : '') : 'Informe seu Score do Duolingo para acompanhar o caminho até o A2.' }} · <button class="fz-link" @click="abrirScore">{{ sc ? 'atualizar Score' : 'informar Score' }}</button></small>
-      </section>
-      <p v-if="duo && duo.avisoNoite.value" class="fz-alerta">Duolingo ainda não marcado hoje: conclua para não perder os {{ duo.ofen.value }} dias.</p>
+      <DuoHoje :links="false"></DuoHoje>
       <section class="fz-card">
-        <div class="fz-tl"><span class="tj-et ale">HOJE NA FREQUÊNCIA</span><small>{{ [duo && duo.feitoHoje.value, duo && !duo.pend.value, diarioHojeFeito, imHoje >= 15].filter(Boolean).length }} de 4</small></div>
-        <div class="fz-t" :class="{ ok: duo && duo.feitoHoje.value }"><button class="fz-ck" :aria-pressed="String(!!(duo && duo.feitoHoje.value))" aria-label="Duolingo feito hoje" @click="duo && duo.concluir()">{{ duo && duo.feitoHoje.value ? '✓' : '' }}</button><span><b>Duolingo</b><small>1 lição · mantém a ofensiva{{ duo && !duo.feitoOntem.value ? ' · esqueceu ontem? toque em Trilha › Progresso' : '' }}</small></span></div>
+        <div class="fz-tl"><span class="tj-et ale">HOJE NA FREQUÊNCIA</span><small>{{ [duo && !duo.pend.value, diarioHojeFeito, imHoje >= 15].filter(Boolean).length }} de 3</small></div>
         <div class="fz-t" :class="{ ok: duo && !duo.pend.value }"><button class="fz-ck" @click="irSub('treinar')" aria-label="Revisar o vocabulário">{{ duo && !duo.pend.value ? '✓' : '' }}</button><span><b>{{ duo && duo.pend.value ? 'Revisar ' + duo.pend.value + (duo.pend.value === 1 ? ' carta' : ' cartas') : 'Revisões em dia' }}</b><small>vocabulário · repetição espaçada</small></span><span class="pill-ale">REVISÃO</span></div>
         <div class="fz-t" :class="{ ok: diarioHojeFeito }"><button class="fz-ck" @click="irSub('diario')" aria-label="Escrever a frase do dia">{{ diarioHojeFeito ? '✓' : '' }}</button><span><b>Frase do dia</b><small>{{ duo && duo.pdd.value ? 'use a palavra: ' + duo.pdd.value.termo + ' (' + duo.pdd.value.traducao + ')' : 'escreva 1 frase com uma palavra nova' }}</small></span></div>
         <div class="fz-t" :class="{ ok: imHoje >= 15 }"><button class="fz-ck" @click="novaIm" aria-label="Registrar imersão">{{ imHoje >= 15 ? '✓' : '' }}</button><span><b>15 min de imersão</b><small>{{ imHoje ? imHoje + ' min hoje' : 'podcast, série, música ou leitura' }}</small></span></div>
       </section>
-      <Ofensiva cor="ale"></Ofensiva>
       <section class="fz-card">
         <div class="fz-tl"><span class="tj-et ale">SEMANA · MINUTOS EM ALEMÃO</span><b class="fz-num">{{ Math.floor(totSemana / 60) }}h {{ String(totSemana % 60).padStart(2, '0') }}</b></div>
         <div class="fz-sem"><div v-for="x in semanaMin" :key="x.d" :class="{ hoje: x.hoje }"><span><i :style="{ height: Math.max(4, x.min / mxSemana * 100) + '%' }" :class="{ on: x.min }"></i></span><small>{{ x.l }}</small></div></div>
         <small class="fz-mut">Imersão registrada + 10 min por dia de Duolingo de alemão.</small>
-      </section>
-      <section class="fz-card">
-        <span class="tj-et" style="color:#F2A24A">PRÓXIMA TRANSMISSÃO</span>
-        <div class="fz-tx"><span>📻</span><span><b>Mensagem da Anna no fim da região</b><small>sem pistas: o que você estudou é o que vai decifrar. Arquivo do Rádio guarda as que já chegaram.</small></span></div>
       </section>
     </template>
 
@@ -286,6 +275,12 @@ export default {
     <!-- PROGRESSO -->
     <Materiais v-if="sub==='materiais'" trilha="alemao"></Materiais>
     <template v-if="sub==='progresso'">
+      <section class="fz-hero ale">
+        <div class="fz-tl"><span class="tj-et">FREQUÊNCIA ESTRANGEIRA · RUMO AO A2</span><span v-if="duo" class="fz-fogo" :title="'recorde ' + duo.recorde.value">🔥 {{ duo.ofen.value }} {{ duo.ofen.value === 1 ? 'DIA' : 'DIAS' }}</span></div>
+        <div class="fz-big"><b>{{ sc ? String(sc.valor).replace('.', ',') : '—' }}</b><span><b>Duolingo Score</b><small>{{ idi.unidadeAtual.value ? nomeU(idi.unidadeAtual.value) : 'cadastre a unidade atual em Trilha' }}</small></span></div>
+        <span class="fz-bar"><i :style="{ width: (plano ? plano.pct : 0) + '%' }"></i></span>
+        <small class="fz-mut">{{ plano ? 'Meta de 2027: Score 30 (início do A2) · precisa de +' + String(plano.precisa).replace('.', ',') + '/mês' + (plano.noRitmo === true ? ' · no ritmo' : plano.noRitmo === false ? ' · abaixo do ritmo' : '') : 'Informe seu Score do Duolingo para acompanhar o caminho até o A2.' }} · <button class="fz-link" @click="abrirScore">{{ sc ? 'atualizar Score' : 'informar Score' }}</button></small>
+      </section>
       <section class="fz-card">
         <div class="fz-tl"><span class="tj-et ale">DUOLINGO SCORE · ATÉ O A2</span><button class="fz-link" @click="abrirScore">{{ sc ? 'atualizar' : 'informar' }}</button></div>
         <svg v-if="scGraf" viewBox="0 0 316 90" class="fz-graf" role="img" aria-label="Evolução do Score do Duolingo"><line x1="0" x2="316" y1="80" y2="80" stroke="rgba(236,230,220,.15)"/><line x1="0" x2="316" y1="10" y2="10" stroke="rgba(242,162,74,.4)" stroke-dasharray="5 5"/><text x="262" y="22" fill="#B3AA9C" font-size="10">Score 30</text><polyline :points="scGraf" fill="none" stroke="#6FB3C8" stroke-width="3"/></svg>
@@ -322,6 +317,10 @@ export default {
       <div class="conq-prox"><div v-for="c in proximas" :key="c.id" class="conq-p"><span>{{ c.emoji }}</span><div class="cresce pilha-p"><b>{{ c.nome }}</b><div class="barra-prog"><i :style="{ width: Math.min(100, c.val / c.alvo * 100) + '%' }"></i></div></div><b class="num">{{ c.val }}/{{ c.alvo }}</b></div></div>
       <button class="btn-link" @click="verConq=!verConq">{{ verConq ? 'Esconder' : 'Ver todas as conquistas' }} ({{ idi.est.value.conquistas.filter((c) => c.ok).length }} de {{ idi.est.value.conquistas.length }})</button>
       <div v-if="verConq" class="conq-grade"><div v-for="c in outrasConq" :key="c.id" class="conq" :class="{ ok: c.ok }"><span>{{ c.emoji }}</span><small>{{ c.nome }}</small><small class="suave" v-if="!c.ok">{{ c.val }}/{{ c.alvo }}</small></div></div>
+      <section class="fz-card">
+        <span class="tj-et" style="color:#F2A24A">PRÓXIMA TRANSMISSÃO</span>
+        <div class="fz-tx"><span>📻</span><span><b>Mensagem da Anna no fim da região</b><small>sem pistas: o que você estudou é o que vai decifrar. Arquivo do Rádio guarda as que já chegaram.</small></span></div>
+      </section>
     </template>
 
     <EditorItem v-if="ed.item" :item="ed.item" @fechar="ed.item = null"></EditorItem>

@@ -14,17 +14,18 @@ import { Materiais, Desafio } from './estudos-materiais.js';
 import { Visualizador, Gravador, TreinoAbertura, TreinoPadrao } from './xadrez-pecas.js';
 import * as FR from '../servicos/frentes-servico.js';
 import Ofensiva from './duo-ofensiva.js';
+import DuoHoje from './duo-hoje.js';
 
 const SUBS = [['aberturas', '📖', 'Aberturas'], ['taticas', '⚔️', 'Mates e táticas'], ['partidas', '🗒️', 'Partidas'], ['progresso', '📈', 'Progresso'], ['materiais', '🔗', 'Materiais']];
-const TABS = [['hoje', 'Hoje'], ['partidas', 'Partidas'], ['taticas', 'Táticas'], ['aberturas', 'Aberturas'], ['analises', 'Análises']];
-const SUBTABS = { taticas: [['taticas', 'Mates e táticas'], ['progresso', 'Progresso']], aberturas: [['aberturas', 'Repertório'], ['materiais', 'Materiais']] };
-const TAB_DE = { hoje: 'hoje', partidas: 'partidas', taticas: 'taticas', progresso: 'taticas', aberturas: 'aberturas', materiais: 'aberturas', analises: 'analises' };
+const TABS = [['hoje', 'Hoje'], ['treinar', 'Treinar'], ['partidas', 'Partidas'], ['progresso', 'Progresso']]; // v2.5.7: mesmo padrão do Alemão
+const SUBTABS = { treinar: [['taticas', 'Táticas'], ['aberturas', 'Aberturas'], ['materiais', 'Materiais']], partidas: [['partidas', 'Partidas'], ['analises', 'Análises']], progresso: [['resumo', 'Rating e desafio'], ['progresso', 'Táticas']] };
+const TAB_DE = { hoje: 'hoje', taticas: 'treinar', aberturas: 'treinar', materiais: 'treinar', partidas: 'partidas', analises: 'partidas', resumo: 'progresso', progresso: 'progresso' };
 const pergunta = (titulo, texto = '') => confirmar({ titulo, texto, ok: 'Excluir', perigo: true });
 const fimDe = (lances, fen) => { const c = fen ? new Chess(fen) : new Chess(); let u = null; for (const m of lances || []) { try { u = c.move(m); } catch { break; } } return { fen: c.fen(), ult: u ? [u.from, u.to] : [] }; };
 const fd = (d) => d ? d.split('-').reverse().join('/') : '';
 
 export default {
-  components: { Modal, Tabuleiro, Visualizador, Gravador, TreinoAbertura, TreinoPadrao, Materiais, Desafio, Ofensiva },
+  components: { Modal, Tabuleiro, Visualizador, Gravador, TreinoAbertura, TreinoPadrao, Materiais, Desafio, Ofensiva, DuoHoje },
   setup() {
     const sub = ref(TAB_DE[sessionStorage.getItem('xadrezSub')] ? sessionStorage.getItem('xadrezSub') : 'hoje');
     const irSub = (k) => { sub.value = k; sessionStorage.setItem('xadrezSub', k); tela.tipo = ''; window.scrollTo(0, 0); };
@@ -160,6 +161,17 @@ export default {
 
     <!-- HOJE -->
     <template v-if="sub==='hoje' && !tela.tipo">
+      <DuoHoje :links="false"></DuoHoje>
+      <section class="fz-card">
+        <div class="fz-tl"><span class="tj-et xad">HOJE NO TABULEIRO</span><small>{{ [taticasHoje >= 10, !pendAb.length, analisarHoje].filter(Boolean).length }} de 3</small></div>
+        <div class="fz-t" :class="{ ok: taticasHoje >= 10 }"><button class="fz-ck" aria-label="Treinar táticas" @click="pendPad.length ? treinarPad(pendPad) : irSub('taticas')">{{ taticasHoje >= 10 ? '✓' : '' }}</button><span><b>10 táticas</b><small>{{ taticasHoje }} de 10 hoje{{ pendPad.length ? ' · ' + pendPad.length + ' para revisar' : '' }} · 7 dias seguidos = baú</small></span></div>
+        <div class="fz-t" :class="{ ok: !pendAb.length }"><button class="fz-ck" aria-label="Revisar aberturas" @click="pendAb.length ? treinarAb(pendAb) : irSub('aberturas')">{{ !pendAb.length ? '✓' : '' }}</button><span><b>{{ pendAb.length ? 'Revisar ' + pendAb.length + (pendAb.length === 1 ? ' linha' : ' linhas') + ' de abertura' : 'Aberturas em dia' }}</b><small>repertório · repetição espaçada</small></span><span class="pill-xad">REVISÃO</span></div>
+        <div class="fz-t" :class="{ ok: analisarHoje }"><button class="fz-ck" aria-label="Analisar uma partida" @click="irSub('analises')">{{ analisarHoje ? '✓' : '' }}</button><span><b>1 partida + análise</b><small>{{ aAnalisar.length ? aAnalisar.length + ' partida(s) esperando a lição' : 'jogue e anote o erro principal' }}</small></span></div>
+      </section>
+    </template>
+
+    <!-- PROGRESSO › RATING E DESAFIO (v2.5.7) -->
+    <template v-if="sub==='resumo' && !tela.tipo">
       <section class="fz-hero xad">
         <div class="fz-tl"><span class="tj-et">LANCES DO SEU TOMÁS · RUMO A 800</span><span v-if="seqTaticas" class="fz-fogo">🎯 {{ seqTaticas }} {{ seqTaticas === 1 ? 'DIA' : 'DIAS' }}</span></div>
         <div class="fz-big"><b>{{ ratingAtual ? ratingAtual.v : '—' }}</b><span><b>Rating</b><small>{{ ratingAtual ? ratingAtual.src : 'busque suas partidas do Chess.com em Partidas' }}{{ difMes != null ? ' · ' + (difMes >= 0 ? '+' : '') + difMes + ' no mês' : '' }}</small></span></div>
@@ -168,18 +180,12 @@ export default {
         <svg v-if="grafico.cc && grafico.cc.d" :viewBox="'0 0 ' + grafico.cc.W + ' ' + grafico.cc.H" class="fz-graf" role="img" aria-label="Rating do Chess.com"><path :d="grafico.cc.d" fill="none" stroke="#8FC27A" stroke-width="3"></path></svg>
       </section>
       <Desafio></Desafio>
-      <Ofensiva cor="xad"></Ofensiva>
-      <section class="fz-card">
-        <div class="fz-tl"><span class="tj-et xad">HOJE NO TABULEIRO</span><small>{{ [taticasHoje >= 10, !pendAb.length, analisarHoje].filter(Boolean).length }} de 3 · mais o Desafio acima</small></div>
-        <div class="fz-t" :class="{ ok: taticasHoje >= 10 }"><button class="fz-ck" aria-label="Treinar táticas" @click="pendPad.length ? treinarPad(pendPad) : irSub('taticas')">{{ taticasHoje >= 10 ? '✓' : '' }}</button><span><b>10 táticas</b><small>{{ taticasHoje }} de 10 hoje{{ pendPad.length ? ' · ' + pendPad.length + ' para revisar' : '' }} · 7 dias seguidos = baú</small></span></div>
-        <div class="fz-t" :class="{ ok: !pendAb.length }"><button class="fz-ck" aria-label="Revisar aberturas" @click="pendAb.length ? treinarAb(pendAb) : irSub('aberturas')">{{ !pendAb.length ? '✓' : '' }}</button><span><b>{{ pendAb.length ? 'Revisar ' + pendAb.length + (pendAb.length === 1 ? ' linha' : ' linhas') + ' de abertura' : 'Aberturas em dia' }}</b><small>repertório · repetição espaçada</small></span><span class="pill-xad">REVISÃO</span></div>
-        <div class="fz-t" :class="{ ok: analisarHoje }"><button class="fz-ck" aria-label="Analisar uma partida" @click="irSub('analises')">{{ analisarHoje ? '✓' : '' }}</button><span><b>1 partida + análise</b><small>{{ aAnalisar.length ? aAnalisar.length + ' partida(s) esperando a lição' : 'jogue e anote o erro principal' }}</small></span></div>
-      </section>
       <section class="fz-card">
         <span class="tj-et xad">MÊS EM PARTIDAS</span>
         <div class="fz-tres"><div><small>vitórias</small><b class="fz-ok">{{ estMes.v }}</b></div><div><small>derrotas</small><b class="fz-al">{{ estMes.d }}</b></div><div><small>empates</small><b>{{ estMes.e }}</b></div></div>
         <small class="fz-mut">{{ estMes.n ? estMes.pct + '% de aproveitamento em ' + estMes.n + ' partidas' : 'Nenhuma partida neste mês ainda.' }}</small>
       </section>
+      <Ofensiva cor="xad"></Ofensiva>
     </template>
 
     <!-- ANÁLISES -->

@@ -110,10 +110,13 @@ T.lua = [
 
 export default {
   props: { area: { type: String, required: true } },
+  data() { let a = false; try { a = localStorage.getItem('njAberto-' + this.area) === '1'; } catch { /* */ } return { aberto: a }; },
   computed: { itens() { return T[this.area] || null; } },
+  methods: { alternar() { this.aberto = !this.aberto; try { localStorage.setItem('njAberto-' + this.area, this.aberto ? '1' : '0'); } catch { /* */ } } },
   template: `
-  <section v-if="itens" class="nj" aria-label="O que isso desbloqueia no jogo"><span class="tj-et">O QUE ISSO DESBLOQUEIA NO JOGO</span>
-    <div v-for="i in itens" :key="i[2]" class="nj-it"><span class="nj-ico" :style="{ '--c': i[1] }">{{ i[0] }}</span><span><b>{{ i[2] }}</b><small>{{ i[3] }}</small></span></div>
+  <section v-if="itens" class="nj" :class="{ fechado: !aberto }" aria-label="O que isso desbloqueia no jogo">
+    <button class="nj-cab" :aria-expanded="aberto" @click="alternar"><span class="tj-et">O QUE ISSO DESBLOQUEIA NO JOGO</span><small>{{ aberto ? 'recolher ▴' : itens.length + ' itens · ver ▾' }}</small></button>
+    <div v-if="aberto" v-for="i in itens" :key="i[2]" class="nj-it"><span class="nj-ico" :style="{ '--c': i[1] }">{{ i[0] }}</span><span><b>{{ i[2] }}</b><small>{{ i[3] }}</small></span></div>
   </section>`
 };
 export const temNoJogo = (k) => !!T[k];

@@ -1228,3 +1228,34 @@ button.rd-l { cursor: pointer; }
 .of-l > span:last-child { display: flex; flex-direction: column; gap: 2px; }
 .of-l small { font-size: 12.5px; color: #B3AA9C; }
 .tj-fogo { font: 700 12px 'Space Mono', monospace; color: #F2A24A; white-space: nowrap; }
+/* O que isso desbloqueia: recolhível (v2.5.7) */
+.nj-cab { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; text-align: left; }
+.nj-cab small { font-size: 12.5px; color: #B3AA9C; white-space: nowrap; }
+.nj.fechado { padding-bottom: 10px; }
+/* Duolingo de hoje (v2.5.7) */
+.dh { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 16px; background: linear-gradient(135deg, rgba(111,179,200,.16), rgba(18,21,26,.9) 60%); border: 1px solid rgba(111,179,200,.35); }
+.dh.xad { background: linear-gradient(135deg, rgba(127,203,155,.16), rgba(18,21,26,.9) 60%); border-color: rgba(127,203,155,.35); }
+.dh-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 4px; }
+.dh-et { font: 700 11px 'Space Mono', monospace; letter-spacing: .12em; color: #6FB3C8; }
+.dh.xad .dh-et { color: #7FCB9B; }
+.dh-of { min-height: 34px; padding: 0 12px; border-radius: 99px; border: 0; background: rgba(242,162,74,.16); color: #F2A24A; font: 700 13px 'Space Mono', monospace; cursor: pointer; white-space: nowrap; }
+.dh-l { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 0; border: 0; border-top: 1px solid rgba(236,230,220,.07); background: none; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.dh-ck { width: 34px; height: 34px; flex: none; border-radius: 10px; border: 2px solid #6FB3C8; display: grid; place-items: center; font-weight: 800; color: #10151A; }
+.dh.xad .dh-ck { border-color: #7FCB9B; }
+.dh-l.ok .dh-ck { background: #6FB3C8; } .dh.xad .dh-l.ok .dh-ck { background: #7FCB9B; }
+.dh-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dh-t b { font-size: 15.5px; font-weight: 600; } .dh-t small { font-size: 12.5px; color: #B3AA9C; }
+.dh-l.ok .dh-t b { opacity: .8; }
+.dh-nota { font-size: 12.5px; color: #B3AA9C; padding-top: 6px; border-top: 1px solid rgba(236,230,220,.07); }
+.dh-links { display: flex; justify-content: space-between; align-items: center; padding-top: 6px; font-size: 12px; color: #B3AA9C; }
+/* Ontem no Vale (v2.5.7) */
+.on-card { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 16px; background: linear-gradient(135deg, rgba(242,162,74,.14), rgba(18,21,26,.92) 60%); border: 1px solid rgba(242,162,74,.35); }
+.on-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.on-top .tj-et { color: #F2A24A; }
+.on-fechar { width: 36px; height: 36px; border: 0; border-radius: 10px; background: none; color: #B3AA9C; font-size: 18px; cursor: pointer; }
+.on-res { font-size: 14.5px; } .on-res b { font-weight: 700; }
+.on-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.on-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 99px; background: rgba(236,230,220,.06); font: 700 13px 'Space Mono', monospace; }
+.on-chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.on-chip.neg { color: #F3A39A; }
+.on-sub { font: 700 10.5px 'Space Mono', monospace; letter-spacing: .1em; color: #B3AA9C; }
