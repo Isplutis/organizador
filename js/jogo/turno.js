@@ -206,7 +206,7 @@ export default {
       const c = calc.value, a = o.a, sug = (!a.jogoNome || !a.jogoLore) ? loreSugerida(a.nome, areaDe(o)) : null;
       const area = AREAS[areaDe(o)];
       return { o, id: o.id || (a.id + '|' + (o.hora || '')), nome: a.jogoNome || sug.jogoNome, real: a.nome, lore: a.jogoLore || sug.jogoLore, hora: o.hora || '', nota: o.nota || '',
-        feito: c.feito(o.st), falhou: o.st === 'n', area: area?.nome || '', cor: area?.cor || '#F2A24A', passeio: a.id === ATIV_PASSEIO, estudo: a.noite === 'estudo' || areaDe(o) === 'foco' };
+        feito: c.feito(o.st), falhou: o.st === 'n', outro: o.st === 'o', outraPessoa: a.outraPessoa || '', area: area?.nome || '', cor: area?.cor || '#F2A24A', passeio: a.id === ATIV_PASSEIO, estudo: a.noite === 'estudo' || areaDe(o) === 'foco' };
     };
     const ocsHoje = computed(() => (calc.value ? calc.value.ocorrencias(hoje).filter((o) => !o.a.agua).map((o) => ({ ...o, st: calc.value.status(o, hoje) })) : []));
     const missoes = computed(() => ocsHoje.value.map(missao));
@@ -234,10 +234,13 @@ export default {
     // Turno de hoje (v2.5.3): 1º toque = feito · 2º = não fiz · 3º = desmarca
     async function ciclo(m) {
       if (m.passeio) return cumprir(m);
-      const prox = m.feito ? 'n' : m.falhou ? null : 'f';
-      const ok = await marcar(hoje, m.o.a.id, m.o.horaOrig ?? m.o.hora, prox);
+      // com outra pessoa (ex.: Lavinia): 1× fiz · 2× ela fez · 3× não fiz · 4× desmarca
+      const outra = m.outraPessoa;
+      const prox = outra ? (m.outro ? 'n' : m.feito ? 'o' : m.falhou ? null : 'f') : (m.feito ? 'n' : m.falhou ? null : 'f');
+      const quem = prox === 'o' && m.o.t?.pessoas?.length === 1 ? m.o.t.pessoas[0] : null;
+      const ok = await marcar(hoje, m.o.a.id, m.o.horaOrig ?? m.o.hora, prox, quem);
       if (ok === false) return avisar('Esse dia não pode mais ser editado');
-      avisar(prox === 'f' ? '✓ ' + m.nome : prox === 'n' ? '✕ ' + m.nome + ' · não fiz' : '↺ ' + m.nome + ' desmarcada');
+      avisar(prox === 'f' ? '✓ ' + m.nome : prox === 'o' ? '✓ ' + outra + ' fez · ' + m.nome : prox === 'n' ? '✕ ' + m.nome + ' · não fiz' : '↺ ' + m.nome + ' desmarcada');
     }
     const focar = () => { sessionStorage.setItem('estudosAba', 'pos'); emit('ir', 'estudos'); };
     // ---------- a base ----------
@@ -357,10 +360,10 @@ export default {
           <p v-if="ontem.viagem" class="on-res">Dia de viagem: o jogo ficou pausado.</p>
           <template v-else>
             <p class="on-res"><b>+{{ ontem.xp }} XP</b><template v-if="ontem.total"> · {{ ontem.feitos }} de {{ ontem.total }} missões</template> · moral {{ ontem.moral ?? '–' }}{{ ontem.descanso ? ' · dia de descanso' : '' }}</p>
-            <template v-if="ontem.areas.length"><span class="on-sub">ATRIBUTOS</span>
+            <template v-if="ontem.areas.length"><span class="on-sub">ATRIBUTOS · XP DOS PILARES (sobe o nível e o radar da Ficha)</span>
               <div class="on-chips"><span v-for="a in ontem.areas" :key="a.k" class="on-chip" :style="{ '--c': a.cor }"><i></i>+{{ a.v }} {{ a.n }}</span></div></template>
-            <template v-if="ontem.rec.length"><span class="on-sub">RECURSOS</span>
-              <div class="on-chips"><span v-for="r in ontem.rec" :key="r.k" class="on-chip" :class="{ neg: r.v < 0 }" :style="{ '--c': r.cor }"><i></i>{{ r.v > 0 ? '+' : '' }}{{ r.v }} {{ r.n }}</span></div></template>
+            <template v-if="ontem.rec.length"><span class="on-sub">RECURSOS · ESTOQUE (o saldo de hoje está no topo)</span>
+              <div class="on-chips"><span v-for="r in ontem.rec" :key="r.k" class="on-chip" :class="{ neg: r.v < 0 }" :style="{ '--c': r.cor }"><i></i>{{ r.v > 0 ? '+' : '' }}{{ r.v }} {{ r.n }}{{ r.v < 0 ? ' · Chamado perdido' : '' }}</span></div></template>
             <p v-if="!ontem.areas.length && !ontem.rec.length" class="on-res" style="color:#B3AA9C">Nenhuma missão cumprida nesse dia.</p>
           </template>
         </section>
@@ -379,11 +382,11 @@ export default {
         <section v-if="nMissoes" class="tj-turno">
           <div class="tj-nv-l"><h3>Turno de hoje</h3><span>{{ feitosHoje }} DE {{ nMissoes }}</span></div>
           <div class="tj-bar"><i :style="{ width: (feitosHoje / nMissoes * 100) + '%' }"></i></div>
-          <small class="tj-dica-ciclo">Toque 1×: ✓ fiz · 2×: ✕ não fiz · 3×: desmarca</small>
+          <small class="tj-dica-ciclo">Toque: ✓ fiz → (L) Lavinia fez, nas tarefas que ela pode fazer → ✕ não fiz → desmarca</small>
           <div v-for="g in turnoHoje" :key="g[0]" class="tj-per"><span class="tj-per-n">{{ g[0].toUpperCase() }}</span>
-            <button v-for="m in g[1]" :key="m.id" class="tj-ms" :class="{ ok: m.feito, falhou: m.falhou }" :aria-label="m.real + (m.feito ? ' · feito (toque: não fiz)' : m.falhou ? ' · não fiz (toque: desmarcar)' : ' · toque: feito')" @click="ciclo(m)">
-              <span class="tj-ck2">{{ m.feito ? '✓' : m.falhou ? '×' : '' }}</span>
-              <span class="tj-ms-t"><b><span v-if="semana && semana.prioridades.ids.includes(m.id)" class="tj-prio" title="Prioridade de hoje">★ </span>{{ m.nome }}<span v-if="ehDuoM(m)" class="tj-fogo"> · 🔥 {{ duoOf.ofen.value }}</span></b><small>{{ m.real }}{{ m.hora ? ' · ' + m.hora : '' }}{{ ehDuoM(m) && !m.feito && agoraMin >= 1200 ? ' · não perca os ' + duoOf.ofen.value + ' dias' : '' }}</small></span>
+            <button v-for="m in g[1]" :key="m.id" class="tj-ms" :class="{ ok: m.feito, falhou: m.falhou }" :aria-label="m.real + (m.outro ? ' · ' + m.outraPessoa + ' fez (toque: não fiz)' : m.feito ? (m.outraPessoa ? ' · feito (toque: ' + m.outraPessoa + ' fez)' : ' · feito (toque: não fiz)') : m.falhou ? ' · não fiz (toque: desmarcar)' : ' · toque: feito')" @click="ciclo(m)">
+              <span class="tj-ck2" :class="{ outro: m.outro }">{{ m.outro ? m.outraPessoa[0] : m.feito ? '✓' : m.falhou ? '×' : '' }}</span>
+              <span class="tj-ms-t"><b><span v-if="semana && semana.prioridades.ids.includes(m.id)" class="tj-prio" title="Prioridade de hoje">★ </span>{{ m.nome }}<span v-if="ehDuoM(m)" class="tj-fogo"> · 🔥 {{ duoOf.ofen.value }}</span></b><small>{{ m.outro ? m.outraPessoa + ' fez · ' : '' }}{{ m.real }}{{ m.hora ? ' · ' + m.hora : '' }}{{ ehDuoM(m) && !m.feito && agoraMin >= 1200 ? ' · não perca os ' + duoOf.ofen.value + ' dias' : '' }}</small></span>
             </button>
           </div>
         </section>

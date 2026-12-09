@@ -1,12 +1,13 @@
 // Rádio › Gerenciar (v2.5): um lugar só para editar Chamados do rádio, tarefas da Casa e Reserva.
 // Mesmo padrão nas três listas: nome real em destaque, resumo embaixo, ✎ abre o editor, interruptor liga/desliga sem abrir.
-import { ref, computed, reactive } from '../../lib/vue.esm-browser.prod.js';
+import { ref, computed, reactive, onMounted } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo, agora } from '../db.js';
 import { avisar, confirmar, Modal } from '../ui.js';
 import { AREAS, TAMANHOS } from './config.js';
 import { salvarChamado, excluirChamado, usarListaCombinada } from './chamados-servico.js';
-import { freqTxt, vaiParaRadio, aplicar } from './triagem.js';
+import { freqTxt, vaiParaRadio, aplicar, idLavinia } from './triagem.js';
 import { hojeStr } from '../servicos/rotina-servico.js';
+import { lerCfg as lerCfgCasa } from '../servicos/casa-servico.js';
 
 const DOW = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 const FREQS = [['diaria', 'Todo dia'], ['semanal', 'Semanal'], ['mensal', 'Mensal'], ['bimestral', 'A cada 2 meses'], ['semestral', 'A cada 6 meses'], ['cada', 'A cada N dias']];
@@ -21,6 +22,9 @@ export default {
     const irAba = (k) => { aba.value = k; sessionStorage.setItem('rgAba', k); };
     const busca = ref(sessionStorage.getItem('rgBusca') || ''); sessionStorage.removeItem('rgBusca');
     const casa = vivo(async () => (await db.casaTarefas.toArray()).filter((t) => !t.excluido), []);
+    const pessoas = vivo(async () => ((await lerCfgCasa()).pessoas || []).filter((p) => !p.excluido), []);
+    onMounted(async () => { if (!((await lerCfgCasa()).pessoas || []).length) await idLavinia(); }); // a triagem já usa a Lavinia
+    const nomesDe = (t) => (t.pessoas || []).map((id) => pessoas.value.find((p) => p.id === id)?.nome).filter(Boolean);
     const filtra = (L, f) => { const q = sem(busca.value.trim()); return q ? L.filter((x) => sem(f(x)).includes(q)) : L; };
     const listaCh = computed(() => filtra(props.chamados.filter((c) => !c.excluido), (c) => c.nome + ' ' + (c.jogoNome || ''))
       .sort((a, b) => (a.ativo === false) - (b.ativo === false) || a.nome.localeCompare(b.nome, 'pt-BR')));
@@ -29,7 +33,7 @@ export default {
     const listaRes = computed(() => filtra(casa.value.filter((t) => t.reserva), (t) => t.nome).sort(ordemCasa));
     const conta = computed(() => ({ chamados: props.chamados.filter((c) => !c.excluido && c.ativo !== false).length, casa: casa.value.filter((t) => !t.reserva).length, reserva: casa.value.filter((t) => t.reserva).length }));
     const resumoCh = (c) => `${c.vezes}× por ${c.periodo === 'mes' ? 'mês' : 'semana'}${c.dias?.length ? ' · ' + c.dias.map((d) => DOW[d]).join('') : ''} · ${TAMANHOS[c.tamanho]?.split(' ')[0] || ''} · ${AREAS[c.area]?.nome || ''}`;
-    const resumoCasa = (t) => freqTxt(t) + (t.reserva ? ' · ' + (t.reserva === 'lavi' ? 'Lavinia faz' : 'mais tarde') : vaiParaRadio(t) ? ' · vale como Chamado' : '');
+    const resumoCasa = (t) => freqTxt(t) + (nomesDe(t).length ? ' · eu ou ' + nomesDe(t).join(' ou ') : '') + (t.reserva ? ' · ' + (t.reserva === 'lavi' ? 'Lavinia faz' : 'mais tarde') : vaiParaRadio(t) ? ' · vale como Chamado' : '');
 
     // ----- liga/desliga -----
     const alternarCh = (c) => salvarChamado({ ...c, ativo: c.ativo === false });
@@ -43,9 +47,10 @@ export default {
     const ed = ref(null); // { tipo: 'ch' | 'casa', v: {...}, jogo: false }
     const novoCh = () => ({ nome: '', jogoNome: '', lore: '', vezes: 1, periodo: 'semana', tamanho: 'medio', area: 'disciplina', dias: [], ativo: true });
     const editarCh = (c) => { ed.value = { tipo: 'ch', v: JSON.parse(JSON.stringify({ ...novoCh(), ...(c || {}) })), jogo: false }; };
-    const novoCasa = () => ({ id: null, nome: '', freq: 'semanal', dias: [], cada: 7, ic: '' });
-    const editarCasa = (t) => { ed.value = { tipo: 'casa', v: t ? { id: t.id, nome: t.nome, freq: t.freq, dias: [...(t.dias || [])], cada: t.cada || 7, ic: t.ic || '' } : novoCasa() }; };
+    const novoCasa = () => ({ id: null, nome: '', freq: 'semanal', dias: [], cada: 7, ic: '', pessoas: [] });
+    const editarCasa = (t) => { ed.value = { tipo: 'casa', v: t ? { id: t.id, nome: t.nome, freq: t.freq, dias: [...(t.dias || [])], cada: t.cada || 7, ic: t.ic || '', pessoas: [...(t.pessoas || [])] } : novoCasa() }; };
     const novo = () => (aba.value === 'chamados' ? editarCh(null) : editarCasa(null));
+    const alternarPessoa = (id) => { const L = ed.value.v.pessoas; const i = L.indexOf(id); if (i >= 0) L.splice(i, 1); else L.push(id); };
     const alternarDia = (d) => { const L = ed.value.v.dias || (ed.value.v.dias = []); const i = L.indexOf(d); if (i >= 0) L.splice(i, 1); else L.push(d); L.sort(); };
     async function salvar() {
       const x = ed.value.v;
@@ -57,9 +62,9 @@ export default {
         await salvarChamado(x); avisar('Chamado salvo');
       } else {
         if (x.freq === 'semanal' && !x.dias.length) return avisar('Escolha pelo menos um dia');
-        const dados = { nome: x.nome.trim(), freq: x.freq, dias: x.freq === 'semanal' || x.freq === 'diaria' ? [...x.dias] : [], cada: x.freq === 'cada' ? Math.max(1, +x.cada || 1) : undefined, atualizadoEm: agora() };
+        const dados = { nome: x.nome.trim(), freq: x.freq, dias: x.freq === 'semanal' || x.freq === 'diaria' ? [...x.dias] : [], cada: x.freq === 'cada' ? Math.max(1, +x.cada || 1) : undefined, pessoas: [...(x.pessoas || [])], atualizadoEm: agora() };
         if (x.id) { await db.casaTarefas.update(x.id, dados); const t = await db.casaTarefas.get(x.id); if (t && !t.pausadaEm) await db.casaTarefas.update(x.id, { noRadio: vaiParaRadio(t) }); }
-        else { const id = 'ct-' + Date.now().toString(36); await db.casaTarefas.put({ id, ...dados, ic: '🏠', desde: hojeStr(), pessoas: [], ordem: 999, noRadio: vaiParaRadio(dados), rotina: true, hora: '', excluido: false }); await escolha({ id }, 'eu'); }
+        else { const id = 'ct-' + Date.now().toString(36); await db.casaTarefas.put({ id, ...dados, ic: '🏠', desde: hojeStr(), ordem: 999, noRadio: vaiParaRadio(dados), rotina: true, hora: '', excluido: false }); await escolha({ id }, 'eu'); }
         avisar('Tarefa salva');
       }
       ed.value = null;
@@ -77,7 +82,7 @@ export default {
       ed.value = null;
     }
     async function combinada() { const n = await usarListaCombinada(); avisar(n ? `${n} Chamados adicionados` : 'A lista combinada já está aqui'); }
-    return { aba, irAba, busca, conta, listaCh, listaCasa, listaRes, resumoCh, resumoCasa, alternarCh, alternarCasa, ed, editarCh, editarCasa, novo, alternarDia, salvar, excluir, combinada, DOW, FREQS, AREAS, TAMANHOS };
+    return { pessoas, alternarPessoa, aba, irAba, busca, conta, listaCh, listaCasa, listaRes, resumoCh, resumoCasa, alternarCh, alternarCasa, ed, editarCh, editarCasa, novo, alternarDia, salvar, excluir, combinada, DOW, FREQS, AREAS, TAMANHOS };
   },
   template: `
   <section class="rg">
@@ -133,6 +138,10 @@ export default {
         <div class="campo"><span>Frequência</span><div class="rg-op"><button v-for="[k, n] in FREQS" :key="k" type="button" :class="{ on: ed.v.freq===k }" @click="ed.v.freq=k">{{ n }}</button></div></div>
         <div v-if="ed.v.freq==='semanal' || ed.v.freq==='diaria'" class="campo"><span>Dias {{ ed.v.freq==='diaria' ? '(nenhum = todo dia)' : '' }}</span><div class="rg-op rg-dias"><button v-for="(d, i) in DOW" :key="i" type="button" :class="{ on: ed.v.dias.includes(i) }" :aria-pressed="ed.v.dias.includes(i)" @click="alternarDia(i)">{{ d }}</button></div></div>
         <label v-if="ed.v.freq==='cada'" class="campo">A cada quantos dias <input type="number" min="1" inputmode="numeric" v-model="ed.v.cada"></label>
+        <div class="campo"><span>Quem pode fazer</span>
+          <div class="rg-op"><span class="rg-fixo">Eu</span><button v-for="p in pessoas" :key="p.id" type="button" :class="{ on: ed.v.pessoas.includes(p.id) }" :aria-pressed="ed.v.pessoas.includes(p.id)" @click="alternarPessoa(p.id)">{{ ed.v.pessoas.includes(p.id) ? '✓ ' : '+ ' }}{{ p.nome }}</button></div>
+          <small v-if="pessoas.length" class="rg-dica">Com {{ pessoas.map((p) => p.nome).join(' ou ') }} marcada, na Rotina e no Refúgio aparece a opção "{{ pessoas[0].nome }} fez" (também conta como feito).</small>
+</div>
       </template>
       <div class="acoes"><button v-if="ed.v.id" class="btn perigo" @click="excluir">{{ ed.tipo==='ch' ? 'Excluir' : 'Não fazemos' }}</button><span class="espaco"></span><button class="btn" @click="ed = null">Cancelar</button><button class="btn primario" @click="salvar">Salvar</button></div>
     </Modal>
