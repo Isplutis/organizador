@@ -4,7 +4,7 @@ import { db, vivo, fmtNum, lerNumero } from '../db.js';
 import { avisar, Modal, confirmar } from '../ui.js';
 import * as L from '../servicos/lua-servico.js';
 import * as F from '../servicos/fin-servico.js';
-import { hojeStr, somaDias, marcarDia, MOTIVOS_FORCA } from '../servicos/rotina-servico.js';
+import { hojeStr, somaDias, marcarDia, marcar as marcarRotina, MOTIVOS_FORCA } from '../servicos/rotina-servico.js';
 import { passeio, iniciarPasseio, pararPasseio, pedirFim } from './lua-estado.js';
 import { LuaSaude, LuaRotina, LuaVet } from './lua-abas.js';
 import Ficha from './lua-ficha.js';
@@ -147,6 +147,8 @@ const Hoje = {
     const { D, cfg, perfil, irAba, novoPasseio, itensHoje, marcarItem, jogoLua, racao, planos: planosRaw } = inject2();
     // v2.5.11: passeio que não deu por força maior (chuva, doença...): não conta como falha
     const fm = ref(null);
+    const forcaHoje = vivo(async () => (await db.marcacoes.where('data').equals(hojeStr()).toArray()).filter((m) => m.atividadeId === L.ATIV_PASSEIO && m.valor === 'j'), []);
+    async function desfazerForca() { for (const m of forcaHoje.value) await marcarRotina(m.data, m.atividadeId, m.hora, null); avisar('↺ Força maior do passeio desfeita'); }
     async function confirmarForca() { const m = fm.value; fm.value = null; const ok = await marcarDia(hojeStr(), L.ATIV_PASSEIO, 'j', m); avisar(ok === false ? 'Esse dia não pode mais ser editado' : '☂ Passeio de hoje: força maior' + (m ? ' · ' + m : '') + '. Não conta como falha.'); }
     const agoraMs = ref(Date.now()); const t = setInterval(() => { agoraMs.value = Date.now(); }, 1000); onUnmounted(() => clearInterval(t));
     const decorrido = computed(() => { if (!passeio.value) return ''; const s = Math.max(0, Math.floor((agoraMs.value - new Date(passeio.value.inicio)) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; });
@@ -161,7 +163,7 @@ const Hoje = {
     const missoesFeitas = computed(() => itensHoje.value.filter((x) => x.feito).length);
     const agoraHM = computed(() => { const d = new Date(agoraMs.value); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); });
     const proxK = computed(() => itensHoje.value.find((x) => !x.feito && x.hora && x.hora >= agoraHM.value.slice(0, 2) + ':00')?.k || null);
-    return { fm, confirmarForca, MOTIVOS: MOTIVOS_FORCA, med, chamados, missoesFeitas, proxK, jogoLua, racao, D, cfg, perfil, passeio, decorrido, iniciarPasseio, novoPasseio, pctMeta, proximos, itensHoje, marcarItem, irAba, mx7, DS, fd, fmtNum };
+    return { forcaHoje, desfazerForca, fm, confirmarForca, MOTIVOS: MOTIVOS_FORCA, med, chamados, missoesFeitas, proxK, jogoLua, racao, D, cfg, perfil, passeio, decorrido, iniciarPasseio, novoPasseio, pctMeta, proximos, itensHoje, marcarItem, irAba, mx7, DS, fd, fmtNum };
   },
   template: `
   <div class="lua-hoje">
@@ -187,8 +189,9 @@ const Hoje = {
           <button v-if="!passeio" class="lua-btn-g" @click="iniciarPasseio">🐾 Sair com a {{ perfil.nome || 'Lua' }}</button>
           <button v-else class="lua-btn-g ativo" @click="novoPasseio(true)">Passeando há <b class="num">{{ decorrido }}</b> · Voltei</button>
           <button class="lfz-b-sec" @click="novoPasseio(false)">+ passeio feito</button>
-          <button class="lfz-b-sec" @click="fm = ''">☂ Não deu hoje (força maior)</button>
         </div>
+        <div v-if="forcaHoje.length" class="lfz-forca"><span>☂ Força maior hoje{{ forcaHoje[0].motivo ? ' · ' + forcaHoje[0].motivo : '' }} · {{ forcaHoje.length }} passeio(s) que faltavam não contam</span><button class="tj-link" @click="desfazerForca">Desfazer</button></div>
+        <button v-else class="lfz-forca-bt" @click="fm = ''">☂ Não deu hoje (força maior)</button>
         <Modal v-if="fm !== null" titulo="Passeio: força maior" @fechar="fm = null">
           <p class="dica">Os passeios que faltam hoje não contam como falha nem entram no % do dia (também não dão XP). Os que você já fez continuam valendo.</p>
           <div class="rg-op"><button v-for="m in MOTIVOS" :key="m" type="button" :class="{ on: fm === m }" @click="fm = fm === m ? '' : m">{{ m }}</button></div>

@@ -17,10 +17,10 @@ const Item = {
   props: { it: Object },
   setup() { return inject('rsCtx'); },
   template: `
- <div v-if="it.passeio" class="linha rs-linha rs-passeio cresce" :class="{ ok: it.passeio.feitos >= it.passeio.meta, falhou: it.passeio.atrasado }">
-    <button class="linha-info" @click="irPasseio" aria-label="Registrar passeio"><strong><span v-html="icone('pata', 16)"></span> Passear com a Lua</strong><small class="suave">{{ it.passeio.feitos }} de {{ it.passeio.meta }}{{ it.passeio.prox ? ' · próximo ' + it.passeio.prox + (it.passeio.atrasado ? ' (atrasado)' : '') : ' · meta cumprida' }}{{ it.passeio.min ? ' · ' + it.passeio.min + ' min hoje' : '' }}</small></button>
+ <div v-if="it.passeio" class="linha rs-linha rs-passeio cresce" :class="{ ok: it.passeio.feitos >= it.passeio.meta && !it.passeio.forca, falhou: it.passeio.atrasado, justo: !!it.passeio.forca && !it.passeio.prox }">
+    <button class="linha-info" @click="irPasseio" aria-label="Registrar passeio"><strong><span v-html="icone('pata', 16)"></span> Passear com a Lua</strong><small class="suave">{{ it.passeio.forca && !it.passeio.prox ? it.passeio.feitos + ' feito(s) hoje' : it.passeio.feitos + ' de ' + it.passeio.meta }}{{ it.passeio.prox ? ' · próximo ' + it.passeio.prox + (it.passeio.atrasado ? ' (atrasado)' : '') : it.passeio.forca ? '' : ' · meta cumprida' }}{{ it.passeio.min ? ' · ' + it.passeio.min + ' min hoje' : '' }}</small><small v-if="it.passeio.forca" class="suave rs-justo">☂ {{ it.passeio.forca.n }} com força maior{{ it.passeio.forca.motivo ? ' · ' + it.passeio.forca.motivo : '' }} · não conta no %</small></button>
     <button v-if="editavel" class="btn-st f rs-pas-add" @click="irPasseio" aria-label="Registrar passeio">+</button>
-    <button v-if="editavel && it.passeio.feitos < it.passeio.meta" class="btn-st j" @click="forcaPasseio" aria-label="Passeio não deu por força maior">☂</button>
+    <button v-if="editavel && (it.passeio.forca || it.passeio.feitos < it.passeio.meta)" class="btn-st j" :class="{ on: !!it.passeio.forca }" @click="forcaPasseio(it.passeio)" :aria-label="it.passeio.forca ? 'Desfazer força maior do passeio' : 'Passeio não deu por força maior'">☂</button>
   </div>
   <div v-else-if="it.comp" class="linha rs-linha lembrete-comp cresce" :class="{ ok: it.comp.feito, 'lembrete-lua': it.comp.lua }">
     <span class="linha-info"><strong>{{ it.comp.titulo }}</strong><small class="suave">{{ it.comp.pas ? it.comp.sub : it.comp.lua ? (it.comp.sub || 'Lua') + ' · não conta no %' : 'compromisso' + (it.comp.sub ? ' · ' + it.comp.sub : '') }}</small></span>
@@ -104,9 +104,12 @@ export default {
     const passeioIt = computed(() => {
       const sl = ocs.value.filter(ehPasseio).sort((a, b) => (a.hora || '').localeCompare(b.hora || ''));
       if (!sl.length) return null;
-      const feitos = sl.filter((o) => o.st === 'f' || o.st === 'o').length, pend = sl.filter((o) => o.st !== 'f' && o.st !== 'o');
+      // força maior (☂) nos horários que faltavam: saem da meta do dia e não ficam pendentes
+      const justos = sl.filter((o) => o.st === 'j');
+      const feitos = sl.filter((o) => o.st === 'f' || o.st === 'o').length, pend = sl.filter((o) => o.st !== 'f' && o.st !== 'o' && o.st !== 'j');
       const prox = pend[0]?.hora || '', dn = new Date(), agoraHM = String(dn.getHours()).padStart(2, '0') + ':' + String(dn.getMinutes()).padStart(2, '0');
-      return { k: 'lua-passeio-fixo', h: prox || sl[sl.length - 1].hora || '23:59', passeio: { meta: sl.length, feitos, prox, atrasado: !!prox && sel.value === r.hoje.value && prox < agoraHM, min: passeiosDia.value.reduce((a, x) => a + (x.min || 0), 0) } };
+      const forca = justos.length ? { n: justos.length, motivo: c.value.motivoDe(justos[0].id), ocs: justos } : null;
+      return { k: 'lua-passeio-fixo', h: prox || sl[sl.length - 1].hora || '23:59', passeio: { meta: sl.length - justos.length, feitos, prox, forca, atrasado: !!prox && sel.value === r.hoje.value && prox < agoraHM, min: passeiosDia.value.reduce((a, x) => a + (x.min || 0), 0) } };
     });
     const passeiosComp = computed(() => passeiosDia.value.map((x) => ({ k: 'lua-pr-' + x.id, hora: x.inicio || '', titulo: `🐾 Passeio · ${x.min || 0} min${x.xixi ? ' 💧' : ''}${x.coco ? ' 💩' : ''}`, sub: (x.quem && x.quem !== 'Eu' ? x.quem + ' levou' : 'eu levei') + (x.obs ? ' · ' + x.obs : ''), feito: true, podeFeito: false, lua: true, pas: true })));
     function irPasseio() { if (!editavel.value) return avisar('Só hoje e ontem podem ser alterados'); sessionStorage.setItem('luaPasseioRotina', sel.value); location.hash = 'lua'; }
@@ -183,7 +186,11 @@ export default {
       if (o.marca === 'j') return R.marcar(sel.value, o.a.id, o.horaOrig ?? o.hora, null).then(() => avisar('↺ Força maior desfeita'));
       fm.value = { o, motivo: '' };
     }
-    const forcaPasseio = () => { if (!editavel.value) return avisar('Bloqueado para alteração'); fm.value = { passeio: true, motivo: '' }; };
+    async function forcaPasseio(ps) {
+      if (!editavel.value) return avisar('Bloqueado para alteração');
+      if (ps?.forca) { for (const o of ps.forca.ocs) await R.marcar(sel.value, o.a.id, o.horaOrig ?? o.hora, null); return avisar('↺ Força maior do passeio desfeita'); }
+      fm.value = { passeio: true, motivo: '' };
+    }
     async function confirmarForca() {
       const x = fm.value; fm.value = null;
       if (x.passeio) await R.marcarDia(sel.value, LU.ATIV_PASSEIO, 'j', x.motivo);

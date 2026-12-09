@@ -1271,3 +1271,5 @@ button.rd-l { cursor: pointer; }
 .selo-st.j { color: #8FB8DE; }
 .tj-ms .tj-ck2.justo { background: #8FB8DE; border-color: #8FB8DE; color: #10151A; font-size: 13px; }
 .tj-ms.justo { opacity: .7; }
+.lfz-forca-bt { width: 100%; min-height: 44px; margin-top: 8px; border: 1px dashed rgba(143,184,222,.45); border-radius: 12px; background: none; color: #8FB8DE; font: 600 14px Inter, system-ui, sans-serif; cursor: pointer; }
+.lfz-forca { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(143,184,222,.12); color: #8FB8DE; font-size: 13.5px; }

@@ -223,7 +223,7 @@ export default {
     // Casa: tarefas semanais/mensais ficam na Rotina e valem Chamado; o Rádio só mostra (marcar aqui = marcar na Rotina)
     const casaChamados = computed(() => missoes.value.filter((m) => m.o.a.casa && m.o.a.chamado));
     const agora = computed(() => {
-      const p = missoes.value.filter((m) => !m.feito && !m.falhou); const c = p.filter((m) => m.hora).sort((a, b) => a.hora.localeCompare(b.hora));
+      const p = missoes.value.filter((m) => !m.feito && !m.falhou && !m.justo); const c = p.filter((m) => m.hora).sort((a, b) => a.hora.localeCompare(b.hora));
       const x = c[0] || p[0]; return x ? { ...x, atrasada: !!x.hora && hm2(x.hora) < agoraMin.value - 30 } : null;
     });
     async function cumprir(m) {
