@@ -32,7 +32,7 @@ export default {
       const regs = registros.value.filter((x) => !x.excluido && x.tipo === 'chamado');
       for (let d = ini; d <= fim; d = somaDias(d, 1)) {
         const dia = c.dia(d, d === hoje); if (dia?.viagem || dia?.antes) continue;
-        for (const o of c.ocorrencias(d)) { if (o.a.agua) continue; const st = c.status(o, d), a = r[areaDe(o)]; if (!a) continue; a.t++; if (c.feito(st)) a.f++; }
+        for (const o of c.ocorrencias(d)) { if (o.a.agua) continue; const st = c.status(o, d), a = r[areaDe(o)]; if (!a || st === 'j') continue; a.t++; if (c.feito(st)) a.f++; }
         for (const id of radios.value[d]?.ids || []) { const ch = chamados.value.find((x) => x.id === id); const a = ch && r[ch.area]; if (!a) continue; a.t++; if (regs.some((x) => x.chamadoId === id && x.data === d)) a.f++; }
         if (d < hoje || lancDatas.value.includes(d)) { r.comercio.t++; if (lancDatas.value.includes(d)) r.comercio.f++; }
       }

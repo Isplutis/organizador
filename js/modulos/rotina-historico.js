@@ -5,8 +5,8 @@ import { HUMORES } from '../servicos/diario-servico.js';
 const carinha = (v) => HUMORES.find((h) => h.v === v)?.ic || '';
 
 const nivel = (p) => (p >= 90 ? 'h4' : p >= 70 ? 'h3' : p >= 50 ? 'h2' : 'h1');
-const TXT = { f: 'Feita', o: 'Feita', n: 'Falha', p: 'Pendente', x: 'Futuro' };
-const ICO = { f: '✓', o: '✓', n: '✕', p: '•', x: '·' };
+const TXT = { f: 'Feita', o: 'Feita', n: 'Falha', j: 'Força maior', p: 'Pendente', x: 'Futuro' };
+const ICO = { f: '✓', o: '✓', n: '✕', j: '☂', p: '•', x: '·' };
 const SIGLAS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 const ultimoDia = (ano, m) => new Date(ano, m + 1, 0).getDate(); // m 0-11
@@ -98,7 +98,7 @@ export default {
       const df = (d.getHours() * 60 + d.getMinutes()) - (+o.hora.slice(0, 2) * 60 + +o.hora.slice(3, 5));
       return { txt: 'feita ' + hm, dif: Math.abs(df) < 5 ? 'no horário' : (df > 0 ? '+' : '−') + (Math.abs(df) >= 60 ? Math.floor(Math.abs(df) / 60) + 'h' + String(Math.abs(df) % 60).padStart(2, '0') : Math.abs(df) + ' min'), atraso: df >= 30 };
     };
-    const detalhe = computed(() => c.value.ocorrencias(sel.value).map((o) => { const st = c.value.status(o, sel.value); return { id: o.id, nome: o.a.nome, hora: o.hora ? R.fmtHora(o.a, o.hora) + (o.horaOrig ? ' (era ' + o.horaOrig + ')' : '') : '', st, ico: ICO[st], txt: st === 'o' ? o.a.outraPessoa + ' fez' : TXT[st], real: real(o, st) }; }));
+    const detalhe = computed(() => c.value.ocorrencias(sel.value).map((o) => { const st = c.value.status(o, sel.value); return { id: o.id, nome: o.a.nome, hora: o.hora ? R.fmtHora(o.a, o.hora) + (o.horaOrig ? ' (era ' + o.horaOrig + ')' : '') : '', st, ico: ICO[st], txt: st === 'o' ? o.a.outraPessoa + ' fez' : st === 'j' ? 'Força maior' + (c.value.motivoDe(o.id) ? ' · ' + c.value.motivoDe(o.id) : '') : TXT[st], real: real(o, st) }; }));
     const diaSel = computed(() => { const d = c.value.dia(sel.value); if (d.viagem || c.value.viagemEm(sel.value)) return { txt: '✈', sub: 'viagem', p: 0 }; if (d.antes) return { txt: '–', sub: 'não conta', p: 0 }; if (!d.t) return { txt: '–', sub: '', p: 0 }; const p = Math.round(d.f / d.t * 100); return { txt: p + '%', sub: `${d.f} de ${d.t}`, p }; });
     const tituloSel = computed(() => { const t = R.pd(sel.value).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }); return t[0].toUpperCase() + t.slice(1); });
     const editavel = computed(() => R.podeEditar(sel.value, hoje.value));

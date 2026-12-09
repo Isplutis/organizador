@@ -5,7 +5,7 @@ import { db, vivo, fmtNum } from '../db.js';
 import * as A from '../servicos/extras-servico.js';
 import * as LU from '../servicos/lua-servico.js';
 import * as DS from '../servicos/dia-servico.js';
-import { avisar } from '../ui.js';
+import { avisar, Modal } from '../ui.js';
 import * as R from '../servicos/rotina-servico.js';
 import { duoIdioma, hm } from '../servicos/estudos-servico.js';
 
@@ -20,12 +20,13 @@ const Item = {
  <div v-if="it.passeio" class="linha rs-linha rs-passeio cresce" :class="{ ok: it.passeio.feitos >= it.passeio.meta, falhou: it.passeio.atrasado }">
     <button class="linha-info" @click="irPasseio" aria-label="Registrar passeio"><strong><span v-html="icone('pata', 16)"></span> Passear com a Lua</strong><small class="suave">{{ it.passeio.feitos }} de {{ it.passeio.meta }}{{ it.passeio.prox ? ' · próximo ' + it.passeio.prox + (it.passeio.atrasado ? ' (atrasado)' : '') : ' · meta cumprida' }}{{ it.passeio.min ? ' · ' + it.passeio.min + ' min hoje' : '' }}</small></button>
     <button v-if="editavel" class="btn-st f rs-pas-add" @click="irPasseio" aria-label="Registrar passeio">+</button>
+    <button v-if="editavel && it.passeio.feitos < it.passeio.meta" class="btn-st j" @click="forcaPasseio" aria-label="Passeio não deu por força maior">☂</button>
   </div>
   <div v-else-if="it.comp" class="linha rs-linha lembrete-comp cresce" :class="{ ok: it.comp.feito, 'lembrete-lua': it.comp.lua }">
     <span class="linha-info"><strong>{{ it.comp.titulo }}</strong><small class="suave">{{ it.comp.pas ? it.comp.sub : it.comp.lua ? (it.comp.sub || 'Lua') + ' · não conta no %' : 'compromisso' + (it.comp.sub ? ' · ' + it.comp.sub : '') }}</small></span>
     <button v-if="it.comp.podeFeito" class="btn-st f" :class="{ on: it.comp.feito }" @click="feitoComp(it.comp)" aria-label="Feito">✓</button>
   </div>
-  <div v-else class="linha rs-linha cresce" :class="{ ok: it.o.st==='f' || it.o.st==='o', falhou: it.o.st==='n', 'casa-it': it.o.a.casa }">
+  <div v-else class="linha rs-linha cresce" :class="{ ok: it.o.st==='f' || it.o.st==='o', falhou: it.o.st==='n', justo: it.o.st==='j', 'casa-it': it.o.a.casa }">
     <button class="linha-info" @click="it.o.a.casa ? irCasa() : r.editar(it.o.a)" :aria-label="'Editar ' + it.o.a.nome">
       <strong><span v-if="it.o.a.casa" class="casa-ic">{{ it.o.a.ic }}</span>{{ it.o.a.nome }}</strong>
       <span v-if="it.o.a.casa && !it.o.hora && it.o.st!=='o'" class="suave">casa{{ it.o.a.chamado ? ' · vale Chamado' : '' }}{{ it.o.atrasada ? ' · atrasada ' + it.o.atrasada + ' dia(s)' : '' }}</span>
@@ -33,6 +34,7 @@ const Item = {
       <span v-else-if="it.o.a.duo" class="suave">Hoje: {{ duoIdioma(sel) }}{{ it.o.marca==='o' ? ' · ' + it.o.a.outraPessoa + ' fez' : '' }}</span>
       <span v-else-if="it.h && it.h!=='—'" class="suave" :class="{ 'tl-atraso': it.atrasada }">{{ it.atrasada ? it.atrasoTxt : (it.o.a.modoHora === 'ate' ? 'até ' + it.h : 'às ' + it.h) }}{{ it.o.marca==='o' ? ' · ' + it.o.a.outraPessoa + ' fez' : '' }}</span>
       <span v-else-if="it.o.surpresa || it.o.marca==='o'" class="suave">{{ it.o.surpresa ? 'Surpresa do dia' : '' }}{{ it.o.marca==='o' ? it.o.a.outraPessoa + ' fez' : '' }}</span>
+      <span v-if="it.o.marca==='j'" class="suave rs-justo">☂ força maior{{ motivoDe(it.o.id) ? ' · ' + motivoDe(it.o.id) : '' }} · não conta no %</span>
       <span v-if="it.o.a.agua" class="barra barra-saude"><i :style="{ width: Math.min(100, litros / cfgDia.meta * 100) + '%' }"></i></span>
     </button>
     <template v-if="it.o.a.agua">
@@ -43,13 +45,14 @@ const Item = {
       <button class="btn-st f" :class="{ on: it.o.marca==='f' }" @click="marcar(it.o,'f')" aria-label="Feita">✓</button>
       <button v-if="it.o.a.outraPessoa" class="btn-st o" :class="{ on: it.o.marca==='o' }" @click="marcar(it.o,'o')" :aria-label="it.o.a.outraPessoa + ' fez'">{{ it.o.a.outraPessoa[0] }}</button>
       <button class="btn-st n" :class="{ on: it.o.marca==='n' }" @click="marcar(it.o,'n')" aria-label="Não feita">✕</button>
+      <button class="btn-st j" :class="{ on: it.o.marca==='j' }" @click="forca(it.o)" aria-label="Não deu por força maior">☂</button>
     </template>
-    <span v-else class="selo-st" :class="it.o.st">{{ it.o.st==='o' ? it.o.a.outraPessoa + ' fez' : { f: 'Feita', n: 'Falha', p: 'Pendente', x: 'Futuro' }[it.o.st] }}</span>
+    <span v-else class="selo-st" :class="it.o.st">{{ it.o.st==='o' ? it.o.a.outraPessoa + ' fez' : { f: 'Feita', n: 'Falha', j: 'Força maior', p: 'Pendente', x: 'Futuro' }[it.o.st] }}</span>
   </div>`
 };
 
 export default {
-  components: { Item },
+  components: { Item, Modal },
   setup() {
     const r = inject('rot');
     const sel = ref(sessionStorage.getItem('rotinaDia') || r.hoje.value); sessionStorage.removeItem('rotinaDia');
@@ -173,13 +176,29 @@ export default {
       if (!editavel.value) return avisar('Bloqueado para alteração');
       await R.marcar(sel.value, o.a.id, o.horaOrig ?? o.hora, o.marca === v ? null : v, v === 'o' && o.t?.pessoas?.length === 1 ? o.t.pessoas[0] : null);
     }
+    // Força maior (v2.5.11): não feita por algo fora do seu controle; não conta no % nem como falha
+    const fm = ref(null); // { o | passeio, motivo }
+    function forca(o) {
+      if (!editavel.value) return avisar('Bloqueado para alteração');
+      if (o.marca === 'j') return R.marcar(sel.value, o.a.id, o.horaOrig ?? o.hora, null).then(() => avisar('↺ Força maior desfeita'));
+      fm.value = { o, motivo: '' };
+    }
+    const forcaPasseio = () => { if (!editavel.value) return avisar('Bloqueado para alteração'); fm.value = { passeio: true, motivo: '' }; };
+    async function confirmarForca() {
+      const x = fm.value; fm.value = null;
+      if (x.passeio) await R.marcarDia(sel.value, LU.ATIV_PASSEIO, 'j', x.motivo);
+      else await R.marcar(sel.value, x.o.a.id, x.o.horaOrig ?? x.o.hora, 'j', null, x.motivo);
+      avisar('☂ Força maior registrada' + (x.motivo ? ' · ' + x.motivo : '') + ': não conta como falha');
+    }
+    const motivoDe = (id) => c.value.motivoDe(id);
     async function sugerir() { await R.adicionarSugestoes(R.SUGESTOES.map((x) => x.nome)); avisar('Atividades carregadas. Toque no nome para editar.'); }
     const viagem = computed(() => c.value.viagemEm(sel.value));
     const podeViagem = computed(() => sel.value >= R.somaDias(r.hoje.value, -1));
     const fmtData = (x) => R.pd(x).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 
-    provide('rsCtx', { irCasa: () => { location.hash = 'casa'; }, icone, r, sel, editavel, marcar, feitoComp, irPasseio, irAgua, litros, cfgDia, duoIdioma, fmtNum });
-    return { icone, semHoraTudo, semHoraSemCasa, posTopo, topo, casaSem, casaTot, casaFeitas, casaAberto, alternarCasa, irCasa: () => { location.hash = 'casa'; }, planoTxt, abrirPlano, abrirRevisao, noite, resolvidas, resAberto, prog, pProg, emTeste, tituloDia, linhaTempo, agoraTxt, ehHoje, menu, vazioTxt, semHora, comHora, feitoComp, irAgua, r, sel, dias, mudarSemana, ehSemanaAtual, pDia, pSemana, pMes, editavel, aviso, ocs, cfgDia, litros, semanais, soAgua,
+    provide('rsCtx', { forca, forcaPasseio, motivoDe, irCasa: () => { location.hash = 'casa'; }, icone, r, sel, editavel, marcar, feitoComp, irPasseio, irAgua, litros, cfgDia, duoIdioma, fmtNum });
+    const MOTIVOS = R.MOTIVOS_FORCA;
+    return { fm, confirmarForca, MOTIVOS, icone, semHoraTudo, semHoraSemCasa, posTopo, topo, casaSem, casaTot, casaFeitas, casaAberto, alternarCasa, irCasa: () => { location.hash = 'casa'; }, planoTxt, abrirPlano, abrirRevisao, noite, resolvidas, resAberto, prog, pProg, emTeste, tituloDia, linhaTempo, agoraTxt, ehHoje, menu, vazioTxt, semHora, comHora, feitoComp, irAgua, r, sel, dias, mudarSemana, ehSemanaAtual, pDia, pSemana, pMes, editavel, aviso, ocs, cfgDia, litros, semanais, soAgua,
       irEstudos: () => { sessionStorage.setItem('estudosAba', 'pos'); location.hash = 'estudos'; }, duoIdioma, hm, marcar, sugerir, viagem, podeViagem, fmtData, fmtHora: R.fmtHora, fmtNum, R };
   },
   template: `
@@ -281,5 +300,11 @@ export default {
         </div>
       </template>
     </div>
+    <Modal v-if="fm" titulo="Não deu por força maior" @fechar="fm = null">
+      <p class="dica">{{ fm.passeio ? 'Passeio da Lua' : fm.o.a.nome }}: não conta como falha nem entra no % do dia (também não dá XP).</p>
+      <div class="rg-op"><button v-for="m in MOTIVOS" :key="m" type="button" :class="{ on: fm.motivo === m }" @click="fm.motivo = fm.motivo === m ? '' : m">{{ m }}</button></div>
+      <label class="campo">Motivo (opcional) <input v-model="fm.motivo" maxlength="80" placeholder="Ex.: estava chovendo" @keyup.enter="confirmarForca"></label>
+      <div class="acoes"><span class="espaco"></span><button class="btn" @click="fm = null">Cancelar</button><button class="btn primario" @click="confirmarForca">☂ Registrar</button></div>
+    </Modal>
   </div>`
 };

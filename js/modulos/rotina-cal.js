@@ -172,7 +172,7 @@ export const RotMes = {
     // Constância: as 3 atividades mais fracas dos últimos 30 dias, com o dia da semana em que mais falha
     const fracas = computed(() => { const c = r.calc.value; if (!c) return []; const m = {};
       for (let i = 1; i <= 30; i++) { const d = R.somaDias(r.hoje.value, -i);
-        for (const o of c.ocorrencias(d)) { if (o.a.agua || o.a.casa) continue; const st = c.status(o, d); const x = (m[o.a.id] ||= { nome: o.a.nome, t: 0, f: 0, falhaDia: Array(7).fill(0) }); x.t++; if (c.feito(st)) x.f++; else x.falhaDia[new Date(d + 'T12:00').getDay()]++; } }
+        for (const o of c.ocorrencias(d)) { if (o.a.agua || o.a.casa) continue; const st = c.status(o, d); if (st === 'j') continue; const x = (m[o.a.id] ||= { nome: o.a.nome, t: 0, f: 0, falhaDia: Array(7).fill(0) }); x.t++; if (c.feito(st)) x.f++; else x.falhaDia[new Date(d + 'T12:00').getDay()]++; } }
       return Object.values(m).filter((x) => x.t >= 4).map((x) => { const mx = Math.max(...x.falhaDia); return { ...x, p: Math.round(x.f / x.t * 100), dia: mx > 1 ? SIG[x.falhaDia.indexOf(mx)].toLowerCase() : '' }; }).sort((a, b) => a.p - b.p).slice(0, 3); });
     const media = computed(() => { const v = Object.entries(humor.value).filter(([d]) => d.slice(0, 7) === r.hoje.value.slice(0, 7)).map(([, h]) => h); return v.length ? (v.reduce((a, x) => a + x, 0) / v.length).toFixed(1).replace('.', ',') : null; });
     return { verConst, fracas, media, humor };

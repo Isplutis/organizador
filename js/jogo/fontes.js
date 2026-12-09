@@ -38,7 +38,7 @@ export function diasDoJogo(calc, { inicio, hoje, descansos = new Set(), bonus = 
   if (!calc || !inicio || inicio > hoje) return r;
   for (let s = inicio; s <= hoje; s = somaDias(s, 1)) {
     if (calc.viagemEm(s)) { r.push({ data: s, viagem: true, itens: [] }); continue; }
-    const itens = calc.ocorrencias(s).map((o) => itemDe(o, calc.status(o, s)));
+    const itens = calc.ocorrencias(s).map((o) => [o, calc.status(o, s)]).filter(([, st]) => st !== 'j').map(([o, st]) => itemDe(o, st)); // força maior não conta
     for (const b of bonus[s] || []) itens.push({ feito: true, bonus: true, ...b });
     itens.push(...(extras[s] || []));
     if (luaDia) for (const x of luaDia(s)) itens.push({ id: x.k, area: 'laco', feito: !!x.feito, pendente: !x.feito && s === hoje });

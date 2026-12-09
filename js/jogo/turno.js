@@ -206,7 +206,7 @@ export default {
       const c = calc.value, a = o.a, sug = (!a.jogoNome || !a.jogoLore) ? loreSugerida(a.nome, areaDe(o)) : null;
       const area = AREAS[areaDe(o)];
       return { o, id: o.id || (a.id + '|' + (o.hora || '')), nome: a.jogoNome || sug.jogoNome, real: a.nome, lore: a.jogoLore || sug.jogoLore, hora: o.hora || '', nota: o.nota || '',
-        feito: c.feito(o.st), falhou: o.st === 'n', outro: o.st === 'o', outraPessoa: a.outraPessoa || '', area: area?.nome || '', cor: area?.cor || '#F2A24A', passeio: a.id === ATIV_PASSEIO, estudo: a.noite === 'estudo' || areaDe(o) === 'foco' };
+        feito: c.feito(o.st), falhou: o.st === 'n', justo: o.st === 'j', outro: o.st === 'o', outraPessoa: a.outraPessoa || '', area: area?.nome || '', cor: area?.cor || '#F2A24A', passeio: a.id === ATIV_PASSEIO, estudo: a.noite === 'estudo' || areaDe(o) === 'foco' };
     };
     const ocsHoje = computed(() => (calc.value ? calc.value.ocorrencias(hoje).filter((o) => !o.a.agua).map((o) => ({ ...o, st: calc.value.status(o, hoje) })) : []));
     const missoes = computed(() => ocsHoje.value.map(missao));
@@ -233,14 +233,14 @@ export default {
     }
     // Turno de hoje (v2.5.3): 1º toque = feito · 2º = não fiz · 3º = desmarca
     async function ciclo(m) {
-      if (m.passeio) return cumprir(m);
-      // com outra pessoa (ex.: Lavinia): 1× fiz · 2× ela fez · 3× não fiz · 4× desmarca
+      if (m.passeio && !m.feito && !m.falhou && !m.justo) return cumprir(m);
+      // ✓ fiz → (outra pessoa fez) → ✕ não fiz → ☂ força maior → desmarca
       const outra = m.outraPessoa;
-      const prox = outra ? (m.outro ? 'n' : m.feito ? 'o' : m.falhou ? null : 'f') : (m.feito ? 'n' : m.falhou ? null : 'f');
+      const prox = m.justo ? null : m.falhou ? 'j' : m.outro ? 'n' : m.feito ? (outra ? 'o' : 'n') : 'f';
       const quem = prox === 'o' && m.o.t?.pessoas?.length === 1 ? m.o.t.pessoas[0] : null;
       const ok = await marcar(hoje, m.o.a.id, m.o.horaOrig ?? m.o.hora, prox, quem);
       if (ok === false) return avisar('Esse dia não pode mais ser editado');
-      avisar(prox === 'f' ? '✓ ' + m.nome : prox === 'o' ? '✓ ' + outra + ' fez · ' + m.nome : prox === 'n' ? '✕ ' + m.nome + ' · não fiz' : '↺ ' + m.nome + ' desmarcada');
+      avisar(prox === 'f' ? '✓ ' + m.nome : prox === 'o' ? '✓ ' + outra + ' fez · ' + m.nome : prox === 'n' ? '✕ ' + m.nome + ' · não fiz' : prox === 'j' ? '☂ ' + m.nome + ' · força maior (não conta como falha). Motivo: na Rotina' : '↺ ' + m.nome + ' desmarcada');
     }
     const focar = () => { sessionStorage.setItem('estudosAba', 'pos'); emit('ir', 'estudos'); };
     // ---------- a base ----------
@@ -311,7 +311,7 @@ export default {
     const radioTotal = computed(() => radioHoje.value.length + casaChamados.value.length + chamadosLua.value.length + urgTrab.value.length);
     const radioFeitos = computed(() => radioHoje.value.filter((x) => x.feito).length + casaChamados.value.filter((m) => m.feito).length);
     const irNotif = () => { sessionStorage.setItem('cfgSec', 'notif'); emit('ir', 'mais'); };
-    return { ontem, mostrarOntem, fecharOntem, agoraMin, duoOf, ehDuoM, ciclo, irNotif, radioAba, irRadio, editarNoGerenciar, radioTotal, radioFeitos, som, alternarSom, datasEsp, nd, addData, removerData, especialHoje, relatorios, semana, ensaio: hoje < '2027-01-01', urgTrab, irTrab, casaChamados, missoesSaude, estante, mapaViajante, chamadosLua, irLua, estudoPend, irEstudo, lembrarPlano, nomeProx, irPlanejar, casaInfo, agora, turnoHoje, feitosHoje, nMissoes: computed(() => missoes.value.length), cumprir, focar, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, vocab, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
+    return { ontem, mostrarOntem, fecharOntem, agoraMin, duoOf, ehDuoM, ciclo, irNotif, radioAba, irRadio, editarNoGerenciar, radioTotal, radioFeitos, som, alternarSom, datasEsp, nd, addData, removerData, especialHoje, relatorios, semana, ensaio: hoje < '2027-01-01', urgTrab, irTrab, casaChamados, missoesSaude, estante, mapaViajante, chamadosLua, irLua, estudoPend, irEstudo, lembrarPlano, nomeProx, irPlanejar, casaInfo, agora, turnoHoje, feitosHoje, nMissoes: computed(() => missoes.value.filter((m) => !m.justo).length), cumprir, focar, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, vocab, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
       E, jogo, diaN, faixaSem, faixaHoje, lavinia, LUA, recursos, posto, ultimo, descansoHoje, descansoValeu, dash, comecar, descansar, cfg, abrirCfg, salvarCfg, voltarApresentacao, MORAL, fmtData };
   },
   template: `
@@ -382,11 +382,11 @@ export default {
         <section v-if="nMissoes" class="tj-turno">
           <div class="tj-nv-l"><h3>Turno de hoje</h3><span>{{ feitosHoje }} DE {{ nMissoes }}</span></div>
           <div class="tj-bar"><i :style="{ width: (feitosHoje / nMissoes * 100) + '%' }"></i></div>
-          <small class="tj-dica-ciclo">Toque: ✓ fiz → (L) Lavinia fez, nas tarefas que ela pode fazer → ✕ não fiz → desmarca</small>
+          <small class="tj-dica-ciclo">Toque: ✓ fiz → (L) Lavinia fez, quando ela pode → ✕ não fiz → ☂ força maior (não conta) → desmarca</small>
           <div v-for="g in turnoHoje" :key="g[0]" class="tj-per"><span class="tj-per-n">{{ g[0].toUpperCase() }}</span>
-            <button v-for="m in g[1]" :key="m.id" class="tj-ms" :class="{ ok: m.feito, falhou: m.falhou }" :aria-label="m.real + (m.outro ? ' · ' + m.outraPessoa + ' fez (toque: não fiz)' : m.feito ? (m.outraPessoa ? ' · feito (toque: ' + m.outraPessoa + ' fez)' : ' · feito (toque: não fiz)') : m.falhou ? ' · não fiz (toque: desmarcar)' : ' · toque: feito')" @click="ciclo(m)">
-              <span class="tj-ck2" :class="{ outro: m.outro }">{{ m.outro ? m.outraPessoa[0] : m.feito ? '✓' : m.falhou ? '×' : '' }}</span>
-              <span class="tj-ms-t"><b><span v-if="semana && semana.prioridades.ids.includes(m.id)" class="tj-prio" title="Prioridade de hoje">★ </span>{{ m.nome }}<span v-if="ehDuoM(m)" class="tj-fogo"> · 🔥 {{ duoOf.ofen.value }}</span></b><small>{{ m.outro ? m.outraPessoa + ' fez · ' : '' }}{{ m.real }}{{ m.hora ? ' · ' + m.hora : '' }}{{ ehDuoM(m) && !m.feito && agoraMin >= 1200 ? ' · não perca os ' + duoOf.ofen.value + ' dias' : '' }}</small></span>
+            <button v-for="m in g[1]" :key="m.id" class="tj-ms" :class="{ ok: m.feito, falhou: m.falhou, justo: m.justo }" :aria-label="m.real + (m.outro ? ' · ' + m.outraPessoa + ' fez (toque: não fiz)' : m.feito ? (m.outraPessoa ? ' · feito (toque: ' + m.outraPessoa + ' fez)' : ' · feito (toque: não fiz)') : m.falhou ? ' · não fiz (toque: desmarcar)' : ' · toque: feito')" @click="ciclo(m)">
+              <span class="tj-ck2" :class="{ outro: m.outro, justo: m.justo }">{{ m.justo ? '☂' : m.outro ? m.outraPessoa[0] : m.feito ? '✓' : m.falhou ? '×' : '' }}</span>
+              <span class="tj-ms-t"><b><span v-if="semana && semana.prioridades.ids.includes(m.id)" class="tj-prio" title="Prioridade de hoje">★ </span>{{ m.nome }}<span v-if="ehDuoM(m)" class="tj-fogo"> · 🔥 {{ duoOf.ofen.value }}</span></b><small>{{ m.justo ? 'força maior · ' : m.outro ? m.outraPessoa + ' fez · ' : '' }}{{ m.real }}{{ m.hora ? ' · ' + m.hora : '' }}{{ ehDuoM(m) && !m.feito && agoraMin >= 1200 ? ' · não perca os ' + duoOf.ofen.value + ' dias' : '' }}</small></span>
             </button>
           </div>
         </section>

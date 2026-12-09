@@ -30,11 +30,11 @@ import { aplicarPlano } from './dia-servico.js';
 import * as CA from './casa-servico.js';
 export function criarCalc({ atividades, marcacoes, agua, cfg, hoje, viagens = [], estudoDias = new Set(), inicio = '', planos = {}, diaCfg = null, casa = null }) {
   const antesDoInicio = (s) => !!inicio && s < inicio;
-  const marc = new Map(), marcEm = new Map(), sem = {}, litrosDia = {};
+  const marc = new Map(), marcEm = new Map(), motivos = new Map(), sem = {}, litrosDia = {};
   for (const m of marcacoes) {
     if (!m.valor) continue;
     if (m.hora === '*') (sem[m.atividadeId] ||= []).push(m.data);
-    else { marc.set(m.id, m.valor); marcEm.set(m.id, m.atualizadoEm); }
+    else { marc.set(m.id, m.valor); marcEm.set(m.id, m.atualizadoEm); if (m.motivo) motivos.set(m.id, m.motivo); }
   }
   for (const r of agua) if (!r.excluido) litrosDia[r.data] = (litrosDia[r.data] || 0) + r.ml / 1000;
   const litros = (s) => Math.round((litrosDia[s] || 0) * 1000) / 1000;
@@ -96,7 +96,7 @@ export function criarCalc({ atividades, marcacoes, agua, cfg, hoje, viagens = []
     if (planos[s]) return aplicarPlano(lista, planos[s], diaCfg);
     return lista.sort((x, y) => (x.hora || '99').localeCompare(y.hora || '99') || x.a.nome.localeCompare(y.a.nome, 'pt-BR'));
   }
-  // 'f' feita, 'o' feita por outra pessoa, 'n' falha, 'p' pendente (hoje), 'x' futuro
+  // 'f' feita, 'o' feita por outra pessoa, 'n' falha, 'j' força maior (não conta), 'p' pendente (hoje), 'x' futuro
   function status(o, s) {
     const d = difDias(s, hoje);
     if (d > 0) return 'x';
@@ -110,7 +110,7 @@ export function criarCalc({ atividades, marcacoes, agua, cfg, hoje, viagens = []
     if (antesDoInicio(s)) return { f, t, antes: true };
     for (const o of ocorrencias(s)) {
       const st = status(o, s);
-      if (st === 'x' || (st === 'p' && soMarcadas)) continue;
+      if (st === 'x' || st === 'j' || (st === 'p' && soMarcadas)) continue;
       t++; if (feito(st)) f++;
     }
     return { f, t };
@@ -156,8 +156,9 @@ export function criarCalc({ atividades, marcacoes, agua, cfg, hoje, viagens = []
     for (let s = ini; s <= fim; s = somaDias(s, 1)) {
       if (viagemEm(s) || antesDoInicio(s)) continue;
       for (const o of ocorrencias(s)) {
+        const st0 = status(o, s); if (st0 === 'j') continue;
         const x = (g[o.a.id] ||= { nome: o.a.nome, t: 0, n: 0, sub: {}, horas: new Set() });
-        const falhou = status(o, s) === 'n';
+        const falhou = st0 === 'n';
         x.t++; if (falhou) x.n++;
         x.horas.add(o.hora);
         const sb = (x.sub[o.hora] ||= { t: 0, n: 0 }); sb.t++; if (falhou) sb.n++;
@@ -180,8 +181,9 @@ export function criarCalc({ atividades, marcacoes, agua, cfg, hoje, viagens = []
       if (viagemEm(s) || antesDoInicio(s)) continue;
       const dw = pd(s).getDay();
       for (const o of ocorrencias(s)) {
+        const st = status(o, s); if (st === 'j') continue;
         const x = (g[o.a.id] ||= novo(o.a, false));
-        const st = status(o, s), ok = st === 'f' || st === 'o';
+        const ok = st === 'f' || st === 'o';
         x.t++; if (ok) x.f++;
         x.dow[dw].t++; if (!ok) x.dow[dw].n++;
         x.horas.add(o.hora); const sb = (x.sub[o.hora] ||= { t: 0, f: 0 }); sb.t++; if (ok) sb.f++;
@@ -205,13 +207,14 @@ export function criarCalc({ atividades, marcacoes, agua, cfg, hoje, viagens = []
   }
   const inicioDados = () => { const m = vivas.reduce((x, a) => (a.criadoEm < x ? a.criadoEm : x), hoje); return inicio && inicio > m ? (inicio > hoje ? hoje : inicio) : m; };
   const marcaDe = (id) => marc.get(id);
+  const motivoDe = (id) => motivos.get(id) || '';
   // Atividades que podem acontecer num dia (para escolher na viagem), ignorando a viagem
   function candidatasViagem(s) {
     const dow = pd(s).getDay();
     return vivas.filter((a) => ativaEm(a, s) && (a.tipo === 'semanal' ? ehAleatoria(a, s) : !!versaoEm(a.versoes, s)?.horarios?.[dow]));
   }
   const marcadoEm = (id) => marcEm.get(id);
-  return { marcaDe, marcadoEm, ocorrencias, status, dia, periodo, semanaAtual, semanaisAtivas, falhas, constancia, litros, cfgEm, inicioDados, antesDoInicio, inicio, viagemEm, feito, candidatasViagem, trips, hoje };
+  return { marcaDe, motivoDe, marcadoEm, ocorrencias, status, dia, periodo, semanaAtual, semanaisAtivas, falhas, constancia, litros, cfgEm, inicioDados, antesDoInicio, inicio, viagemEm, feito, candidatasViagem, trips, hoje };
 }
 
 // Número 0–1 estável a partir de um texto (sorteio reproduzível)
@@ -220,10 +223,10 @@ function hashNum(t) { let h = 2166136261; for (const c of t) { h ^= c.charCodeAt
 // ---------- Gravação ----------
 export const podeEditar = (s, hoje = hojeStr()) => { const d = difDias(s, hoje); return d === 0 || d === -1; };
 
-export async function marcar(s, atividadeId, hora, valor, quem = null) {
+export async function marcar(s, atividadeId, hora, valor, quem = null, motivo = '') {
   if (!podeEditar(s)) return false;
   const id = `${s}|${atividadeId}|${hora || ''}`;
-  await db.marcacoes.put({ id, data: s, atividadeId, hora: hora || '', valor, quem: valor === 'o' ? quem : null, atualizadoEm: agora() });
+  await db.marcacoes.put({ id, data: s, atividadeId, hora: hora || '', valor, quem: valor === 'o' ? quem : null, motivo: valor === 'j' ? String(motivo || '').slice(0, 80) : '', atualizadoEm: agora() });
   // Atividade que soma água ao ser concluída (ex.: "Beber 500ml ao acordar")
   const a = await db.atividades.get(atividadeId);
   if (a?.aguaMl > 0) {
@@ -233,6 +236,16 @@ export async function marcar(s, atividadeId, hora, valor, quem = null) {
       await db.agua.put({ id: regId, data: s, hora: `${z(d.getHours())}:${z(d.getMinutes())}`, ml: a.aguaMl, origem: a.nome, atualizadoEm: agora(), excluido: false });
     } else if (existe && !existe.excluido) await db.agua.update(regId, { excluido: true, atualizadoEm: agora() });
   }
+  return true;
+}
+// Força maior (v2.5.11): motivos rápidos para quem não pôde fazer por algo fora do seu controle
+export const MOTIVOS_FORCA = ['Chuva', 'Doença', 'Imprevisto', 'Trabalho estendeu', 'Sem acesso / local fechado'];
+// Marca todos os horários de uma atividade num dia (ex.: passeio da Lua com força maior, pela tela da Lua)
+export async function marcarDia(s, atividadeId, valor, motivo = '') {
+  const a = await db.atividades.get(atividadeId); if (!a) return false;
+  const v = versaoEm(a.versoes || [], s), hs = (v?.horarios?.[new Date(s + 'T12:00').getDay()] || []);
+  const feitas = new Set((await db.marcacoes.where('data').equals(s).toArray()).filter((m) => m.atividadeId === atividadeId && (m.valor === 'f' || m.valor === 'o')).map((m) => m.hora));
+  for (const h of hs.length ? hs : ['']) { if (feitas.has(h)) continue; const ok = await marcar(s, atividadeId, h, valor, null, motivo); if (ok === false) return false; }
   return true;
 }
 export async function semanalFeito(s, atividadeId) {

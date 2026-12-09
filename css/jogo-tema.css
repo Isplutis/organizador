@@ -1265,3 +1265,9 @@ button.rd-l { cursor: pointer; }
 .dx-dia { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: rgba(236,230,220,.06); }
 .dx-dia button { min-height: 42px; border: 0; border-radius: 9px; background: none; color: #B3AA9C; font: 700 13.5px Inter, system-ui, sans-serif; cursor: pointer; }
 .dx-dia button.on { background: #F2A24A; color: #14100A; }
+/* Força maior (v2.5.11) */
+.btn-st.j { color: #8FB8DE; } .btn-st.j.on { background: #8FB8DE; border-color: #8FB8DE; color: #10151A; }
+.rs-linha.justo { opacity: .75; } .rs-justo { color: #8FB8DE !important; }
+.selo-st.j { color: #8FB8DE; }
+.tj-ms .tj-ck2.justo { background: #8FB8DE; border-color: #8FB8DE; color: #10151A; font-size: 13px; }
+.tj-ms.justo { opacity: .7; }
