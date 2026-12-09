@@ -219,6 +219,8 @@ export function calcCurso({ curso, disciplinas, unidades, secoes, aulas, sessoes
   const confiavel = comDur.length >= 5;
   const durMedia = confiavel ? tot.dur / comDur.length : 15;
   const fator = confiavel && realMin > 0 ? realMin / tot.dur : 1;
+  // v2.5.10: horas por disciplina (feitas = estudo real; total estimado = feitas + aulas que faltam × média × seu ritmo)
+  for (const d of discs) { const rest = Math.max(0, (d.total || Math.round(mediaAulas)) - d.feitas); d.estTotalMin = d.realMin + rest * durMedia * fator; d.estAprox = !d.total || !confiavel; }
   const atual = discs.find((d) => !d.completa) || discs[discs.length - 1] || null;
 
   // Semana atual
