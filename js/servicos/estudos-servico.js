@@ -9,22 +9,24 @@ export const DIAS_ESTUDO = 5;
 
 // ---------- Leitura de duração: "12", "12min", "1h05", "1:05", "1h" ----------
 // Lê tempo em minutos (aceita segundos): 12 · 12min · 6min17seg · 6m17s · 1h05 · 1h50min · 1h2min30s · 1:05 (h:mm)
-export function lerDuracao(txt) {
+// v2.5.9: opcoes.doisPontos = 'ms' (tempo de aula: 08:15 = 8 min 15 s) ou 'hm' (padrão: 1:20 = 1 h 20 min); 1:05:37 = h:mm:ss
+export function lerDuracao(txt, opcoes = {}) {
   const t = String(txt || '').toLowerCase().replace(/\s/g, '').replace(',', '.');
-  let m = t.match(/^(\d+):(\d{1,2})$/); if (m) return +m[1] * 60 + +m[2];
+  let m = t.match(/^(\d+):(\d{1,2}):(\d{1,2})$/); if (m) return Math.round(+m[1] * 3600 + +m[2] * 60 + +m[3]) / 60;
+  m = t.match(/^(\d+):(\d{1,2})$/); if (m) return opcoes.doisPontos === 'ms' ? Math.round(+m[1] * 60 + +m[2]) / 60 : +m[1] * 60 + +m[2];
   m = t.match(/^(\d+)h(\d{1,2})$/); if (m) return +m[1] * 60 + +m[2];
   m = t.match(/^(?:(\d+(?:\.\d+)?)h)?(?:(\d+)(?:min|m))?(?:(\d+)(?:seg|s))?$/);
   if (m && (m[1] || m[2] || m[3])) return Math.round(((+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0))) / 60;
   m = t.match(/^(\d+(?:\.\d+)?)$/); if (m) return +m[1];
   return NaN;
 }
-// Tempo com segundos para exibir/editar uma aula: 6min17seg · 1h05min · 12min
-export const fmtDur = (min) => { const s = Math.max(0, Math.round((min || 0) * 60)), h = Math.floor(s / 3600), mi = Math.floor((s % 3600) / 60), se = s % 60; return (h ? h + 'h' : '') + (mi || (h && se) ? String(mi).padStart(h ? 2 : 1, '0') + 'min' : '') + (se ? String(se).padStart(2, '0') + 'seg' : '') || '0min'; };
+// Tempo de aula para exibir/editar (v2.5.9): 08:15 (min:seg) · 1:05:37 (h:min:seg)
+export const fmtDur = (min) => { const s = Math.max(0, Math.round((min || 0) * 60)), h = Math.floor(s / 3600), mi = Math.floor((s % 3600) / 60), se = s % 60, z = (n) => String(n).padStart(2, '0'); return h ? h + ':' + z(mi) + ':' + z(se) : z(mi) + ':' + z(se); };
 // Horas (Hobbies): aceita 1h50min · 1h50 · 50min · 2,5 (horas) · 1:50. Devolve horas decimais.
 export function lerHoras(txt) {
   const t = String(txt || '').trim(); if (!t) return null;
   if (/^\d+([.,]\d+)?$/.test(t)) return parseFloat(t.replace(',', '.')) || null;
-  const min = lerDuracao(t); return min > 0 ? min / 60 : NaN;
+  const min = lerDuracao(t, { doisPontos: 'hm' }); return min > 0 ? min / 60 : NaN;
 }
 export const fmtHoras = (h) => { if (!(h > 0)) return ''; const m = Math.round(h * 60); return Math.floor(m / 60) ? Math.floor(m / 60) + 'h' + (m % 60 ? String(m % 60).padStart(2, '0') + 'min' : '') : m + 'min'; };
 export const hm = (min) => { min = Math.max(0, Math.round(min || 0)); const h = Math.floor(min / 60), m = min % 60; return h ? `${h}h${String(m).padStart(2, '0')}` : `${m} min`; };
@@ -243,7 +245,7 @@ export function calcCurso({ curso, disciplinas, unidades, secoes, aulas, sessoes
     const somaP = pesos.reduce((s, x) => s + x, 0); let acc = 0;
     const alvos = pesos.map((p) => { acc += p; return ds(new Date(ini.getTime() + (fim - ini) * (acc / somaP))); });
     plano = {
-      pctTempo, pctConteudo: pct(tot.feitas, totalEst), totalEst, restantes, semanasRest, necessario, metaSem,
+      pctTempo, pctConteudo: pct(tot.feitas, totalEst), totalEst, restantes, semanasRest, necessario, metaSem, horasRestMin, feitasMin: realMin, aulasMin: tot.dur,
       metaDia: metaSem / DIAS_ESTUDO, ritmo: Math.ceil(restantes / semanasRest), atraso, alvos, estimado: faltamCadastrar > 0,
       status: atraso <= 0 ? 'em-dia' : atraso <= Math.max(5, totalEst * 0.03) ? 'pouco' : 'atrasado'
     };

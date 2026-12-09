@@ -31,16 +31,16 @@ export default {
     }
     // salva duração e nome sem marcar a aula como concluída
     async function salvarSemConcluir() {
-      const min = E.lerDuracao(ed.a);
-      if (!(min > 0)) return avisar('Informe a duração da aula (ex.: 12min, 6min17seg, 1h05)');
+      const min = E.lerDuracao(ed.a, { doisPontos: 'ms' });
+      if (!(min > 0)) return avisar('Informe a duração da aula (ex.: 08:15, 6min17s, 1h05m37s, 12m)');
       try { await E.editarAula(ed.alvo.id, { duracaoMin: min, nome: ed.b.trim() }); avisar('Tempo salvo'); fechar(); } catch (e) { avisar('Erro: ' + e.message); }
     }
     async function salvar() {
       const t = ed.tipo, x = ed.alvo;
       try {
         if (t === 'aula' || t === 'feita') {
-          const min = E.lerDuracao(ed.a);
-          if (!(min > 0)) return avisar('Informe a duração da aula (ex.: 12min, 6min17seg, 1h05)');
+          const min = E.lerDuracao(ed.a, { doisPontos: 'ms' });
+          if (!(min > 0)) return avisar('Informe a duração da aula (ex.: 08:15, 6min17s, 1h05m37s, 12m)');
           if (t === 'aula') await E.concluirAula(x.id, min, ed.b);
           else await E.editarAula(x.id, { duracaoMin: min, nome: ed.b.trim() });
         } else if (t === 'ativ' || t === 'prova') {
@@ -124,7 +124,7 @@ export default {
 
     <Modal v-if="ed.tipo" :titulo="titulos[ed.tipo]" @fechar="fechar">
       <template v-if="ed.tipo==='aula' || ed.tipo==='feita'">
-        <label class="campo">Duração da aula (ex.: 12min, 6min17seg, 1h05) <input v-model="ed.a" autofocus @keyup.enter="salvar"></label>
+        <label class="campo">Duração da aula (ex.: 08:15 = 8 min 15 s · 6min17s · 1h05m37s · 12m) <input v-model="ed.a" autofocus @keyup.enter="salvar"></label>
         <label class="campo">Nome (opcional) <input v-model="ed.b" :placeholder="nomeAula(ed.alvo)"></label>
         <p class="dica">Tempo do vídeo/material. Seu tempo real vem do cronômetro.</p>
         <div class="acoes"><template v-if="ed.tipo==='feita'"><button class="btn" @click="desmarcar">Desmarcar</button></template><button class="btn perigo" @click="excluirAula">Excluir</button><span class="espaco"></span><button class="btn" @click="fechar">Cancelar</button><button v-if="ed.tipo==='aula'" class="btn" @click="salvarSemConcluir">Salvar tempo</button><button class="btn primario" @click="salvar">{{ ed.tipo==='aula' ? 'Concluir' : 'Salvar' }}</button></div>

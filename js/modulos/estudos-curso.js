@@ -146,6 +146,8 @@ export default {
         <div class="tabela-p">
           <div class="entre"><span class="suave">Para acompanhar o prazo</span><b>{{ c.plano.ritmo }} aulas/semana</b></div>
           <div class="entre"><span class="suave">Meta desta semana</span><b>{{ hm(c.plano.metaSem) }} · {{ hm(c.plano.metaDia) }} por dia</b></div>
+          <div class="entre"><span class="suave">Horas de estudo feitas</span><b>{{ hm(c.plano.feitasMin) }}<small class="suave"> · {{ hm(c.plano.aulasMin) }} de aulas</small></b></div>
+          <div class="entre"><span class="suave">Horas que faltam (estimado)</span><b>≈ {{ hm(c.plano.horasRestMin) }}<small class="suave"> · total ≈ {{ hm(c.plano.feitasMin + c.plano.horasRestMin) }}</small></b></div>
           <div class="entre"><span class="suave">Aulas feitas</span><b>{{ c.tot.feitas }} de {{ c.plano.totalEst }}{{ c.plano.estimado ? ' (estimado)' : '' }}</b></div>
           <div class="entre"><span class="suave">Seu ritmo</span><b>{{ c.confiavel ? 'você leva ' + c.fator.toFixed(1).replace('.', ',') + '× o tempo da aula' : 'calculado após 5 aulas' }}</b></div>
         </div>
