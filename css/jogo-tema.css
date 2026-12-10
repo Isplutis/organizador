@@ -1273,3 +1273,31 @@ button.rd-l { cursor: pointer; }
 .tj-ms.justo { opacity: .7; }
 .lfz-forca-bt { width: 100%; min-height: 44px; margin-top: 8px; border: 1px dashed rgba(143,184,222,.45); border-radius: 12px; background: none; color: #8FB8DE; font: 600 14px Inter, system-ui, sans-serif; cursor: pointer; }
 .lfz-forca { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(143,184,222,.12); color: #8FB8DE; font-size: 13.5px; }
+/* v2.5.14 · Água de hoje no Refúgio */
+.ar { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 16px; background: linear-gradient(135deg, rgba(111,183,224,.16), rgba(18,21,26,.9) 60%); border: 1px solid rgba(111,183,224,.35); }
+.ar-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.ar-et { background: none; border: 0; padding: 4px 0; font: 700 11px 'Space Mono', monospace; letter-spacing: .12em; color: #6FB7E0; cursor: pointer; }
+.ar-tot { color: #B3AA9C; font-size: 13px; } .ar-tot b { color: #EDE6D8; font-size: 16px; }
+.ar.meta .ar-tot b { color: #7FCB9B; }
+.ar-barra { position: relative; height: 8px; border-radius: 6px; background: rgba(255,255,255,.08); overflow: visible; }
+.ar-barra i { display: block; height: 100%; border-radius: 6px; background: #6FB7E0; transition: width .3s; }
+.ar.meta .ar-barra i { background: #7FCB9B; }
+.ar-barra s { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #EDE6D8; opacity: .55; }
+.ar-bts { display: flex; gap: 8px; }
+.ar-bt { flex: 1; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 12px; border: 1px solid rgba(111,183,224,.4); background: rgba(111,183,224,.1); color: #EDE6D8; cursor: pointer; }
+.ar-bt b { font-size: 15px; } .ar-bt small { font-size: 11px; color: #B3AA9C; }
+.ar-bt:active { transform: scale(.97); background: rgba(111,183,224,.22); }
+.ar-desf { flex: 0 0 48px; font-size: 18px; border-color: rgba(255,255,255,.15); background: rgba(255,255,255,.04); }
+/* v2.5.14 · Lua hoje no Refúgio */
+.lh { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 16px; background: linear-gradient(135deg, rgba(201,163,106,.16), rgba(18,21,26,.9) 60%); border: 1px solid rgba(201,163,106,.35); }
+.lh-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 2px; }
+.lh-et { background: none; border: 0; padding: 4px 0; font: 700 11px 'Space Mono', monospace; letter-spacing: .12em; color: #D9B27A; cursor: pointer; }
+.lh-res { color: #B3AA9C; font-size: 12px; }
+.lh-l { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.03); color: #EDE6D8; text-align: left; cursor: pointer; }
+.lh-ck { flex: 0 0 26px; height: 26px; border-radius: 8px; border: 2px solid rgba(217,178,122,.6); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; color: #D9B27A; }
+.lh-l.ok .lh-ck { background: #7FCB9B; border-color: #7FCB9B; color: #12151A; }
+.lh-l.ok .lh-t b { color: #B3AA9C; text-decoration: line-through; }
+.lh-t { flex: 1; display: flex; flex-direction: column; gap: 1px; min-width: 0; } .lh-t b { font-size: 14px; } .lh-t small { font-size: 11.5px; color: #B3AA9C; }
+.lh-ir { color: #D9B27A; font-size: 12px; white-space: nowrap; }
+.lh-pass.ok .lh-t b { text-decoration: none; color: #7FCB9B; }
+.lh-prox { margin: 2px 0 0; font-size: 12px; color: #B3AA9C; }
