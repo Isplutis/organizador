@@ -11,7 +11,7 @@ import Notificacoes from './notificacoes.js';
 import { inscrito as notifInscrito } from '../servicos/notif-servico.js';
 import { sync, conectar, resolverPrimeira, desconectar, sincronizar, carregarLogin, ID_FIXO } from '../sync.js';
 
-export const VERSAO = '2.5.12';
+export const VERSAO = '2.5.13';
 
 export default {
   components: { Modal, Notificacoes },

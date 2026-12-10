@@ -158,7 +158,7 @@ export default {
       <button v-for="(d, i) in c.discs" :key="d.id" class="cartao-disc" :class="{ atual: c.atual && d.id===c.atual.id, completa: d.completa }" @click="est.abrir({ cursoId, disciplinaId: d.id })">
         <div class="entre"><strong>{{ d.ordem }}. {{ d.nome }}</strong><b>{{ d.pct }}%</b></div>
         <span class="barra"><i :style="{ width: d.pct + '%' }"></i></span>
-        <div class="entre"><small class="suave">{{ d.feitas }}/{{ d.total }} aulas · {{ hm(d.realMin) }} de {{ d.estAprox ? '≈ ' : '' }}{{ hm(d.estTotalMin) }} · nota {{ d.nota.maximo ? d.nota.pct + '%' : '—' }} · {{ d.situacao }}</small><small class="suave" v-if="c.plano">alvo {{ fmtMes(c.plano.alvos[i]) }}</small></div>
+        <div class="entre"><small class="suave">{{ d.feitas }}/{{ d.total }} aulas · {{ hm(d.feitasMin) }} de {{ d.estAprox ? '≈ ' : '' }}{{ hm(d.estTotalMin) }} · nota {{ d.nota.maximo ? d.nota.pct + '%' : '—' }} · {{ d.situacao }}</small><small class="suave" v-if="c.plano">alvo {{ fmtMes(c.plano.alvos[i]) }}</small></div>
       </button>
       <template v-if="placeholders.length">
         <button class="pos-pend" @click="verPend=!verPend" :aria-expanded="verPend"><span class="cresce">{{ placeholders.length }} a cadastrar<template v-if="c.plano"> · até {{ fmtMes(c.plano.alvos[c.plano.alvos.length - 1]) }}</template></span><span>{{ verPend ? '▴' : '▾' }}</span></button>

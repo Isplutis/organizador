@@ -81,7 +81,7 @@ export default {
     <button class="btn-voltar" @click="est.voltar()">‹ {{ cursoId==='pos-puc' ? 'Pós' : 'Voltar' }}</button>
     <div class="disc-cab">
       <div class="anel" :style="{ '--p': d.pct }"><div><b class="num">{{ d.pct }}%</b><small>conteúdo</small></div></div>
-      <div class="cresce"><h2>{{ d.ordem }}. {{ d.nome }}</h2><small class="suave" :class="{ okt: d.situacao==='Aprovado', alerta: d.situacao.startsWith('Abaixo') }">{{ d.situacao }} · {{ d.feitas }}/{{ d.total }} aulas · {{ hm(d.realMin) }} de {{ d.estAprox ? '≈ ' : '' }}{{ hm(d.estTotalMin) }} de estudo</small></div>
+      <div class="cresce"><h2>{{ d.ordem }}. {{ d.nome }}</h2><small class="suave" :class="{ okt: d.situacao==='Aprovado', alerta: d.situacao.startsWith('Abaixo') }">{{ d.situacao }} · {{ d.feitas }}/{{ d.total }} aulas · {{ hm(d.feitasMin) }} de {{ d.estAprox ? '≈ ' : '' }}{{ hm(d.estTotalMin) }} de estudo</small></div>
       <div class="aj-mais" @click.stop>
         <button class="btn-icone" aria-label="Opções da disciplina" @click="menu=!menu">⋯</button>
         <div v-if="menu" class="aj-menu"><button @click="menu=false; abrir('renDisc', null, d.nome)">Renomear</button><button class="perigo" @click="excluirDisc">Excluir disciplina</button></div>

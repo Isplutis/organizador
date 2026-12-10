@@ -220,7 +220,8 @@ export function calcCurso({ curso, disciplinas, unidades, secoes, aulas, sessoes
   const durMedia = confiavel ? tot.dur / comDur.length : 15;
   const fator = confiavel && realMin > 0 ? realMin / tot.dur : 1;
   // v2.5.10: horas por disciplina (feitas = estudo real; total estimado = feitas + aulas que faltam × média × seu ritmo)
-  for (const d of discs) { const rest = Math.max(0, (d.total || Math.round(mediaAulas)) - d.feitas); d.estTotalMin = d.realMin + rest * durMedia * fator; d.estAprox = !d.total || !confiavel; }
+  // feitas = o maior entre as sessões de estudo registradas e o tempo das aulas concluídas (quem só marca aulas também vê as horas)
+  for (const d of discs) { const rest = Math.max(0, (d.total || Math.round(mediaAulas)) - d.feitas); d.feitasMin = Math.max(d.realMin || 0, d.dur || 0); d.estTotalMin = d.feitasMin + rest * durMedia * fator; d.estAprox = !d.total || !confiavel; }
   const atual = discs.find((d) => !d.completa) || discs[discs.length - 1] || null;
 
   // Semana atual
@@ -247,7 +248,7 @@ export function calcCurso({ curso, disciplinas, unidades, secoes, aulas, sessoes
     const somaP = pesos.reduce((s, x) => s + x, 0); let acc = 0;
     const alvos = pesos.map((p) => { acc += p; return ds(new Date(ini.getTime() + (fim - ini) * (acc / somaP))); });
     plano = {
-      pctTempo, pctConteudo: pct(tot.feitas, totalEst), totalEst, restantes, semanasRest, necessario, metaSem, horasRestMin, feitasMin: realMin, aulasMin: tot.dur,
+      pctTempo, pctConteudo: pct(tot.feitas, totalEst), totalEst, restantes, semanasRest, necessario, metaSem, horasRestMin, feitasMin: Math.max(realMin || 0, tot.dur || 0), aulasMin: tot.dur,
       metaDia: metaSem / DIAS_ESTUDO, ritmo: Math.ceil(restantes / semanasRest), atraso, alvos, estimado: faltamCadastrar > 0,
       status: atraso <= 0 ? 'em-dia' : atraso <= Math.max(5, totalEst * 0.03) ? 'pouco' : 'atrasado'
     };
