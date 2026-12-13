@@ -20,7 +20,7 @@ export const EditarCurso = {
     <label class="campo">Nome <input v-model="v.nome"></label>
     <div class="grade-2"><label class="campo">Prazo (opcional) <input type="date" v-model="v.prazo"></label><label class="campo">Nº de disciplinas <input v-model="v.total" inputmode="numeric" placeholder="opcional"></label></div>
     <label class="campo">Link do certificado <input v-model="v.cert" inputmode="url" placeholder="quando concluir"></label>
-    <p class="dica">Com prazo, o app calcula a meta semanal só pelo necessário para terminar a tempo.</p>
+    <p class="dica ajuda">Com prazo, o app calcula a meta semanal só pelo necessário para terminar a tempo.</p>
     <div class="acoes"><button class="btn perigo" @click="excluir">Excluir</button><span class="espaco"></span><button class="btn" @click="$emit('fechar')">Cancelar</button><button class="btn primario" @click="salvar">Salvar</button></div>
   </Modal>`
 };

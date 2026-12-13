@@ -93,7 +93,7 @@ export default {
     </section>
 
     <template v-else-if="sec==='cats' && sug.aberto">
-      <p class="dica">Desmarque o que não quer, renomeie e acrescente subcategorias. Nada é criado até você confirmar. ✓ = já existe e será reaproveitada.</p>
+      <p class="dica ajuda">Desmarque o que não quer, renomeie e acrescente subcategorias. Nada é criado até você confirmar. ✓ = já existe e será reaproveitada.</p>
       <section v-for="c in sug.lista" :key="c.nome + c.emoji" class="cm-pag cm-sug" :class="{ off: !c.on }">
         <div class="cm-sug-cab"><input type="checkbox" v-model="c.on" :aria-label="'Incluir ' + c.nome"><input v-model="c.emoji" class="cm-sug-emo" maxlength="4" aria-label="Emoji"><input v-model="c.nome" class="cm-sug-nome" aria-label="Nome da categoria"><small v-if="c.existe" class="cm-ok">✓ existe</small></div>
         <div v-if="c.on" class="cm-sug-subs">

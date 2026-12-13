@@ -141,7 +141,7 @@ export const Roteiro = {
     <Modal v-if="hs.aberto" titulo="Hospedagem" @fechar="hs.aberto = false">
       <label class="campo">Nome <input v-model="hs.nome" placeholder="Hotel, Airbnb…" autofocus></label>
       <label class="campo">Coordenadas ou link do Google Maps <input v-model="hs.coord" placeholder="-22.97, -43.18"></label>
-      <p class="dica">No Google Maps, segure o dedo sobre o hotel até aparecer o alfinete e copie as coordenadas que aparecem na busca. Ou use Compartilhar › Copiar link.</p>
+      <p class="dica ajuda">No Google Maps, segure o dedo sobre o hotel até aparecer o alfinete e copie as coordenadas que aparecem na busca. Ou use Compartilhar › Copiar link.</p>
       <div class="acoes"><span class="espaco"></span><button class="btn" @click="hs.aberto = false">Cancelar</button><button class="btn primario" @click="salvarHosp">Salvar</button></div>
     </Modal>
     <Modal v-if="lg.aberto" :titulo="lg.id ? 'Editar lugar' : 'Novo lugar'" @fechar="lg.aberto = false">
@@ -150,7 +150,7 @@ export const Roteiro = {
       <label class="campo">Bairro / região <input v-model="lg.local" placeholder="Ex.: Lapa"></label>
       <label class="campo">Coordenadas ou link do Google Maps <input v-model="lg.coord" placeholder="-22.95, -43.21"></label>
       <label class="campo">Dia <select v-model="lg.dia"><option value="">sem dia</option><option v-for="(d, k) in dias" :key="d" :value="d">Dia {{ k + 1 }} · {{ fdia(d) }}</option></select></label>
-      <p class="dica">A busca usa o OpenStreetMap (grátis). Se não achar, cole as coordenadas ou o link do Google Maps.</p>
+      <p class="dica ajuda">A busca usa o OpenStreetMap (grátis). Se não achar, cole as coordenadas ou o link do Google Maps.</p>
       <div class="acoes"><span class="espaco"></span><button class="btn" @click="lg.aberto = false">Cancelar</button><button class="btn primario" @click="salvarLugar">Salvar</button></div>
     </Modal>
   </div>`

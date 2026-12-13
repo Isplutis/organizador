@@ -1,6 +1,7 @@
 // Estrutura do app: navegação, módulos e aviso rápido.
 import { createApp, ref, computed, watch } from '../lib/vue.esm-browser.prod.js';
 import { instalarDicas } from './dica-grafico.js';
+import { instalarDicasSomem } from './dicas.js';
 import { ui, Confirmacao } from './ui.js';
 import { sync, iniciarSync, sincronizar } from './sync.js';
 import { ajustesUnicos } from './servicos/migracoes.js';
@@ -171,6 +172,7 @@ const App = {
 // Dados automáticos (ids fixos, não duplicam entre aparelhos)
 iniciarCripto().then(garantirAgua).then(migracoes).then(garantirEstudos).then(garantirFinancas).then(garantirCasa).then(garantirChamadosNovos).then(() => db.meta.bulkDelete(['jogoCfg', 'jogoRevisao', 'jogoRiqueza'])).then(async () => { const c = await db.meta.get('luaCfg'); if (c) await LUA.garantirPasseio(); }).catch((e) => console.error(e));
 
+instalarDicasSomem();
 const app = createApp(App);
 // Erros aparecem na tela (com botão copiar) para facilitar o diagnóstico
 function mostrarErro(msg) {

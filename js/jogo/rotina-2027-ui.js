@@ -36,7 +36,7 @@ export default {
   },
   template: `
   <Modal titulo="Montar a rotina de 2027" @fechar="$emit('fechar')">
-    <p class="dica">As atividades novas só valem a partir de 01/01/2027 (algumas entram depois, aos poucos). Dezembro não muda e nada que você já tem é apagado. Quando parecer que você já tem a atividade, sugiro só dar nome e lore à sua.</p>
+    <p class="dica ajuda">As atividades novas só valem a partir de 01/01/2027 (algumas entram depois, aos poucos). Dezembro não muda e nada que você já tem é apagado. Quando parecer que você já tem a atividade, sugiro só dar nome e lore à sua.</p>
     <div v-for="it in itens" :key="it.k" class="r27-item" :class="{ ja: it.ja }">
       <div class="r27-txt"><b>{{ it.jn }}</b><span>{{ it.nome }} · {{ AREAS[it.area]?.nome }}</span><small>{{ it.quando }} · {{ it.desde }}</small>
         <small v-if="it.parecida" class="r27-par">Parece com a sua: "{{ it.parecida.nome }}"</small></div>

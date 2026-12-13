@@ -82,7 +82,7 @@ export default {
     <Modal v-if="nc.aberto" titulo="Novo curso" @fechar="nc.aberto=false">
       <label class="campo">Nome <input v-model="nc.nome" autofocus></label>
       <label class="campo">Prazo para terminar (opcional) <input type="date" v-model="nc.prazo"></label>
-      <p class="dica">Com prazo, o app calcula a meta semanal só pelo necessário para terminar a tempo.</p>
+      <p class="dica ajuda">Com prazo, o app calcula a meta semanal só pelo necessário para terminar a tempo.</p>
       <div class="acoes"><button class="btn" @click="nc.aberto=false">Cancelar</button><button class="btn primario" @click="salvar">Criar</button></div>
     </Modal>
   </div>`

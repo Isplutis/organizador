@@ -37,12 +37,12 @@ export default {
       <span class="tj-et">NOTIFICAÇÕES · ESTE APARELHO</span>
       <p v-if="!est.suportado" class="dica">Este navegador não aceita notificações. No celular, use o app instalado (Adicionar à tela inicial) pelo Chrome.</p>
       <template v-else-if="!est.servidor">
-        <p class="dica">As notificações passam pelo seu servidor do Cloudflare. Configure o endereço e a chave em Finanças › Ajustes › Banco conectado.</p>
+        <p class="dica ajuda">As notificações passam pelo seu servidor do Cloudflare. Configure o endereço e a chave em Finanças › Ajustes › Banco conectado.</p>
         <button class="btn" @click="irBanco">Abrir a configuração do servidor</button>
       </template>
       <p v-else-if="est.permissao === 'denied'" class="dica">As notificações deste site estão bloqueadas. Libere em: configurações do navegador › Notificações › isplutis.github.io. Depois volte aqui.</p>
       <template v-else-if="!est.inscrito">
-        <p class="dica">Ative para receber os lembretes abaixo mesmo com o app fechado.</p>
+        <p class="dica ajuda">Ative para receber os lembretes abaixo mesmo com o app fechado.</p>
         <button class="btn primario" :disabled="est.ocupado" @click="ativar">{{ est.ocupado ? 'Ativando…' : 'Ativar neste aparelho' }}</button>
       </template>
       <template v-else>
@@ -77,7 +77,7 @@ export default {
         <span class="tj-et" style="color:#7FCB9B">PRÓXIMOS LEMBRETES</span>
         <div v-for="p in proximos" :key="p.id" class="nt-l"><span><b>{{ p.titulo }}</b><small>{{ fmt(p.quando) }} · {{ p.corpo }}</small></span></div>
         <p v-if="!proximos.length" class="dica">Nada pendente para hoje e amanhã.</p>
-        <p class="dica">Quando você cumpre a tarefa, o lembrete daquele dia some: a lista é refeita ao abrir e ao sair do app.</p>
+        <p class="dica ajuda">Quando você cumpre a tarefa, o lembrete daquele dia some: a lista é refeita ao abrir e ao sair do app.</p>
       </section>
       <section v-if="est.servidor" class="nt-card">
         <span class="tj-et" style="color:#B3AA9C">DIAGNÓSTICO DO SERVIDOR</span>

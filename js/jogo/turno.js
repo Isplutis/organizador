@@ -520,7 +520,7 @@ export default {
     <DesafioDecifrar v-if="dz === 'decifrar'" :regiao="posto.regiao" :posto="E.posto" @fechar="dz = null"/>
     <DesafioMaquina v-if="dz === 'maquina'" :nivel="maq.n + 1" @fechar="dz = null"/>
     <Modal v-if="trab" titulo="Trabalho estendeu" @fechar="trab = null">
-      <p class="dica">A noite se reorganiza a partir da hora em que você parou: o estudo da noite encolhe (abaixo de 20 min sai do dia, sem contar falha) e o tempo com a Lavinia fica protegido.</p>
+      <p class="dica ajuda">A noite se reorganiza a partir da hora em que você parou: o estudo da noite encolhe (abaixo de 20 min sai do dia, sem contar falha) e o tempo com a Lavinia fica protegido.</p>
       <label class="campo">Parei de trabalhar às <input type="time" v-model="trab.fim"></label>
       <div class="acoes"><button v-if="trabFim" class="btn" @click="salvarTrab(true)">Voltar ao normal</button><span class="espaco"></span><button class="btn" @click="trab = null">Cancelar</button><button class="btn primario" :disabled="!trab.fim" @click="salvarTrab()">Salvar</button></div>
     </Modal>
@@ -546,12 +546,12 @@ export default {
     </Modal>
     <Modal v-if="cfg" titulo="Jornada" @fechar="cfg = null">
       <label class="campo">Início da jornada <input type="date" v-model="cfg.inicio"></label>
-      <p class="dica">Mudar a data recalcula o jogo a partir dela. Use na virada para começar em 01/01/2027. Nenhum registro do app é apagado.</p>
+      <p class="dica ajuda">Mudar a data recalcula o jogo a partir dela. Use na virada para começar em 01/01/2027. Nenhum registro do app é apagado.</p>
       <button class="btn" style="width:100%;margin:6px 0" @click="cfg = null; r27 = true">Montar a rotina de 2027</button>
       <label class="tj-sw"><input type="checkbox" :checked="som" @change="alternarSom($event.target.checked)"> Sons do jogo nos momentos importantes</label>
       <button class="btn" style="width:100%;margin:6px 0" @click="cfg = null; irNotif()">Notificações e lembretes</button>
       <b class="tj-sub2">Datas especiais</b>
-      <p class="dica">Aniversários e datas importantes viram um cartão no Refúgio e rendem um baú garantido no fim do dia.</p>
+      <p class="dica ajuda">Aniversários e datas importantes viram um cartão no Refúgio e rendem um baú garantido no fim do dia.</p>
       <div v-for="x in datasEsp" :key="x.id" class="fz-l"><span>{{ x.nome }}</span><b>{{ x.md.split('-').reverse().join('/') }} <button class="fz-link" @click="removerData(x)">remover</button></b></div>
       <div class="grade-2"><input v-model="nd.nome" placeholder="Ex.: aniversário da Lua" aria-label="Nome da data"><input type="date" v-model="nd.data" aria-label="Data"></div>
       <button class="btn" style="width:100%;margin:6px 0" @click="addData">+ Data especial</button>

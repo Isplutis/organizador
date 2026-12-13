@@ -116,7 +116,7 @@ export default {
       <label class="campo">Para <select v-model="f.para"><option value="" disabled>Escolha…</option><option v-for="o in [...opcoesConta, ...opcoesCx, ...opcoesFatura]" :key="o.v" :value="o.v">{{ o.t }}</option></select></label>
       <label v-if="cambio" class="campo">Valor recebido ({{ moedaPara==='USD' ? 'US$' : 'R$' }}) — com a cotação real <input v-model="f.valorPara" inputmode="decimal"></label>
       <label class="campo">Data <input type="date" v-model="f.data"></label>
-      <p class="dica">Transferências não contam como gasto nem receita. PJ → PF aparece como retirada na visão Pessoal.</p>
+      <p class="dica ajuda">Transferências não contam como gasto nem receita. PJ → PF aparece como retirada na visão Pessoal.</p>
     </template>
     </div>
     <div class="acoes"><button v-if="ed" class="btn perigo" @click="excluir">Excluir</button><span class="espaco"></span><button class="btn" @click="$emit('fechar')">Cancelar</button><button class="btn primario" @click="salvar">Salvar</button></div>

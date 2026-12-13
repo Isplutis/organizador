@@ -152,7 +152,7 @@ export const LuaSaude = {
         <div class="lua-l"><span>Sequência</span><i></i><b>{{ bucal.seq }} dia(s)</b></div>
         <div class="lua-l"><span>Últimos 30 dias</span><i></i><b>{{ bucal.d30 }} vez(es)</b></div>
         <div class="lua-l"><span>Última</span><i></i><b>{{ bucal.ult ? fda(bucal.ult) : '—' }}</b></div>
-        <p class="dica">A limpeza de tártaro no veterinário entra em Vacinas e preventivos (tipo “Limpeza de tártaro”).</p>
+        <p class="dica ajuda">A limpeza de tártaro no veterinário entra em Vacinas e preventivos (tipo “Limpeza de tártaro”).</p>
       </section>
     </template>
 
@@ -167,7 +167,7 @@ export const LuaSaude = {
       <div class="acoes"><button v-if="pl.id" class="btn perigo" @click="excluirPlano">Excluir</button><span class="espaco"></span><button class="btn" @click="pl.aberto=false">Cancelar</button><button class="btn primario" @click="salvarPlano">Salvar</button></div>
     </Modal>
     <Modal v-if="sug.aberto" titulo="Preventivos sugeridos" @fechar="sug.aberto=false">
-      <p class="dica">Desmarque o que não quer e ajuste a data da próxima dose (a da carteira de vacinação).</p>
+      <p class="dica ajuda">Desmarque o que não quer e ajuste a data da próxima dose (a da carteira de vacinação).</p>
       <div v-for="x in sug.lista" :key="x.nome" class="lua-sug-l" :class="{ off: !x.on }"><input type="checkbox" v-model="x.on" :disabled="x.existe"><span>{{ CATS[x.cat].ic }} {{ x.nome }}<small>{{ x.existe ? 'já cadastrado' : 'a cada ' + x.int + ' dias' }}</small></span><input v-if="!x.existe" type="date" v-model="x.proxima" :aria-label="'Próxima dose de ' + x.nome"></div>
       <div class="acoes"><button class="btn" @click="sug.aberto=false">Cancelar</button><button class="btn primario" @click="aplicarSug">Criar</button></div>
     </Modal>
@@ -251,7 +251,7 @@ export const LuaRotina = {
         <div class="lua-l"><span>Por dia</span><i></i><b>{{ cfg.refeicoes.gDia ? fmtNum(cfg.refeicoes.gDia) + ' g' : '—' }}</b></div>
         <div class="lua-l"><span>Refeições</span><i></i><b>{{ (cfg.refeicoes.horarios || []).join(' · ') || '—' }}</b></div>
         <div class="lua-sem lua-sem-r"><div v-for="x in ref7" :key="x.d" class="lua-sem-c" :data-tip="fd(x.d) + ': ' + x.n + '/' + (cfg.refeicoes.horarios || []).length + ' refeições'"><i :class="{ ok: x.n >= (cfg.refeicoes.horarios || []).length && x.n > 0 }" :style="{ height: Math.max(6, x.n / Math.max(1, (cfg.refeicoes.horarios || []).length) * 100) + '%' }"></i><small>{{ fd(x.d).slice(0, 2) }}</small></div></div>
-        <p class="dica">Horários, ração e gramas: ajustes da Lua. O estoque da ração (quando acaba) fica em Compras, item da categoria Pet.</p></section>
+        <p class="dica ajuda">Horários, ração e gramas: ajustes da Lua. O estoque da ração (quando acaba) fica em Compras, item da categoria Pet.</p></section>
       <section v-if="trocas.length" class="lua-pag"><h3 class="lua-tit">Trocas de ração</h3><div v-for="t in trocas" :key="t.id" class="lua-l"><span>{{ t.nome }}<small v-if="t.motivo" class="suave"> · {{ t.motivo }}</small></span><i></i><b>{{ fda(t.data) }}</b></div></section>
     </template>
     <template v-else>
@@ -338,7 +338,7 @@ export const LuaVet = {
         <div class="lua-sem lua-sem-g"><div v-for="x in meses6" :key="x.m" class="lua-sem-c" :data-tip="x.rot + ': ' + fR(x.v)"><i :class="{ ok: x.m === meses6[5].m }" :style="{ height: Math.max(4, x.v / mx6 * 100) + '%' }"></i><small>{{ x.rot }}</small></div></div>
         <p v-if="!gastos.length" class="suave pequeno">Nenhum valor neste mês.</p>
         <div v-for="r in gastos" :key="r.id" class="lua-l"><span>{{ fd(r.data) }} · {{ r.desc }}</span><i></i><b>{{ fR(r.valor) }}</b><small :class="r.lancado ? 'lua-ok' : 'suave'">{{ r.lancado ? '✓ Finanças' : '' }}</small></div>
-        <p class="dica">Consultas, exames, vacinas e banhos com valor. Ração comprada no mercado fica em Finanças (categoria Lua › Ração).</p></section>
+        <p class="dica ajuda">Consultas, exames, vacinas e banhos com valor. Ração comprada no mercado fica em Finanças (categoria Lua › Ração).</p></section>
       <section v-if="pend.length" class="lua-pag"><h3 class="lua-tit">Ainda não lançados em Finanças</h3>
         <div v-for="r in pend" :key="r.id" class="lua-l"><span>{{ fd(r.data) }} · {{ r.tipo === 'consulta' ? r.motivo : r.nome }}</span><i></i><b>{{ fR(r.valor) }}</b><button class="lua-btn-p" @click="lancar(r)">lançar</button></div></section>
     </template>
@@ -352,7 +352,7 @@ export const LuaVet = {
       <label class="campo">Motivo <input v-model="cs.motivo" placeholder="Ex.: coceira, check-up" autofocus></label>
       <label class="campo">Diagnóstico <textarea v-model="cs.diagnostico" rows="2"></textarea></label><label class="campo">Receita / orientações <textarea v-model="cs.receita" rows="2"></textarea></label>
       <div class="grade-2"><label class="campo">Retorno <input type="date" v-model="cs.retorno"></label><label class="campo">Valor (R$) <input v-model="cs.valor" inputmode="decimal"></label></div>
-      <p class="dica">Remédios receitados: cadastre em Saúde › Remédios para as doses aparecerem no Hoje e na Rotina.</p>
+      <p class="dica ajuda">Remédios receitados: cadastre em Saúde › Remédios para as doses aparecerem no Hoje e na Rotina.</p>
       <div class="acoes"><button v-if="cs.id" class="btn perigo" @click="excluirCs">Excluir</button><span class="espaco"></span><button class="btn" @click="cs.aberto=false">Cancelar</button><button class="btn primario" @click="salvarCs">Salvar</button></div>
     </Modal>
   </div>`

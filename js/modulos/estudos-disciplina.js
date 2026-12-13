@@ -126,7 +126,7 @@ export default {
       <template v-if="ed.tipo==='aula' || ed.tipo==='feita'">
         <label class="campo">Duração da aula (ex.: 08:15 = 8 min 15 s · 6min17s · 1h05m37s · 12m) <input v-model="ed.a" autofocus @keyup.enter="salvar"></label>
         <label class="campo">Nome (opcional) <input v-model="ed.b" :placeholder="nomeAula(ed.alvo)"></label>
-        <p class="dica">Tempo do vídeo/material. Seu tempo real vem do cronômetro.</p>
+        <p class="dica ajuda">Tempo do vídeo/material. Seu tempo real vem do cronômetro.</p>
         <div class="acoes"><template v-if="ed.tipo==='feita'"><button class="btn" @click="desmarcar">Desmarcar</button></template><button class="btn perigo" @click="excluirAula">Excluir</button><span class="espaco"></span><button class="btn" @click="fechar">Cancelar</button><button v-if="ed.tipo==='aula'" class="btn" @click="salvarSemConcluir">Salvar tempo</button><button class="btn primario" @click="salvar">{{ ed.tipo==='aula' ? 'Concluir' : 'Salvar' }}</button></div>
       </template>
       <template v-else-if="ed.tipo==='ativ' || ed.tipo==='prova'">

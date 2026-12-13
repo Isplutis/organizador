@@ -71,7 +71,7 @@ export const Detox = {
     <Modal v-if="tela.abrir" :titulo="'Tempo de tela de ' + quando" @fechar="tela.abrir = false">
       <label class="campo">Celular<input v-model="tela.cel" type="text" placeholder="ex.: 3h40 ou 220"></label>
       <label class="campo">Redes sociais<input v-model="tela.red" type="text" placeholder="ex.: 1h30min1s"></label>
-      <p class="dica">Ex.: 3h40 = 220 minutos.</p>
+      <p class="dica ajuda">Ex.: 3h40 = 220 minutos.</p>
       <div class="acoes"><span class="espaco"></span><button class="btn" @click="tela.abrir = false">Cancelar</button><button class="btn primario" @click="salvarTela">Salvar</button></div>
     </Modal>
   </div>`
@@ -109,7 +109,7 @@ export const Ocorrencias = {
         <button v-for="o in lista" :key="o.id" class="dx-oc" @click="ed = JSON.parse(JSON.stringify({ ...o, outro: '' }))">
           <span class="f3-cab"><b>{{ o.tipo }}</b><small>{{ fmt(o.data) }}{{ o.hora ? ' · ' + o.hora : '' }}</small></span>
           <span v-if="o.oQue">{{ o.oQue }}</span><small v-if="o.gatilhos && o.gatilhos.length">gatilhos: {{ o.gatilhos.join(', ') }}</small><small v-if="o.ajudou" class="ok">depois: {{ o.ajudou }}</small></button></section>
-      <p class="dica">Cifrado com a senha de Finanças, como o Diário. Não entra no jogo: é só para você enxergar padrões (e, se quiser, levar na avaliação de TDAH).</p>
+      <p class="dica ajuda">Cifrado com a senha de Finanças, como o Diário. Não entra no jogo: é só para você enxergar padrões (e, se quiser, levar na avaliação de TDAH).</p>
     </template>
     <Modal v-if="ed" :titulo="ed.id ? 'Editar registro' : 'O que aconteceu?'" @fechar="ed = null">
       <label class="campo">Tipo<select v-model="ed.tipo"><option v-for="t in TIPOS" :key="t" :value="t">{{ t }}</option><option v-if="ed.id && !TIPOS.includes(ed.tipo)" :value="ed.tipo">{{ ed.tipo }}</option><option value="outro">Outro…</option></select></label>

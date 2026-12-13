@@ -116,7 +116,7 @@ export default {
           <span class="t-emo">{{ t.emoji }}</span><b>{{ t.nome }}</b><small>{{ t.desc }}</small><span class="t-n">{{ contagem[t.id] || 0 }}</span></button>
       </div>
       <p v-if="indisponiveis.length" class="treino-indisp">Indisponíveis: {{ indisponiveis.map((t) => t.nome).join(', ') }} <span class="suave">· aparecem quando houver cartas</span></p>
-      <p class="dica">Os exercícios usam só o que você cadastrou. Acertou: a carta volta em 1, 2, 4, 8 e 16 dias. Errou: volta para o começo.</p>
+      <p class="dica ajuda">Os exercícios usam só o que você cadastrou. Acertou: a carta volta em 1, 2, 4, 8 e 16 dias. Errou: volta para o começo.</p>
     </template>
 
     <template v-else-if="s.estado==='fim'">

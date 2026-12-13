@@ -13,7 +13,7 @@ export const Cadeado = {
   template: `
   <div class="di-cad">
     <b>🔒 Diário protegido</b>
-    <p class="dica">Usa a mesma senha de Finanças.</p>
+    <p class="dica ajuda">Usa a mesma senha de Finanças.</p>
     <div class="linha"><input type="password" v-model="senha" placeholder="Senha" class="cresce" @keyup.enter="abrir"><button class="btn primario" :disabled="ocupado" @click="abrir">Abrir</button></div>
     <button v-if="digital" class="btn" @click="porDigital">Usar digital</button>
     <p v-if="erro" class="erro">{{ erro }}</p>

@@ -135,7 +135,7 @@ export default {
             <div v-if="menu===x.a.id" class="aj-menu"><button @click="reativar(x.a)">Reativar</button><button class="perigo" @click="excluir(x.a)">Excluir de vez</button></div>
           </div>
         </div>
-        <p class="dica">Pausar mantém o histórico. Reativar volta a contar a partir de hoje. “Excluir de vez” apaga o histórico.</p>
+        <p class="dica ajuda">Pausar mantém o histórico. Reativar volta a contar a partir de hoje. “Excluir de vez” apaga o histórico.</p>
       </template>
     </template>
 
@@ -143,7 +143,7 @@ export default {
       <div class="caixa pilha aj-caixa">
         <div class="linha-form"><span class="cresce"><b>Início da contagem:</b> {{ inicioData ? inicioData.split('-').reverse().join('/') : 'sem data' }}</span><button class="btn alinhar-base" @click="irCfgInicio">Alterar</button></div>
         <p class="aj-status">{{ statusCont }}</p>
-        <p class="dica">Antes dessa data as atividades aparecem e podem ser marcadas (teste), mas não contam em percentuais nem na Constância. A data é uma só para o app inteiro: Configurações › Início e limpeza.</p>
+        <p class="dica ajuda">Antes dessa data as atividades aparecem e podem ser marcadas (teste), mas não contam em percentuais nem na Constância. A data é uma só para o app inteiro: Configurações › Início e limpeza.</p>
       </div>
     </template>
   </div>`

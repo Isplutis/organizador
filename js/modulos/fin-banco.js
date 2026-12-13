@@ -324,7 +324,7 @@ export default {
         <div class="linha-info"><strong>{{ it.nome }}</strong><span class="suave">{{ fd(it.data) }} · {{ it.onde }} · {{ stTxt[it.status] }}</span></div>
         <b class="num" :class="it.saida ? 'neg' : 'pos'">{{ it.saida ? '−' : '+' }} {{ fmtR(it.valor) }}</b>
       </button>
-      <p class="dica">Toque num item do histórico para corrigir a categoria, ou num item da caixa de entrada para confirmar/ignorar.</p>
+      <p class="dica ajuda">Toque num item do histórico para corrigir a categoria, ou num item da caixa de entrada para confirmar/ignorar.</p>
       <div class="acoes">
         <button v-if="det.a.acao==='assinatura'" class="btn primario" @click="cadastrarAssinatura(det.a)">Cadastrar como assinatura</button>
         <button class="btn" @click="dispensar(det.a); det.aberto=false">{{ det.a.tipo==='dup' ? 'Não é duplicado' : 'Dispensar alerta' }}</button>
@@ -377,11 +377,11 @@ export const BancoConexoes = {
     <details class="caixa pilha" :open="!srv.url"><summary><b>Servidor (Cloudflare)</b> <span class="suave">{{ srv.url ? 'configurado' : 'não configurado' }}</span></summary>
       <label class="campo">Endereço do servidor <input v-model="srv.url" inputmode="url" placeholder="https://organizador-online.SEU-NOME.workers.dev"></label>
       <label class="campo">Chave do app (a mesma CHAVE_APP do Cloudflare) <input v-model="srv.segredo" type="password" autocomplete="off"></label>
-      <p class="dica">A chave fica neste aparelho e na pasta privada do app no seu Google Drive.</p>
+      <p class="dica ajuda">A chave fica neste aparelho e na pasta privada do app no seu Google Drive.</p>
       <button class="btn" :disabled="srv.testando" @click="testarSrv">{{ srv.testando ? 'Testando…' : 'Salvar e testar' }}</button>
       <b v-if="srv.ok" class="pos">Servidor conectado ✓</b><b v-if="srv.erro" class="neg">Erro: {{ srv.erro }}</b>
     </details>
-    <p class="dica">Bancos conectados pelo Meu Pluggy. Vincule cada conta do banco à conta ou ao cartão do app.</p>
+    <p class="dica ajuda">Bancos conectados pelo Meu Pluggy. Vincule cada conta do banco à conta ou ao cartão do app.</p>
     <div v-for="it in cfgP.contas || []" :key="it.itemId" class="caixa pilha">
       <div class="entre"><b>{{ it.banco || it.itemId }}</b><span class="suave">{{ it.erro ? 'erro' : (it.status === 'UPDATED' ? 'conectado ✓' : it.status) }}</span></div>
       <p v-if="it.erro" class="alerta">{{ it.erro }}</p>

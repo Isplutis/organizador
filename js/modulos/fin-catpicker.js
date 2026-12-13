@@ -72,7 +72,7 @@ export default {
       <b>{{ nova.modo === 'sub' ? 'Nova subcategoria em ' + topos.find(t => t.id === aberto)?.nome : 'Nova categoria de ' + (tipo === 'desp' ? 'despesa' : 'receita') }}</b>
       <div class="grade-2"><label class="campo">Nome <input v-model="nova.nome" @keyup.enter="criar"></label><label class="campo">Emoji (opcional) <input v-model="nova.emoji" maxlength="4" placeholder="ex.: 🎁"></label></div>
       <div v-if="nova.modo === 'topo'" class="cp-cores"><button v-for="h in HUES" :key="h" :class="{ on: nova.hue === h }" :style="{ '--h': h }" :aria-label="'cor ' + h" @click="nova.hue = h"></button></div>
-      <p class="dica">Fica salva e aparece nos próximos lançamentos, no Histórico e em Configurações.</p>
+      <p class="dica ajuda">Fica salva e aparece nos próximos lançamentos, no Histórico e em Configurações.</p>
       <div class="acoes"><button class="btn" @click="nova.modo=''">Cancelar</button><button class="btn primario" @click="criar">Criar</button></div>
     </div>
   </div>`

@@ -131,7 +131,7 @@ export default {
         </div>
       </template>
     </div>
-    <p class="dica">Toque no − / + para mover o passo do item. Segure para digitar a quantidade. Categorias e itens: ícone de ajustes no topo.</p>
+    <p class="dica ajuda">Toque no − / + para mover o passo do item. Segure para digitar a quantidade. Categorias e itens: ícone de ajustes no topo.</p>
     <button class="fab cm-fab" aria-label="Novo item" @click="novo">+</button>
     </template>
 

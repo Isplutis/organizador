@@ -161,7 +161,7 @@ export default {
           <em v-if="media30" class="ag-med" :style="{ bottom: linhaMedia + '%' }"></em>
           <div v-for="b in histG" :key="b.s" class="ag-col" :class="{ ok: b.ok, hoje: b.hoje }" :data-tip="b.tit" :aria-label="b.tit" role="button" tabindex="0" @click="dia.s = b.s" @keydown.enter="dia.s = b.s"><i :style="{ height: b.h + '%' }"></i><small>{{ b.rot }}</small></div>
         </div>
-        <p class="dica">Azul = concluiu o dia · tracejado claro = mínimo · tracejado escuro = média. Toque numa barra para ver o dia.</p>
+        <p class="dica ajuda">Azul = concluiu o dia · tracejado claro = mínimo · tracejado escuro = média. Toque numa barra para ver o dia.</p>
       </div>
     </div>
 
@@ -172,7 +172,7 @@ export default {
         <div class="ag-linha"><span v-for="x in diaDet.regs" :key="x.id" class="ag-reg" :class="{ auto: x.origem }"><i></i><small>{{ x.hora }}</small><b>{{ x.ml }} ml</b></span></div>
       </template>
       <p v-else class="suave">Nenhum registro neste dia.</p>
-      <p class="dica">Somente visualização: registros só podem ser alterados no próprio dia.</p>
+      <p class="dica ajuda">Somente visualização: registros só podem ser alterados no próprio dia.</p>
     </Modal>
     <Modal v-if="ed.aberto" :titulo="ed.id ? 'Editar recipiente' : 'Novo recipiente'" @fechar="ed.aberto=false">
       <div class="grade-2">
@@ -195,7 +195,7 @@ export default {
         <label class="campo">Acordo às <input type="time" v-model="cf.acorda"></label>
         <label class="campo">Durmo às <input type="time" v-model="cf.dorme"></label>
       </div>
-      <p class="dica">A mudança vale de hoje em diante; o histórico não muda. O ritmo distribui a meta entre acordar e dormir, usando o primeiro recipiente da lista.</p>
+      <p class="dica ajuda">A mudança vale de hoje em diante; o histórico não muda. O ritmo distribui a meta entre acordar e dormir, usando o primeiro recipiente da lista.</p>
       <div class="acoes"><button class="btn" @click="cf.aberto=false">Cancelar</button><button class="btn primario" @click="salvarCfg">Salvar</button></div>
     </Modal>
   </div>`

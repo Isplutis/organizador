@@ -71,7 +71,7 @@ export const RotGrade = {
         <b>{{ b.feito ? '✓ ' : '' }}{{ b.nome }}</b><small v-if="b.h > 34 && b.n < 3">{{ b.real }} · {{ b.hora }}</small><small v-else-if="b.h > 34">{{ b.hora }}</small></button>
       <div v-if="agoraTop != null && agoraTop >= 0" class="rc-agora" :style="{ top: agoraTop + 'px' }"></div>
     </div>
-    <p class="dica">Toque num bloco para marcar ou desmarcar. Para editar, mudar horário ou marcar "não fiz", use a Lista. A cor é a área no jogo.</p>
+    <p class="dica ajuda">Toque num bloco para marcar ou desmarcar. Para editar, mudar horário ou marcar "não fiz", use a Lista. A cor é a área no jogo.</p>
   </div>`
 };
 
@@ -157,7 +157,7 @@ export const RotSemana7 = {
         <small :class="c.p == null ? '' : c.p >= 80 ? 'ok' : c.p >= 60 ? 'alerta' : 'neg'">{{ c.p == null ? '' : c.p + '%' }}</small>
       </button>
     </div>
-    <p class="dica">Toque num dia para abrir a grade dele. A porcentagem é quanto da rotina foi cumprido.</p>
+    <p class="dica ajuda">Toque num dia para abrir a grade dele. A porcentagem é quanto da rotina foi cumprido.</p>
   </div>`
 };
 

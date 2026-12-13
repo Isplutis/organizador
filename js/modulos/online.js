@@ -296,7 +296,7 @@ export default {
       <label class="campo">Entregue em <input type="date" v-model="fe.data"></label>
       <label class="campo">Garantia (meses) <input v-model="fe.garantiaMeses" inputmode="numeric"></label>
     </div>
-    <p class="dica">Devolução por arrependimento: até 7 dias após a entrega. Garantia legal mínima de produtos duráveis: 3 meses (0 = não acompanhar).</p>
+    <p class="dica ajuda">Devolução por arrependimento: até 7 dias após a entrega. Garantia legal mínima de produtos duráveis: 3 meses (0 = não acompanhar).</p>
     <label class="caixa-linha"><input type="checkbox" v-model="fe.somar"> Somar ao Estoque</label>
     <template v-if="fe.somar">
       <label class="campo">Item do estoque <select v-model="fe.itemId"><option value="">— novo item —</option><option v-for="i in itensEstoque" :key="i.id" :value="i.id">{{ i.nome }} ({{ i.unidade }})</option></select></label>

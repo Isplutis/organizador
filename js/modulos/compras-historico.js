@@ -122,7 +122,7 @@ export default {
       <button class="btn mini" @click="rg.linhas.push(novaLinha())">+ Item</button>
       <div class="cm-fz-tot"><span>Total</span><b class="num">{{ fmtR(rgTotal) }}</b></div>
       <label class="cm-chk"><input type="checkbox" v-model="rg.fin"> Lançar em Finanças (abre o lançamento preenchido para confirmar)</label>
-      <p class="dica">Ao salvar: repõe o estoque, tira os itens da lista, registra preços e marcas e guarda no histórico.</p>
+      <p class="dica ajuda">Ao salvar: repõe o estoque, tira os itens da lista, registra preços e marcas e guarda no histórico.</p>
       <div class="acoes"><button class="btn" @click="rg.aberto=false">Cancelar</button><span class="espaco"></span><button class="btn primario" :disabled="rg.salvando" @click="salvarRegistro">Salvar compra</button></div>
     </Modal>
     <Modal v-if="ed.aberto" titulo="Editar compra" @fechar="ed.aberto=false">

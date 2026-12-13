@@ -247,7 +247,7 @@ export default {
       <div class="grade-2"><label class="campo">Ida <input type="date" v-model="f.d.inicio"></label><label class="campo">Volta <input type="date" v-model="f.d.fim" :min="f.d.inicio"></label></div>
       <label class="caixa-linha"><input type="checkbox" v-model="f.d.comLavinia"> Com a Lavinia</label>
       <label class="caixa-linha"><input type="checkbox" v-model="f.d.pausar"> Pausar a Rotina e o jogo nesses dias</label>
-      <p class="dica">A pausa usa os "dias de viagem" da Rotina: nada conta no %, e a moral e a Névoa param.</p>
+      <p class="dica ajuda">A pausa usa os "dias de viagem" da Rotina: nada conta no %, e a moral e a Névoa param.</p>
       <div class="acoes"><button v-if="f.d.id" class="btn perigo" @click="excluir">Excluir</button><span class="espaco"></span><button class="btn" @click="f.aberto=false">Cancelar</button><button class="btn primario" @click="salvar">Salvar</button></div>
     </Modal>
     <Modal v-if="nota.aberto" :titulo="sel.nome" @fechar="nota.aberto=false">
@@ -281,7 +281,7 @@ export default {
       <div class="grade-2"><label class="campo">Seguro-viagem <input v-model="sos.seguro" placeholder="seguradora e telefone"></label><label class="campo">Nº da apólice <input v-model="sos.apolice"></label></div>
       <label class="campo">Contatos <input v-model="sos.contatos" placeholder="família, hotel…"></label>
       <label class="campo">Observações <textarea v-model="sos.obs" rows="2" placeholder="alergias, tipo sanguíneo, remédios…"></textarea></label>
-      <p class="dica">Fica legível sem senha. Não guarde senhas nem números de cartão aqui.</p>
+      <p class="dica ajuda">Fica legível sem senha. Não guarde senhas nem números de cartão aqui.</p>
       <div class="acoes"><span class="espaco"></span><button class="btn" @click="sos.aberto=false">Cancelar</button><button class="btn primario" @click="salvarSos">Salvar</button></div>
     </Modal>
   </section>`

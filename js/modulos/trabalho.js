@@ -252,7 +252,7 @@ export default {
 
     <Modal v-if="cx.aberto" titulo="Caixa de entrada" @fechar="cx.aberto=false">
       <label class="campo">Anote sem organizar <input v-model="cx.txt" placeholder="ideia, pendência, pedido…" autofocus @keyup.enter="salvarCx"></label>
-      <p class="dica">No Encerrar o dia você decide: vira tarefa ou é descartada.</p>
+      <p class="dica ajuda">No Encerrar o dia você decide: vira tarefa ou é descartada.</p>
       <div class="acoes"><span class="espaco"></span><button class="btn" @click="cx.aberto=false">Cancelar</button><button class="btn primario" @click="salvarCx">Anotar</button></div>
     </Modal>
     <Modal v-if="ed.aberto" :titulo="ed.v.id ? 'Editar tarefa' : 'Nova tarefa'" @fechar="ed.aberto=false">
@@ -264,7 +264,7 @@ export default {
     </Modal>
     <Modal v-if="rp.aberto" :titulo="'Replanejar: ' + rp.t.titulo" @fechar="rp.aberto=false">
       <label class="campo">Novo prazo <input type="date" v-model="rp.prazo" :min="hoje"></label>
-      <p class="dica">Replanejar tira o Chamado urgente do Rádio. Sem punição: o importante é a tarefa ter um dia de verdade.</p>
+      <p class="dica ajuda">Replanejar tira o Chamado urgente do Rádio. Sem punição: o importante é a tarefa ter um dia de verdade.</p>
       <div class="acoes"><span class="espaco"></span><button class="btn" @click="rp.aberto=false">Cancelar</button><button class="btn primario" @click="salvarRp">Replanejar</button></div>
     </Modal>
     <Modal v-if="enc.aberto" :titulo="enc.paraHoje ? 'Missões de hoje (sem XP)' : 'Encerrar o dia'" @fechar="enc.aberto=false">

@@ -236,7 +236,7 @@ export default {
         <p>{{ m.resumo }}</p><small class="es5-quando">{{ m.quando }}</small>
         <template v-if="aberto === m.id"><ol class="es5-passos"><li v-for="p in m.passos" :key="p">{{ p }}</li></ol>
           <button class="tj-btn2" @click="prepararSessao(m.id)">Começar com {{ m.nome }}</button></template></section>
-      <p class="dica">O método fica salvo em cada sessão, para você ver com qual rende mais.</p>
+      <p class="dica ajuda">O método fica salvo em cada sessão, para você ver com qual rende mais.</p>
     </template>
 
     <!-- ================= iniciar ================= -->
@@ -331,7 +331,7 @@ export default {
         <label class="campo">Nome (opcional)<input v-model="bloco.nome" :placeholder="'Estudar ' + TRILHAS[bloco.trilha].nome"></label>
         <div class="campo">Dias<div class="es5-dias"><button v-for="(l, i) in LET" :key="i" :class="{ ativo: bloco.dias.includes(i) }" :aria-pressed="bloco.dias.includes(i)" @click="togDia(i)">{{ l }}</button></div></div>
         <div class="es5-3"><label class="campo">Horário<input v-model="bloco.hora" type="time"></label><label class="campo">Duração (min)<input v-model.number="bloco.duracao" type="number" min="10" step="5" inputmode="numeric"></label></div>
-        <p class="dica">Vira uma atividade da Rotina. Para editar ou desativar depois, use a Rotina.</p>
+        <p class="dica ajuda">Vira uma atividade da Rotina. Para editar ou desativar depois, use a Rotina.</p>
         <div class="acoes"><span class="espaco"></span><button class="btn" @click="bloco.aberto = false">Cancelar</button><button class="btn primario" @click="criarBloco">Criar</button></div>
       </Modal>
     </template>

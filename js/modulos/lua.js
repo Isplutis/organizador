@@ -82,7 +82,7 @@ const Ajustes = {
       <div class="lua-l"><span>Vet de confiança</span><i></i><a v-if="vetSos && vetSos.tel" :href="tel(vetSos.tel)"><b>{{ vetSos.nome }} · {{ vetSos.tel }}</b></a><b v-else>{{ vetSos ? vetSos.nome : '—' }}</b></div>
       <div class="lua-l"><span>Emergência 24 h</span><i></i><a v-if="p.emergencia24" :href="tel(p.emergencia24)"><b>{{ p.emergencia24 }}</b></a><b v-else>—</b></div>
       <div class="lua-l"><span>Tutor(a)</span><i></i><a v-if="p.telefone" :href="tel(p.telefone)"><b>{{ p.tutor || 'tutor' }} · {{ p.telefone }}</b></a><b v-else>{{ p.tutor || '—' }}</b></div>
-      <p class="dica">Fica legível sem a senha de Finanças, para quem achar a Lua ou para o veterinário de plantão.</p>
+      <p class="dica ajuda">Fica legível sem a senha de Finanças, para quem achar a Lua ou para o veterinário de plantão.</p>
     </section>
     <section v-if="!sec" class="lua-pag"><button v-for="x in secoes" :key="x.k" class="lua-it" @click="x.k==='pdf' ? $emit('pdf') : irSec(x.k)"><span class="lua-ic">{{ x.ic }}</span><span class="lua-t"><b>{{ x.n }}</b><small :class="{ 'lua-al': x.al }">{{ x.al ? '● ' : '' }}{{ x.info }}</small></span><span class="lua-s">›</span></button></section>
 
@@ -112,7 +112,7 @@ const Ajustes = {
         <div v-if="p.nascimento" class="lua-l"><span>🎂 Aniversário</span><i></i><b>{{ fd(p.nascimento) }}</b></div>
         <div v-if="p.adocao" class="lua-l"><span>🏠 Dia da adoção</span><i></i><b>{{ fd(p.adocao) }}/{{ p.adocao.slice(0, 4) }}</b></div>
         <button v-for="m in marcos" :key="m.id" class="lua-l lua-btn-l" @click="abrirMarco(m)"><span>⭐ {{ m.titulo }}</span><i></i><b>{{ fd(m.data) }}/{{ m.data.slice(0, 4) }}</b></button>
-        <p class="dica">Aniversário e adoção vêm do Perfil e aparecem no Início no dia.</p></section>
+        <p class="dica ajuda">Aniversário e adoção vêm do Perfil e aparecem no Início no dia.</p></section>
     </template>
 
     <section v-else class="lua-pag pilha">
@@ -125,7 +125,7 @@ const Ajustes = {
         <template v-for="(x, d) in c.porDia" :key="d"><span>{{ DSEM[d] }}</span>
           <input v-model="x.meta" type="number" min="1" max="6" :placeholder="String(c.meta)" :aria-label="'Passeios na ' + DSEM[d]">
           <input v-model="x.minutos" type="number" min="0" :placeholder="String(c.minutos)" :aria-label="'Minutos na ' + DSEM[d]"></template></div>
-      <p class="dica" style="margin-top:10px">Vira a atividade “Passear com a Lua 🐾” na Rotina (conta no %). Registrar um passeio marca o próximo horário; se quem levou não foi você, conta como “outra pessoa fez”.</p>
+      <p class="dica ajuda" style="margin-top:10px">Vira a atividade “Passear com a Lua 🐾” na Rotina (conta no %). Registrar um passeio marca o próximo horário; se quem levou não foi você, conta como “outra pessoa fez”.</p>
       <h3 class="lua-tit">Refeições</h3>
       <label class="campo">Horários das refeições <input v-model="c.refeicoes" placeholder="08:00, 19:00"></label>
       <div class="grade-2"><label class="campo">Ração atual <input v-model="c.racao" placeholder="marca e linha"></label><label class="campo">Gramas por dia <input v-model="c.gDia" inputmode="decimal"></label></div>
@@ -204,7 +204,7 @@ const Hoje = {
         <div v-if="forcaHoje.length" class="lfz-forca"><span>☂ Força maior hoje{{ forcaHoje[0].motivo ? ' · ' + forcaHoje[0].motivo : '' }} · {{ forcaHoje.length }} passeio(s) que faltavam não contam</span><button class="tj-link" @click="desfazerForca">Desfazer</button></div>
         <button v-else class="lfz-forca-bt" @click="fm = ''">☂ Não deu hoje (força maior)</button>
         <Modal v-if="fm !== null" titulo="Passeio: força maior" @fechar="fm = null">
-          <p class="dica">Os passeios que faltam hoje não contam como falha nem entram no % do dia (também não dão XP). Os que você já fez continuam valendo.</p>
+          <p class="dica ajuda">Os passeios que faltam hoje não contam como falha nem entram no % do dia (também não dão XP). Os que você já fez continuam valendo.</p>
           <div class="rg-op"><button v-for="m in MOTIVOS" :key="m" type="button" :class="{ on: fm === m }" @click="fm = fm === m ? '' : m">{{ m }}</button></div>
           <label class="campo">Motivo (opcional) <input v-model="fm" maxlength="80" placeholder="Ex.: estava chovendo"></label>
           <div class="acoes"><span class="espaco"></span><button class="btn" @click="fm = null">Cancelar</button><button class="btn primario" @click="confirmarForca">☂ Registrar</button></div>
@@ -221,7 +221,7 @@ const Hoje = {
       <div class="lua-tit-l"><h3 class="lua-tit">Missões da Farejadora · hoje</h3><small class="suave">{{ missoesFeitas }} de {{ itensHoje.length }}</small></div>
       <p v-if="!itensHoje.length" class="suave pequeno">Nada para hoje. Configure refeições no Perfil e remédios em Saúde.</p>
       <div v-for="x in itensHoje" :key="x.k" class="lfz-miss" :class="{ ok: x.feito, agora: x.k === proxK }"><span class="lfz-h num">{{ x.hora || '—' }}</span><span class="lfz-t"><b>{{ x.titulo }}</b><small>{{ x.sub }}</small></span><button class="lua-chk-b" :class="{ on: x.feito }" :aria-label="(x.feito ? 'Desmarcar ' : 'Marcar ') + x.titulo" @click="marcarItem(x)">{{ x.feito ? '✓' : '' }}</button></div>
-      <p class="dica">Valem como missões de Laço e também aparecem na Rotina (não contam no %).</p>
+      <p class="dica ajuda">Valem como missões de Laço e também aparecem na Rotina (não contam no %).</p>
     </section>
     <section v-if="chamados.length || racao.length || D.alertas.length" class="lua-pag lfz-ch">
       <h3 class="lua-tit lfz-tit-a">Chamados da Farejadora</h3>

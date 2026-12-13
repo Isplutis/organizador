@@ -204,7 +204,7 @@ export default {
       </template>
     </div>
     <Modal v-if="pers.aberto" titulo="Personalizar o Resumo" @fechar="pers.aberto=false">
-      <p class="dica">Ligue ou desligue, mude a ordem com as setas e escolha o tamanho: P (quadrado), M (largura toda, baixo) ou G (largo).</p>
+      <p class="dica ajuda">Ligue ou desligue, mude a ordem com as setas e escolha o tamanho: P (quadrado), M (largura toda, baixo) ou G (largo).</p>
       <div v-for="(k, i) in pers.ordem" :key="k" class="pers-item pers2" :class="{ off: pers.ocultos.includes(k) }">
         <label class="caixa-linha cresce"><input type="checkbox" :checked="!pers.ocultos.includes(k)" @change="alternar(k)"> {{ nomeW(k) }}</label>
         <span class="tam"><button v-for="t in ['P','M','G']" :key="t" :class="{ on: pers.tam[k]===t }" @click="pers.tam[k]=t">{{ t }}</button></span>

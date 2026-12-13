@@ -150,7 +150,7 @@ export const DesafioDecifrar = {
       <p class="dz-res">{{ st.acertos }} de {{ T.perguntas.length }} certas.</p>
       <template v-if="st.acertos >= DESAFIO.decifrar.acertos">
         <div class="dz-trad"><p>{{ T.pt.join(" ") }}</p></div>
-        <p class="dica">Decifrada. Com ela, o mapa do Seu Tomás e a Pós em dia, a estrada para a próxima zona abre.</p></template>
+        <p class="dica ajuda">Decifrada. Com ela, o mapa do Seu Tomás e a Pós em dia, a estrada para a próxima zona abre.</p></template>
       <p v-else class="dica">A Anna repete a transmissão amanhã. Treine na aba Alemão (palavras e gramática) e tente de novo.</p>
       <div class="acoes"><span class="espaco"></span><button class="btn primario" @click="$emit('fechar')">Fechar</button></div>
     </template>

@@ -135,7 +135,7 @@ export const Triagem = {
       </div>
     </section>
     <button class="tj-btn2 tg-nova" @click="editar(null)">+ Tarefa da Casa</button>
-    <p class="dica">Em março/abril de 2027, quando a Lavinia for para o mestrado, abra a triagem de novo (Rádio › Reserva) e passe as tarefas dela para "Eu faço".</p>
+    <p class="dica ajuda">Em março/abril de 2027, quando a Lavinia for para o mestrado, abra a triagem de novo (Rádio › Reserva) e passe as tarefas dela para "Eu faço".</p>
     <button class="tj-btn tg-ok" :disabled="salvando || !tarefas" @click="concluir">{{ salvando ? 'Aplicando…' : 'Concluir a triagem' }}</button>
     <Modal v-if="ed.aberto" :titulo="ed.t.id ? 'Editar tarefa' : 'Nova tarefa da Casa'" @fechar="ed.aberto=false">
       <label class="campo">Nome <input v-model="ed.t.nome" autofocus></label>

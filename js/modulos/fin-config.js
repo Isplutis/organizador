@@ -143,7 +143,7 @@ export default {
       <p v-if="!cartoes.length" class="suave pequeno">Nenhum cartão. Toque em +.</p>
     </section>
     <template v-else-if="sec==='cats' && sug.aberto">
-      <p class="dica">Desmarque o que não quer, renomeie e acrescente subcategorias. Nada é criado até você confirmar. ✓ = já existe e será reaproveitada.</p>
+      <p class="dica ajuda">Desmarque o que não quer, renomeie e acrescente subcategorias. Nada é criado até você confirmar. ✓ = já existe e será reaproveitada.</p>
       <section v-for="c in sug.lista" :key="c.tipo + c.nome" class="cm-pag cm-sug" :class="{ off: !c.on }">
         <div class="cm-sug-cab"><input type="checkbox" v-model="c.on" :aria-label="'Incluir ' + c.nome"><input v-model="c.emoji" class="cm-sug-emo" maxlength="4" aria-label="Emoji"><input v-model="c.nome" class="cm-sug-nome" aria-label="Nome da categoria"><small class="lv-etq">{{ c.tipo==='rec' ? 'receita' : 'despesa' }}</small><small v-if="c.existe" class="cm-ok">✓ existe</small></div>
         <div v-if="c.on" class="cm-sug-subs">
@@ -170,7 +170,7 @@ export default {
     </section>
     <section v-else-if="sec==='banco'" class="lv-pag"><BancoConexoes></BancoConexoes></section>
     <template v-else>
-      <section class="lv-pag pilha"><p><b>Registros desde:</b> {{ inicio ? inicio.split('-').reverse().join('/') : '—' }}</p><p class="dica">O saldo inicial de cada conta (seção Contas) é o saldo nessa data. Para começar o ano limpo, use Configurações › Início e limpeza › Apagar histórico (Finanças): os lançamentos antigos saem e os saldos continuam iguais. O banco não importa mais histórico antigo.</p></section>
+      <section class="lv-pag pilha"><p><b>Registros desde:</b> {{ inicio ? inicio.split('-').reverse().join('/') : '—' }}</p><p class="dica ajuda">O saldo inicial de cada conta (seção Contas) é o saldo nessa data. Para começar o ano limpo, use Configurações › Início e limpeza › Apagar histórico (Finanças): os lançamentos antigos saem e os saldos continuam iguais. O banco não importa mais histórico antigo.</p></section>
       <section class="lv-pag"><Seguranca></Seguranca></section>
     </template>
     <button v-if="temNovo && !sug.aberto" class="fab" aria-label="Novo item" @click="novoDaSec">+</button>

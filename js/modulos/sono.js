@@ -164,7 +164,7 @@ export default {
     <Modal v-if="cc.aberto" titulo="Cochilo" @fechar="cc.aberto=false">
       <label class="campo">Dia <input type="date" v-model="cc.v.data"></label>
       <div class="grade-2"><label class="campo">Início <input type="time" v-model="cc.v.inicio"></label><label class="campo">Fim <input type="time" v-model="cc.v.fim"></label></div>
-      <p class="dica">Cochilos ficam à parte: não entram nas horas de sono.</p>
+      <p class="dica ajuda">Cochilos ficam à parte: não entram nas horas de sono.</p>
       <div class="acoes"><button v-if="cc.v.id" class="btn perigo" @click="excluirCochilo">Excluir</button><span class="espaco"></span><button class="btn" @click="cc.aberto=false">Cancelar</button><button class="btn primario" @click="salvarCochilo">Salvar</button></div>
     </Modal>
     <Modal v-if="me.aberto" titulo="Meta de sono" @fechar="me.aberto=false">

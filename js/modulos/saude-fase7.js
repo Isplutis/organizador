@@ -146,7 +146,7 @@ export const SaudeCorpo = {
         <div v-if="fotosComp.length === 2" class="sd-comp"><figure v-for="f in fotosComp" :key="f.id"><img :src="f.img" :alt="'Foto de ' + ddmm(f.data)"><figcaption>{{ ddmm(f.data) }} · <button class="fc-link" @click="apagarFoto(f)">excluir</button></figcaption></figure></div></template></section>
     <Modal v-if="ed.peso" titulo="Registrar peso" @fechar="ed.peso = null">
       <div class="es5-3"><label class="campo">Data<input v-model="ed.peso.data" type="date"></label><label class="campo">Peso (kg)<input v-model="ed.peso.kg" inputmode="decimal" placeholder="82,4"></label></div>
-      <p class="dica">Melhor de manhã, em jejum, uma vez por semana.</p>
+      <p class="dica ajuda">Melhor de manhã, em jejum, uma vez por semana.</p>
       <div class="acoes"><span class="espaco"></span><button class="btn" @click="ed.peso = null">Cancelar</button><button class="btn primario" @click="salvarPeso">Salvar</button></div></Modal>
     <Modal v-if="ed.med" titulo="Medidas do mês (cm)" @fechar="ed.med = null">
       <label class="campo">Data<input v-model="ed.med.data" type="date"></label>

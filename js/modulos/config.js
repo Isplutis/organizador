@@ -11,7 +11,7 @@ import Notificacoes from './notificacoes.js';
 import { inscrito as notifInscrito } from '../servicos/notif-servico.js';
 import { sync, conectar, resolverPrimeira, desconectar, sincronizar, carregarLogin, ID_FIXO } from '../sync.js';
 
-export const VERSAO = '2.10.0';
+export const VERSAO = '2.11.0';
 
 export default {
   components: { Modal, Notificacoes },
@@ -130,13 +130,13 @@ export default {
       <div v-if="!sync.conectado" class="cfg-pag pilha">
         <label v-if="!ID_FIXO" class="campo">ID do cliente Google <input v-model="clientId" placeholder="xxxx.apps.googleusercontent.com" autocomplete="off"></label>
         <button class="btn primario" :disabled="ocupado" @click="ligar">{{ ocupado ? 'Conectando…' : 'Conectar ao Google' }}</button>
-        <p class="dica">Os dados ficam numa pasta oculta do seu Drive que só este app enxerga. Uma janela do Google vai pedir sua autorização.</p>
+        <p class="dica ajuda">Os dados ficam numa pasta oculta do seu Drive que só este app enxerga. Uma janela do Google vai pedir sua autorização.</p>
       </div>
       <div v-else class="cfg-pag pilha">
         <div class="cfg-l"><span>Estado</span><i></i><b>{{ estadoTxt }}</b></div>
         <div class="cfg-l"><span>Última sincronização</span><i></i><b>{{ ultimoTxt }}</b></div>
         <div class="acoes"><button class="btn" @click="sair">Desconectar</button><button class="btn primario" :disabled="sync.estado==='sincronizando'" @click="agora">Sincronizar agora</button></div>
-        <p class="dica">Sincroniza sozinho ao abrir o app, ao voltar a internet e alguns segundos depois de cada alteração. A cada ~1 hora o Google pode pedir para reconectar (toque no aviso no topo).</p>
+        <p class="dica ajuda">Sincroniza sozinho ao abrir o app, ao voltar a internet e alguns segundos depois de cada alteração. A cada ~1 hora o Google pode pedir para reconectar (toque no aviso no topo).</p>
       </div>
     </template>
 
@@ -145,20 +145,20 @@ export default {
       <div class="cfg-l"><span>Último backup neste aparelho</span><i></i><b>{{ fmtData(bkUlt) }}</b></div>
       <button class="btn primario" @click="baixar">Baixar backup agora</button>
       <label class="btn btn-arquivo">Restaurar de um arquivo…<input type="file" accept=".json,application/json" @change="escolherArquivo"></label>
-      <p class="dica">O arquivo tem TODOS os seus dados. Finanças vai cifrada (só abre com a sua senha ou a chave de recuperação); o resto vai legível: guarde em local seguro (ex.: uma pasta sua no Drive ou no PC) e não envie a ninguém. Lembrete no Início a cada 30 dias.</p>
+      <p class="dica ajuda">O arquivo tem TODOS os seus dados. Finanças vai cifrada (só abre com a sua senha ou a chave de recuperação); o resto vai legível: guarde em local seguro (ex.: uma pasta sua no Drive ou no PC) e não envie a ninguém. Lembrete no Início a cada 30 dias.</p>
     </div>
 
     <div v-else-if="sec==='inicio'" class="cfg-pag pilha">
       <b class="cfg-sub">Início da contagem</b>
       <label class="campo">Data em que o app passa a valer <input type="date" v-model="inicioData" @change="salvarInicio"></label>
-      <p class="dica">Vale para tudo: Rotina, Constância, Início, metas e sequência. Antes dessa data é período de teste: dá para marcar tudo, mas não conta nos percentuais.</p>
+      <p class="dica ajuda">Vale para tudo: Rotina, Constância, Início, metas e sequência. Antes dessa data é período de teste: dá para marcar tudo, mas não conta nos percentuais.</p>
       <b class="cfg-sub">Apagar histórico</b>
       <label class="campo">Apagar o que aconteceu antes de <input type="date" v-model="lp.corte"></label>
       <label v-for="g in GRUPOS" :key="g.k" class="lp-g" :class="{ off: !lp.grupos.includes(g.k) }">
         <input type="checkbox" :checked="lp.grupos.includes(g.k)" @change="alternarLp(g.k)">
         <span class="cresce"><b>{{ g.n }} <em>{{ lp.n[g.k] ?? '…' }}</em></b><small>{{ g.d }}</small><small v-if="g.cifra && !finAberta" class="lp-al">Finanças bloqueada: abra Finanças e digite a senha antes.</small></span>
       </label>
-      <p class="dica">Nunca são apagados: atividades da Rotina, tarefas da Casa, itens e categorias de Compras, contas, cartões, categorias e fixas de Finanças, perfil e planos da Lua, cursos, metas e hobbies. Um backup é baixado automaticamente antes. A exclusão vai para o Drive e para os outros aparelhos.</p>
+      <p class="dica ajuda">Nunca são apagados: atividades da Rotina, tarefas da Casa, itens e categorias de Compras, contas, cartões, categorias e fixas de Finanças, perfil e planos da Lua, cursos, metas e hobbies. Um backup é baixado automaticamente antes. A exclusão vai para o Drive e para os outros aparelhos.</p>
       <button class="btn perigo" :disabled="!totalLp" @click="pedirLimpeza">Apagar {{ totalLp }} registro(s) antes de {{ fmtD(lp.corte) }}…</button>
     </div>
 
@@ -171,12 +171,12 @@ export default {
     <div v-else class="cfg-pag pilha">
       <div class="cfg-l"><span>Versão</span><i></i><b>{{ VERSAO }}</b></div>
       <div class="cfg-l"><span>Armazenamento persistente</span><i></i><b>{{ persistente }}</b></div>
-      <p class="dica">Organizador pessoal · funciona offline · dados no seu aparelho e no seu Google Drive.</p>
+      <p class="dica ajuda">Organizador pessoal · funciona offline · dados no seu aparelho e no seu Google Drive.</p>
     </div>
 
     <Modal v-if="lp.conf" titulo="Confirmar exclusão" @fechar="lp.conf=false">
       <p>Vai apagar <b>{{ totalLp }}</b> registro(s) de antes de <b>{{ fmtD(lp.corte) }}</b> em: {{ GRUPOS.filter((g) => lp.grupos.includes(g.k)).map((g) => g.n).join(', ') }}.</p>
-      <p class="dica">Primeiro um backup completo é baixado neste aparelho. Depois disso não há como desfazer pelo app (só restaurando o backup).</p>
+      <p class="dica ajuda">Primeiro um backup completo é baixado neste aparelho. Depois disso não há como desfazer pelo app (só restaurando o backup).</p>
       <label class="campo">Digite APAGAR para confirmar <input v-model="lp.txt" autocomplete="off" autocapitalize="characters"></label>
       <div class="acoes"><button class="btn" @click="lp.conf=false">Cancelar</button><button class="btn perigo" :disabled="lp.ocupado || lp.txt.trim().toUpperCase() !== 'APAGAR'" @click="executarLimpeza">{{ lp.ocupado ? 'Apagando…' : 'Apagar' }}</button></div>
     </Modal>
@@ -185,7 +185,7 @@ export default {
       <p>Arquivo de {{ fmtData(bk.geradoEm.slice(0,10)) }} com {{ bk.total }} registros.</p>
       <button class="btn primario largo" @click="restaurar('juntar')">Juntar com os dados atuais (seguro)</button>
       <button class="btn perigo largo" @click="restaurar('substituir')">Substituir tudo pelos dados do arquivo</button>
-      <p class="dica">“Juntar” só acrescenta o que falta e atualiza o que for mais recente no arquivo; nada é apagado. Com a sincronização ligada, o resultado vai para o Drive em seguida.</p>
+      <p class="dica ajuda">“Juntar” só acrescenta o que falta e atualiza o que for mais recente no arquivo; nada é apagado. Com a sincronização ligada, o resultado vai para o Drive em seguida.</p>
       <div class="acoes"><button class="btn" @click="bk=null">Cancelar</button></div>
     </Modal>
 
@@ -193,7 +193,7 @@ export default {
       <p>O que fazer com os dados deste aparelho?</p>
       <button class="btn primario largo" @click="escolher('nuvem')">Usar só os da nuvem (apaga os deste aparelho)</button>
       <button class="btn largo" @click="escolher('juntar')">Juntar os dois</button>
-      <p class="dica">Recomendado: “usar só os da nuvem” se este é o seu segundo aparelho. “Juntar” pode duplicar atividades cadastradas nos dois.</p>
+      <p class="dica ajuda">Recomendado: “usar só os da nuvem” se este é o seu segundo aparelho. “Juntar” pode duplicar atividades cadastradas nos dois.</p>
     </Modal>
   </section>`
 };

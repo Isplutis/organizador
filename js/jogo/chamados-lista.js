@@ -36,7 +36,7 @@ export default {
   template: `
   <Modal :titulo="ed ? (ed.id ? 'Editar Chamado' : 'Novo Chamado') : 'Chamados do rádio'" @fechar="ed ? (ed = null) : $emit('fechar')">
     <template v-if="!ed">
-      <p class="dica">O rádio sorteia de 1 a 3 destes por dia, priorizando o que está atrasado na meta. Tudo aqui tem nome e lore no jogo.</p>
+      <p class="dica ajuda">O rádio sorteia de 1 a 3 destes por dia, priorizando o que está atrasado na meta. Tudo aqui tem nome e lore no jogo.</p>
       <button class="btn" style="width:100%;margin-bottom:10px" @click="combinada">Usar a lista combinada</button>
       <div v-for="c in lista" :key="c.id" class="chl-item" :class="{ off: c.ativo === false }">
         <button class="chl-txt" @click="editar(c)"><b>{{ c.jogoNome || c.nome }}</b><span>{{ c.nome }}</span><small>{{ resumo(c) }}</small></button>

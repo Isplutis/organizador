@@ -278,7 +278,7 @@ export default {
         <label class="campo">Nome <input v-model="novoP.v.nome"></label>
         <div class="grade-2"><label class="campo">Tipo <select v-model="novoP.v.tipo"><option value="tatica">Tática</option><option value="mate">Mate</option></select></label><label class="campo">Tema <select v-model="novoP.v.tema"><option v-for="t in TEMAS" :key="t">{{ t }}</option></select></label></div>
         <label class="campo">Posição (FEN) <input v-model="novoP.v.fen" placeholder="cole o FEN (Lichess/Chess.com: Compartilhar › FEN)" @input="novoP.v.solucao=[]"></label>
-        <template v-if="fenValida"><p class="dica">Agora jogue a solução (os lances dos dois lados):</p><Gravador :key="novoP.v.fen" v-model="novoP.v.solucao" :fen="novoP.v.fen.trim()" :orientacao="novoP.v.fen.trim().split(' ')[1]"></Gravador></template>
+        <template v-if="fenValida"><p class="dica ajuda">Agora jogue a solução (os lances dos dois lados):</p><Gravador :key="novoP.v.fen" v-model="novoP.v.solucao" :fen="novoP.v.fen.trim()" :orientacao="novoP.v.fen.trim().split(' ')[1]"></Gravador></template>
         <p v-else-if="novoP.v.fen" class="alerta">FEN inválido.</p>
         <label class="campo">Como reconhecer <input v-model="novoP.v.reconhecer"></label>
         <div class="acoes"><button class="btn" @click="tela.tipo=''">Cancelar</button><button class="btn primario" @click="salvarPadrao">Salvar</button></div>

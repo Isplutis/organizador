@@ -44,7 +44,7 @@ export default {
     </Modal>
     <Modal v-if="nr.aberto" titulo="Nova chave de recuperação" @fechar="nr.aberto=false">
       <template v-if="!nr.chave">
-        <p class="dica">A chave antiga deixa de valer quando você confirmar a nova.</p>
+        <p class="dica ajuda">A chave antiga deixa de valer quando você confirmar a nova.</p>
         <label class="campo">Sua senha <input type="password" v-model="nr.senha" autocomplete="current-password"></label>
         <div class="acoes"><button class="btn" @click="nr.aberto=false">Cancelar</button><button class="btn primario" :disabled="nr.ocupado || !nr.senha" @click="gerarRec">{{ nr.ocupado ? 'Gerando…' : 'Gerar' }}</button></div>
       </template>

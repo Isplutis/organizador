@@ -99,7 +99,7 @@ export default {
       <button v-if="q.trim() && !carregando && !/[<>]/.test(q)" class="btn largo" @click="anotarAlemao">⚡ Anotar “{{ q.trim() }}” no alemão</button>
       <template v-if="!q.trim()">
         <div v-if="recentes.length" class="bu-rec"><div class="bu-rec-cab"><small>Buscas recentes</small><button class="btn-link" @click="limparRecentes">limpar</button></div><div class="bu-chips"><button v-for="r in recentes" :key="r" @click="q = r">🕘 {{ r }}</button></div></div>
-        <p class="dica">Dicas: um ano (2026) filtra por data; &gt;200 ou &lt;50 filtra por valor (Finanças e pedidos).</p>
+        <p class="dica ajuda">Dicas: um ano (2026) filtra por data; &gt;200 ou &lt;50 filtra por valor (Finanças e pedidos).</p>
       </template>
       <div v-if="secoesRes.length > 1" class="bu-chips bu-secs"><button :class="{ on: !secF }" @click="secF=''">Tudo</button><button v-for="k in secoesRes" :key="k" :class="{ on: secF===k }" :style="secF===k ? { borderColor: SEC[k].cor, color: SEC[k].cor } : {}" @click="secF = secF===k ? '' : k">{{ SEC[k].ic }} {{ SEC[k].n }}</button></div>
       <div v-for="g in visiveis" :key="g.nome" class="pilha busca-grupo" :style="{ '--bu': SEC[g.sec].cor }">

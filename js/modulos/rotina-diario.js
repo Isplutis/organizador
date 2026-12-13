@@ -53,7 +53,7 @@ export default {
     <template v-else-if="sub === 'hoje'">
       <section class="f3-card"><span class="tj-et">{{ fmt(hoje).toUpperCase() }} · COMO VOCÊ ESTÁ?</span><DiarioForm :e="hojeE.e"></DiarioForm>
         <button class="tj-btn f3-salvar" @click="salvarHoje">Salvar o dia</button></section>
-      <p class="dica">O jogo só fica sabendo que você escreveu (um pouco de XP por dia), nunca o conteúdo.</p>
+      <p class="dica ajuda">O jogo só fica sabendo que você escreveu (um pouco de XP por dia), nunca o conteúdo.</p>
     </template>
     <template v-else>
       <section v-if="humorMoral.firme || humorMoral.critica" class="f3-card"><span class="tj-et">HUMOR × MORAL DO JOGO</span>

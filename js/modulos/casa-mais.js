@@ -99,7 +99,7 @@ export const Ajustes = {
   <div class="pilha">
     <div class="chips"><button class="chip" :class="{ ativo: sec==='tarefas' }" @click="sec='tarefas'">Tarefas</button><button class="chip" :class="{ ativo: sec==='pessoas' }" @click="sec='pessoas'">Pessoas</button></div>
     <template v-if="sec==='pessoas'">
-      <p class="dica">Quem também pode fazer tarefas da casa. Em cada tarefa você escolhe quem pode fazer; sem ninguém marcado, a tarefa é só sua.</p>
+      <p class="dica ajuda">Quem também pode fazer tarefas da casa. Em cada tarefa você escolhe quem pode fazer; sem ninguém marcado, a tarefa é só sua.</p>
       <div class="ca-cartao">
         <div v-for="p in c.pessoas.value" :key="p.id" class="ca-hl"><input class="cresce ca-pnome" :value="p.nome" @change="renP(p, $event.target.value)" aria-label="Nome"><button class="btn-x" @click="delP(p)" aria-label="Remover">×</button></div>
         <p v-if="!c.pessoas.value.length" class="suave">Ninguém cadastrado.</p>

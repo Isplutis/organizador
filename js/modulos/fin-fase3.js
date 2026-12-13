@@ -185,7 +185,7 @@ export const FinInvest = {
     <Modal v-if="ap" :titulo="'Aporte · ' + ap.inv.nome" @fechar="ap = null">
       <label class="campo">Valor (R$)<input v-model.number="ap.valor" type="number" inputmode="decimal" step="0.01"></label>
       <label class="campo">Data<input v-model="ap.data" type="date"></label>
-      <p class="dica">Só registra aqui. Para o dinheiro sair de uma conta, lance também uma transferência em Lançamentos.</p>
+      <p class="dica ajuda">Só registra aqui. Para o dinheiro sair de uma conta, lance também uma transferência em Lançamentos.</p>
       <div class="acoes"><span class="espaco"></span><button class="btn" @click="ap = null">Cancelar</button><button class="btn primario" @click="aportar">Registrar</button></div>
     </Modal>
   </div>`

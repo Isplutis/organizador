@@ -40,7 +40,7 @@ export default {
   },
   template: `
   <Modal v-if="aberto && lista.length" titulo="🏠 Repetidas entre Rotina e Casa" @fechar="aberto=false">
-    <p class="dica">Estas atividades da Rotina já existem como tarefa da Casa. As marcadas saem da Rotina (o histórico delas continua) e ficam só na Casa.</p>
+    <p class="dica ajuda">Estas atividades da Rotina já existem como tarefa da Casa. As marcadas saem da Rotina (o histórico delas continua) e ficam só na Casa.</p>
     <div class="cd-lista">
       <button v-for="x in lista" :key="x.a.id" class="cd-it" :class="{ on: marcadas.includes(x.a.id) }" @click="alt(x.a.id)">
         <i>{{ marcadas.includes(x.a.id) ? '✓' : '' }}</i><span><b>{{ x.a.nome }}</b><small>na Casa: {{ x.t.nome }}</small></span>

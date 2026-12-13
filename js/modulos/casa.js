@@ -113,7 +113,7 @@ const Proximas = {
   },
   template: `
   <div class="ca-hoje">
-    <p class="dica">Mensais, bimestrais, semestrais e "a cada N dias" vencem contando da última vez feita.</p>
+    <p class="dica ajuda">Mensais, bimestrais, semestrais e "a cada N dias" vencem contando da última vez feita.</p>
     <section v-for="[g, itens] in grupos" :key="g" class="ca-grupo">
       <h3><span>{{ g }}</span><small>{{ itens.length }}</small></h3>
       <template v-if="g!=='Mais adiante' || verTudo"><Linha v-for="x in itens" :key="x.t.id" :t="x.t" :s="c.hoje.value" :sub="x.t.freq + ' · ' + sub(x)"></Linha></template>

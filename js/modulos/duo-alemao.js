@@ -270,7 +270,7 @@ export default {
     <template v-if="sub==='diario'">
       <div class="caixa pilha">
         <div class="entre"><b>📔 {{ di.data===idi.hoje.value ? 'Hoje' : fd(di.data) }}</b><span class="dia-seq" v-if="seqDiario">✍️ {{ seqDiario }} {{ seqDiario === 1 ? 'dia' : 'dias seguidos' }}</span><input type="date" v-model="di.data" @change="carregarDia" class="mini-data"></div>
-        <p class="dica">1 a 3 frases sobre o seu dia, em alemão. As palavras do seu vocabulário ficam destacadas.</p>
+        <p class="dica ajuda">1 a 3 frases sobre o seu dia, em alemão. As palavras do seu vocabulário ficam destacadas.</p>
         <Teclas></Teclas>
         <textarea v-model="di.texto" class="campo-txt" rows="4" lang="de" placeholder="Heute habe ich…"></textarea>
         <input v-model="di.traducao" class="campo-busca" placeholder="Tradução (opcional)">

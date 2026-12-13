@@ -316,7 +316,7 @@ export const Metas = {
       <label class="campo">Conta <select v-model="ed.contaId"><option v-for="c in contasCx" :key="c.id" :value="c.id">{{ c.nome }}</option></select></label>
       <div class="grade-2"><label class="campo">Meta (R$, opcional) <input v-model="ed.meta" inputmode="decimal"></label><label class="campo">Prazo (opcional) <input type="month" v-model="ed.prazo"></label></div>
       <div class="grade-2"><label class="campo">Saldo inicial <input v-model="ed.inicial" inputmode="decimal"></label><label class="campo">Rende % do CDI <input v-model="ed.cdi" inputmode="decimal" placeholder="Ex.: 100"></label></div>
-      <p class="dica">Com o % do CDI, o app estima quanto a caixinha está rendendo (CDI diário do Banco Central). O valor real entra quando o rendimento vier do banco.</p>
+      <p class="dica ajuda">Com o % do CDI, o app estima quanto a caixinha está rendendo (CDI diário do Banco Central). O valor real entra quando o rendimento vier do banco.</p>
       <div class="acoes"><button v-if="ed.id" class="btn perigo" @click="excluir">Excluir</button><span class="espaco"></span><button class="btn" @click="ed.aberto=false">Cancelar</button><button class="btn primario" @click="salvar">Salvar</button></div>
     </Modal>
     <Modal v-if="mov.x" :titulo="({ guardar: 'Guardar em ', resgatar: 'Resgatar de ', rend: 'Rendimento de ' })[mov.tipo] + mov.x.nome" @fechar="mov.x=null">

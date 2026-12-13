@@ -117,7 +117,7 @@ export default {
           <span v-else class="cq-prog"><span class="tj-bar"><i :style="{ width: Math.round(k.pct * 100) + '%' }"></i></span><small>{{ Math.round(k.pct * 100) }}%</small></span>
         </button>
       </div>
-      <p class="dica">Cada troféu tem uma imagem do jogo. Ao conquistar, toque nele para trocar pela sua.</p>
+      <p class="dica ajuda">Cada troféu tem uma imagem do jogo. Ao conquistar, toque nele para trocar pela sua.</p>
     </template>
     <p v-else-if="jogo && !jogo.inicio" class="vazio">A ficha começa a contar quando a jornada começa (toque em Refúgio › Começar a jornada).</p>
     <template v-else>
