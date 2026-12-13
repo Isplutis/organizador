@@ -87,10 +87,11 @@ const DSEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 export function avisos(p, { hoje, agoraHM, luaCfg, passeiosHoje = 0, atividades = [] }) {
   if (!p) return [];
   const out = [];
-  // Lua: próximos passeios de hoje que ainda faltam
+  // Lua: passeios de hoje que ainda faltam
   if (luaCfg) {
-    const meta = metaPasseio(luaCfg, hoje).meta, hs = (luaCfg.passeios?.horarios || []).filter(Boolean).slice(0, meta);
-    const faltam = hs.slice(passeiosHoje).filter((h) => h >= agoraHM.slice(0, 2) + ':00');
+    // passeios sem horário fixo (v2.14.0): se ainda falta passeio, olha as próximas 3 horas
+    const meta = metaPasseio(luaCfg, hoje).meta, h0 = +agoraHM.slice(0, 2);
+    const faltam = passeiosHoje >= meta ? [] : [1, 2, 3].map((k) => h0 + k).filter((h) => h < 24).map((h) => String(h).padStart(2, '0') + ':00');
     const molhados = faltam.map((h) => ({ h, x: naHora(p, hoje, h) })).filter((o) => o.x && o.x.pct >= CHUVA_PCT);
     if (molhados.length) { const o = molhados[0]; out.push({ ico: '🐾', txt: `Chuva provável às ${hh(o.h)} (${o.x.pct}%): passeie com a Lua antes, se der.`, ir: 'lua' }); }
   }

@@ -34,12 +34,10 @@ const Ajustes = {
     const horas = (t) => t.split(/[,;\s]+/).map((x) => x.trim()).filter((x) => /^\d{1,2}:\d{2}$/.test(x)).map((x) => x.padStart(5, '0')).sort();
     async function salvarPerfil() { try { await L.salvarPerfil({ ...JSON.parse(JSON.stringify(p)), pesoMin: p.pesoMin ? lerNumero(String(p.pesoMin)) : null, pesoMax: p.pesoMax ? lerNumero(String(p.pesoMax)) : null }); avisar('Perfil salvo'); } catch (e) { avisar('Erro ao salvar: ' + e.message); } }
     async function salvarCfg() {
-      const meta = Math.max(1, Math.min(6, parseInt(c.meta, 10) || 1)), hs = horas(c.horarios), porDia = {};
+      const meta = Math.max(1, Math.min(6, parseInt(c.meta, 10) || 1)), porDia = {};
       // exceções por dia da semana: campo vazio = usa o padrão
       c.porDia.forEach((x, d) => { const m = String(x.meta).trim() === '' ? null : Math.max(1, Math.min(6, parseInt(x.meta, 10) || 1)), mi = String(x.minutos).trim() === '' ? null : Math.max(0, parseInt(x.minutos, 10) || 0); if (m != null || mi != null) porDia[d] = { ...(m != null ? { meta: m } : {}), ...(mi != null ? { minutos: mi } : {}) }; });
-      const maior = Math.max(meta, ...Object.values(porDia).map((x) => x.meta || 0));
-      if (hs.length < maior) return avisar(`Informe ${maior} horários de passeio (um para cada passeio do dia com mais passeios)`);
-      await L.salvarCfg({ passeios: { meta, minutos: parseInt(c.minutos, 10) || 0, horarios: hs.slice(0, maior), porDia }, refeicoes: { horarios: horas(c.refeicoes), gDia: c.gDia ? lerNumero(String(c.gDia)) : 0, racao: c.racao.trim() }, pessoas: c.pessoas.split(',').map((x) => x.trim()).filter(Boolean) });
+      await L.salvarCfg({ passeios: { meta, minutos: parseInt(c.minutos, 10) || 0, horarios: [], porDia }, refeicoes: { horarios: horas(c.refeicoes), gDia: c.gDia ? lerNumero(String(c.gDia)) : 0, racao: c.racao.trim() }, pessoas: c.pessoas.split(',').map((x) => x.trim()).filter(Boolean) });
       avisar('Salvo · a atividade “Passear com a Lua” da Rotina foi atualizada');
     }
     async function escolherFoto(ev) {
@@ -118,9 +116,8 @@ const Ajustes = {
     <section v-else class="lua-pag pilha">
       <h3 class="lua-tit">Passeios</h3>
       <div class="grade-2"><label class="campo">Meta de passeios por dia <input v-model="c.meta" type="number" min="1" max="6"></label><label class="campo">Minutos por dia (total) <input v-model="c.minutos" type="number" min="0"></label></div>
-      <label class="campo">Horários dos passeios (um por passeio) <input v-model="c.horarios" placeholder="08:00, 19:00"></label>
       <h3 class="lua-tit">Meta por dia da semana</h3>
-      <p class="dica">Deixe em branco para usar o padrão ({{ c.meta }} passeio(s) · {{ c.minutos }} min). Num dia com mais passeios, são usados os primeiros horários da lista acima.</p>
+      <p class="dica">Deixe em branco para usar o padrão ({{ c.meta }} passeio(s) · {{ c.minutos }} min).</p>
       <div class="lua-pd"><span></span><small>Passeios</small><small>Minutos</small>
         <template v-for="(x, d) in c.porDia" :key="d"><span>{{ DSEM[d] }}</span>
           <input v-model="x.meta" type="number" min="1" max="6" :placeholder="String(c.meta)" :aria-label="'Passeios na ' + DSEM[d]">

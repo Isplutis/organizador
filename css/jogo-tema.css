@@ -1323,9 +1323,10 @@ button.rd-l { cursor: pointer; }
 .fut-tab .fut-tn { text-align: left; white-space: nowrap; } .fut-tab td.fut-tn img { width: 18px; height: 18px; object-fit: contain; vertical-align: middle; margin-right: 6px; }
 .fut-tab tr.fav td { background: rgba(226,193,90,.14); font-weight: 700; }
 .fh { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 16px; background: linear-gradient(135deg, rgba(127,203,155,.16), rgba(18,21,26,.9) 60%); border: 1px solid rgba(127,203,155,.35); }
-.fh-trilho { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -4px; padding: 0 4px 2px; }
+.fh { gap: 8px; padding: 12px 14px; }
+.fh-trilho { display: flex; flex-direction: column; height: 118px; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-y; }
 .fh-trilho::-webkit-scrollbar { display: none; }
-.fh-trilho .fut-j { flex: 0 0 86%; scroll-snap-align: start; }
+.fh-trilho .fut-j { flex: 0 0 118px; height: 118px; box-sizing: border-box; scroll-snap-align: start; scroll-snap-stop: always; overflow: hidden; }
 /* v2.10.0: Clima · Céu do Vale */
 .cl-agora { display: grid; gap: 10px; }
 .cl-top { display: flex; align-items: center; gap: 12px; }
@@ -1420,10 +1421,10 @@ button.rd-l { cursor: pointer; }
 .rf-sec { display: flex; flex-direction: column; gap: 8px; }
 .rf-cab { display: flex; justify-content: space-between; align-items: center; }
 .rf-cab .tj-et, .rf-et { color: #B3AA9C !important; }
-.rf-trilho { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -14px; padding: 0 14px 4px; scrollbar-width: none; }
+.rf-trilho { display: flex; align-items: flex-start; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -14px; padding: 0 14px 4px; scrollbar-width: none; }
 .rf-trilho::-webkit-scrollbar { display: none; }
 .rf-slide { flex: 0 0 86%; scroll-snap-align: start; display: flex; flex-direction: column; }
-.rf-slide > * { flex: 1; margin: 0 !important; }
+.rf-slide > * { margin: 0 !important; }
 .rf-slide:not(:has(> *)) { display: none; }
 @media (min-width: 900px) { .rf-trilho { margin: 0; padding: 0 0 4px; } .rf-slide { flex-basis: calc(50% - 5px); } }
 .rf-acoes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
@@ -1449,3 +1450,4 @@ button.rd-l { cursor: pointer; }
 .rf-sw { width: 46px; height: 28px; border-radius: 14px; border: 0; background: rgba(236, 230, 220, .18); position: relative; cursor: pointer; }
 .rf-sw i { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #ECE6DC; transition: left .2s; }
 .rf-sw[aria-checked=true] { background: #F2A24A; } .rf-sw[aria-checked=true] i { left: 21px; }
+.rf-slide .tj-lazer { padding: 12px 14px; border-radius: 16px; background: linear-gradient(135deg, rgba(180, 155, 224, .16), rgba(18, 21, 26, .9) 60%); border: 1px solid rgba(180, 155, 224, .35); }

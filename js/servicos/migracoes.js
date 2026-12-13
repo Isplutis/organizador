@@ -95,5 +95,8 @@ export async function ajustesUnicos() {
       await db.atividades.put({ id, nome, tipo: 'fixo', modoHora: 'ate', agua: false, outraPessoa: '', aguaMl: 0, versoes: [{ desde: '2026-12-14', horarios: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, []])) }],
         criadoEm: '2026-12-14', desativadoEm: null, atualizadoEm: agora(), excluido: false, jogoNome: jn, jogoLore: lore, jogoArea: 'vigor', noite: '' });
     }
+    // 14) v2.14.0 (13/12): passeios da Lua sem horário fixo — 1 item por dia na Rotina, feito quando a meta do dia é batida
+    { const a = await db.atividades.get('lua-passeio');
+      if (a && !a.excluido && !a.semHora1312) { const { garantirPasseio } = await import('./lua-servico.js'); await garantirPasseio(); await db.atividades.update('lua-passeio', { semHora1312: true }); } }
   } catch (e) { console.error('ajustesUnicos', e); }
 }

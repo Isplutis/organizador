@@ -4,7 +4,7 @@ import { db, agora, uid } from '../db.js';
 import { hojeStr, somaDias, difDias, marcar, versaoEm, podeEditar } from './rotina-servico.js';
 
 export const ATIV_PASSEIO = 'lua-passeio';
-export const CFG_PADRAO = { passeios: { meta: 2, minutos: 30, horarios: ['08:00', '19:00'] }, refeicoes: { horarios: ['08:00', '19:00'], gDia: 0, racao: '' }, pessoas: ['Eu', 'Lavinia'] };
+export const CFG_PADRAO = { passeios: { meta: 2, minutos: 30, horarios: [] }, refeicoes: { horarios: ['08:00', '19:00'], gDia: 0, racao: '' }, pessoas: ['Eu', 'Lavinia'] };
 export const CATS = {
   vacina: { n: 'Vacina', ic: '💉', grupo: 'prev' }, vermifugo: { n: 'Vermífugo', ic: '🪱', grupo: 'prev' }, antipulgas: { n: 'Antipulgas', ic: '🐜', grupo: 'prev' },
   checkup: { n: 'Check-up', ic: '🩺', grupo: 'prev' }, bucal: { n: 'Limpeza de tártaro', ic: '🦷', grupo: 'prev' }, banho: { n: 'Banho e tosa', ic: '🛁', grupo: 'rotina' }, unhas: { n: 'Unhas', ic: '✂️', grupo: 'rotina' }, remedio: { n: 'Remédio', ic: '💊', grupo: 'trat' }
@@ -20,11 +20,9 @@ export async function lerCfg() { const c = await db.meta.get('luaCfg'); return {
 export function metaPasseio(cfg, dia) { const o = cfg?.passeios?.porDia?.[new Date(dia + 'T12:00').getDay()] || {}; return { meta: o.meta ?? cfg?.passeios?.meta ?? 2, minutos: o.minutos ?? cfg?.passeios?.minutos ?? 30 }; }
 export async function salvarCfg(c) { await db.meta.put({ ...c, chave: 'luaCfg', atualizadoEm: agora() }); await garantirPasseio(c); }
 
-// Atividade de passeio na Rotina (conta no %): um horário por passeio da meta
-export async function garantirPasseio(cfg) {
-  cfg = cfg || await lerCfg();
-  const todos = (cfg.passeios.horarios || []).filter(Boolean), metaDow = (d) => cfg.passeios.porDia?.[d]?.meta ?? cfg.passeios.meta ?? 1;
-  const TODOS = () => Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, todos.slice(0, Math.max(1, metaDow(d)))]));
+// Atividade de passeio na Rotina (conta no %): desde a v2.14.0 sem horário fixo — 1 item por dia, feito quando a meta do dia é batida
+export async function garantirPasseio() {
+  const TODOS = () => Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, []]));
   const a = await db.atividades.get(ATIV_PASSEIO);
   if (!a) { await db.atividades.put({ id: ATIV_PASSEIO, nome: 'Passear com a Lua 🐾', tipo: 'fixo', modoHora: 'ate', agua: false, outraPessoa: 'Lavinia', versoes: [{ desde: hojeStr(), horarios: TODOS() }], criadoEm: hojeStr(), desativadoEm: null, atualizadoEm: agora(), excluido: false }); return; }
   const atual = versaoEm(a.versoes, hojeStr())?.horarios || {};
@@ -54,6 +52,11 @@ export async function sincPasseiosRotina(dia) {
   const hs = [...(versaoEm(a.versoes, dia)?.horarios?.[new Date(dia + 'T12:00').getDay()] || [])].sort();
   const ps = (await db.luaReg.where('data').equals(dia).toArray()).filter((r) => !r.excluido && r.tipo === 'passeio').sort((x, y) => (x.inicio || '').localeCompare(y.inicio || ''));
   const marcs = (await db.marcacoes.where('data').equals(dia).toArray()).filter((m) => m.atividadeId === ATIV_PASSEIO);
+  if (!hs.length) { // sem horário: feito ao bater a meta do dia ("outra pessoa fez" se nenhum foi seu)
+    const meta = metaPasseio(await lerCfg(), dia).meta, v = ps.length >= meta ? (ps.some((p) => !p.quem || p.quem === 'Eu') ? 'f' : 'o') : null, atual = marcs.find((m) => !m.hora)?.valor || null;
+    if (v !== atual && (v || atual === 'f' || atual === 'o')) await marcar(dia, ATIV_PASSEIO, '', v, v === 'o' ? ps[0]?.quem : null);
+    return;
+  }
   for (let i = 0; i < hs.length; i++) {
     const v = i < ps.length ? (ps[i].quem && ps[i].quem !== 'Eu' ? 'o' : 'f') : null, atual = marcs.find((m) => m.hora === hs[i])?.valor || null;
     if (v !== atual && (v || atual === 'f' || atual === 'o')) await marcar(dia, ATIV_PASSEIO, hs[i], v);

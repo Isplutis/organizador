@@ -317,17 +317,19 @@ export default {
     const radioFeitos = computed(() => radioHoje.value.filter((x) => x.feito).length + casaChamados.value.filter((m) => m.feito).length);
     const irNotif = () => { sessionStorage.setItem('cfgSec', 'notif'); emit('ir', 'mais'); };
     // ---------- Refúgio (v2.13.0): cartões que arrastam, ações rápidas e "Mais do dia", com ordem escolhida em Organizar ----------
-    const CARTOES = { agora: 'Próxima missão', duo: 'Duolingo', futebol: 'Futebol', lua: 'Lua', clima: 'Céu de hoje', agua: 'Água', especial: 'Dia especial', estudo: 'Também no estudo' };
+    const CARTOES = { agora: 'Próxima missão', duo: 'Duolingo', futebol: 'Futebol', lua: 'Lua', clima: 'Céu de hoje', agua: 'Água', lazer: 'Lazer · bônus', especial: 'Dia especial', estudo: 'Também no estudo' };
+    const MAIS = { turno: 'Turno de hoje', ontem: 'Ontem no Vale', jornada: 'Refúgio e jornada' };
     const ACOES = { agua: ['+500 ml', '💧', '#6FB7E0', 'Beber 500 ml'], lua: ['Sair c/ Lua', '🐾', '#E2B6C4', 'Abrir o passeio da Lua'], radio: ['Rádio', '📻', '#F2A24A', 'Abrir o Rádio'],
       jogos: ['Jogos', '⚽', '#7FCB9B', 'Jogos de hoje'], foco: ['Foco', '⏱', '#B49BE0', 'Começar foco'], clima: ['Céu', '⛅', '#8FC7E8', 'Abrir o clima'], rotina: ['Rotina', '✓', '#C9A27A', 'Abrir a Rotina'], saude: ['Saúde', '♥', '#E8695C', 'Abrir a Saúde'] };
     const lerOrg = () => { try { return JSON.parse(localStorage.getItem('refugioOrg')) || {}; } catch { return {}; } };
     const orgS = ref(lerOrg()), org = ref(false);
-    const ordemCartoes = computed(() => { const o = (orgS.value.cartoes || []).filter((k) => CARTOES[k]); return [...o, ...Object.keys(CARTOES).filter((k) => !o.includes(k))]; });
+    const ordem = (salvo, todos) => { const o = (salvo || []).filter((k) => todos[k]); return [...o, ...Object.keys(todos).filter((k) => !o.includes(k))]; };
+    const ordemCartoes = computed(() => ordem(orgS.value.cartoes, CARTOES)), ordemMais = computed(() => ordem(orgS.value.mais, MAIS));
     const cartoesOn = computed(() => ordemCartoes.value.filter((k) => !(orgS.value.off || []).includes(k)));
     const acoesSel = computed(() => (orgS.value.acoes || ['agua', 'lua', 'radio', 'jogos', 'foco']).filter((k) => ACOES[k]));
     const acoesOn = computed(() => acoesSel.value.map((k) => ({ k, n: ACOES[k][0], ic: ACOES[k][1], cor: ACOES[k][2], rot: ACOES[k][3] })));
     const gravarOrg = (mud) => { orgS.value = { ...orgS.value, ...mud }; try { localStorage.setItem('refugioOrg', JSON.stringify(orgS.value)); } catch { /* */ } };
-    const moverCartao = (k, d) => { const o = [...ordemCartoes.value], i = o.indexOf(k), j = i + d; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; gravarOrg({ cartoes: o }); };
+    const moverCartao = (k, d, lista = 'cartoes') => { const o = [...(lista === 'mais' ? ordemMais : ordemCartoes).value], i = o.indexOf(k), j = i + d; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; gravarOrg({ [lista]: o }); };
     const alternarCartao = (k) => { const off = orgS.value.off || []; gravarOrg({ off: off.includes(k) ? off.filter((x) => x !== k) : [...off, k] }); };
     const alternarAcao = (k) => { const a = acoesSel.value; if (a.includes(k)) gravarOrg({ acoes: a.filter((x) => x !== k) }); else if (a.length >= 5) avisar('Até 5 ações rápidas'); else gravarOrg({ acoes: [...a, k] }); };
     const radioPend = computed(() => radioHoje.value.filter((x) => !x.feito && !x.adiado).length);
@@ -346,9 +348,9 @@ export default {
           resumo: !o ? 'ainda sem dia anterior' : o.viagem ? 'dia de viagem: jogo pausado' : '+' + o.xp + ' XP · moral ' + (o.moral ?? '–') + (o.total ? ' · ' + o.feitos + ' de ' + o.total + ' missões' : '') },
         { k: 'jornada', nome: 'Refúgio e jornada', destino: 'Mapa', ir: 'mapa', cor: '#B3AA9C', num: E.value?.nivel?.nivel ?? '–',
           resumo: 'Nível ' + (E.value?.nivel?.nivel ?? '–') + ' · ' + (p?.chegou ? 'no Farol' : 'Rumo a: ' + p?.nome + ' ' + p?.progresso + '/' + p?.dias) + ' · Máquina ' + maq.value.n + '/5' }
-      ];
+      ].filter((c) => !(orgS.value.off || []).includes('m:' + c.k)).sort((a, b) => ordemMais.value.indexOf(a.k) - ordemMais.value.indexOf(b.k));
     });
-    return { CARTOES, ACOES, org, ordemCartoes, cartoesOn, acoesSel, acoesOn, moverCartao, alternarCartao, alternarAcao, acao, radioPend, maisDoDia, orgOff: computed(() => orgS.value.off || []), ontem, mostrarOntem, fecharOntem, agoraMin, duoOf, ehDuoM, ciclo, irNotif, radioAba, irRadio, editarNoGerenciar, radioTotal, radioFeitos, som, alternarSom, datasEsp, nd, addData, removerData, especialHoje, relatorios, semana, ensaio: hoje < '2027-01-01', urgTrab, irTrab, casaChamados, missoesSaude, estante, mapaViajante, chamadosLua, irLua, estudoPend, irEstudo, lembrarPlano, nomeProx, irPlanejar, casaInfo, agora, turnoHoje, feitosHoje, nMissoes: computed(() => missoes.value.filter((m) => !m.justo).length), cumprir, focar, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, vocab, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
+    return { CARTOES, MAIS, ordemMais, ACOES, org, ordemCartoes, cartoesOn, acoesSel, acoesOn, moverCartao, alternarCartao, alternarAcao, acao, radioPend, maisDoDia, orgOff: computed(() => orgS.value.off || []), ontem, mostrarOntem, fecharOntem, agoraMin, duoOf, ehDuoM, ciclo, irNotif, radioAba, irRadio, editarNoGerenciar, radioTotal, radioFeitos, som, alternarSom, datasEsp, nd, addData, removerData, especialHoje, relatorios, semana, ensaio: hoje < '2027-01-01', urgTrab, irTrab, casaChamados, missoesSaude, estante, mapaViajante, chamadosLua, irLua, estudoPend, irEstudo, lembrarPlano, nomeProx, irPlanejar, casaInfo, agora, turnoHoje, feitosHoje, nMissoes: computed(() => missoes.value.filter((m) => !m.justo).length), cumprir, focar, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, vocab, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
       E, jogo, diaN, faixaSem, faixaHoje, lavinia, LUA, recursos, posto, ultimo, descansoHoje, descansoValeu, dash, comecar, descansar, cfg, abrirCfg, salvarCfg, voltarApresentacao, MORAL, fmtData };
   },
   template: `
@@ -439,6 +441,18 @@ export default {
             </div>
             <div v-else-if="k === 'especial'" class="rf-slide">
         <section v-if="secao === 'refugio' && especialHoje.length" class="tj-radio tj-esp"><span class="tj-et" style="color:#E2B6C4">HOJE É UM DIA ESPECIAL</span><b v-for="x in especialHoje" :key="x.id" class="tj-esp-t">{{ x.nome }}</b><small>A fogueira está mais alta hoje. Ao fim do dia, um baú garantido.</small></section>
+            </div>
+            <div v-else-if="k === 'lazer'" class="rf-slide">
+        <div class="tj-lazer">
+          <div class="tj-rd-cab"><span class="tj-et">LAZER · BÔNUS</span><label class="tj-lavi"><input type="checkbox" v-model="comLavi"> com a Lavinia</label></div>
+          <div class="tj-lz-bt">
+            <button @click="abrirHob('filme')">Filme</button>
+            <button @click="lazer('episodio')">Episódio<small v-if="lazerHoje.episodio">{{ lazerHoje.episodio }}</small></button>
+            <button @click="lazer('livro')">Leitura<small v-if="lazerHoje.livro">{{ lazerHoje.livro }}</small></button>
+            <button @click="abrirHob('livro')">Terminei livro/série</button>
+          </div>
+          <button v-if="ultimoLazer" class="tj-link" @click="desfazerLazer">desfazer último</button>
+        </div>
             </div>
             <div v-else-if="k === 'estudo'" class="rf-slide">
         <section v-if="secao === 'refugio' && (estudoPend.desafio || estudoPend.rev)" class="tj-turno es5-turno"><div class="tj-nv-l"><h3>Também no estudo</h3></div>
@@ -537,16 +551,6 @@ export default {
         <ArquivoRadio v-if="radioAba === 'arquivo'"></ArquivoRadio>
         </template>
         <template v-if="secao === 'refugio'">
-        <div class="tj-lazer">
-          <div class="tj-rd-cab"><span class="tj-et">LAZER · BÔNUS</span><label class="tj-lavi"><input type="checkbox" v-model="comLavi"> com a Lavinia</label></div>
-          <div class="tj-lz-bt">
-            <button @click="abrirHob('filme')">Filme</button>
-            <button @click="lazer('episodio')">Episódio<small v-if="lazerHoje.episodio">{{ lazerHoje.episodio }}</small></button>
-            <button @click="lazer('livro')">Leitura<small v-if="lazerHoje.livro">{{ lazerHoje.livro }}</small></button>
-            <button @click="abrirHob('livro')">Terminei livro/série</button>
-          </div>
-          <button v-if="ultimoLazer" class="tj-link" @click="desfazerLazer">desfazer último</button>
-        </div>
         <p v-if="ultimo" class="tj-ev">{{ fmtData(ultimo.data) }} · {{ ultimo.texto }}</p>
         <div class="tj-acoes">
           <button class="tj-btn2" :class="{ on: !!trabFim }" @click="abrirTrab">{{ trabFim ? 'Parei às ' + trabFim : 'Trabalho estendeu' }}</button>
@@ -572,6 +576,12 @@ export default {
         <button :aria-label="'Subir ' + CARTOES[k]" :disabled="!i" @click="moverCartao(k, -1)">↑</button><button :aria-label="'Descer ' + CARTOES[k]" :disabled="i === ordemCartoes.length - 1" @click="moverCartao(k, 1)">↓</button>
         <span>{{ CARTOES[k] }}</span>
         <button role="switch" class="rf-sw" :aria-checked="!orgOff.includes(k)" :aria-label="'Mostrar ' + CARTOES[k]" @click="alternarCartao(k)"><i></i></button>
+      </div>
+      <span class="tj-et" style="display:block;margin-top:14px">MAIS DO DIA</span>
+      <div v-for="(k, i) in ordemMais" :key="k" class="rf-org-l">
+        <button :aria-label="'Subir ' + MAIS[k]" :disabled="!i" @click="moverCartao(k, -1, 'mais')">↑</button><button :aria-label="'Descer ' + MAIS[k]" :disabled="i === ordemMais.length - 1" @click="moverCartao(k, 1, 'mais')">↓</button>
+        <span>{{ MAIS[k] }}</span>
+        <button role="switch" class="rf-sw" :aria-checked="!orgOff.includes('m:' + k)" :aria-label="'Mostrar ' + MAIS[k]" @click="alternarCartao('m:' + k)"><i></i></button>
       </div>
     </Modal>
     <Modal v-if="hob" :titulo="hob.tipo === 'filme' ? 'Vi um filme' : 'Terminei'" @fechar="hob = null">
