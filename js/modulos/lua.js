@@ -27,15 +27,19 @@ const Ajustes = {
     const vetsLista = computed(() => inject2().D.value.vets);
     const vetSos = computed(() => vetsLista.value.find((v) => v.id === p.vetConfianca) || vetsLista.value[0] || null);
     const tel = (t) => 'tel:' + String(t || '').replace(/[^\d+]/g, '');
-    const p = reactive({}), c = reactive({ meta: 2, minutos: 30, horarios: '', refeicoes: '', gDia: '', racao: '', pessoas: '' });
+    const p = reactive({}), c = reactive({ meta: 2, minutos: 30, horarios: '', refeicoes: '', gDia: '', racao: '', pessoas: '', porDia: [] });
+    const DSEM = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
     watch(perfil, (v) => Object.assign(p, { nome: 'Lua', especie: 'Cachorro', sexo: 'Fêmea', raca: '', pelagem: '', nascimento: '', adocao: '', castrada: false, microchip: '', alergias: '', sangue: '', plano: '', pesoMin: '', pesoMax: '', tutor: '', telefone: '', emergencia24: '', vetConfianca: '', docs: [], ...JSON.parse(JSON.stringify(v || {})) }), { immediate: true });
-    watch(cfg, (v) => Object.assign(c, { meta: v.passeios.meta, minutos: v.passeios.minutos, horarios: v.passeios.horarios.join(', '), refeicoes: v.refeicoes.horarios.join(', '), gDia: v.refeicoes.gDia || '', racao: v.refeicoes.racao || '', pessoas: (v.pessoas || []).join(', ') }), { immediate: true });
+    watch(cfg, (v) => Object.assign(c, { meta: v.passeios.meta, minutos: v.passeios.minutos, horarios: v.passeios.horarios.join(', '), refeicoes: v.refeicoes.horarios.join(', '), gDia: v.refeicoes.gDia || '', racao: v.refeicoes.racao || '', pessoas: (v.pessoas || []).join(', '), porDia: DSEM.map((_, d) => ({ meta: v.passeios.porDia?.[d]?.meta ?? '', minutos: v.passeios.porDia?.[d]?.minutos ?? '' })) }), { immediate: true });
     const horas = (t) => t.split(/[,;\s]+/).map((x) => x.trim()).filter((x) => /^\d{1,2}:\d{2}$/.test(x)).map((x) => x.padStart(5, '0')).sort();
     async function salvarPerfil() { try { await L.salvarPerfil({ ...JSON.parse(JSON.stringify(p)), pesoMin: p.pesoMin ? lerNumero(String(p.pesoMin)) : null, pesoMax: p.pesoMax ? lerNumero(String(p.pesoMax)) : null }); avisar('Perfil salvo'); } catch (e) { avisar('Erro ao salvar: ' + e.message); } }
     async function salvarCfg() {
-      const meta = Math.max(1, Math.min(6, parseInt(c.meta, 10) || 1)), hs = horas(c.horarios);
-      while (hs.length < meta) hs.push('');
-      await L.salvarCfg({ passeios: { meta, minutos: parseInt(c.minutos, 10) || 0, horarios: hs.slice(0, meta) }, refeicoes: { horarios: horas(c.refeicoes), gDia: c.gDia ? lerNumero(String(c.gDia)) : 0, racao: c.racao.trim() }, pessoas: c.pessoas.split(',').map((x) => x.trim()).filter(Boolean) });
+      const meta = Math.max(1, Math.min(6, parseInt(c.meta, 10) || 1)), hs = horas(c.horarios), porDia = {};
+      // exceções por dia da semana: campo vazio = usa o padrão
+      c.porDia.forEach((x, d) => { const m = String(x.meta).trim() === '' ? null : Math.max(1, Math.min(6, parseInt(x.meta, 10) || 1)), mi = String(x.minutos).trim() === '' ? null : Math.max(0, parseInt(x.minutos, 10) || 0); if (m != null || mi != null) porDia[d] = { ...(m != null ? { meta: m } : {}), ...(mi != null ? { minutos: mi } : {}) }; });
+      const maior = Math.max(meta, ...Object.values(porDia).map((x) => x.meta || 0));
+      if (hs.length < maior) return avisar(`Informe ${maior} horários de passeio (um para cada passeio do dia com mais passeios)`);
+      await L.salvarCfg({ passeios: { meta, minutos: parseInt(c.minutos, 10) || 0, horarios: hs.slice(0, maior), porDia }, refeicoes: { horarios: horas(c.refeicoes), gDia: c.gDia ? lerNumero(String(c.gDia)) : 0, racao: c.racao.trim() }, pessoas: c.pessoas.split(',').map((x) => x.trim()).filter(Boolean) });
       avisar('Salvo · a atividade “Passear com a Lua” da Rotina foi atualizada');
     }
     async function escolherFoto(ev) {
@@ -63,7 +67,7 @@ const Ajustes = {
       { k: 'docs', n: 'Documentos e marcos', ic: '📄', info: (p.docs || []).length + ' documento(s) · ' + marcos.value.length + ' marco(s)' },
       { k: 'pdf', n: 'Exportar ficha em PDF', ic: '📄', info: 'tudo sobre ela, pronto para o veterinário' },
       { k: 'rotina', n: 'Passeios e refeições', ic: '🐾', info: `${c.meta} passeio(s)/dia · ${c.minutos} min · refeições ${c.refeicoes || '—'}` }]);
-    return { vetsLista, vetSos, tel, escolherFoto, tirarFoto, sec, irSec, voltar, p, c, salvarPerfil, salvarCfg, doc, abrirDoc, salvarDoc, excluirDoc, marcos, mc, abrirMarco, salvarMarco, excluirMarco, secoes, fd, idadeTxt: L.idadeTxt };
+    return { DSEM, vetsLista, vetSos, tel, escolherFoto, tirarFoto, sec, irSec, voltar, p, c, salvarPerfil, salvarCfg, doc, abrirDoc, salvarDoc, excluirDoc, marcos, mc, abrirMarco, salvarMarco, excluirMarco, secoes, fd, idadeTxt: L.idadeTxt };
   },
   template: `
   <div class="lua-aj pilha">
@@ -115,7 +119,13 @@ const Ajustes = {
       <h3 class="lua-tit">Passeios</h3>
       <div class="grade-2"><label class="campo">Meta de passeios por dia <input v-model="c.meta" type="number" min="1" max="6"></label><label class="campo">Minutos por dia (total) <input v-model="c.minutos" type="number" min="0"></label></div>
       <label class="campo">Horários dos passeios (um por passeio) <input v-model="c.horarios" placeholder="08:00, 19:00"></label>
-      <p class="dica">Vira a atividade “Passear com a Lua 🐾” na Rotina (conta no %). Registrar um passeio marca o próximo horário; se quem levou não foi você, conta como “outra pessoa fez”.</p>
+      <h3 class="lua-tit">Meta por dia da semana</h3>
+      <p class="dica">Deixe em branco para usar o padrão ({{ c.meta }} passeio(s) · {{ c.minutos }} min). Num dia com mais passeios, são usados os primeiros horários da lista acima.</p>
+      <div class="lua-pd"><span></span><small>Passeios</small><small>Minutos</small>
+        <template v-for="(x, d) in c.porDia" :key="d"><span>{{ DSEM[d] }}</span>
+          <input v-model="x.meta" type="number" min="1" max="6" :placeholder="String(c.meta)" :aria-label="'Passeios na ' + DSEM[d]">
+          <input v-model="x.minutos" type="number" min="0" :placeholder="String(c.minutos)" :aria-label="'Minutos na ' + DSEM[d]"></template></div>
+      <p class="dica" style="margin-top:10px">Vira a atividade “Passear com a Lua 🐾” na Rotina (conta no %). Registrar um passeio marca o próximo horário; se quem levou não foi você, conta como “outra pessoa fez”.</p>
       <h3 class="lua-tit">Refeições</h3>
       <label class="campo">Horários das refeições <input v-model="c.refeicoes" placeholder="08:00, 19:00"></label>
       <div class="grade-2"><label class="campo">Ração atual <input v-model="c.racao" placeholder="marca e linha"></label><label class="campo">Gramas por dia <input v-model="c.gDia" inputmode="decimal"></label></div>
@@ -144,7 +154,7 @@ function inject2() { return ctxAtual; }
 const Hoje = {
   components: { Modal },
   setup() {
-    const { D, cfg, perfil, irAba, novoPasseio, itensHoje, marcarItem, jogoLua, racao, planos: planosRaw } = inject2();
+    const { D, cfg, perfil, irAba, novoPasseio, outroLevou, outraPessoa, itensHoje, marcarItem, jogoLua, racao, planos: planosRaw } = inject2();
     // v2.5.11: passeio que não deu por força maior (chuva, doença...): não conta como falha
     const fm = ref(null);
     const forcaHoje = vivo(async () => (await db.marcacoes.where('data').equals(hojeStr()).toArray()).filter((m) => m.atividadeId === L.ATIV_PASSEIO && m.valor === 'j'), []);
@@ -152,7 +162,7 @@ const Hoje = {
     async function confirmarForca() { const m = fm.value; fm.value = null; const ok = await marcarDia(hojeStr(), L.ATIV_PASSEIO, 'j', m); avisar(ok === false ? 'Esse dia não pode mais ser editado' : '☂ Passeio de hoje: força maior' + (m ? ' · ' + m : '') + '. Não conta como falha.'); }
     const agoraMs = ref(Date.now()); const t = setInterval(() => { agoraMs.value = Date.now(); }, 1000); onUnmounted(() => clearInterval(t));
     const decorrido = computed(() => { if (!passeio.value) return ''; const s = Math.max(0, Math.floor((agoraMs.value - new Date(passeio.value.inicio)) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; });
-    const pctMeta = computed(() => Math.min(100, Math.round(D.value.passHoje.length / Math.max(1, cfg.value.passeios.meta) * 100)));
+    const pctMeta = computed(() => Math.min(100, Math.round(D.value.passHoje.length / Math.max(1, D.value.metaHoje.meta) * 100)));
     const proximos = computed(() => [...D.value.prev.filter((p) => p.dias > 0).slice(0, 4).map((p) => ({ k: p.id, ic: L.CATS[p.cat]?.ic, t: p.nome, d: p.proxima, dias: p.dias })), ...D.value.retornos.slice(0, 2).map((c) => ({ k: c.id, ic: '🩺', t: 'Retorno: ' + (c.motivo || 'veterinário'), d: c.retorno, dias: Math.round((new Date(c.retorno) - new Date(hojeStr())) / 864e5) }))].sort((a, b) => a.d.localeCompare(b.d)).slice(0, 5));
     const mx7 = computed(() => Math.max(1, ...D.value.ultimos7.map((x) => x.min || x.n * 15)));
     const DS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
@@ -163,7 +173,7 @@ const Hoje = {
     const missoesFeitas = computed(() => itensHoje.value.filter((x) => x.feito).length);
     const agoraHM = computed(() => { const d = new Date(agoraMs.value); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); });
     const proxK = computed(() => itensHoje.value.find((x) => !x.feito && x.hora && x.hora >= agoraHM.value.slice(0, 2) + ':00')?.k || null);
-    return { forcaHoje, desfazerForca, fm, confirmarForca, MOTIVOS: MOTIVOS_FORCA, med, chamados, missoesFeitas, proxK, jogoLua, racao, D, cfg, perfil, passeio, decorrido, iniciarPasseio, novoPasseio, pctMeta, proximos, itensHoje, marcarItem, irAba, mx7, DS, fd, fmtNum };
+    return { forcaHoje, desfazerForca, fm, confirmarForca, MOTIVOS: MOTIVOS_FORCA, med, chamados, missoesFeitas, proxK, jogoLua, racao, D, cfg, perfil, passeio, decorrido, iniciarPasseio, novoPasseio, outroLevou, outraPessoa, pctMeta, proximos, itensHoje, marcarItem, irAba, mx7, DS, fd, fmtNum };
   },
   template: `
   <div class="lua-hoje">
@@ -180,15 +190,16 @@ const Hoje = {
         <template v-if="jogoLua && jogoLua.xpProx"><span class="lfz-bar"><i :style="{ width: Math.min(100, jogoLua.xpNoNivel / jogoLua.xpProx * 100) + '%' }"></i></span><small class="lfz-mut">Laço {{ jogoLua.laco }} → {{ jogoLua.laco + 1 }}: {{ jogoLua.xpNoNivel }} de {{ jogoLua.xpProx }} XP · {{ jogoLua.txt }}</small></template>
         <small v-else-if="jogoLua" class="lfz-mut">{{ jogoLua.txt }}</small>
         <div class="lfz-med">
-          <div><div class="lfz-ml"><span>Passeios</span><b>{{ D.passHoje.length }}/{{ cfg.passeios.meta }}</b></div><span class="lfz-bar lfz-b2"><i :style="{ width: pctMeta + '%' }"></i></span></div>
+          <div><div class="lfz-ml"><span>Passeios</span><b>{{ D.passHoje.length }}/{{ D.metaHoje.meta }}</b></div><span class="lfz-bar lfz-b2"><i :style="{ width: pctMeta + '%' }"></i></span></div>
           <div><div class="lfz-ml"><span>Saúde</span><b>{{ med.saude ? med.saude + ' aviso' + (med.saude > 1 ? 's' : '') : 'em dia' }}</b></div><span class="lfz-bar lfz-b2 v"><i :class="{ al: med.saude }" :style="{ width: (med.saude ? 50 : 100) + '%' }"></i></span></div>
           <div><div class="lfz-ml"><span>Comida</span><b>{{ med.comida[0] }}/{{ med.comida[1] }}</b></div><span class="lfz-bar lfz-b2 g"><i :style="{ width: (med.comida[1] ? med.comida[0] / med.comida[1] * 100 : 0) + '%' }"></i></span></div>
         </div>
-        <small class="lfz-mut">{{ D.minHoje }}/{{ cfg.passeios.minutos }} min de passeio hoje{{ D.seq ? ' · 🔥 ' + D.seq + (D.seq === 1 ? ' dia' : ' dias') + ' seguidos' : '' }}</small>
+        <small class="lfz-mut">{{ D.minHoje }}/{{ D.metaHoje.minutos }} min de passeio hoje{{ D.seq ? ' · 🔥 ' + D.seq + (D.seq === 1 ? ' dia' : ' dias') + ' seguidos' : '' }}</small>
         <div class="lfz-bts">
           <button v-if="!passeio" class="lua-btn-g" @click="iniciarPasseio">🐾 Sair com a {{ perfil.nome || 'Lua' }}</button>
           <button v-else class="lua-btn-g ativo" @click="novoPasseio(true)">Passeando há <b class="num">{{ decorrido }}</b> · Voltei</button>
           <button class="lfz-b-sec" @click="novoPasseio(false)">+ passeio feito</button>
+          <button class="lfz-b-sec" @click="outroLevou">🚶 {{ outraPessoa }} levou</button>
         </div>
         <div v-if="forcaHoje.length" class="lfz-forca"><span>☂ Força maior hoje{{ forcaHoje[0].motivo ? ' · ' + forcaHoje[0].motivo : '' }} · {{ forcaHoje.length }} passeio(s) que faltavam não contam</span><button class="tj-link" @click="desfazerForca">Desfazer</button></div>
         <button v-else class="lfz-forca-bt" @click="fm = ''">☂ Não deu hoje (força maior)</button>
@@ -202,7 +213,7 @@ const Hoje = {
     </section>
     <section class="lua-pag lua-o3">
       <div class="lua-tit-l"><h3 class="lua-tit">Passeios na semana</h3><button class="lua-link" @click="irAba('rotina')">histórico ›</button></div>
-      <div class="lua-sem"><div v-for="x in D.ultimos7" :key="x.d" class="lua-sem-c" :data-tip="fd(x.d) + ': ' + x.n + ' passeio(s), ' + x.min + ' min'"><i :class="{ ok: x.n >= cfg.passeios.meta }" :style="{ height: Math.max(4, (x.min || x.n * 15) / mx7 * 100) + '%' }"></i><small>{{ DS[new Date(x.d + 'T12:00').getDay()] }}</small></div></div>
+      <div class="lua-sem"><div v-for="x in D.ultimos7" :key="x.d" class="lua-sem-c" :data-tip="fd(x.d) + ': ' + x.n + ' passeio(s), ' + x.min + ' min'"><i :class="{ ok: x.n >= D.metaDe(x.d).meta }" :style="{ height: Math.max(4, (x.min || x.n * 15) / mx7 * 100) + '%' }"></i><small>{{ DS[new Date(x.d + 'T12:00').getDay()] }}</small></div></div>
     </section>
     </div>
     <div class="lua-col lua-col-d">
@@ -252,13 +263,16 @@ export default {
       Object.assign(ps, { aberto: true, crono, data: hojeStr(), inicio: ini, min, xixi: true, coco: false, quem: (cfg.value.pessoas || ['Eu'])[0] || 'Eu', obs: '' });
     }
     async function salvarPasseio() {
-      const min = parseInt(ps.min, 10); if (!(min > 0)) return avisar('Informe a duração em minutos');
+      // v2.7.0: quando outra pessoa leva, a duração é opcional (0 = sem tempo)
+      const min = String(ps.min).trim() === '' && ps.quem !== 'Eu' ? 0 : parseInt(ps.min, 10); if (!(min > 0) && min !== 0) return avisar('Informe a duração em minutos');
       if (ps.data < somaDias(hojeStr(), -60)) return avisar('Data muito antiga');
       await L.registrarPasseio({ data: ps.data, inicio: ps.inicio, min, xixi: ps.xixi, coco: ps.coco, quem: ps.quem, obs: ps.obs.trim() });
       if (ps.crono) pararPasseio();
       ps.aberto = false; avisar('Passeio registrado 🐾');
       voltar();
     }
+    const outraPessoa = computed(() => (cfg.value.pessoas || []).find((q) => q !== 'Eu') || 'Lavinia');
+    async function outroLevou() { const d = new Date(); await L.registrarPasseio({ data: hojeStr(), inicio: hm(d), min: 0, xixi: true, coco: false, quem: outraPessoa.value, obs: '' }); avisar('🐾 Passeio com ' + outraPessoa.value + ' registrado · conta na meta'); }
     async function descartarPasseio() { if (await confirmar({ titulo: 'Descartar passeio', texto: 'Parar o cronômetro sem registrar?', ok: 'Descartar', perigo: true })) { pararPasseio(); ps.aberto = false; } }
     // vem do botão flutuante
     // vindo do To-Do da Rotina: abre o registro de passeio na aba Rotina › Passeios e, ao salvar/cancelar, volta
@@ -285,7 +299,7 @@ export default {
       const lancId = await F.lancar({ tipo: 'desp', data: fin.reg.data, descricao: fin.desc, valor: fin.reg.valor, categoriaId: fin.sub, contaId: t === 'c' ? id : null, cartaoId: t === 'k' ? id : null, parcelas: 1 });
       await L.salvarReg({ ...fin.reg, finPend: false, lancado: true, lancId: lancId || null }); fin.aberto = false; avisar('Lançado em Finanças');
     }
-    const ctx = { D, regs, planos, vets, cfg, perfil: computed(() => perfilV.value || {}), irAba, novoPasseio, itensHoje, marcarItem, oferecerFinancas, jogoLua, racao };
+    const ctx = { D, regs, planos, vets, cfg, perfil: computed(() => perfilV.value || {}), irAba, novoPasseio, outroLevou, outraPessoa, itensHoje, marcarItem, oferecerFinancas, jogoLua, racao };
     ctxAtual = ctx; provide('lua', ctx);
     const fab = () => { if (aba.value === 'perfil') return; if (aba.value === 'hoje' || aba.value === 'rotina') novoPasseio(!!passeio.value); else window.dispatchEvent(new CustomEvent('lua-fab', { detail: aba.value })); };
     const ficha = ref(false);
@@ -307,7 +321,7 @@ export default {
 
     <Modal v-if="ps.aberto" :titulo="ps.crono ? 'Voltei do passeio' : 'Registrar passeio'" @fechar="ps.aberto=false">
       <div class="grade-2"><label class="campo">Data <input type="date" v-model="ps.data"></label><label class="campo">Saída <input type="time" v-model="ps.inicio"></label></div>
-      <label class="campo">Duração (min) <input v-model="ps.min" inputmode="numeric" autofocus></label>
+      <label class="campo">Duração (min){{ ps.quem !== 'Eu' ? ' · opcional' : '' }} <input v-model="ps.min" inputmode="numeric" autofocus></label>
       <div class="lua-tg"><button :class="{ on: ps.xixi }" @click="ps.xixi=!ps.xixi">💧 xixi</button><button :class="{ on: ps.coco }" @click="ps.coco=!ps.coco">💩 cocô</button></div>
       <div class="lua-tg"><button v-for="q in (cfg.pessoas && cfg.pessoas.length ? cfg.pessoas : ['Eu'])" :key="q" :class="{ on: ps.quem===q }" @click="ps.quem=q">{{ q }}</button></div>
       <label class="campo">Observação <input v-model="ps.obs" placeholder="Ex.: encontrou outro cachorro, puxou muito…"></label>

@@ -214,7 +214,7 @@ export const LuaRotina = {
     const sec = ref(sessionStorage.getItem('luaRotSec') || 'passeios');
     const irSec = (k) => { sec.value = k; sessionStorage.setItem('luaRotSec', k); };
     const dias = computed(() => { const g = {}; for (const p of D.value.passeios.slice(0, 80)) (g[p.data] ||= []).push(p); return Object.entries(g).map(([d, ps]) => ({ d, ps: ps.sort((a, b) => (a.inicio || '').localeCompare(b.inicio || '')), min: ps.reduce((a, p) => a + (p.min || 0), 0) })); });
-    const stats = computed(() => { const d30 = D.value.passeios.filter((p) => p.data > somaDias(hojeStr(), -30)); const diasMeta = new Set(); const porDia = {}; for (const p of d30) porDia[p.data] = (porDia[p.data] || 0) + 1; for (const [d, n] of Object.entries(porDia)) if (n >= cfg.value.passeios.meta) diasMeta.add(d); const quem = {}; for (const p of d30) quem[p.quem || 'Eu'] = (quem[p.quem || 'Eu'] || 0) + 1; return { n: d30.length, min: d30.reduce((a, p) => a + (p.min || 0), 0), media: d30.length ? Math.round(d30.reduce((a, p) => a + (p.min || 0), 0) / d30.length) : 0, diasMeta: diasMeta.size, quem: Object.entries(quem).sort((a, b) => b[1] - a[1]) }; });
+    const stats = computed(() => { const d30 = D.value.passeios.filter((p) => p.data > somaDias(hojeStr(), -30)); const diasMeta = new Set(); const porDia = {}; for (const p of d30) porDia[p.data] = (porDia[p.data] || 0) + 1; for (const [d, n] of Object.entries(porDia)) if (n >= L.metaPasseio(cfg.value, d).meta) diasMeta.add(d); const quem = {}; for (const p of d30) quem[p.quem || 'Eu'] = (quem[p.quem || 'Eu'] || 0) + 1; return { n: d30.length, min: d30.reduce((a, p) => a + (p.min || 0), 0), media: (() => { const c = d30.filter((p) => p.min > 0); return c.length ? Math.round(c.reduce((a, p) => a + p.min, 0) / c.length) : 0; })(), diasMeta: diasMeta.size, quem: Object.entries(quem).sort((a, b) => b[1] - a[1]) }; });
     async function excluirPasseio(p) { if (await confirmar({ titulo: 'Excluir passeio', texto: `Excluir o passeio de ${fd(p.data)} ${p.inicio || ''}? A marcação na Rotina também é ajustada.`, ok: 'Excluir', perigo: true })) { await L.excluirReg(p.id); await L.sincPasseiosRotina(p.data); } }
     // alimentação
     const trocas = computed(() => (regs.value || []).filter((r) => !r.excluido && r.tipo === 'racao').sort((a, b) => b.data.localeCompare(a.data)));
@@ -237,12 +237,12 @@ export const LuaRotina = {
     <template v-if="sec==='passeios'">
       <section class="lua-pag"><h3 class="lua-tit">Últimos 30 dias</h3>
         <div class="lua-l"><span>Passeios</span><i></i><b>{{ stats.n }}</b></div><div class="lua-l"><span>Tempo total</span><i></i><b>{{ Math.floor(stats.min / 60) }}h{{ String(stats.min % 60).padStart(2, '0') }}</b></div>
-        <div class="lua-l"><span>Duração média</span><i></i><b>{{ stats.media }} min</b></div><div class="lua-l"><span>Dias com a meta ({{ cfg.passeios.meta }}/dia)</span><i></i><b>{{ stats.diasMeta }}</b></div>
+        <div class="lua-l"><span>Duração média</span><i></i><b>{{ stats.media }} min</b></div><div class="lua-l"><span>Dias com a meta</span><i></i><b>{{ stats.diasMeta }}</b></div>
         <div v-if="stats.quem.length > 1" class="lua-l"><span>Quem levou</span><i></i><b>{{ stats.quem.map(([q, n]) => q + ' ' + n).join(' · ') }}</b></div></section>
       <p v-if="!dias.length" class="vazio">Nenhum passeio ainda. Use “Saí com a Lua” no Hoje.</p>
       <section v-for="g in dias" :key="g.d" class="lua-pag lua-dia">
         <div class="lua-tit-l"><h3 class="lua-tit">{{ fda(g.d) }}</h3><small class="suave">{{ g.ps.length }} passeio(s) · {{ g.min }} min</small></div>
-        <div v-for="p in g.ps" :key="p.id" class="lua-ps"><span class="num">{{ p.inicio || '—' }}</span><span>{{ p.min }} min {{ p.xixi ? '💧' : '' }}{{ p.coco ? '💩' : '' }}<small v-if="p.quem && p.quem !== 'Eu'"> · {{ p.quem }}</small><small v-if="p.obs"> · {{ p.obs }}</small></span><button class="btn-x" aria-label="Excluir passeio" @click="excluirPasseio(p)">×</button></div>
+        <div v-for="p in g.ps" :key="p.id" class="lua-ps"><span class="num">{{ p.inicio || '—' }}</span><span>{{ p.min ? p.min + ' min' : 'sem tempo' }} {{ p.xixi ? '💧' : '' }}{{ p.coco ? '💩' : '' }}<small v-if="p.quem && p.quem !== 'Eu'"> · {{ p.quem }}</small><small v-if="p.obs"> · {{ p.obs }}</small></span><button class="btn-x" aria-label="Excluir passeio" @click="excluirPasseio(p)">×</button></div>
       </section>
     </template>
     <template v-else-if="sec==='comida'">

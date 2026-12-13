@@ -1964,3 +1964,8 @@ main.tela-rotina > section { padding-bottom: 84px; }
 .sd-cont + .sd-cont { border-top: 1px solid var(--borda); }
 .sd-cont-n { flex: 1; display: grid; } .sd-cont-n small { color: var(--suave); }
 .sd-cont .btn { min-width: 52px; }
+/* v2.7.0: meta de passeios por dia da semana */
+.lua-pd { display: grid; grid-template-columns: 1fr 80px 80px; gap: 6px 8px; align-items: center; }
+.lua-pd small { color: var(--suave); text-align: center; }
+.lua-pd input { width: 100%; box-sizing: border-box; height: 40px; border-radius: 10px; border: 1px solid var(--borda); background: var(--fundo); color: var(--texto); font-size: 15px; text-align: center; }
+.lua-pd + .dica { margin-top: 8px; }

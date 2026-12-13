@@ -8,7 +8,11 @@ const toque = () => ({ atualizadoEm: agora(), excluido: false });
 
 // ---------- contadores do dia (v2.6.0): frutas (meta 3), creatina e suco detox (1×) ----------
 // tipo → meta do dia e a atividade da Rotina que é marcada sozinha quando a meta é batida
-export const CONTADORES = { fruta: { n: 'Frutas', ico: '🍎', meta: 3, un: 'porções', ativ: 'r27-fruta' } };
+export const CONTADORES = {
+  fruta: { n: 'Frutas', ico: '🍎', meta: 3, un: 'porções', ativ: 'r27-fruta' },
+  creatina: { n: 'Creatina', ico: '💪', meta: 1, ativ: 'r27-creatina', dose: true }, // v2.7.0 (dose em g no saudeCfg.creatinaG)
+  detox: { n: 'Suco detox', ico: '🥤', meta: 1, ativ: 'r27-detox' }
+};
 export async function somarDia(tipo, delta, data = hojeStr()) {
   const id = data + '|' + tipo, ant = (await db.sDia.get(id))?.n || 0, n = Math.max(0, ant + delta), c = CONTADORES[tipo];
   await db.sDia.put({ id, data, tipo, n, ...toque() });

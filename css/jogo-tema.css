@@ -1301,3 +1301,5 @@ button.rd-l { cursor: pointer; }
 .lh-ir { color: #D9B27A; font-size: 12px; white-space: nowrap; }
 .lh-pass.ok .lh-t b { text-decoration: none; color: #7FCB9B; }
 .lh-prox { margin: 2px 0 0; font-size: 12px; color: #B3AA9C; }
+/* v2.7.0: botão "Lavinia levou" — o principal ocupa a linha toda e os dois secundários dividem a de baixo */
+.lfz-bts { flex-wrap: wrap; } .lfz-bts .lua-btn-g { flex: 1 1 100%; } .lfz-bts .lfz-b-sec { flex: 1 1 0; }

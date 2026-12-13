@@ -88,5 +88,12 @@ export async function ajustesUnicos() {
       // meta nova "3 porções de fruta por dia" para quem já usa as metas combinadas de 2027 (as excluídas não voltam)
       if (await db.pMetas.get('meta27-enc-duo')) await usarMetasCombinadas();
     }
+    // 13) v2.7.0 (13/12): creatina e suco detox na Rotina, 1× ao dia sem horário, a partir de 14/12; marcadas sozinhas por Saúde › Hoje
+    for (const [id, nome, jn, lore] of [['r27-creatina', 'Tomar creatina', 'Ração do batedor', 'Um punhado de pó branco que a enfermaria jura que deixa o braço mais firme.'],
+      ['r27-detox', 'Suco detox', 'Garrafa verde', 'O que a horta dá de verde vai para a garrafa. A enfermaria aprova.']]) {
+      if (await db.atividades.get(id)) continue; // já existe (ou foi excluída por você)
+      await db.atividades.put({ id, nome, tipo: 'fixo', modoHora: 'ate', agua: false, outraPessoa: '', aguaMl: 0, versoes: [{ desde: '2026-12-14', horarios: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, []])) }],
+        criadoEm: '2026-12-14', desativadoEm: null, atualizadoEm: agora(), excluido: false, jogoNome: jn, jogoLore: lore, jogoArea: 'vigor', noite: '' });
+    }
   } catch (e) { console.error('ajustesUnicos', e); }
 }

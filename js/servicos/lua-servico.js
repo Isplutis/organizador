@@ -16,18 +16,20 @@ const vivo = (x) => !x.excluido;
 export async function lerPerfil() { return (await db.meta.get('luaPerfil')) || { chave: 'luaPerfil', nome: 'Lua', docs: [] }; }
 export async function salvarPerfil(p) { await db.meta.put({ ...p, chave: 'luaPerfil', atualizadoEm: agora() }); }
 export async function lerCfg() { const c = await db.meta.get('luaCfg'); return { ...CFG_PADRAO, ...(c || {}), passeios: { ...CFG_PADRAO.passeios, ...(c?.passeios || {}) }, refeicoes: { ...CFG_PADRAO.refeicoes, ...(c?.refeicoes || {}) } }; }
+// Meta de passeios do dia (v2.7.0): padrão + exceções por dia da semana em passeios.porDia { '0'..'6': { meta, minutos } }
+export function metaPasseio(cfg, dia) { const o = cfg?.passeios?.porDia?.[new Date(dia + 'T12:00').getDay()] || {}; return { meta: o.meta ?? cfg?.passeios?.meta ?? 2, minutos: o.minutos ?? cfg?.passeios?.minutos ?? 30 }; }
 export async function salvarCfg(c) { await db.meta.put({ ...c, chave: 'luaCfg', atualizadoEm: agora() }); await garantirPasseio(c); }
 
 // Atividade de passeio na Rotina (conta no %): um horário por passeio da meta
 export async function garantirPasseio(cfg) {
   cfg = cfg || await lerCfg();
-  const hs = (cfg.passeios.horarios || []).filter(Boolean).slice(0, Math.max(1, cfg.passeios.meta || 1));
-  const TODOS = (h) => Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, h]));
+  const todos = (cfg.passeios.horarios || []).filter(Boolean), metaDow = (d) => cfg.passeios.porDia?.[d]?.meta ?? cfg.passeios.meta ?? 1;
+  const TODOS = () => Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, todos.slice(0, Math.max(1, metaDow(d)))]));
   const a = await db.atividades.get(ATIV_PASSEIO);
-  if (!a) { await db.atividades.put({ id: ATIV_PASSEIO, nome: 'Passear com a Lua 🐾', tipo: 'fixo', modoHora: 'ate', agua: false, outraPessoa: 'Lavinia', versoes: [{ desde: hojeStr(), horarios: TODOS(hs) }], criadoEm: hojeStr(), desativadoEm: null, atualizadoEm: agora(), excluido: false }); return; }
-  const atual = versaoEm(a.versoes, hojeStr())?.horarios?.[0] || [];
-  if (JSON.stringify(atual) === JSON.stringify(hs) && !a.excluido && !a.desativadoEm) return;
-  const versoes = [...(a.versoes || []).filter((v) => v.desde < hojeStr()), { desde: hojeStr(), horarios: TODOS(hs) }];
+  if (!a) { await db.atividades.put({ id: ATIV_PASSEIO, nome: 'Passear com a Lua 🐾', tipo: 'fixo', modoHora: 'ate', agua: false, outraPessoa: 'Lavinia', versoes: [{ desde: hojeStr(), horarios: TODOS() }], criadoEm: hojeStr(), desativadoEm: null, atualizadoEm: agora(), excluido: false }); return; }
+  const atual = versaoEm(a.versoes, hojeStr())?.horarios || {};
+  if (JSON.stringify(atual) === JSON.stringify(TODOS()) && !a.excluido && !a.desativadoEm) return;
+  const versoes = [...(a.versoes || []).filter((v) => v.desde < hojeStr()), { desde: hojeStr(), horarios: TODOS() }];
   await db.atividades.update(ATIV_PASSEIO, { versoes, excluido: false, desativadoEm: null, atualizadoEm: agora() });
 }
 
@@ -79,7 +81,8 @@ export function criarLua({ regs, planos, vets, perfil, cfg, hoje = hojeStr(), at
   const passHoje = passeios.filter((p) => p.data === hoje);
   const minHoje = passHoje.reduce((a, p) => a + (p.min || 0), 0);
   // sequência de dias batendo a meta de passeios
-  let seq = 0; for (let d = passHoje.length >= cfg.passeios.meta ? hoje : somaDias(hoje, -1); ; d = somaDias(d, -1)) { if (passeios.filter((p) => p.data === d).length >= cfg.passeios.meta) seq++; else break; if (seq > 999) break; }
+  const metaDe = (d) => metaPasseio(cfg, d), metaHoje = metaDe(hoje);
+  let seq = 0; for (let d = passHoje.length >= metaHoje.meta ? hoje : somaDias(hoje, -1); ; d = somaDias(d, -1)) { if (passeios.filter((p) => p.data === d).length >= metaDe(d).meta) seq++; else break; if (seq > 999) break; }
   const ultimos7 = Array.from({ length: 7 }, (_, i) => { const d = somaDias(hoje, i - 6); const ps = passeios.filter((p) => p.data === d); return { d, n: ps.length, min: ps.reduce((a, p) => a + (p.min || 0), 0) }; });
   // planos: preventivos, banho e tratamentos
   const planosAtivos = P.filter((p) => p.ativo !== false);
@@ -94,7 +97,7 @@ export function criarLua({ regs, planos, vets, perfil, cfg, hoje = hojeStr(), at
   const vetPor = Object.fromEntries(vets.filter(vivo).map((v) => [v.id, v]));
   const alertas = prev.filter((p) => p.dias <= 7).map((p) => ({ k: p.id, txt: `${CATS[p.cat]?.ic || ''} ${p.nome}: ${p.dias < 0 ? 'atrasado ' + -p.dias + ' dia(s)' : p.dias === 0 ? 'hoje' : 'em ' + p.dias + ' dia(s)'}`, nivel: p.dias < 0 ? 'alto' : 'medio' }));
   const retornos = consultas.filter((c) => c.retorno && c.retorno >= hoje).sort((a, b) => a.retorno.localeCompare(b.retorno));
-  return { passeios, passHoje, minHoje, seq, ultimos7, pesos, pesoAtual, sintomas, exames, consultas, aplicacoes, escov, marcos, prev, trat, tratEnc, dosesHoje, refeicoesHoje, idade, custos, vetPor, alertas, retornos,
+  return { metaDe, metaHoje, passeios, passHoje, minHoje, seq, ultimos7, pesos, pesoAtual, sintomas, exames, consultas, aplicacoes, escov, marcos, prev, trat, tratEnc, dosesHoje, refeicoesHoje, idade, custos, vetPor, alertas, retornos,
     vets: vets.filter(vivo).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')), planos: P };
 }
 export function idadeTxt(nasc, hoje = hojeStr()) {

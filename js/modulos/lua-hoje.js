@@ -23,7 +23,7 @@ export default {
     const pendentes = computed(() => itens.value.filter((x) => !x.feito).length);
     const passeios = computed(() => {
       const n = regs.value.filter((r) => !r.excluido && r.tipo === 'passeio' && r.data === hoje).length;
-      return { n, meta: cfg.value?.passeios?.meta || 2 };
+      return { n, meta: L.metaPasseio(cfg.value, hoje).meta };
     });
     const em7 = somaDias(hoje, 7);
     const proximos = computed(() => planos.value.filter((p) => !p.excluido && p.ativo !== false && p.cat !== 'remedio' && p.proxima && p.proxima > hoje && p.proxima <= em7)
