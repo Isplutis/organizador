@@ -170,7 +170,8 @@ export function estat({ itens, unidades, dias, diario, cfg, hoje = hojeStr(), du
   });
   // calendário: 18 semanas, de domingo a sábado
   const inicio = somaDias(segunda, -7 * 17);
-  const cal = Array.from({ length: 18 * 7 }, (_, i) => { const d = somaDias(inicio, i); const rev = diaMap[d]?.total || 0; const duo = duoFeitos.has(d); return { d, rev, duo, futuro: d > hoje, n: (duo ? 1 : 0) + (rev >= 1 ? 1 : 0) + (rev >= cfg.metaRevisoes ? 1 : 0) }; });
+  const calDia = (d) => { const rev = diaMap[d]?.total || 0; const duo = duoFeitos.has(d); return { d, rev, duo, futuro: d > hoje, n: (duo ? 1 : 0) + (rev >= 1 ? 1 : 0) + (rev >= cfg.metaRevisoes ? 1 : 0) }; }; // v2.8.0: calendário por mês
+  const cal = Array.from({ length: 18 * 7 }, (_, i) => calDia(somaDias(inicio, i)));
   const diarioN = diario.filter((e) => !e.excluido).length;
   const errosDom = err.filter(dominado).length;
   const CONQ = [
@@ -182,7 +183,7 @@ export function estat({ itens, unidades, dias, diario, cfg, hoje = hojeStr(), du
   ].map(([id, emoji, nome, val, alvo]) => ({ id, emoji, nome, val: Math.min(val, alvo), alvo, ok: val >= alvo }));
   return {
     palavras: pal.length, frases: fra.length, erros: err.length, dominados: dom.length, aCompletar: pal.filter((i) => !i.completo).length,
-    novasSemana, revHoje, taxa30: t30 ? Math.round(a30 / t30 * 100) : null, rev30: t30, seq, recorde, erradas, porUnidade, cal, conquistas: CONQ
+    novasSemana, revHoje, taxa30: t30 ? Math.round(a30 / t30 * 100) : null, rev30: t30, seq, recorde, erradas, porUnidade, cal, calDia, conquistas: CONQ
   };
 }
 export function palavraDoDia(itens, hoje = hojeStr()) {

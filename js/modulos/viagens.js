@@ -8,6 +8,7 @@ import * as F from '../servicos/fin-servico.js';
 import * as P from '../servicos/pessoal-servico.js';
 import { hojeStr, somaDias } from '../servicos/rotina-servico.js';
 import Globo, { carregarMapa } from './viagens-globo.js';
+import { Roteiro, Mala } from './viagens-roteiro.js';
 
 const fd = (s) => (s ? s.slice(8, 10) + '/' + s.slice(5, 7) : '');
 const fdl = (s) => (s ? new Date(s + 'T12:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }).replace('.', '') : '');
@@ -15,7 +16,7 @@ const fdia = (s) => new Date(s + 'T12:00').toLocaleDateString('pt-BR', { weekday
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
 export default {
-  components: { Modal, Globo },
+  components: { Modal, Globo, Roteiro, Mala },
   setup() {
     const hoje = hojeStr();
     const paises = vivo(() => db.vPaises.toArray(), []), viagensDb = vivo(() => db.vViagens.toArray(), []);
@@ -84,10 +85,6 @@ export default {
     async function salvarDia() { await V.salvarCampo(v.value.id, { roteiro: { ...(v.value.roteiro || {}), [rot.dia]: rot.txt.trim() } }); rot.dia = null; }
     // mala
     const malaN = computed(() => { const m = v.value?.mala || []; return { ok: m.filter((x) => x.ok).length, t: m.length }; });
-    const novoItem = ref('');
-    async function addItem() { const t = novoItem.value.trim(); if (!t) return; await V.salvarCampo(v.value.id, { mala: [...(v.value.mala || []), { t, ok: false }], malaPronta: null }); novoItem.value = ''; }
-    async function tirarItem(i) { const mala = (v.value.mala || []).filter((_, k) => k !== i); await V.salvarCampo(v.value.id, { mala }); }
-    async function alternarMala(i) { const antes = v.value.malaPronta; await V.marcarMala(v.value, i, !v.value.mala[i].ok); if (!antes && malaN.value.ok + 1 === malaN.value.t && !v.value.mala[i].ok && v.value.inicio > hoje) avisar('Mala pronta antes da partida 🎒 +XP de Disciplina'); }
     // orçamento (caixinha só com Finanças aberta)
     const finAberta = F.desbloqueadoRecente();
     const finRaw = vivo(async () => (finAberta ? { contas: await db.fContas.toArray(), cartoes: await db.fCartoes.toArray(), categorias: await db.fCategorias.toArray(), caixinhas: await db.fCaixinhas.toArray(), fixas: await db.fFixas.toArray(), lancs: await db.fLanc.toArray(), inicio: await db.meta.get('finInicio') } : null), null);
@@ -135,7 +132,7 @@ export default {
     const fab = () => (aba.value === 'mapa' && sel.value ? novaViagem(sel.value.id) : novaViagem());
     return { hoje, aba, irAba, nums, status, globo, sel, selInfo, escolher, marcar, nota, abrirNota, salvarNota, passo, listaSt, verNoGlobo, STATUS: V.STATUS,
       viagens, aberta, v, abrir, sub, irSub, cd, nomesPaises, f, novaViagem, editar, sugestoes, addPais, salvar, excluir, voltei, nomes,
-      rot, abrirDia, salvarDia, diasDe: V.diasDe, malaN, novoItem, addItem, tirarItem, alternarMala,
+      rot, abrirDia, salvarDia, diasDe: V.diasDe, malaN,
       finAberta, caixas, orc, og, abrirOrc, salvarOrc, gasto, novoGasto, salvarGasto, tirarGasto, jur, metaJur, abrirJur, criarJur, sos, abrirSos, salvarSos, tel,
       ano, meses, doAno, fab, fd, fdl, fdia, fmtR: F.fmtR };
   },
@@ -191,19 +188,9 @@ export default {
       </div>
       <div class="vg-sub"><button v-for="[k, n] in [['roteiro','Roteiro'],['mala','Mala ' + malaN.ok + '/' + malaN.t],['orc','Orçamento'],['sos','SOS']]" :key="k" :aria-pressed="String(sub===k)" @click="irSub(k)">{{ n }}</button></div>
 
-      <div v-if="sub==='roteiro'" class="vg-card">
-        <span class="vg-et">Roteiro dia a dia</span>
-        <p v-if="!v.inicio || !v.fim" class="suave pequeno">Defina ida e volta (em editar) para montar o roteiro.</p>
-        <button v-for="(d, i) in diasDe(v)" :key="d" class="vg-dia" :class="{ hoje: d===hoje }" @click="abrirDia(d)"><span class="vg-dia-n"><b class="num">{{ i + 1 }}</b><small>{{ fdia(d) }}</small></span><span class="vg-dia-t">{{ (v.roteiro && v.roteiro[d]) || '+ planejar o dia' }}</span></button>
-      </div>
+      <Roteiro v-if="sub==='roteiro'" :v="v" :hoje="hoje" @dia="abrirDia"></Roteiro>
 
-      <div v-else-if="sub==='mala'" class="vg-card">
-        <span class="vg-et">Mala · {{ malaN.ok }}/{{ malaN.t }}</span>
-        <span class="vg-bar"><i :style="{ width: (malaN.t ? malaN.ok / malaN.t * 100 : 0) + '%' }"></i></span>
-        <p v-if="v.malaPronta" class="vg-ok pequeno">🎒 Mala pronta em {{ fdl(v.malaPronta) }}{{ v.inicio && v.malaPronta <= v.inicio ? ' · antes da partida (+XP)' : '' }}</p>
-        <div v-for="(m, i) in v.mala" :key="i" class="vg-chk" :class="{ ok: m.ok }"><button class="vg-chk-b" :aria-pressed="String(m.ok)" :aria-label="(m.ok ? 'Desmarcar ' : 'Marcar ') + m.t" @click="alternarMala(i)">{{ m.ok ? '✓' : '' }}</button><span>{{ m.t }}</span><button class="vg-x" :aria-label="'Tirar ' + m.t" @click="tirarItem(i)">×</button></div>
-        <form class="vg-add" @submit.prevent="addItem"><input v-model="novoItem" placeholder="+ item (ex.: adaptador tipo L)" aria-label="Novo item da mala"><button class="btn">Pôr</button></form>
-      </div>
+      <Mala v-else-if="sub==='mala'" :v="v" :hoje="hoje"></Mala>
 
       <div v-else-if="sub==='orc'" class="pilha">
         <div class="vg-card">

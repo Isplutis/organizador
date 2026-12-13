@@ -1969,3 +1969,44 @@ main.tela-rotina > section { padding-bottom: 84px; }
 .lua-pd small { color: var(--suave); text-align: center; }
 .lua-pd input { width: 100%; box-sizing: border-box; height: 40px; border-radius: 10px; border: 1px solid var(--borda); background: var(--fundo); color: var(--texto); font-size: 15px; text-align: center; }
 .lua-pd + .dica { margin-top: 8px; }
+/* v2.8.0: Viagens · roteiro com mapa e mala por categoria */
+.rt { display: grid; gap: 10px; }
+.rt-modos, .rt-dias { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.rt-modos button, .rt-dias button { flex: none; border: 1px solid var(--borda); background: var(--superficie); color: var(--texto); border-radius: 999px; padding: 7px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+.rt-modos button[aria-pressed="true"], .rt-dias button[aria-pressed="true"] { background: var(--ouro-claro); color: #1A1405; border-color: transparent; font-weight: 700; }
+.rt-dias small { opacity: .7; }
+.rt-bts { display: flex; gap: 8px; flex-wrap: wrap; }
+.rt-mapa { height: 300px; border-radius: 14px; overflow: hidden; border: 1px solid var(--borda); background: #1b2233; z-index: 0; }
+.rt-pin { display: grid !important; place-items: center; border-radius: 50%; background: #7A2E3B; color: #fff; font: 700 13px/1 Inter, sans-serif; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+.rt-pin.casa { background: #14100A; font-size: 15px; }
+.rt-casa { display: flex; align-items: center; gap: 10px; border: 0; background: none; color: var(--texto); font: inherit; text-align: left; padding: 4px 0; cursor: pointer; }
+.rt-casa.fim { cursor: default; }
+.rt-ic, .rt-n { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+.rt-ic { background: #14100A; color: #fff; border: 1px solid var(--borda); }
+.rt-n { background: #7A2E3B; color: #fff; }
+.rt-tr { color: var(--suave); padding-left: 38px; border-left: 2px dotted var(--borda); margin-left: 13px; }
+.rt-l { display: flex; align-items: center; gap: 8px; }
+.rt-t { flex: 1; min-width: 0; display: grid; text-align: left; border: 0; background: none; color: var(--texto); font: inherit; padding: 4px 0; cursor: pointer; }
+.rt-t small { color: var(--suave); }
+.rt-l select { width: auto; height: 36px; border-radius: 10px; border: 1px solid var(--borda); background: var(--fundo); color: var(--texto); padding: 0 6px; }
+.rt-ord { display: grid; } .rt-ord button { border: 0; background: none; color: var(--suave); font-size: 11px; padding: 1px 4px; cursor: pointer; }
+.rt-notas summary { cursor: pointer; color: var(--suave); padding: 6px 0; }
+.rt-res { display: grid; width: 100%; text-align: left; border: 1px solid var(--borda); background: var(--superficie); color: var(--texto); border-radius: 10px; padding: 8px 10px; margin: 4px 0; font: inherit; cursor: pointer; }
+.rt-res small { color: var(--suave); }
+.rt-add { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+.rt-add input { flex: 1 1 100%; height: 42px; border-radius: 10px; border: 1px solid var(--borda); background: var(--fundo); color: var(--texto); padding: 0 10px; }
+.rt-add select { flex: 1; height: 40px; border-radius: 10px; border: 1px solid var(--borda); background: var(--fundo); color: var(--texto); padding: 0 8px; }
+.rt-grupo { border: 1px solid var(--borda); border-radius: 12px; padding: 8px 10px; margin-top: 8px; }
+.rt-gc { display: flex; justify-content: space-between; margin-bottom: 4px; } .rt-gc small { color: var(--suave); }
+.rt-sug { display: flex; align-items: center; gap: 8px; padding: 6px 0; } .rt-sug span { flex: 1; } .rt-sug small { color: var(--suave); }
+/* v2.8.0: calendário do Alemão por mês */
+.calm-g { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.calm-g small { text-align: center; color: var(--suave); font-size: 11px; }
+.calm-g span { position: relative; aspect-ratio: 1; display: grid; place-items: center; border-radius: 8px; font-size: 13px; background: var(--superficie); border: 1px solid var(--borda); color: var(--texto); }
+.calm-g span.vazio { background: none; border: 0; }
+.calm-g span.n1 { background: #3A2240; border-color: #3A2240; } .calm-g span.n2 { background: #8A4E92; border-color: #8A4E92; } .calm-g span.n3 { background: var(--c-al, #E59BF0); border-color: var(--c-al, #E59BF0); color: #1A0F1C; font-weight: 700; }
+.calm-g span.futuro { opacity: .35; } .calm-g span.hoje { outline: 2px solid #fff; outline-offset: 1px; }
+.calm-g span i { position: absolute; bottom: 3px; width: 4px; height: 4px; border-radius: 50%; background: #F2A24A; }
+.calm-leg { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--suave); }
+.calm-leg span { display: inline-flex; align-items: center; gap: 5px; } .calm-leg b { width: 12px; height: 12px; border-radius: 3px; }
+.calm-leg b.n1 { background: #3A2240; } .calm-leg b.n2 { background: #8A4E92; } .calm-leg b.n3 { background: var(--c-al, #E59BF0); }

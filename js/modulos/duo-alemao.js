@@ -123,6 +123,16 @@ export default {
     const abrirMetas = () => Object.assign(metas, { aberto: true, novas: idi.cfg.value.metaNovas, rev: idi.cfg.value.metaRevisoes });
     async function salvarMetas() { await I.salvarCfg({ metaNovas: Math.max(1, +metas.novas || 1), metaRevisoes: Math.max(1, +metas.rev || 1) }); metas.aberto = false; }
     const fd = (d) => d.split('-').reverse().slice(0, 2).join('/');
+    // calendário do mês (v2.8.0): domingo a sábado, com o número do dia e ‹ › para trocar de mês
+    const MESES_CAL = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+    const calDesl = ref(0), mesCal = (d) => { calDesl.value = Math.min(0, calDesl.value + d); };
+    const calMes = computed(() => {
+      const h = idi.hoje.value, base = new Date(+h.slice(0, 4), +h.slice(5, 7) - 1 + calDesl.value, 1), a = base.getFullYear(), m = base.getMonth();
+      const nd = new Date(a, m + 1, 0).getDate(), pre = base.getDay(), z = (n) => String(n).padStart(2, '0');
+      const dias = [...Array(pre).fill(null), ...Array.from({ length: nd }, (_, i) => idi.est.value.calDia(`${a}-${z(m + 1)}-${z(i + 1)}`))];
+      const ok = dias.filter((c) => c && !c.futuro);
+      return { titulo: MESES_CAL[m] + ' ' + a, atual: calDesl.value === 0, dias, duo: ok.filter((c) => c.duo).length, rev: ok.reduce((t, c) => t + c.rev, 0), estudou: ok.filter((c) => c.n).length, passados: ok.length };
+    });
     // sequência de dias com diário (até hoje ou ontem)
     const seqDiario = computed(() => { const ds = new Set(idi.diario.value.filter((e) => !e.excluido && e.texto).map((e) => e.data)); let d = ds.has(idi.hoje.value) ? idi.hoje.value : somaD(idi.hoje.value, -1), n = 0; while (ds.has(d)) { n++; d = somaD(d, -1); } return n; });
     const somaD = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
@@ -138,7 +148,7 @@ export default {
       if (outros.length) blq.push({ n: 'Outros', itens: outros });
       return { lib, blq };
     });
-    return { TABS, SUBTABS, tab, irTab, duo, imVivas, semanaMin, totSemana, mxSemana, imMes, sc, plano, scHist, scGraf, diarioHojeFeito, imHoje, im, novaIm, editarIm, salvarIm, excluirIm, scEd, abrirScore, salvarSc, proxMarco, TIPOS_IM: FR.TIPOS_IMERSAO, menuP, verPalavrasU, gAb, grupos, aberto, nomeFiltroU, seqDiario, verConq, proximas, outrasConq, gramGrupos, concluirU, idi, SUBS, sub, irSub, ed, cap, novo, uEd, novaUnidade, editarUnidade, salvarUnidade, excluirUnidade, uAberta, estatU, itensDaU, semUnidade, f, lista, contaTipo, bolinhas, temXadrez, baralhoXadrez,
+    return { calMes, mesCal, TABS, SUBTABS, tab, irTab, duo, imVivas, semanaMin, totSemana, mxSemana, imMes, sc, plano, scHist, scGraf, diarioHojeFeito, imHoje, im, novaIm, editarIm, salvarIm, excluirIm, scEd, abrirScore, salvarSc, proxMarco, TIPOS_IM: FR.TIPOS_IMERSAO, menuP, verPalavrasU, gAb, grupos, aberto, nomeFiltroU, seqDiario, verConq, proximas, outrasConq, gramGrupos, concluirU, idi, SUBS, sub, irSub, ed, cap, novo, uEd, novaUnidade, editarUnidade, salvarUnidade, excluirUnidade, uAberta, estatU, itensDaU, semUnidade, f, lista, contaTipo, bolinhas, temXadrez, baralhoXadrez,
       GRAMATICA_DE, gAberta, nota, liberadas, liberar, esconder, abrirG, salvarNota, livre, novaLivre, editarLivre, salvarLivre, excluirLivre,
       di, carregarDia, salvarDiario, previaDia, diarioLista, metas, abrirMetas, salvarMetas, fd, nomeU: I.nomeUnidade, dominado: I.dominado, modosDe: I.modosDe };
   },
@@ -306,10 +316,14 @@ export default {
         <div class="meta-l"><span>Novas na semana</span><div class="barra-prog"><i :style="{ width: Math.min(100, idi.est.value.novasSemana / idi.cfg.value.metaNovas * 100) + '%' }"></i></div><b class="num">{{ idi.est.value.novasSemana }}/{{ idi.cfg.value.metaNovas }}</b></div>
         <div class="meta-l"><span>Revisões hoje</span><div class="barra-prog"><i :style="{ width: Math.min(100, idi.est.value.revHoje / idi.cfg.value.metaRevisoes * 100) + '%' }"></i></div><b class="num">{{ idi.est.value.revHoje }}/{{ idi.cfg.value.metaRevisoes }}</b></div>
       </div>
-      <h3 class="rotulo">Calendário (Duolingo + revisões)</h3>
-      <div class="cal-estudo"><i v-for="c in idi.est.value.cal" :key="c.d" :class="['n' + c.n, { futuro: c.futuro, hoje: c.d===idi.hoje.value }]" :data-tip="fd(c.d) + (c.duo ? ' · Duolingo ✓' : '') + (c.rev ? ' · ' + c.rev + ' revisões' : '') + (!c.duo && !c.rev && !c.futuro ? ' · sem estudo' : '')"></i></div>
-      <p class="dica">Mais escuro = mais estudo (Duolingo feito, revisou, bateu a meta de revisões).</p>
-      <h3 class="rotulo">Por unidade</h3>
+      <div class="caixa pilha calm">
+        <div class="entre"><button class="btn-icone" aria-label="Mês anterior" @click="mesCal(-1)">‹</button><b>{{ calMes.titulo }}</b><button class="btn-icone" aria-label="Próximo mês" :disabled="calMes.atual" @click="mesCal(1)">›</button></div>
+        <div class="calm-g"><small v-for="(x, k) in ['D','S','T','Q','Q','S','S']" :key="'h' + k">{{ x }}</small>
+          <span v-for="(c, k) in calMes.dias" :key="k" :class="c ? ['n' + c.n, { futuro: c.futuro, hoje: c.d === idi.hoje.value }] : 'vazio'" :aria-label="c ? fd(c.d) + (c.duo ? ', Duolingo feito' : '') + (c.rev ? ', ' + c.rev + ' revisões' : '') : null" :data-tip="c && !c.futuro ? fd(c.d) + (c.duo ? ' · Duolingo ✓' : '') + (c.rev ? ' · ' + c.rev + ' revisões' : '') + (!c.duo && !c.rev ? ' · sem estudo' : '') : null">{{ c ? +c.d.slice(8) : '' }}<i v-if="c && c.duo" aria-hidden="true"></i></span></div>
+        <div class="calm-leg"><span><b class="n1"></b>Duolingo ou revisão</span><span><b class="n2"></b>os dois</span><span><b class="n3"></b>+ meta de revisões</span></div>
+        <small class="suave">No mês: {{ calMes.duo }} dia{{ calMes.duo === 1 ? '' : 's' }} com Duolingo · {{ calMes.rev }} revisões · {{ calMes.estudou }} de {{ calMes.passados }} dias com estudo</small>
+      </div>
+      <h3 v-if="idi.est.value.porUnidade.length" class="rotulo">Por unidade</h3>
       <div v-for="p in idi.est.value.porUnidade" :key="p.u.id" class="meta-l"><span>S{{ p.u.secao }}·U{{ p.u.numero }}</span><div class="barra-prog"><i :style="{ width: p.pct + '%' }"></i></div><b class="num">{{ p.dom }}/{{ p.n }}</b></div>
       <template v-if="idi.est.value.erradas.length"><h3 class="rotulo">Mais difíceis para você</h3>
         <button v-for="x in idi.est.value.erradas" :key="x.it.id" class="linha bx-item" @click="ed.item = x.it"><div class="linha-info"><strong><Artigo :a="x.it.artigo"></Artigo> {{ x.it.termo || x.it.certo }}</strong><span class="suave">{{ x.it.traducao }}</span></div><b class="num neg">{{ x.er }}/{{ x.tot }}</b></button></template>
