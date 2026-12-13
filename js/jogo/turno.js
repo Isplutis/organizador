@@ -15,6 +15,7 @@ import DuoHoje from '../modulos/duo-hoje.js';
 import AguaRapida from '../modulos/agua-rapida.js';
 import LuaHoje from '../modulos/lua-hoje.js';
 import FutebolHoje from '../modulos/futebol-hoje.js';
+import ClimaHoje from '../modulos/clima-hoje.js';
 import { DUO_IDS } from '../servicos/estudos-servico.js';
 import Rotina2027 from './rotina-2027-ui.js';
 import Refugio from './refugio.js';
@@ -52,7 +53,7 @@ const fmtData = (s) => s.split('-').reverse().join('/');
 const difDias = (a, b) => Math.round((new Date(a + 'T12:00') - new Date(b + 'T12:00')) / 864e5);
 
 export default {
-  components: { Modal, ChamadosLista, RadioGerenciar, DuoHoje, AguaRapida, LuaHoje, FutebolHoje, Rotina2027, DesafioAlemao, DesafioTome, DesafioMaquina, DesafioDecifrar, ArquivoRadio, MetasVigia, Refugio, Mercador },
+  components: { Modal, ChamadosLista, RadioGerenciar, DuoHoje, AguaRapida, LuaHoje, FutebolHoje, ClimaHoje, Rotina2027, DesafioAlemao, DesafioTome, DesafioMaquina, DesafioDecifrar, ArquivoRadio, MetasVigia, Refugio, Mercador },
   props: { calc: { type: Object, default: null }, secao: { type: String, default: 'refugio' } },
   emits: ['ir'],
   setup(props, { emit }) {
@@ -370,6 +371,7 @@ export default {
             <p v-if="!ontem.areas.length && !ontem.rec.length" class="on-res" style="color:#B3AA9C">Nenhuma missão cumprida nesse dia.</p>
           </template>
         </section>
+        <ClimaHoje @ir="$emit('ir', $event)"></ClimaHoje>
         <DuoHoje @ir="$emit('ir', $event)"></DuoHoje>
         <AguaRapida @ir="$emit('ir', $event)"></AguaRapida>
         <LuaHoje @ir="$emit('ir', $event)"></LuaHoje>

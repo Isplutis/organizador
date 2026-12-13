@@ -1326,3 +1326,21 @@ button.rd-l { cursor: pointer; }
 .fh-trilho { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -4px; padding: 0 4px 2px; }
 .fh-trilho::-webkit-scrollbar { display: none; }
 .fh-trilho .fut-j { flex: 0 0 86%; scroll-snap-align: start; }
+/* v2.10.0: Clima · Céu do Vale */
+.cl-agora { display: grid; gap: 10px; }
+.cl-top { display: flex; align-items: center; gap: 12px; }
+.cl-ico { font-size: 44px; line-height: 1; } .cl-temp { font: 700 40px var(--f-mono); line-height: 1; display: block; }
+.cl-top small, .cl-txt small { color: var(--suave); font-size: 12px; } .cl-txt { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.cl-mini { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--suave); }
+.cl-avisos p { margin: 4px 0; font-size: 14px; }
+.cl-horas { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.cl-h { flex: none; min-width: 56px; display: grid; justify-items: center; gap: 2px; padding: 8px 6px; border-radius: 12px; background: rgba(236,230,220,.05); border: 1px solid rgba(236,230,220,.1); font-size: 13px; }
+.cl-h small { color: var(--suave); font-size: 11px; } .cl-h.chuva { border-color: rgba(143,199,232,.6); background: rgba(143,199,232,.12); }
+.cl-dias { display: grid; gap: 2px; }
+.cl-d { display: grid; grid-template-columns: 86px 26px 1fr 40px 36px 30px; align-items: center; gap: 6px; padding: 6px 0; border-bottom: 1px solid rgba(236,230,220,.06); font-size: 14px; }
+.cl-d small { color: var(--suave); } .cl-dt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cl-dp { color: #8FC7E8 !important; text-align: right; }
+.cl-viagem { display: grid; gap: 6px; margin-top: 6px; }
+.ch { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 16px; background: linear-gradient(135deg, rgba(143,199,232,.16), rgba(18,21,26,.9) 60%); border: 1px solid rgba(143,199,232,.35); }
+.ch-l { display: flex; align-items: center; gap: 10px; } .ch-ico { font-size: 30px; } .ch-temp { font: 700 28px var(--f-mono); }
+.ch-txt { display: grid; min-width: 0; } .ch-txt small { color: var(--suave); font-size: 12px; }
+.ch-av { text-align: left; border: 0; background: rgba(143,199,232,.1); color: var(--texto); border-radius: 10px; padding: 7px 10px; font: inherit; font-size: 13px; cursor: pointer; }

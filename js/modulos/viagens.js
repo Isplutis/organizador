@@ -8,7 +8,7 @@ import * as F from '../servicos/fin-servico.js';
 import * as P from '../servicos/pessoal-servico.js';
 import { hojeStr, somaDias } from '../servicos/rotina-servico.js';
 import Globo, { carregarMapa } from './viagens-globo.js';
-import { Roteiro, Mala } from './viagens-roteiro.js';
+import { Roteiro, Mala, PrevisaoViagem } from './viagens-roteiro.js';
 
 const fd = (s) => (s ? s.slice(8, 10) + '/' + s.slice(5, 7) : '');
 const fdl = (s) => (s ? new Date(s + 'T12:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }).replace('.', '') : '');
@@ -16,7 +16,7 @@ const fdia = (s) => new Date(s + 'T12:00').toLocaleDateString('pt-BR', { weekday
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
 export default {
-  components: { Modal, Globo, Roteiro, Mala },
+  components: { Modal, Globo, Roteiro, Mala, PrevisaoViagem },
   setup() {
     const hoje = hojeStr();
     const paises = vivo(() => db.vPaises.toArray(), []), viagensDb = vivo(() => db.vViagens.toArray(), []);
@@ -184,6 +184,7 @@ export default {
         <h2 class="vg-h2">{{ v.nome }}</h2>
         <small class="suave">{{ [v.destino, nomesPaises(v)].filter(Boolean).join(' · ') }}</small>
         <small class="suave">{{ v.inicio ? fdl(v.inicio) + (v.fim ? ' → ' + fdl(v.fim) : '') : 'sem data' }}{{ v.pausar && v.inicio ? ' · o jogo pausa nesses dias' : '' }}</small>
+        <PrevisaoViagem :key="v.id + (v.hospedagem ? v.hospedagem.lat : '')" :v="v" :hoje="hoje"></PrevisaoViagem>
         <div class="vg-acoes"><button class="lua-link vg-link" @click="editar(v)">editar</button><button v-if="!v.feita && v.inicio && v.inicio <= hoje" class="btn primario" @click="voltei">Voltei</button></div>
       </div>
       <div class="vg-sub"><button v-for="[k, n] in [['roteiro','Roteiro'],['mala','Mala ' + malaN.ok + '/' + malaN.t],['orc','Orçamento'],['sos','SOS']]" :key="k" :aria-pressed="String(sub===k)" @click="irSub(k)">{{ n }}</button></div>

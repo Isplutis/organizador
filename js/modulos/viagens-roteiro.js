@@ -5,6 +5,7 @@ import { ref, reactive, computed, watch, onMounted, onUnmounted, nextTick } from
 import { uid } from '../db.js';
 import { avisar, Modal, confirmar } from '../ui.js';
 import * as V from '../servicos/viagens-servico.js';
+import * as C from '../servicos/clima-servico.js';
 
 const fdia = (s) => new Date(s + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' }).replace('-feira', '');
 const fkm = (km) => String(km).replace('.', ',') + ' km';
@@ -168,8 +169,9 @@ export const Mala = {
     const tirar = (m) => salvar(mala.value.filter((x) => x.i !== m.i));
     async function alternar(m) { const antes = props.v.malaPronta; await V.marcarMala(props.v, m.i, !m.ok); if (!antes && !m.ok && n.value.ok + 1 === n.value.t && props.v.inicio > props.hoje) avisar('Mala pronta antes da partida 🎒 +XP de Disciplina'); }
     async function desmarcar() { if (!n.value.ok) return; if (!(await confirmar({ titulo: 'Desmarcar tudo?', texto: 'Todos os itens voltam para "falta pôr na mala".', ok: 'Desmarcar' }))) return; await V.salvarCampo(props.v.id, { mala: (props.v.mala || []).map((m) => ({ ...m, ok: false })), malaPronta: props.v.inicio && props.v.inicio <= props.hoje ? props.v.malaPronta : null }); }
-    const sg = reactive({ aberto: false, clima: 'ameno', lista: [] });
-    const abrirSug = () => { sg.aberto = true; sg.lista = V.sugerirMala(props.v, sg.clima).map((x) => ({ ...x, usar: true })); };
+    const sg = reactive({ aberto: false, clima: 'ameno', lista: [], daPrevisao: false });
+    const sgPrev = ref(false);
+    const abrirSug = async () => { if (!sgPrev.value) { sgPrev.value = true; try { const p = await C.previsaoViagem(props.v, props.hoje); const c = p && C.climaDaMala(p, V.diasDe(props.v)); if (c) { sg.clima = c; sg.daPrevisao = true; } } catch { /* sem previsão: escolhe à mão */ } } sg.aberto = true; sg.lista = V.sugerirMala(props.v, sg.clima).map((x) => ({ ...x, usar: true })); };
     watch(() => sg.clima, () => { if (sg.aberto) abrirSug(); });
     async function aplicarSug() { const add = sg.lista.filter((x) => x.usar).map(({ usar, ...x }) => x); if (!add.length) return (sg.aberto = false); await V.salvarCampo(props.v.id, { mala: [...(props.v.mala || []), ...add], malaPronta: null }); sg.aberto = false; avisar(add.length + ' itens na mala'); }
     return { mala, n, grupos, novo, add, tirar, alternar, desmarcar, sg, abrirSug, aplicarSug, CATS: V.CATS_MALA, CLIMAS: V.CLIMAS };
@@ -186,10 +188,21 @@ export const Mala = {
       <div v-for="m in g.its" :key="m.i" class="vg-chk" :class="{ ok: m.ok }"><button class="vg-chk-b" :aria-pressed="String(m.ok)" :aria-label="(m.ok ? 'Desmarcar ' : 'Marcar ') + m.t" @click="alternar(m)">{{ m.ok ? '✓' : '' }}</button><span>{{ m.t }}{{ m.qtd > 1 ? ' × ' + m.qtd : '' }}</span><button class="vg-x" :aria-label="'Tirar ' + m.t" @click="tirar(m)">×</button></div></div>
     <Modal v-if="sg.aberto" titulo="Sugerir itens" @fechar="sg.aberto = false">
       <label class="campo">Clima do destino <select v-model="sg.clima"><option v-for="(t, k) in CLIMAS" :key="k" :value="k">{{ t }}</option></select></label>
-      <p class="dica">Pela duração da viagem e pelo clima. Desmarque o que não quiser.</p>
+      <p class="dica">{{ sg.daPrevisao ? 'Clima escolhido pela previsão do destino. ' : '' }}Pela duração da viagem e pelo clima. Desmarque o que não quiser.</p>
       <label v-for="(x, k) in sg.lista" :key="k" class="rt-sug"><input type="checkbox" v-model="x.usar"> <span>{{ x.t }}{{ x.qtd > 1 ? ' × ' + x.qtd : '' }}</span><small>{{ x.cat }}</small></label>
       <p v-if="!sg.lista.length" class="suave">A mala já tem tudo o que eu sugeriria.</p>
       <div class="acoes"><span class="espaco"></span><button class="btn" @click="sg.aberto = false">Cancelar</button><button class="btn primario" @click="aplicarSug">Pôr na mala</button></div>
     </Modal>
   </div>`
+};
+
+// Previsão do destino no topo da viagem (v2.10.0): aparece quando faltam até 15 dias
+export const PrevisaoViagem = {
+  props: { v: Object, hoje: String },
+  setup(props) {
+    const dias = ref([]);
+    onMounted(async () => { try { const p = await C.previsaoViagem(props.v, props.hoje); if (p) dias.value = V.diasDe(props.v).map((d) => C.doDia(p, d)).filter(Boolean).map((d) => ({ ...d, ...C.tempo(d.code) })); } catch { /* sem internet: não mostra */ } });
+    return { dias, fd: (s) => s.slice(8, 10) + '/' + s.slice(5, 7) };
+  },
+  template: `<div v-if="dias.length" class="cl-viagem"><span class="vg-et">Previsão no destino</span><div class="cl-horas"><div v-for="d in dias" :key="d.dia" class="cl-h" :class="{ chuva: d.pct >= 50 }"><small>{{ fd(d.dia) }}</small><span aria-hidden="true">{{ d.i }}</span><b>{{ d.max }}°</b><small>{{ d.min }}° · {{ d.pct }}%</small></div></div></div>`
 };

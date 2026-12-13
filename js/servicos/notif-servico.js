@@ -11,6 +11,7 @@ import { cuidadosVencidos } from './lua-servico.js';
 import { DUO_IDS } from './estudos-servico.js';
 import * as EH from './estudos-hub.js';
 import { planoDe, proximoDiaUtil } from './trabalho-servico.js';
+import { ultimaPrevisao, horasDeChuva } from './clima-servico.js';
 
 export const LEMBRETES = [
   { k: 'xadrez', n: 'Desafio diário de xadrez', s: 'todo dia · chess.com e Duolingo · some se já fez', h: '21:00' },
@@ -26,6 +27,7 @@ export const LEMBRETES = [
   { k: 'rotina', n: 'Atividades da Rotina com horário', s: '"às": depois do horário · "até": antes do prazo · só se não marcou', h: '', min: 10, minTxt: 'depois/antes' },
   { k: 'dormir', n: 'Hora de dormir', s: 'antes do horário de dormir (o mesmo da Água)', h: '', min: 30, minTxt: 'antes' },
   { k: 'diario', n: 'Diário do dia', s: 'se ainda não escreveu', h: '21:00' },
+  { k: 'chuva', n: 'Chuva no dia', s: 'de manhã, se a previsão der chuva (pela localização do celular)', h: '07:00' }, // v2.10.0
   { k: 'lua', n: 'Cuidados da Lua', s: 'vacina, vermífugo e afins no dia em que vencem', h: '09:00' }
 ];
 export const MINUTOS = [0, 5, 10, 15, 30, 45, 60];
@@ -112,6 +114,7 @@ export async function planejar(cfg) {
     const nRev = EH.devidas(notas, d).length; if (nRev) add('revisoes', d, 'Revisões do caderno', nRev === 1 ? '1 pergunta para revisar hoje.' : nRev + ' perguntas para revisar hoje.', 'evolucao');
     if (new Date(d + 'T12:00').getDay() === 6 && !(jogo.expDom === somaDias(d, -6) && jogo.expFalta === 0)) add('expedicao', d, 'Expedição da semana', 'Último dia útil da expedição: confira as etapas que faltam no Rádio.', 'radio');
     for (const x of datas?.lista || []) if (!x.excluido && x.md === d.slice(5)) add('datas', d, 'Data especial', 'Hoje: ' + x.nome + '.', 'refugio');
+    { const ch = horasDeChuva(ultimaPrevisao(), d, '07:00'); if (ch.length) add('chuva', d, '🌧️ Chuva hoje', `A partir das ${ch[0].t.slice(11, 13)}h (até ${Math.max(...ch.map((x) => x.pct))}%). Leve guarda-chuva e veja os passeios da Lua.`, 'clima'); }
   }
   // ----- v2.5.2: água, atividades com horário, dormir, diário, Lua -----
   const addEm = (k, d, min, titulo, corpo, url, sufixo = '') => { const q = new Date(d + 'T00:00:00').getTime() + Math.round(min) * 60e3; if (I[k]?.on && q > agoraMs) r.push({ id: k + '|' + d + sufixo, quando: q, titulo, corpo, url }); };
