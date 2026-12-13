@@ -104,22 +104,21 @@ export async function marcarDesafio(data, feito) {
   await db.eDesafio.put({ id: data, data, atualizadoEm: agora(), excluido: !feito });
 }
 export const diasDesafio = (regs) => new Set(regs.filter((r) => !r.excluido).map((r) => r.id));
-// O desafio só aparece nos dias em que o Duolingo é Xadrez (pedido de 07/12): a sequência conta dias de xadrez seguidos;
-// dia de Alemão não quebra nem soma (se marcado mesmo assim, soma).
+// v2.6.0 (13/12): o desafio vale TODO dia (chess.com e Duolingo); a sequência conta dias seguidos.
 export const diaDeXadrez = (d) => duoIdioma(d) === 'Xadrez';
 export function proximoDiaXadrez(hoje) { let d = somaDias(hoje, 1); for (let i = 0; i < 10 && !diaDeXadrez(d); i++) d = somaDias(d, 1); return d; }
 // percorre os dias de 'ini' a 'fim' e chama f(dia, run) a cada dia marcado; run zera num dia de xadrez sem marcação
 function percorrer(set, ini, fim, f) {
   let run = 0;
   for (let d = ini; d <= fim; d = somaDias(d, 1)) {
-    if (set.has(d)) { run++; f && f(d, run); } else if (diaDeXadrez(d)) run = 0;
+    if (set.has(d)) { run++; f && f(d, run); } else run = 0;
   }
   return run;
 }
 // sequência atual: conta até hoje (se feito) ou até ontem (hoje ainda dá tempo)
 export function sequencia(set, hoje) {
   let d = set.has(hoje) ? hoje : somaDias(hoje, -1), n = 0;
-  for (let i = 0; i < 800; i++, d = somaDias(d, -1)) { if (set.has(d)) n++; else if (diaDeXadrez(d)) break; }
+  for (let i = 0; i < 800; i++, d = somaDias(d, -1)) { if (set.has(d)) n++; else break; }
   return n;
 }
 export function recordeSeq(set) {
@@ -127,7 +126,7 @@ export function recordeSeq(set) {
   percorrer(set, L[0], L[L.length - 1], (d, run) => { m = Math.max(m, run); });
   return m;
 }
-export function ultimosDiasXadrez(hoje, n = 7) { const r = []; let d = hoje; for (let i = 0; i < 60 && r.length < n; i++, d = somaDias(d, -1)) if (diaDeXadrez(d)) r.unshift(d); return r; }
+export function ultimosDiasXadrez(hoje, n = 7) { const r = []; for (let i = n - 1; i >= 0; i--) r.push(somaDias(hoje, -i)); return r; }
 
 // ---------- jogo: páginas do caderno e desafios viram bônus (só datas e contagens) ----------
 export const FRAG = 10; // fragmentos do Arquivo do Farol por transmissão

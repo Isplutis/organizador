@@ -14,6 +14,11 @@ export const inicioSemana = (s) => somaDias(s, -pd(s).getDay());
 export const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
 // Versão válida numa data (edições valem de "desde" em diante)
+// 3 prioridades sorteadas (v2.6.0, pedido de 13/12): sem escolha manual, valem as 3 primeiras pela ordem de um sorteio fixo do dia
+// (mesmo resultado em qualquer aparelho e ao reabrir; tirar uma atividade da lista só troca essa).
+const hashDia = (t) => { let h = 2166136261; for (const c of t) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+export const sortearPrioridades = (dia, ids) => [...ids].sort((a, b) => hashDia(dia + '|' + a) - hashDia(dia + '|' + b)).slice(0, 3);
+export const prioridadesDe = (plano, dia, ids) => (plano?.prioridades?.length ? plano.prioridades : sortearPrioridades(dia, ids));
 export function versaoEm(versoes, s) {
   let v = null;
   for (const x of versoes || []) if (x.desde <= s && (!v || x.desde >= v.desde)) v = x;

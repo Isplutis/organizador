@@ -6,6 +6,7 @@ import * as X from '../servicos/detox-servico.js';
 import * as D from '../servicos/diario-servico.js';
 import * as C from '../servicos/cripto-servico.js';
 import { hojeStr, somaDias } from '../servicos/rotina-servico.js';
+import { lerDuracao, hm } from '../servicos/estudos-servico.js';
 import { Cadeado } from './diario-form.js';
 
 const hmTxt = (m) => (m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? String(m % 60).padStart(2, '0') : '') : m + ' min');
@@ -33,8 +34,8 @@ export const Detox = {
       return out; });
     const grade = computed(() => { if (!ano.value) return null; const x = lista.value.find((l) => l.h.id === ano.value); return x ? { nome: x.h.nome, ...X.gradeAno(x.h, x.e.rs, hoje.slice(0, 4), hoje) } : null; });
     const tela = reactive({ abrir: false, cel: 0, red: 0 });
-    const abrirTela = () => { tela.cel = telaHoje.value?.celular || 0; tela.red = telaHoje.value?.redes || 0; tela.abrir = true; };
-    async function salvarTela() { await X.salvarTela(dataSel.value, Math.round(+tela.cel || 0), Math.round(+tela.red || 0)); tela.abrir = false; avisar('Tempo de tela salvo'); }
+    const abrirTela = () => { tela.cel = telaHoje.value?.celular ? hm(telaHoje.value.celular) : ''; tela.red = telaHoje.value?.redes ? hm(telaHoje.value.redes) : ''; tela.abrir = true; };
+    async function salvarTela() { const c = tela.cel === '' ? 0 : lerDuracao(tela.cel), r = tela.red === '' ? 0 : lerDuracao(tela.red); if (isNaN(c) || isNaN(r)) return avisar('Use 220, 3h40 ou 1h30min1s'); await X.salvarTela(dataSel.value, Math.round(c), Math.round(r)); tela.abrir = false; avisar('Tempo de tela salvo'); }
     async function recair(x) {
       const d = dataSel.value, q = quando.value;
       if (recaiuEm(x)) { await X.desfazerRecaida(x.h.id, d); return avisar('Recaída de ' + q + ' desfeita'); }
@@ -68,8 +69,8 @@ export const Detox = {
       <button class="fc-link" style="align-self:flex-start;color:#E8695C" @click="apagar(lista.find((l) => l.h.id === ano))">Remover este hábito</button></section>
     <section class="f3-card f3-jogo"><span class="tj-et">NO JOGO</span><small>Cada 7 dias limpos num hábito rende um baú. Uma semana e um mês limpos viram troféus. Recair não tira nada: o contador só recomeça.</small></section>
     <Modal v-if="tela.abrir" :titulo="'Tempo de tela de ' + quando" @fechar="tela.abrir = false">
-      <label class="campo">Celular (minutos)<input v-model.number="tela.cel" type="number" inputmode="numeric" min="0" step="5"></label>
-      <label class="campo">Redes sociais (minutos)<input v-model.number="tela.red" type="number" inputmode="numeric" min="0" step="5"></label>
+      <label class="campo">Celular<input v-model="tela.cel" type="text" placeholder="ex.: 3h40 ou 220"></label>
+      <label class="campo">Redes sociais<input v-model="tela.red" type="text" placeholder="ex.: 1h30min1s"></label>
       <p class="dica">Ex.: 3h40 = 220 minutos.</p>
       <div class="acoes"><span class="espaco"></span><button class="btn" @click="tela.abrir = false">Cancelar</button><button class="btn primario" @click="salvarTela">Salvar</button></div>
     </Modal>

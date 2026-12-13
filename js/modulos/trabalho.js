@@ -1,4 +1,4 @@
-// Trabalho (Fase 11 · "Oficina do Posto"): Hoje | Quadro | Foco | Semana. Não entra na Rotina.
+// Trabalho (Fase 11 · "Oficina do Posto"): Hoje | Quadro | Foco | Semana. Desde a v2.6.0, Começar/Encerrar o trabalho estão na Rotina (seg a sex).
 // As 3 missões do dia são escolhidas no "Encerrar o dia" anterior e são as que valem XP. Pomodoro com tempos ajustáveis (os mesmos do estudo).
 import { ref, reactive, computed, onMounted, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
@@ -85,6 +85,9 @@ export default {
     const timer = setInterval(async () => { tick.value++; if (pomo.value && !pomo.value.pausado) { const { p, mudou } = await H.avancarPomo(pomo.value); if (mudou) { pomo.value = p; try { navigator.vibrate?.(200); } catch {} avisar(p.fase === 'pausa' ? 'Pausa! Levante e beba água.' : p.fase === 'fim' ? 'Blocos concluídos' : 'De volta ao foco'); } } }, 1000);
     onUnmounted(() => clearInterval(timer));
     onMounted(async () => { if (pomo.value) { const { p } = await H.avancarPomo(pomo.value); pomo.value = p; } });
+    // aviso das 18h30 (avisos-topo.js): abre o Encerrar o dia depois que as tarefas carregarem
+    const pedirEnc = () => { try { if (sessionStorage.getItem('abrirEncerrar') !== '1') return; sessionStorage.removeItem('abrirEncerrar'); } catch { return; } setTimeout(() => abrirEnc(false), 700); };
+    onMounted(() => { pedirEnc(); window.addEventListener('abrir-encerrar', pedirEnc); }); onUnmounted(() => window.removeEventListener('abrir-encerrar', pedirEnc));
     function comecarFoco() {
       if (pomo.value) return avisar('Já há um Pomodoro rodando');
       H.salvarPomoCfg(pc);
@@ -270,7 +273,7 @@ export default {
       <b class="of-et">{{ enc.paraHoje ? 'Escolha até 3' : (caixa.length ? '2. ' : '1. ') + 'As 3 missões do próximo dia útil' }} · {{ enc.ids.length }}/3</b>
       <button v-for="t in candidatas" :key="t.id" class="fz-t of-pick" :class="{ ok: enc.ids.includes(t.id) }" @click="marcarEnc(t)"><span class="fz-ck">{{ enc.ids.includes(t.id) ? '✓' : '' }}</span><span><b>{{ t.titulo }}</b><small>{{ P[t.prioridade] ? P[t.prioridade].n : '' }}{{ t.prazo ? ' · prazo ' + fd(t.prazo) : '' }}</small></span></button>
       <form class="dx-gat-add" @submit.prevent="addNova"><input v-model="enc.nova" placeholder="+ nova tarefa" aria-label="Nova tarefa"><button class="btn" type="submit">Pôr</button></form>
-      <label v-if="!enc.paraHoje" class="campo">{{ caixa.length ? '3.' : '2.' }} Onde parei <input v-model="enc.ondeParei" placeholder="ex.: faltou testar o filtro de região"></label>
+      <label v-if="!enc.paraHoje" class="campo">{{ caixa.length ? '3.' : '2.' }} Como foi o dia / onde parei <textarea v-model="enc.ondeParei" rows="3" placeholder="ex.: entreguei o relatório; faltou testar o filtro de região"></textarea></label>
       <div class="acoes"><span class="espaco"></span><button class="btn" @click="enc.aberto=false">Cancelar</button><button class="btn primario" @click="salvarEnc">Salvar</button></div>
     </Modal>
     <Modal v-if="ds.aberto" titulo="O que te distraiu?" @fechar="ds.aberto=false">

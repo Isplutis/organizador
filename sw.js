@@ -59,6 +59,8 @@ async function mostrarDevidos(dados) {
   }
   for (const x of novos) await self.registration.showNotification(x.titulo || 'Depois da Queda', { body: x.corpo || '', tag: x.id, icon: './icones/icone-192.png', data: { url: x.url || 'refugio' } });
   await gravarNotifCache('notif-vistos', [...vistos, ...novos.map((x) => x.id)].slice(-200));
+  // v2.6.0: com o app aberto, o lembrete também aparece como aviso dentro do app
+  for (const c of await self.clients.matchAll({ type: 'window' })) c.postMessage({ tipo: 'lembrete', itens: novos.map((x) => ({ titulo: x.titulo, corpo: x.corpo, url: x.url })) });
 }
 self.addEventListener('push', (e) => e.waitUntil(mostrarDevidos(e.data)));
 self.addEventListener('notificationclick', (e) => {

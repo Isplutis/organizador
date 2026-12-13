@@ -128,6 +128,7 @@ const M27 = [
   ['enc-10', 'Separar 10% do salário', 'manual', null, 'vez', 1, 'mes', { mes: '2027-01' }],
   ['enc-cc', 'Chess.com: 20 partidas em janeiro', 'auto', 'ccPartidas', '', 20, 'mes', { mes: '2027-01' }],
   ['enc-de', 'Alemão: concluir 2 unidades em janeiro', 'auto', 'deUnidades', '', 2, 'mes', { mes: '2027-01' }],
+  ['enc-fruta', '3 porções de fruta por dia', 'auto', 'atividade', 'Comer 3 porções de fruta', 31, 'mes', { mes: '2027-01' }],
   ['enc-presente', 'Presente do mês para a Lavinia', 'auto', 'chamado', 'Presente para a Lavinia', 1, 'mes', { mes: '2027-01' }],
   // médio (1º trimestre)
   ['con-pos', 'Pós: 130 aulas no trimestre', 'auto', 'pos', '', 130, 'trimestre', { ano: '2027', tri: 1 }],

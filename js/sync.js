@@ -16,7 +16,7 @@ const ARQUIVO = 'organizador.json';
 const escopoAtual = () => ESCOPO;
 // Google Agenda removida (v1.6): limpa o que ela guardava neste aparelho
 try { ['cal.ativo', 'cal.ultimo', 'cal.cache', 'cal.enviados', 'agendaModo'].forEach((k) => localStorage.removeItem(k)); } catch { /* sem armazenamento */ }
-const TABELAS = ['categorias', 'itens', 'lista', 'atividades', 'marcacoes', 'agua', 'viagens',
+const TABELAS = ['sDia', 'categorias', 'itens', 'lista', 'atividades', 'marcacoes', 'agua', 'viagens',
   'cursos', 'disciplinas', 'unidades', 'secoes', 'aulas', 'sessoes', 'duoRating',
   'fContas', 'fCartoes', 'fCategorias', 'fLanc', 'fCaixinhas', 'fFixas', 'oDesejos', 'oPrecos', 'oPedidos', 'precosMercado', 'pMetas', 'pLeituras', 'aCompromissos', 'fImport', 'sSono', 'sCochilos', 'lUnidades', 'lItens', 'lDiario', 'lRevDia', 'xAberturas', 'xPartidas', 'xTreinos', 'luaReg', 'diario', 'casaTarefas', 'casaNotas', 'cmCompras', 'luaPlanos', 'luaVets', 'jLivro', 'jImagens', 'fPlanos', 'fInvest', 'dHabitos', 'dRecaidas', 'dTela', 'dOcorr', 'jChamados', 'jRegistros', 'eTarefas', 'eNotas', 'eMat', 'eDesafio', 'eFoco', 'sPeso', 'sMedidas', 'sFotos', 'sFicha', 'sConsultas', 'sSintomas', 'sExames', 'sMissoes', 'tTreinos', 'tFichas', 'vPaises', 'vViagens', 'lImersao', 'lScore', 'wTarefas', 'wPlanos', 'wHoras', 'wDistr', 'wRevisao']; // vence o mais recente
 // configurações que sincronizam (as demais, como 'mig-…', são do aparelho)

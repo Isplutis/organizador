@@ -1,11 +1,22 @@
 // Saúde (Fase 7): peso, medidas, fotos do progresso (cifradas), ficha SOS (clara) e privada (cifrada), consultas,
 // sintomas e exames (cifrados) e missões de saúde em etapas. Nada é apagado: exclusão = excluido: true.
 import { db, uid } from '../db.js';
-import { hojeStr, somaDias, inicioSemana } from './rotina-servico.js';
+import { hojeStr, somaDias, inicioSemana, marcar } from './rotina-servico.js';
 
 const agora = () => new Date().toISOString();
 const toque = () => ({ atualizadoEm: agora(), excluido: false });
 
+// ---------- contadores do dia (v2.6.0): frutas (meta 3), creatina e suco detox (1×) ----------
+// tipo → meta do dia e a atividade da Rotina que é marcada sozinha quando a meta é batida
+export const CONTADORES = { fruta: { n: 'Frutas', ico: '🍎', meta: 3, un: 'porções', ativ: 'r27-fruta' } };
+export async function somarDia(tipo, delta, data = hojeStr()) {
+  const id = data + '|' + tipo, ant = (await db.sDia.get(id))?.n || 0, n = Math.max(0, ant + delta), c = CONTADORES[tipo];
+  await db.sDia.put({ id, data, tipo, n, ...toque() });
+  // marca/desmarca a atividade da Rotina só ao cruzar a meta (não mexe numa marcação feita à mão)
+  const a = c?.ativ && await db.atividades.get(c.ativ);
+  if (a && !a.excluido && (ant >= c.meta) !== (n >= c.meta)) await marcar(data, c.ativ, '', n >= c.meta ? 'f' : null);
+  return n;
+}
 // ---------- peso e IMC ----------
 export async function salvarPeso(data, kg) { await db.sPeso.put({ id: data, data, kg: Math.round(kg * 10) / 10, ...toque() }); }
 export async function excluirPeso(id) { await db.sPeso.update(id, { excluido: true, atualizadoEm: agora() }); }

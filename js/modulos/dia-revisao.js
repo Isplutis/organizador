@@ -8,7 +8,7 @@ import { casaVivo } from '../servicos/casa-servico.js';
 import * as R from '../servicos/rotina-servico.js';
 import * as D from '../servicos/diario-servico.js';
 import * as C from '../servicos/cripto-servico.js';
-import { diasDeEstudo } from '../servicos/estudos-servico.js';
+import { diasDeEstudo, lerDuracao, hm } from '../servicos/estudos-servico.js';
 import { lerMeta as lerMetaSono, fmtDur, minutosEntre } from '../servicos/sono-servico.js';
 import { salvarCompromisso } from '../servicos/extras-servico.js';
 import { fmtR } from '../servicos/fin-servico.js';
@@ -61,7 +61,7 @@ export default {
       Object.assign(e, D.vazio(dia.value)); if (D.estado() !== 'bloqueado') Object.assign(e, await D.ler(dia.value));
       const p = planos.value[amanha.value], c = cfg.value || DS.CFG_PADRAO;
       Object.assign(f, { acordei: p?.acordei || c.acordar, tipo: p?.tipo || DS.tipoPadrao(c, amanha.value), pular: [...(p?.pular || [])], horas: { ...(p?.horas || {}) }, extras: [], nome: '', hora: '' });
-      Object.assign(tl, { cel: '', red: '' }); try { const t = await db.dTela.get(dia.value); if (t) Object.assign(tl, { cel: t.celular, red: t.redes }); } catch { /* ok */ }
+      Object.assign(tl, { cel: '', red: '' }); try { const t = await db.dTela.get(dia.value); if (t) Object.assign(tl, { cel: t.celular ? hm(t.celular) : '', red: t.redes ? hm(t.redes) : '' }); } catch { /* ok */ }
       aberto.value = true;
     }
     const etapas = computed(() => ['hoje', ...(estadoDi.value === 'bloqueado' ? ['cadeado'] : ['humor', 'escalas', 'textos1', 'textos2']), 'tela', 'acordar', 'tipo', 'extras']);
@@ -72,7 +72,7 @@ export default {
     }
     async function concluir() {
       if (D.estado() !== 'bloqueado' && D.temConteudo(e)) await D.salvar(e);
-      if (tl.cel !== '' || tl.red !== '') await salvarTela(dia.value, Math.round(+tl.cel || 0), Math.round(+tl.red || 0));
+      if (tl.cel !== '' || tl.red !== '') { const c = tl.cel === '' ? 0 : lerDuracao(tl.cel), r = tl.red === '' ? 0 : lerDuracao(tl.red); if (isNaN(c) || isNaN(r)) avisar('Tempo de tela não salvo: use 220, 3h40 ou 1h30min1s'); else await salvarTela(dia.value, Math.round(c), Math.round(r)); }
       if (f.nome.trim()) f.extras.push({ nome: f.nome.trim(), hora: f.hora });
       const p = planos.value[amanha.value];
       await DS.salvarPlano(amanha.value, { acordei: f.acordei, tipo: f.tipo, pular: f.pular, horas: f.horas, dispensado: false, previsto: !(p && !p.previsto && !p.dispensado) });
@@ -93,7 +93,7 @@ export default {
     let t = null; const ev = () => abrir(), evc = (e) => conferir(!!e?.detail?.abertura);
     onMounted(() => { t = setInterval(() => conferir(), 30000); setTimeout(() => conferir(), 2000); window.addEventListener('abrir-revisao', ev); window.addEventListener('conferir-questionario', evc); });
     onUnmounted(() => { clearInterval(t); window.removeEventListener('abrir-revisao', ev); window.removeEventListener('conferir-questionario', evc); });
-    return { tl, META_TELA, etapas, etapa, cfg, aberto, passo, dia, amanha, e, f, resumo, pendentes, marcarP, paraAmanha, sonoTxt, estadoDi, deitar, metaSono, irPara, concluir, depois, fmtR, fmtDur };
+    return { tl, META_TELA, etapas, etapa, cfg, aberto, passo, dia, amanha, e, f, resumo, pendentes, marcarP, paraAmanha, sonoTxt, estadoDi, deitar, metaSono, irPara, concluir, depois, fmtR, fmtDur, hm };
   },
   template: `
   <Passos v-if="aberto && cfg" titulo="🌙 Revisão da noite" :total="etapas.length" :passo="passo" @update:passo="irPara" fechar="Depois" concluir="Boa noite ✓" @fechar="depois" @concluir="concluir">
@@ -118,8 +118,8 @@ export default {
     </template>
     <template v-else-if="etapa==='cadeado'"><h3 class="pz-perg">Diário</h3><Cadeado></Cadeado><p class="pz-info">Ou toque em Pular para ir ao plano de amanhã.</p></template>
     <template v-else-if="etapa==='tela'"><h3 class="pz-perg">Tempo de tela de hoje</h3>
-      <p class="pz-info">Abra o "Bem-estar digital" do celular e copie os números (em minutos; 3h40 = 220). Pode pular.</p>
-      <div class="acoes" style="gap:10px"><label class="campo" style="flex:1">Celular<input v-model="tl.cel" type="number" inputmode="numeric" min="0" step="5" :placeholder="'meta ' + META_TELA.celular"></label><label class="campo" style="flex:1">Redes sociais<input v-model="tl.red" type="number" inputmode="numeric" min="0" step="5" :placeholder="'meta ' + META_TELA.redes"></label></div></template>
+      <p class="pz-info">Abra o "Bem-estar digital" do celular e copie os números (ex.: 3h40, 1h30min1s, 1:30 ou 220 minutos). Pode pular.</p>
+      <div class="acoes" style="gap:10px"><label class="campo" style="flex:1">Celular<input v-model="tl.cel" type="text" :placeholder="'meta ' + hm(META_TELA.celular)"></label><label class="campo" style="flex:1">Redes sociais<input v-model="tl.red" type="text" :placeholder="'meta ' + hm(META_TELA.redes)"></label></div></template>
     <DiarioForm v-else-if="['humor','escalas','textos1','textos2'].includes(etapa)" :e="e" :sono-txt="sonoTxt" :parte="etapa"></DiarioForm>
     <template v-else>
       <PlanoCampos :f="f" :dia="amanha" :cfg="cfg" :parte="etapa" :pergunta="etapa==='acordar' ? 'A que horas pretende acordar amanhã?' : ''"></PlanoCampos>

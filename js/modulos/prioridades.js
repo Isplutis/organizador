@@ -18,7 +18,7 @@ export default {
   },
   template: `
   <div class="pr3">
-    <p class="dica">Escolha até 3 atividades de hoje que você não pode deixar passar. As 3 cumpridas: +30 XP de Disciplina; 7 dias seguidos: baú. Não escolher não tira nada.</p>
+    <p class="dica">O app sorteia 3 atividades de hoje (o sorteio fica fixo no dia). Toque para trocar, se quiser. As 3 cumpridas: +30 XP de Disciplina; 7 dias seguidos: baú. Não escolher não tira nada.</p>
     <button v-for="o in lista" :key="o.id" type="button" class="pr3-it" :class="{ on: modelValue.includes(o.id) }" :aria-pressed="String(modelValue.includes(o.id))" @click="alternar(o.id)">
       <span class="pr3-st">{{ modelValue.includes(o.id) ? '★' : '☆' }}</span><span class="pr3-n">{{ o.nome }}</span><small>{{ o.hora }}</small></button>
     <p v-if="!lista.length" class="dica">Nenhuma atividade na Rotina hoje.</p>

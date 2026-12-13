@@ -93,8 +93,11 @@ main { padding: 16px; max-width: 760px; margin: 0 auto; }
 .modal h2 { font-size: 17px; }
 @media (min-width: 600px) { .modal-fundo { align-items: center; } .modal { border-radius: 18px; } }
 
-.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: 92px; z-index: 30; background: #ECEDEA; color: var(--fundo); padding: 12px 16px; border-radius: 12px; font-size: 14px; font-weight: 500; max-width: calc(100% - 32px); }
-@media (min-width: 900px) { .toast { bottom: 24px; } }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); top: calc(12px + env(safe-area-inset-top)); z-index: 30; background: #ECEDEA; color: var(--fundo); padding: 12px 16px; border-radius: 12px; font-size: 14px; font-weight: 500; max-width: calc(100% - 32px); }
+/* v2.6.0: avisos no topo; lembrete (notificação com o app aberto) vira cartão no topo */
+.lembrete-pop { position: fixed; left: 50%; transform: translateX(-50%); top: calc(12px + env(safe-area-inset-top)); z-index: 31; width: min(440px, calc(100% - 24px)); background: #10162A; border: 1px solid var(--ouro-claro, #E8C77A); border-radius: 16px; padding: 12px 14px; box-shadow: 0 10px 30px rgba(0,0,0,.45); display: grid; gap: 6px; }
+.lembrete-pop b { color: var(--ouro-claro, #E8C77A); } .lembrete-pop small { color: var(--suave); }
+.lembrete-pop .acoes { display: flex; gap: 8px; justify-content: flex-end; }
 
 /* ---------- Rotina ---------- */
 .abas-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; background: var(--superficie); border-radius: 10px; padding: 3px; }
@@ -1956,3 +1959,8 @@ main.tela-rotina > section { padding-bottom: 84px; }
 .lv-kt-val input { width: 76px; text-align: right; font: inherit; font-variant-numeric: tabular-nums; color: inherit; background: transparent; border: 0; border-bottom: 1px dashed rgba(255,255,255,.25); padding: 2px 0; }
 .lv-kt-val input.mudou { border-bottom-color: #E3BF6A; color: #E3BF6A; }
 .cfg-chk{cursor:pointer}.cfg-chk input{width:22px;height:22px;accent-color:#D4AF37;margin:0}
+/* v2.6.0: contadores do dia em Saúde › Hoje */
+.sd-cont { display: flex; align-items: center; gap: 8px; padding: 6px 0; }
+.sd-cont + .sd-cont { border-top: 1px solid var(--borda); }
+.sd-cont-n { flex: 1; display: grid; } .sd-cont-n small { color: var(--suave); }
+.sd-cont .btn { min-width: 52px; }

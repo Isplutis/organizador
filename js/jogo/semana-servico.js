@@ -2,7 +2,7 @@
 // Tudo calculado dos registros (sorteios por hash: igual em qualquer aparelho). A semana vai de domingo a sábado.
 // Recompensas entram como bônus no dia em que a meta foi batida (dia já fechado, como os outros bônus).
 import { AREAS, XP } from './config.js';
-import { somaDias } from '../servicos/rotina-servico.js';
+import { somaDias, prioridadesDe } from '../servicos/rotina-servico.js';
 
 function hashNum(t) { let h = 2166136261; for (const c of String(t)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; }
 export const domingoDe = (d) => somaDias(d, -new Date(d + 'T12:00').getDay());
@@ -87,8 +87,9 @@ export const DICAS_PILAR = {
 // ---------- 3 prioridades do dia ----------
 // planos: { dia: { prioridades: [ids de ocorrência] } }
 export function statusPrioridades(dia, planos, d) {
-  const ids = planos?.[dia]?.prioridades || [];
-  if (!ids.length || !d) return { ids, feitas: 0, total: ids.length };
+  if (!d) { const ids = planos?.[dia]?.prioridades || []; return { ids, feitas: 0, total: ids.length }; }
+  const ids = prioridadesDe(planos?.[dia], dia, d.itens.filter((i) => i.rot).map((i) => i.id));
+  if (!ids.length) return { ids, feitas: 0, total: 0 };
   const set = new Set(ids), its = d.itens.filter((i) => set.has(i.id));
   return { ids, feitas: its.filter((i) => i.feito).length, total: ids.length };
 }

@@ -31,6 +31,10 @@ export const SaudeHoje = {
     const agua = computed(() => { const c = r?.calc?.value; if (!c) return null; try { return { l: c.litros(hoje), meta: c.cfgEm(hoje)?.meta || 0 }; } catch { return null; } });
     const sono = computed(() => { const n = noites.value[0]; return n ? { dur: SN.fmtDur(SN.minutosEntre(n.deitou, n.levantou)), q: n.qualidade } : null; });
     const peso = computed(() => { const p = pesos.value[0]; return p ? { kg: p.kg, imc: S.imc(p.kg, cfg.value?.altura) } : null; });
+    // contadores do dia (v2.6.0)
+    const contDb = vivo(async () => (await db.sDia.where('data').equals(hoje).toArray()).filter((x) => !x.excluido), []);
+    const conts = computed(() => Object.entries(S.CONTADORES).map(([k, c]) => ({ k, ...c, v: contDb.value.find((x) => x.tipo === k)?.n || 0 })));
+    async function somar(c, d) { const n = await S.somarDia(c.k, d); if (d > 0) avisar(n >= c.meta ? (n === c.meta ? '✓ ' + c.n + ': meta do dia batida' : c.ico + ' ' + n + ' hoje') : c.ico + ' ' + n + ' de ' + c.meta); }
     const aberta = ref(null), ed = ref(null);
     const pct = (m) => (m.etapas.length ? Math.round(m.etapas.filter((e) => e.feito).length / m.etapas.length * 100) : 0);
     const prox = (m) => m.etapas.find((e) => !e.feito);
@@ -39,7 +43,7 @@ export const SaudeHoje = {
     function editar(m) { ed.value = JSON.parse(JSON.stringify(m)); }
     async function salvar() { if (!ed.value.nome.trim()) return avisar('Dê um nome à missão'); await S.salvarMissao(ed.value); ed.value = null; aberta.value = null; avisar('Missão salva'); }
     async function excluir() { if (await confirmar({ titulo: 'Excluir missão?', texto: ed.value.nome, ok: 'Excluir', perigo: true })) { await db.sMissoes.update(ed.value.id, { excluido: true, atualizadoEm: new Date().toISOString() }); ed.value = null; aberta.value = null; } }
-    return { hoje, missoes, consultas, agua, sono, peso, aberta, ed, pct, prox, tocarEtapa, nova, editar, salvar, excluir, ddmm, fd, num, diasAte, irAba: (k) => emit('aba', k) };
+    return { hoje, conts, somar, missoes, consultas, agua, sono, peso, aberta, ed, pct, prox, tocarEtapa, nova, editar, salvar, excluir, ddmm, fd, num, diasAte, irAba: (k) => emit('aba', k) };
   },
   template: `
   <div class="f3">
@@ -48,6 +52,11 @@ export const SaudeHoje = {
         <button class="sd-num" @click="irAba('agua')"><b>{{ agua ? num(agua.l) + ' / ' + num(agua.meta) + ' L' : '–' }}</b><small>água hoje</small></button>
         <button class="sd-num" @click="irAba('sono')"><b>{{ sono ? sono.dur : '–' }}</b><small>{{ sono && sono.q ? 'última noite · nota ' + sono.q : 'última noite' }}</small></button>
         <button class="sd-num" @click="irAba('corpo')"><b>{{ peso ? num(peso.kg) + ' kg' : '–' }}</b><small>{{ peso && peso.imc ? 'IMC ' + num(peso.imc) : 'peso' }}</small></button></div>
+      <section class="f3-card"><div class="f3-cab"><span class="tj-et">HOJE</span></div>
+        <div v-for="c in conts" :key="c.k" class="sd-cont">
+          <span class="sd-cont-n"><b>{{ c.ico }} {{ c.n }}</b><small>{{ c.v }} de {{ c.meta }} {{ c.un }}{{ c.v >= c.meta ? ' ✓' : '' }}</small></span>
+          <button class="btn-icone" :aria-label="'Desfazer ' + c.n" :disabled="!c.v" @click="somar(c, -1)">↶</button>
+          <button class="btn primario" :aria-label="'Somar ' + c.n" @click="somar(c, 1)">+1</button></div></section>
       <section class="f3-card"><div class="f3-cab"><span class="tj-et">MISSÕES DE SAÚDE</span><button class="fc-link" @click="nova">+ missão</button></div>
         <button v-for="m in missoes" :key="m.id" class="sd-mis" @click="aberta = m">
           <span class="f3-cab"><b>{{ m.ico }} {{ m.nome }}</b><small>{{ m.concluidaEm ? 'concluída ✓' : 'etapa ' + (m.etapas.filter((e) => e.feito).length + 1) + ' de ' + m.etapas.length }}</small></span>

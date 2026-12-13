@@ -6,7 +6,7 @@ let t;
 export function avisar(msg) {
   ui.toast = msg;
   clearTimeout(t);
-  t = setTimeout(() => { ui.toast = ''; }, 2800);
+  t = setTimeout(() => { ui.toast = ''; }, 3500);
 }
 
 // Toque curto x toque longo (0,5 s). Uso: @pointerdown="p.iniciar(()=>longo())" @click="p.clique(()=>curto())"

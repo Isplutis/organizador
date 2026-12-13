@@ -85,6 +85,8 @@ db.version(27).stores({ vPaises: 'id', vViagens: 'id, inicio' });
 db.version(28).stores({ lImersao: 'id, data', lScore: 'id, data' });
 // v29: Trabalho (Fase 11): tarefas e caixa de entrada, planos do dia, horas, distrações e revisão da semana (claros)
 db.version(29).stores({ wTarefas: 'id, status', wPlanos: 'id', wHoras: 'id, data', wDistr: 'id, data', wRevisao: 'id' });
+// v30: contadores diários de Saúde (id = 'AAAA-MM-DD|tipo': fruta, creatina, detox), claros
+db.version(30).stores({ sDia: 'id, data' });
 // IMPORTANTE: novas versões só ACRESCENTAM tabelas/campos. Nada é apagado ao atualizar o app.
 }
 esquema(db); esquema(dbCru);

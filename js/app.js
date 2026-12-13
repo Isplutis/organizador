@@ -24,6 +24,7 @@ import LuaFlutuante from './modulos/lua-flutuante.js';
 import DiaPlano from './modulos/dia-plano.js';
 import DiaRevisao from './modulos/dia-revisao.js';
 import CasaDuplicadas from './modulos/casa-duplicadas.js';
+import AvisosTopo from './modulos/avisos-topo.js';
 import { TelaRefugio, TelaRadio } from './jogo/telas.js';
 import Mapa from './jogo/mapa.js';
 import { Triagem, Reserva } from './jogo/triagem.js';
@@ -86,7 +87,7 @@ const ICONES = {
 };
 
 const App = {
-  components: { Splash, Momentos, NoJogo, Busca, Confirmacao, CronFlutuante, LuaFlutuante, DiaPlano, DiaRevisao, CasaDuplicadas },
+  components: { Splash, Momentos, NoJogo, Busca, Confirmacao, CronFlutuante, LuaFlutuante, DiaPlano, DiaRevisao, CasaDuplicadas, AvisosTopo },
   setup() {
     const rota = (k) => ALIAS[k] || k;
     const inicial = rota(location.hash.slice(1));
@@ -154,6 +155,7 @@ const App = {
         <DiaPlano></DiaPlano>
         <DiaRevisao></DiaRevisao>
         <CasaDuplicadas></CasaDuplicadas>
+        <AvisosTopo @ir="ir"></AvisosTopo>
       </template>
     </div>
     <Busca v-if="buscaAberta" @fechar="buscaAberta=false" @ir="irBusca"></Busca>

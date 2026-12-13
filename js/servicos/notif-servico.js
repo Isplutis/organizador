@@ -13,7 +13,7 @@ import * as EH from './estudos-hub.js';
 import { planoDe, proximoDiaUtil } from './trabalho-servico.js';
 
 export const LEMBRETES = [
-  { k: 'xadrez', n: 'Desafio de xadrez', s: 'só nos dias de xadrez · some se já fez', h: '21:00' },
+  { k: 'xadrez', n: 'Desafio diário de xadrez', s: 'todo dia · chess.com e Duolingo · some se já fez', h: '21:00' },
   { k: 'alemao', n: 'Alemão e Xadrez (22h15)', s: 'se a missão ainda estiver pendente', h: '22:00' },
   { k: 'encerrar', n: 'Encerrar o dia (Trabalho)', s: 'dias úteis · se ainda não planejou amanhã', h: '20:30' },
   { k: 'chamados', n: 'Chamados pendentes', s: 'Chamados do Rádio de hoje ainda abertos', h: '19:00' },
@@ -105,7 +105,7 @@ export async function planejar(cfg) {
   for (const d of dias) {
     if (cfg.viagem && emViagem(d)) continue;
     const eHoje = d === hoje;
-    if (EH.diaDeXadrez(d) && !feitosDesafio.has(d)) add('xadrez', d, 'Desafio de xadrez', 'Hoje é dia de xadrez: o desafio diário ainda está aberto.', 'xadrez');
+    if (!feitosDesafio.has(d)) add('xadrez', d, 'Desafio diário de xadrez', 'chess.com e Duolingo: o desafio de hoje ainda está aberto.', 'xadrez');
     if (!eHoje || !marc.some((m) => DUO_IDS.includes(m.atividadeId) && m.valor === 'f')) add('alemao', d, 'Alemão e Xadrez', 'A missão das 22h15 ainda está pendente.', 'rotina');
     if (tarefasW && DIAUTIL(d) && !planoDe(planos, proximoDiaUtil(d))) add('encerrar', d, 'Encerrar o dia', 'Escolha as 3 missões de amanhã na Oficina antes de dormir.', 'trabalho');
     if (eHoje && jogo.data === hoje && jogo.radioPend > 0) add('chamados', d, 'Chamados no rádio', jogo.radioPend === 1 ? '1 Chamado de hoje ainda está aberto.' : jogo.radioPend + ' Chamados de hoje ainda estão abertos.', 'radio');

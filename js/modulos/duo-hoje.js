@@ -1,5 +1,5 @@
 // "Duolingo de hoje" (v2.5.7): um cartão só, no Refúgio, Alemão, Xadrez e Evolução.
-// Diz se hoje é Alemão ou Xadrez, mostra a ofensiva (editável), marca a lição e, nos dias de xadrez, o Desafio do Seu Tomás.
+// Diz se hoje é Alemão ou Xadrez, mostra a ofensiva (editável), marca a lição e, todo dia, o Desafio do Seu Tomás.
 import { ref, computed } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
 import { avisar, Modal } from '../ui.js';
@@ -38,11 +38,10 @@ export default {
       <span class="dh-ck">{{ feitoHoje ? '✓' : '' }}</span>
       <span class="dh-t"><b>{{ feitoHoje ? 'Lição de hoje feita' : 'Fazer 1 lição de ' + idioma }}</b><small>{{ feitoHoje ? 'ofensiva garantida · amanhã é ' + amanha : noite ? 'não perca os ' + ofen + ' dias: o dia acaba à meia-noite' : 'mantém a ofensiva · amanhã é ' + amanha }}</small></span>
     </button>
-    <button v-if="xadrez" class="dh-l" :class="{ ok: desafioFeito }" :aria-pressed="desafioFeito" @click="alternarDesafio">
+    <button class="dh-l" :class="{ ok: desafioFeito }" :aria-pressed="desafioFeito" @click="alternarDesafio">
       <span class="dh-ck">{{ desafioFeito ? '✓' : '' }}</span>
-      <span class="dh-t"><b>Desafio do Seu Tomás</b><small>{{ desafioFeito ? 'feito hoje' : 'só nos dias de xadrez · 7 seguidos = baú' }}</small></span>
+      <span class="dh-t"><b>Desafio do Seu Tomás</b><small>{{ desafioFeito ? 'feito hoje' : 'chess.com e Duolingo · 7 seguidos = baú' }}</small></span>
     </button>
-    <small v-else class="dh-nota">Desafio do Seu Tomás: próximo dia de xadrez é {{ proxXadrez }}.</small>
     <div v-if="links" class="dh-links"><button class="tj-link" @click="ir(xadrez ? 'xadrez' : 'alemao')">Abrir {{ idioma }} ›</button><span>recorde {{ recorde }}</span></div>
     <Modal v-if="ed !== null" titulo="Editar ofensiva" @fechar="ed = null">
       <label class="campo">Ofensiva atual (como aparece no Duolingo) <input v-model="ed" inputmode="numeric" @keyup.enter="salvarOf"></label>

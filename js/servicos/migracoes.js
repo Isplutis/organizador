@@ -1,6 +1,8 @@
 // Ajustes únicos pedidos pelo Bernardo (07/12/2026). Idempotentes e com ids fixos: rodar de novo, ou em outro aparelho, não duplica nada.
 // Rodam ao abrir o app e depois de cada sincronização (os dados podem chegar do Drive depois).
 import { db, agora } from '../db.js';
+import { ROTINA_2027 } from '../jogo/lore.js';
+import { usarMetasCombinadas } from './pessoal-servico.js';
 
 const ENSAIO = '2026-12-07';
 export const INICIO_2027 = '2027-01-01'; // a jornada de verdade (o que vem antes é ensaio) // Rotina 2027 em ensaio desde esta data (antes valia só a partir de 01/01/2027)
@@ -62,6 +64,29 @@ export async function ajustesUnicos() {
     for (const id of ['r27-duo', 'duolingo']) {
       const a = await db.atividades.get(id);
       if (a && !a.excluido && (!a.jogoNome || /tom[eéá]|partida|frequ[eê]ncia estrangeira/i.test(a.jogoNome))) await db.atividades.update(id, { jogoNome: 'Frequência e tabuleiro', jogoLore: 'Um dia, a frequência estrangeira em alemão; no outro, uma partida com Seu Tomás. Dez minutos que abrem os caminhos do Vale.', atualizadoEm: agora() });
+    }
+    // 12) Pedidos de 13/12 (v2.6.0), valendo a partir de 14/12: trabalho na Rotina (seg a sex 09:30 e 18:30), as 4 refeições todo dia
+    //     e "Comer 3 porções de fruta" (marcada sozinha pelo contador de Saúde). Uma vez por atividade (campo aj1312); excluída por você não volta.
+    {
+      const DESDE = '2026-12-14', W = [1, 2, 3, 4, 5], T = [0, 1, 2, 3, 4, 5, 6];
+      const novas = [
+        ['abrir', W, ['09:30']], ['fechar', W, ['18:30']], ['cafe', T, ['06:50']], ['almoco', T, ['13:00'], 'Almoço'],
+        ['lanche', T, ['16:00'], 'Café da tarde', 'Rancho da tarde', 'Um pedaço de pão e café quente seguram até a noite.'],
+        ['janta', T, ['20:00'], 'Janta', 'Rancho da noite', 'A última refeição do dia, ao pé da fogueira.'],
+        ['fruta', T, [], 'Comer 3 porções de fruta']
+      ];
+      for (const [k, dias, hs, nome, jn, lore] of novas) {
+        const id = 'r27-' + k, base = ROTINA_2027.find((x) => x.k === k), a = await db.atividades.get(id);
+        if (a?.excluido || a?.aj1312 || (k === 'cafe' && a)) continue; // café da manhã: só cria se faltar (o horário pode ser seu)
+        const horarios = Object.fromEntries(dias.map((d) => [d, [...hs]]));
+        const versoes = [...(a?.versoes || []).filter((v) => v.desde < DESDE), { desde: DESDE, horarios }];
+        const jogo = { jogoNome: jn || base?.jn || nome, jogoLore: lore || base?.lore || '', jogoArea: base?.area || 'vigor', noite: base?.noite || '' };
+        if (a) await db.atividades.update(id, { ...(nome ? { nome } : {}), versoes, desativadoEm: null, aj1312: true, atualizadoEm: agora() });
+        else await db.atividades.put({ id, nome: nome || base.nome, tipo: 'fixo', modoHora: base?.modo || 'ate', agua: false, outraPessoa: '', aguaMl: 0,
+          versoes, criadoEm: DESDE, desativadoEm: null, aj1312: true, atualizadoEm: agora(), excluido: false, ...jogo });
+      }
+      // meta nova "3 porções de fruta por dia" para quem já usa as metas combinadas de 2027 (as excluídas não voltam)
+      if (await db.pMetas.get('meta27-enc-duo')) await usarMetasCombinadas();
     }
   } catch (e) { console.error('ajustesUnicos', e); }
 }

@@ -287,7 +287,7 @@ export default {
     const irPlanejar = () => { sessionStorage.setItem('finAba', 'planejar'); emit('ir', 'financas'); };
     // Estudos (Fase 5): desafio diário de xadrez e revisões do caderno lembrados no Turno
     const eDes = vivo(() => db.eDesafio.toArray(), []), eNot = vivo(() => db.eNotas.toArray(), []);
-    const estudoPend = computed(() => { const hj = hoje; return { desafio: EH.diaDeXadrez(hj) && !EH.diasDesafio(eDes.value).has(hj), rev: EH.devidas(eNot.value, hj).length }; });
+    const estudoPend = computed(() => { const hj = hoje; return { desafio: !EH.diasDesafio(eDes.value).has(hj), rev: EH.devidas(eNot.value, hj).length }; });
     const irEstudo = (k) => { if (k === 'rev') sessionStorage.setItem('evoAbrir', 'revisao'); emit('ir', k === 'rev' ? 'evolucao' : 'xadrez'); };
     const casaInfo = vivo(async () => ({ triagem: !!(await db.meta.get('casaTriagem')), tarefas: (await db.casaTarefas.toArray()).filter((t) => !t.excluido).length, reserva: (await db.casaTarefas.toArray()).filter((t) => !t.excluido && t.reserva).length }), { triagem: true, tarefas: 0, reserva: 0 });
     // ---------- Rádio: pendentes (selo na barra de baixo) ----------
@@ -396,7 +396,7 @@ export default {
         </section>
         <section v-if="secao === 'refugio' && especialHoje.length" class="tj-radio tj-esp"><span class="tj-et" style="color:#E2B6C4">HOJE É UM DIA ESPECIAL</span><b v-for="x in especialHoje" :key="x.id" class="tj-esp-t">{{ x.nome }}</b><small>A fogueira está mais alta hoje. Ao fim do dia, um baú garantido.</small></section>
         <section v-if="secao === 'refugio' && (estudoPend.desafio || estudoPend.rev)" class="tj-turno es5-turno"><div class="tj-nv-l"><h3>Também no estudo</h3></div>
-          <button v-if="estudoPend.desafio" class="tj-ms" @click="irEstudo('xadrez')"><span class="tj-ck2"></span><span class="tj-ms-t"><b>Desafio diário de xadrez</b><small>Lances do Seu Tomás · até meia-noite</small></span></button>
+          <button v-if="estudoPend.desafio" class="tj-ms" @click="irEstudo('xadrez')"><span class="tj-ck2"></span><span class="tj-ms-t"><b>Desafio diário de xadrez</b><small>chess.com e Duolingo · até meia-noite</small></span></button>
           <button v-if="estudoPend.rev" class="tj-ms" @click="irEstudo('rev')"><span class="tj-ck2"></span><span class="tj-ms-t"><b>Revisar {{ estudoPend.rev }} pergunta{{ estudoPend.rev > 1 ? 's' : '' }} do caderno</b><small>Arquivo do Farol · repetição espaçada</small></span></button>
         </section>
         <section class="tj-base">
@@ -470,7 +470,7 @@ export default {
             <div class="tj-sm-it" :class="{ ok: semana.desafio.feito >= semana.desafio.alvo }"><span>XP de {{ semana.desafio.nome }} na semana</span><b>{{ semana.desafio.feito }}/{{ semana.desafio.alvo }}</b></div>
             <small>Rende aqui: {{ semana.desafio.dica }}. Cumprir: +100 XP e baú.</small></div>
           <div v-else class="tj-sm-bl"><span class="tj-sm-t">DESAFIO DO PILAR FRACO</span><small>Começa na segunda semana da jornada (precisa de uma semana para comparar).</small></div>
-          <div class="tj-sm-bl"><span class="tj-sm-t">3 PRIORIDADES DE HOJE</span><small v-if="semana.prioridades.total">{{ semana.prioridades.feitas }} de {{ semana.prioridades.total }} feitas{{ semana.prioridades.total === 3 ? ' · as 3: +30 XP de Disciplina' : ' · escolha 3 para valer o bônus' }}</small><small v-else>Escolha no Bom dia (ou em Rotina › Dia) até 3 atividades de hoje. As 3 cumpridas: +30 XP; 7 dias seguidos: baú.</small></div>
+          <div class="tj-sm-bl"><span class="tj-sm-t">3 PRIORIDADES DE HOJE</span><small v-if="semana.prioridades.total">{{ semana.prioridades.feitas }} de {{ semana.prioridades.total }} feitas{{ semana.prioridades.total === 3 ? ' · as 3: +30 XP de Disciplina' : ' · escolha 3 para valer o bônus' }}</small><small v-else>Sem atividades na Rotina hoje para sortear.</small></div>
         </section>
         <RadioGerenciar v-if="radioAba === 'gerenciar'" :chamados="chamados" :aleatorias="aleatorias.length" @ir="$emit('ir', $event)" @migrar="migrarAleatorias"/>
         <ArquivoRadio v-if="radioAba === 'arquivo'"></ArquivoRadio>

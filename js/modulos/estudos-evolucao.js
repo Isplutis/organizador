@@ -47,7 +47,7 @@ export default {
     const desSet = computed(() => H.diasDesafio(desafios.value));
     const desafioHoje = computed(() => desSet.value.has(hoje));
     const seqDes = computed(() => H.sequencia(desSet.value, hoje));
-    const diaX = H.diaDeXadrez(hoje), idiomaHoje = diaX ? 'Xadrez' : 'Alemão'; // desafio só nos dias de xadrez do Duolingo
+    const diaX = H.diaDeXadrez(hoje), idiomaHoje = diaX ? 'Xadrez' : 'Alemão'; // o desafio vale todo dia (v2.6.0)
     const duoHoje = computed(() => duoMarc.value.some((m) => m.data === hoje && (m.valor === 'f' || m.valor === 'o')));
     const lista = computed(() => H.tarefasDoDia(tarefas.value, hoje));
     const nova = reactive({ aberto: false, t: '', trilha: 'pos' });
@@ -208,7 +208,7 @@ export default {
           <select v-model="nova.trilha" aria-label="Trilha"><option v-for="(t, k) in TRILHAS" :key="k" :value="k">{{ t.nome }}</option></select>
           <button class="btn primario" @click="addTarefa">Adicionar</button></div>
         <button v-if="dev.length" class="es5-item" @click="abrirRevisao"><i class="es5-ck" style="--c:#8C9EF0"></i><span><b>Revisar {{ dev.length }} pergunta{{ dev.length > 1 ? 's' : '' }} do caderno</b><small>repetição espaçada · leva poucos minutos</small></span><em class="es5-tag" style="--c:#8C9EF0">REVISÃO</em></button>
-        <div v-if="diaX || desafioHoje" class="es5-item"><button class="es5-ck" :class="{ ok: desafioHoje }" style="--c:#8FC27A" :aria-label="desafioHoje ? 'Desmarcar desafio' : 'Marcar desafio como resolvido'" @click="tocarDesafio">{{ desafioHoje ? '✓' : '' }}</button>
+        <div class="es5-item"><button class="es5-ck" :class="{ ok: desafioHoje }" style="--c:#8FC27A" :aria-label="desafioHoje ? 'Desmarcar desafio' : 'Marcar desafio como resolvido'" @click="tocarDesafio">{{ desafioHoje ? '✓' : '' }}</button>
           <button class="es5-txt" @click="$emit('ir', 'xadrez')"><b :class="{ feito: desafioHoje }">Xadrez · Desafio diário</b><small>{{ seqDes }} dia{{ seqDes === 1 ? '' : 's' }} seguido{{ seqDes === 1 ? '' : 's' }}{{ desafioHoje ? '' : ' · até 23h59' }}</small></button><em class="es5-tag" style="--c:#8FC27A">FIXO</em></div>
         <div class="es5-item"><button class="es5-ck" :class="{ ok: duoHoje }" style="--c:#6FB3C8" :aria-label="duoHoje ? 'Desmarcar Duolingo' : 'Marcar Duolingo'" @click="tocarDuo">{{ duoHoje ? '✓' : '' }}</button>
           <button class="es5-txt" @click="$emit('ir', diaX ? 'xadrez' : 'alemao')"><b :class="{ feito: duoHoje }">{{ idiomaHoje }}</b><small>lição do dia</small></button></div>

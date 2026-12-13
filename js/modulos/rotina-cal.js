@@ -118,10 +118,10 @@ export const RotDia = {
     const modo = ref(localStorage.getItem('rotinaModoDia') || 'lista'); const ir = (m) => { modo.value = m; try { localStorage.setItem('rotinaModoDia', m); } catch { /* ok */ } };
     // 3 prioridades do dia (também no Bom dia)
     const planos = vivo(() => DS.lerPlanos(), {});
-    const prio = computed(() => planos.value?.[r.hoje.value]?.prioridades || []);
+    const ocs = computed(() => (r.calc.value ? r.calc.value.ocorrencias(r.hoje.value) : []));
+    const prio = computed(() => R.prioridadesDe(planos.value?.[r.hoje.value], r.hoje.value, ocs.value.filter((o) => !o.a?.agua).map((o) => o.id)));
     const pr = reactive({ aberto: false, v: [] });
     const abrirPr = () => Object.assign(pr, { aberto: true, v: [...prio.value] });
-    const ocs = computed(() => (r.calc.value ? r.calc.value.ocorrencias(r.hoje.value) : []));
     const feitasPr = computed(() => ocs.value.filter((o) => prio.value.includes(o.id) && r.calc.value.feito(r.calc.value.status(o, r.hoje.value))).length);
     async function salvarPr() { const p = planos.value?.[r.hoje.value] || {}; const { chave, ...resto } = p; await DS.salvarPlano(r.hoje.value, { ...resto, prioridades: pr.v }); pr.aberto = false; avisar(pr.v.length === 3 ? '★ 3 prioridades escolhidas' : 'Prioridades salvas'); }
     return { modo, ir, prio, pr, abrirPr, ocs, feitasPr, salvarPr };

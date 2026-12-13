@@ -4,7 +4,7 @@ import { ref, reactive, watch, computed, onMounted, onUnmounted } from '../../li
 import { vivo } from '../db.js';
 import { avisar } from '../ui.js';
 import * as DS from '../servicos/dia-servico.js';
-import { hojeStr } from '../servicos/rotina-servico.js';
+import { hojeStr, prioridadesDe } from '../servicos/rotina-servico.js';
 import { salvarCompromisso } from '../servicos/extras-servico.js';
 import PlanoCampos from './plano-campos.js';
 import Passos from './passos.js';
@@ -24,7 +24,7 @@ export default {
     function abrir() {
       dia.value = hojeStr(); const p = planos.value?.[dia.value]; const usar = p && !p.dispensado ? p : null;
       previsto.value = !!usar?.previsto; passo.value = 1;
-      Object.assign(f, { acordei: usar?.acordei || agoraHM(), tipo: usar?.tipo || DS.tipoPadrao(cfg.value || DS.CFG_PADRAO, dia.value), pular: [...(usar?.pular || [])], horas: { ...(usar?.horas || {}) }, extras: [], nome: '', hora: '', prio: [...(p?.prioridades || [])] });
+      Object.assign(f, { acordei: usar?.acordei || agoraHM(), tipo: usar?.tipo || DS.tipoPadrao(cfg.value || DS.CFG_PADRAO, dia.value), pular: [...(usar?.pular || [])], horas: { ...(usar?.horas || {}) }, extras: [], nome: '', hora: '', prio: [...prioridadesDe(p, dia.value, ocsHoje.value.filter((o) => !o.a?.agua).map((o) => o.id))] });
       aberto.value = true;
     }
     async function salvar() {
