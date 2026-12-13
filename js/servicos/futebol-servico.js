@@ -7,7 +7,7 @@ import { hojeStr, somaDias } from './rotina-servico.js';
 const BASE = 'https://site.api.espn.com/apis';
 export const LIGAS = [
   { k: 'bra.1', n: 'Brasileirão' }, { k: 'eng.1', n: 'Premier League' }, { k: 'esp.1', n: 'La Liga' }, { k: 'uefa.champions', n: 'Champions League' },
-  { k: 'conmebol.libertadores', n: 'Libertadores' }, { k: 'bra.copa_do_brazil', n: 'Copa do Brasil' }, { k: 'bra.camp.mineiro', n: 'Campeonato Mineiro' }
+  { k: 'conmebol.libertadores', n: 'Libertadores' }, { k: 'conmebol.sudamericana', n: 'Sul-Americana' }, { k: 'bra.copa_do_brazil', n: 'Copa do Brasil' }, { k: 'bra.camp.mineiro', n: 'Campeonato Mineiro' }
 ];
 export const nomeLiga = (k) => LIGAS.find((l) => l.k === k)?.n || k;
 const CFG_PADRAO = { ligas: LIGAS.map((l) => l.k), times: ['7632'] }; // 7632 = Atlético-MG na ESPN
