@@ -1303,3 +1303,26 @@ button.rd-l { cursor: pointer; }
 .lh-prox { margin: 2px 0 0; font-size: 12px; color: #B3AA9C; }
 /* v2.7.0: botão "Lavinia levou" — o principal ocupa a linha toda e os dois secundários dividem a de baixo */
 .lfz-bts { flex-wrap: wrap; } .lfz-bts .lua-btn-g { flex: 1 1 100%; } .lfz-bts .lfz-b-sec { flex: 1 1 0; }
+/* v2.9.0: Futebol · Rádio esportivo do Vale */
+.fut-cab { display: grid; gap: 4px; }
+.fut-lista { display: grid; gap: 8px; }
+.fut-j { display: grid; gap: 6px; padding: 12px 14px; border-radius: 14px; background: rgba(236,230,220,.05); border: 1px solid rgba(236,230,220,.12); }
+.fut-j.fav { border-color: #E2C15A; background: linear-gradient(135deg, rgba(226,193,90,.16), rgba(18,21,26,.9) 70%); }
+.fut-j.vivo .fut-st { color: #F26A5A; font-weight: 700; }
+.fut-lg { font: 600 10px var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--suave); }
+.fut-l { display: flex; align-items: center; gap: 10px; font-size: 15px; }
+.fut-l img { width: 24px; height: 24px; object-fit: contain; }
+.fut-l span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fut-l span.v { font-weight: 700; } .fut-j.fim .fut-l span:not(.v) { color: var(--suave); }
+.fut-l b { font: 700 18px var(--f-mono); min-width: 22px; text-align: right; }
+.fut-rod { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--suave); }
+.fut-onde { color: var(--acento); font-weight: 600; text-decoration: none; }
+.fut-tab { overflow-x: auto; } .fut-tab table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.fut-tab th, .fut-tab td { padding: 6px 4px; text-align: center; border-bottom: 1px solid rgba(236,230,220,.08); }
+.fut-tab th { color: var(--suave); font-weight: 600; font-size: 11px; }
+.fut-tab .fut-tn { text-align: left; white-space: nowrap; } .fut-tab td.fut-tn img { width: 18px; height: 18px; object-fit: contain; vertical-align: middle; margin-right: 6px; }
+.fut-tab tr.fav td { background: rgba(226,193,90,.14); font-weight: 700; }
+.fh { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 16px; background: linear-gradient(135deg, rgba(127,203,155,.16), rgba(18,21,26,.9) 60%); border: 1px solid rgba(127,203,155,.35); }
+.fh-trilho { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -4px; padding: 0 4px 2px; }
+.fh-trilho::-webkit-scrollbar { display: none; }
+.fh-trilho .fut-j { flex: 0 0 86%; scroll-snap-align: start; }

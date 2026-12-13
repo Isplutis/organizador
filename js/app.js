@@ -16,6 +16,7 @@ import CronFlutuante from './modulos/cron-flutuante.js';
 import Lua from './modulos/lua.js';
 import Viagens from './modulos/viagens.js';
 import Trabalho from './modulos/trabalho.js';
+import Futebol from './modulos/futebol.js';
 import Lore from './modulos/lore.js';
 import Momentos from './jogo/momentos.js';
 import Splash from './modulos/splash.js';
@@ -69,6 +70,7 @@ const MODULOS = {
   lua:        { titulo: 'Lua', jogo: 'Canil da Farejadora', comp: Lua }, // pet: passeios, saúde, rotina, vet
   lore:       { titulo: 'Lore', jogo: 'Logbook do batedor', comp: Lore }, // tudo o que foi desbloqueado, para reler
   trabalho:   { titulo: 'Trabalho', jogo: 'Oficina do Posto', comp: Trabalho }, // tarefas, missões do dia, foco, semana
+  futebol:    { titulo: 'Futebol', jogo: 'Rádio esportivo do Vale', comp: Futebol }, // v2.9.0: jogos ao vivo (ESPN), tabelas
   viagens:    { titulo: 'Viagens', jogo: 'Rumo ao mar', comp: Viagens }, // globo, roteiro, mala, orçamento, SOS
   casa:       { titulo: 'Casa', jogo: 'Tarefas do lar', comp: Casa }, // vira Chamados na Fase 2
   financas:   { titulo: 'Finanças', jogo: 'Posto de troca', comp: Financas },
