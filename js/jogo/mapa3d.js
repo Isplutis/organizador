@@ -373,7 +373,7 @@ export async function criarMapa3D(alvoEl, opts = {}) {
     else if (voo) { voo.t = Math.min(1, voo.t + dt / 1.3); const k = voo.t * voo.t * (3 - 2 * voo.t); alvo.lerpVectors(voo.de, voo.para, k); dist = voo.d0 + (voo.d1 - voo.d0) * k; if (voo.t === 1) voo = null; }
     if (Math.abs(M.frente - M.frenteAlvo) > .05) { M.frente += (M.frenteAlvo - M.frente) * Math.min(1, dt * 1.1); posNevoas(); }
     M.matT.uniforms.t.value = s; if (M.matA) M.matA.uniforms.t.value = s;
-    if (!reduzir) {
+    { // vida do cenário: roda mesmo com "reduzir movimento" (é lenta); só o sobrevoo respeita a preferência
       M.nevoas.forEach((n) => { n.userData.x += n.userData.v * dt; if (Math.abs(n.userData.x) > TAM / 2) n.userData.x *= -1; n.position.x = n.userData.x; });
       const C = M.C, p = M.part.geometry.attributes.position;
       if (M.part.visible) { for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i);

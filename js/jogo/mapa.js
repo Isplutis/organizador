@@ -101,13 +101,18 @@ export default {
       if (clima.value.txt) l.push('Céu de agora: ' + clima.value.txt.toLowerCase());
       if (v?.radio && regMapa.value === (p?.regiao ?? 0)) l.push(v.radio);
       l.push(REGIOES_LORE[regMapa.value]);
-      return l.join('   ///   ');
+      return l;
     });
+    // com "reduzir movimento" ligado no sistema (comum no Windows), a faixa não rola: troca de linha a cada 6 s
+    const semRolar = matchMedia('(prefers-reduced-motion: reduce)').matches, linhaR = ref(0);
+    const tLinha = semRolar ? setInterval(() => { linhaR.value++; }, 6000) : 0;
+    onBeforeUnmount(() => clearInterval(tLinha));
+    const radioTxt = computed(() => (semRolar ? radio.value[linhaR.value % radio.value.length] : radio.value.join('   ///   ')));
     const toqueInfo = computed(() => { const t = toque.value; if (!t) return null; const nv = t.st === 'nevoa';
       return { et: nv ? 'SOB A NÉVOA' : t.st === 'atual' ? 'VOCÊ ESTÁ AQUI' : 'POSTO ALCANÇADO', nome: nv ? 'Posto ' + (t.i + 1) : NOMES_POSTOS[regMapa.value][t.i],
         txt: nv ? 'O rádio não pega nada daqui. Só se revela quando você chegar.' : '', img: nv ? null : 'img/postos/p' + (regMapa.value * 10 + t.i) + '.webp' }; });
     return { regMapa, E, jogo, P, postos, sel, info, regioes, faixa, noVale, MORAL, estrada, corReg, nomeReg: computed(() => REGIOES[regMapa.value]),
-      modo, caixa, agulha, pronto, falhou, cheia, intro, aviso, toqueInfo, toque, horaAuto, hora, clima, nivel, recursos, radio, regVer,
+      modo, caixa, agulha, pronto, falhou, cheia, intro, aviso, toqueInfo, toque, horaAuto, hora, clima, nivel, recursos, radioTxt, semRolar, regVer,
       trocarModo, trocarHora, verRegiao, focarAtual, lerDiario, pularIntro: () => mapa?.pularIntro() };
   },
   template: `
@@ -141,7 +146,7 @@ export default {
         <button class="m3d-x" aria-label="Fechar" @click="toque = null">×</button>
       </div>
       <div class="m3d-aviso" :class="{ on: aviso }" aria-live="assertive">{{ aviso }}</div>
-      <div class="m3d-radio esc"><b>● AO VIVO</b><div><span>{{ radio }}</span></div></div>
+      <div class="m3d-radio esc" :class="{ parado: semRolar }"><b>● AO VIVO</b><div><span>{{ radioTxt }}</span></div></div>
       <div class="m3d-acoes esc">
         <button @click="trocarHora">{{ horaAuto ? 'Hora real' : hora }}</button>
         <button @click="focarAtual">Posto atual</button>
