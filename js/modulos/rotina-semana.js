@@ -108,10 +108,11 @@ export default {
       if (!sl.length) return null;
       // força maior (☂) nos horários que faltavam: saem da meta do dia e não ficam pendentes
       const justos = sl.filter((o) => o.st === 'j');
-      const feitos = sl.filter((o) => o.st === 'f' || o.st === 'o').length, pend = sl.filter((o) => o.st !== 'f' && o.st !== 'o' && o.st !== 'j');
+      // v2.19.2: feitos = passeios registrados no dia; previstos = meta do dia (padrão ou exceção do dia da semana)
+      const feitos = passeiosDia.value.length, pend = sl.filter((o) => o.st !== 'f' && o.st !== 'o' && o.st !== 'j');
       const prox = pend[0]?.hora || '', dn = new Date(), agoraHM = String(dn.getHours()).padStart(2, '0') + ':' + String(dn.getMinutes()).padStart(2, '0');
       const forca = justos.length ? { n: justos.length, motivo: c.value.motivoDe(justos[0].id), ocs: justos } : null;
-      return { k: 'lua-passeio-fixo', h: prox || sl[sl.length - 1].hora || '23:59', passeio: { meta: sl.length - justos.length, feitos, prox, forca, atrasado: !!prox && sel.value === r.hoje.value && prox < agoraHM, min: passeiosDia.value.reduce((a, x) => a + (x.min || 0), 0) } };
+      return { k: 'lua-passeio-fixo', h: prox || sl[sl.length - 1].hora || '23:59', passeio: { meta: LU.metaPasseio(luaCfg.value, sel.value).meta, feitos, prox, forca, atrasado: !!prox && sel.value === r.hoje.value && prox < agoraHM, min: passeiosDia.value.reduce((a, x) => a + (x.min || 0), 0) } };
     });
     const passeiosComp = computed(() => passeiosDia.value.map((x) => ({ k: 'lua-pr-' + x.id, hora: x.inicio || '', titulo: `🐾 Passeio · ${x.min || 0} min${x.xixi ? ' 💧' : ''}${x.coco ? ' 💩' : ''}`, sub: (x.quem && x.quem !== 'Eu' ? x.quem + ' levou' : 'eu levei') + (x.obs ? ' · ' + x.obs : ''), feito: true, podeFeito: false, lua: true, pas: true })));
     function irPasseio() { if (!editavel.value) return avisar('Só hoje e ontem podem ser alterados'); sessionStorage.setItem('luaPasseioRotina', sel.value); location.hash = 'lua'; }
@@ -235,8 +236,8 @@ export default {
         l.push({ k, a, os, cor: R.corDe(a), hora, per: perDe(hora), num, meta, un, ok, sub, atrasada, falhou: !ok && os.some((o) => o.st === 'n'), justo: !!justos && !total, cont });
       }
       const pi = passeioIt.value;
-      if (pi) { const ps = pi.passeio; l.push({ k: 'passeio', a: { id: LU.ATIV_PASSEIO, nome: 'Passeios da Lua' }, cor: R.corDe({ id: LU.ATIV_PASSEIO }), hora: '', per: 'dia', num: ps.feitos, meta: ps.meta, un: 'passeios',
-        ok: ps.feitos >= ps.meta && !ps.forca, sub: (ps.forca ? '☂ força maior' : 'toque para registrar') + (ofensivas.value[LU.ATIV_PASSEIO] > 1 ? ' · ' + ofensivas.value[LU.ATIV_PASSEIO] + ' dias seguidos' : ''), passeio: pi }); }
+      if (pi) { const ps = pi.passeio; l.push({ k: 'passeio', a: { id: LU.ATIV_PASSEIO, nome: 'Passeios da Lua' }, cor: R.corDe({ id: LU.ATIV_PASSEIO }), hora: '', per: 'dia', num: ps.feitos, meta: ps.meta, un: '',
+        ok: ps.feitos >= ps.meta && !ps.forca, sub: ps.feitos + (ps.feitos === 1 ? ' feito' : ' feitos') + ' · ' + ps.meta + ' previstos' + (ps.forca ? ' · ☂ força maior' : '') + (ofensivas.value[LU.ATIV_PASSEIO] > 1 ? ' · ' + ofensivas.value[LU.ATIV_PASSEIO] + ' dias seguidos' : ''), passeio: pi }); }
       return l;
     });
     // lembretes e compromissos (não contam no %) ficam como linhas no período do horário deles
