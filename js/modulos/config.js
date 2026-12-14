@@ -13,7 +13,7 @@ import { somLigado, ligarSom } from '../jogo/sons.js';
 import { inscrito as notifInscrito } from '../servicos/notif-servico.js';
 import { sync, conectar, resolverPrimeira, desconectar, sincronizar, carregarLogin, ID_FIXO } from '../sync.js';
 
-export const VERSAO = '2.21.0';
+export const VERSAO = '2.22.0';
 
 export default {
   components: { Modal, Notificacoes, AjCab },

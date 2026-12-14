@@ -605,7 +605,7 @@ export default {
       <header class="tl-cab"><button class="tl-voltar" @click="fecharTela">‹ Voltar</button>
         <div class="tl-rec"><span v-for="r in recursos" :key="r.n" :title="r.n"><i :style="{ background: r.cor }"></i>{{ r.v }}</span></div></header>
       <Refugio v-if="tela === 'refugio'" :E="E"/>
-      <Mercador v-else :E="E" :livro="livro" :jogo="jogo"/>
+      <Mercador v-else :E="E" :livro="livro"/>
     </div>
     <Modal v-if="org" titulo="Organizar o Refúgio" @fechar="org = false">
       <p class="dica">Mude a ordem com as setas e desligue o que não quer ver. A área continua na Mochila.</p>

@@ -8,6 +8,9 @@ import { versaoEm } from './rotina-servico.js';
 const ENSAIO = '2026-12-07';
 export const INICIO_2027 = '2027-01-01'; // a jornada de verdade (o que vem antes é ensaio) // Rotina 2027 em ensaio desde esta data (antes valia só a partir de 01/01/2027)
 
+const REAIS_PADRAO = [['rp-doce', 'Açaí, sorvete ou doce favorito', 150], ['rp-game', '1 h de videogame num dia de semana', 120], ['rp-lua', 'Petisco ou brinquedo novo para a Lua', 300],
+  ['rp-delivery', 'Delivery (pizza, hambúrguer)', 700], ['rp-cinema', 'Cinema a dois', 800], ['rp-galo-bar', 'Jogo do Galo num bar', 600], ['rp-jogo-livro', 'Jogo ou livro novo', 2500],
+  ['rp-jantar', 'Jantar especial com a Lavinia', 3000], ['rp-galo-arena', 'Ingresso para jogo do Galo na Arena MRV', 3500], ['rp-roupa', 'Tênis ou roupa nova', 8000], ['rp-viagem', 'Fim de semana fora', 12000]];
 export async function ajustesUnicos() {
   try {
     // 1) Rotina 2027 começa já: atividades r27-* que começavam em 01/01/2027 passam a valer desde 07/12 (as de entrada gradual mantêm a data delas)
@@ -115,5 +118,10 @@ export async function ajustesUnicos() {
       await juntar('r27-lixo', ['r27-separarlixo'], 'Lixo', 'Lixo da ronda');
       // "500 ml ao acordar" entra no contador de Água
       for (const id of ['r27-agua', 'beber-500-acordar']) { const ag = await db.atividades.get(id); if (ag && !ag.excluido && !ag.desativadoEm) await db.atividades.update(id, { desativadoEm: DESDE, atualizadoEm: agora() }); } }
+    // 14/12 (v2.22.0): recompensas reais combinadas com o Bernardo; ids fixos, então cada uma entra uma vez só
+    // (apagar uma no Mercador vale para sempre: fica marcada como excluída e não volta)
+    { const m = (await db.meta.get('jogoMercador')) || { chave: 'jogoMercador', reais: [] }, ids = new Set((m.reais || []).map((r) => r.id));
+      const novas = REAIS_PADRAO.filter(([id]) => !ids.has(id)).map(([id, nome, preco]) => ({ id, nome, valor: 0, preco, excluido: false }));
+      if (novas.length) await db.meta.put({ ...m, chave: 'jogoMercador', reais: [...(m.reais || []), ...novas], atualizadoEm: agora() }); }
   } catch (e) { console.error('ajustesUnicos', e); }
 }

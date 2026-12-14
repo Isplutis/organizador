@@ -50,7 +50,6 @@ export function custoConserto(E, k) {
   const of = E.estruturas.oficina, nOf = of.danificada ? 0 : of.nivel;
   return Math.round(CUSTO_NIVEL[st.nivel - 1] * CONSERTO * (1 - EFEITO.oficina[nOf]));
 }
-export const podePagar = (E, recursos) => Object.entries(recursos).every(([r, v]) => (E.recursos[r] || 0) >= v);
 
 // Estado ao vivo. Recalcula quando qualquer registro muda.
 // calcExterno: o computed criarCalc que a tela já tem (evita carregar tudo de novo)
@@ -197,9 +196,6 @@ export async function limparDuplicadasLua() {
 }
 
 // ---------- Mercador ----------
-export const itensComprados = (livro) => new Set(livro.filter((l) => !l.excluido && l.tipo === 'gasto' && l.item).map((l) => l.item));
-export const comprarItem = (item) => gastar(item.preco, 'Mercador: ' + item.nome, item.id);
-export const equiparTitulo = (nome) => salvarJogo({ titulo: nome });
 // paga um total em recursos tirando primeiro dos que você tem mais (null se não der)
 export function custoTotal(E, total) {
   const soma = Object.values(E.recursos).reduce((a, b) => a + b, 0); if (soma < total) return null;

@@ -18,14 +18,12 @@ const T = {
   pos: [
     ['📘', '#F2A24A', 'Manuais do Instituto', '2 semanas seguidas (domingo a sábado) com 5 h de Pós destravam o último posto de cada região.'],
     ['📓', '#B49BE0', 'Aula concluída', 'Cada aula rende +10 XP e Conhecimento; a cada 10, um baú e um fragmento do Arquivo do Farol.'],
-    ['🏛', '#C9A27A', 'Disciplina aprovada', 'Prova lançada e nota 60%+ liberam a Sala do Arquivo no Refúgio (mais Conhecimento por aula concluída).'],
     ['🎓', '#F2C14A', 'Diploma', 'Concluir a Pós libera o troféu "Diploma" e tira a trava da Pós do jogo.']
   ],
   cursos: [
     ['🤖', '#8C9EF0', 'Cursos de IA e dados', 'Cada nível consertado na máquina pensante do porão libera um poder (moral prevista, alertas…).'],
     ['📓', '#B49BE0', 'Aula concluída', 'Igual à Pós: XP, Conhecimento e, a cada 10 aulas, um fragmento do Arquivo do Farol.'],
-    ['⏱', '#F2A24A', 'Cronômetro', 'O tempo do cronômetro do curso entra na semana e marca a Rotina do curso.'],
-    ['📣', '#E0A458', 'Cursos de marketing', 'Com uma aula feita, os comerciantes trazem itens novos ao Mercador.']
+    ['⏱', '#F2A24A', 'Cronômetro', 'O tempo do cronômetro do curso entra na semana e marca a Rotina do curso.']
   ],
   alemao: [
     ['📻', '#6FB3C8', 'Trechos em alemão', 'Em 2 postos de cada região (diferentes em cada uma; o Mapa mostra quais): decifre 4 de 5 trechos para seguir viagem.'],
@@ -67,7 +65,6 @@ T.treino = [
   ['💪', '#6FB3C8', 'Treino registrado', '+40 XP e +20 Água (pilar Vigor); cumpre os Chamados do futebol e do treino em casa quando estão no rádio.'],
   ['🎁', '#F2A24A', 'Semana com 3 treinos', 'Baú. Semana com 150 min: +5 de moral no domingo seguinte.'],
   ['🏆', '#8FC27A', 'Troféus', '"Doze treinos", "Quarenta treinos" e "Pulmão de serra" (80).'],
-  ['🏗', '#C9A27A', 'Campo de treino', 'Estrutura do Refúgio: cada treino rende 10/20/30% a mais de XP e Água.']
 ];
 T.compras = [
   ['🧺', '#E6B85A', 'Zerado reposto em até 3 dias', '+10 XP de Engenho e +2 Sucata por item.'],

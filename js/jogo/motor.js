@@ -93,7 +93,7 @@ export function simular(dias, livro = [], opcoes = {}) {
       st.nivel++; ev(l.data, 'construcao', `${ESTRUTURAS[l.estrutura].nome} nível ${st.nivel}`);
     } else if (l.tipo === 'consertar' && ESTRUTURAS[l.estrutura]) {
       const st = E.estruturas[l.estrutura]; if (!st.danificada) return;
-      ganhar('sucata', -Math.round(CUSTO_NIVEL[st.nivel - 1] * CONSERTO * (1 - ef('oficina'))));
+      ganhar('sucata', -Math.round(CUSTO_NIVEL[st.nivel - 1] * CONSERTO));
       st.danificada = false; ev(l.data, 'conserto', `${ESTRUTURAS[l.estrutura].nome} consertada`);
     }
   };
@@ -120,18 +120,12 @@ export function simular(dias, livro = [], opcoes = {}) {
       if (!i.feito) continue;
       const area = AREAS[i.area] ? i.area : 'disciplina', rec = AREAS[area].recurso;
       let x = i.xp ?? (i.chamado ? XP.chamado[i.chamado] * (i.urgente ? XP.urgente : 1) : XP.rotina);
-      if (area === 'foco') x *= 1 + ef('biblioteca');
       if (area === 'foco' && evDia === 'sinal') x *= 2; // Sinal fraco
-      if (i.treino) x *= 1 + ef('campo');
       let r = i.rec ?? (i.chamado ? REC.chamado[i.chamado] : i.passeio ? REC.passeio : REC.rotina);
-      if (rec === 'comida') r *= 1 + ef('horta');
-      if (rec === 'agua') r *= 1 + ef('filtro');
       if (area === 'vigor' && evDia === 'tempestade') r *= 2; // Tempestade de cinzas
-      if (String(i.id).startsWith('aula|')) r *= 1 + ef('arquivo');
-      if (i.treino) r *= 1 + ef('campo');
       x = Math.round(x); r = Math.round(r);
       xpDia += x; E.atributos[area] += x; ganhar(rec, r); areaDia[area] = (areaDia[area] || 0) + x;
-      const chance = i.bau ? 1 : i.chamado ? BAU[i.chamado] : i.passeio ? BAU.passeio + ef('canil') : BAU.rotina;
+      const chance = i.bau ? 1 : i.chamado ? BAU[i.chamado] : i.passeio ? BAU.passeio : BAU.rotina;
       if (sorte('bau|' + i.id) < chance) {
         const s2 = sorte('conteudo|' + i.id), tipo = s2 < 0.7 ? 'recursos' : s2 < 0.95 ? 'item' : 'lore';
         const recB = RECURSOS[Math.floor(sorte('rec|' + i.id) * RECURSOS.length)];

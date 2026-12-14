@@ -23,29 +23,18 @@ export const faixaMoral = (m) => (m == null ? null : m >= MORAL.firme ? 'firme' 
 export const NEGOC = { dia: 1, semana: 4, trocar: 10, adiar: 20, radio2: 2, radio4: 3, bonusFirmeMax: 3 };
 export const FALHA = { rapido: { perda: 10, dano: 0 }, medio: { perda: 20, dano: 0.25 }, grande: { perda: 40, dano: 1 }, urgente: 2 };
 
-export const ESTRUTURAS = {
-  horta: { nome: 'Horta', custo: ['comida', 'agua'] },
-  filtro: { nome: 'Filtro de água', custo: ['agua', 'sucata'] },
+export const ESTRUTURAS = { // v2.22.0: só as estruturas com efeito que se sente na rotina
   gerador: { nome: 'Gerador', custo: ['sucata', 'combustivel'] },
   enfermaria: { nome: 'Enfermaria', custo: ['agua', 'conhecimento'] },
-  oficina: { nome: 'Oficina', custo: ['sucata', 'conhecimento'] },
   radio: { nome: 'Rádio', custo: ['sucata', 'conhecimento'] },
-  biblioteca: { nome: 'Biblioteca', custo: ['conhecimento', 'comida'] },
-  canil: { nome: 'Canil da Lua', custo: ['laco', 'sucata'] },
-  muralha: { nome: 'Muralha', custo: ['sucata', 'comida'] },
-  campo: { nome: 'Campo de treino', custo: ['agua', 'sucata'] }, // Fase 7: cada treino rende mais
-  arquivo: { nome: 'Sala do Arquivo', custo: ['conhecimento', 'sucata'], requer: 'disciplina' } // Fase 6: liberada por disciplina da Pós aprovada (60%+)
+  muralha: { nome: 'Muralha', custo: ['sucata', 'comida'] }
 };
 export const CUSTO_NIVEL = [60, 150, 300];
 // Fase 7: com a ficha médica completa (Saúde › Médico), a Enfermaria custa 25% menos
 export const custoEstrutura = (E, k, n) => Math.round(CUSTO_NIVEL[n] * (k === 'enfermaria' && E?.fichaCompleta ? 0.75 : 1));               // de cada um dos dois recursos
 export const CONSERTO = 0.3;                              // fração do custo do nível, em Sucata
 // Efeitos por nível (índice 0 = sem a estrutura)
-export const EFEITO = {
-  horta: [0, 0.1, 0.2, 0.3], filtro: [0, 0.1, 0.2, 0.3], biblioteca: [0, 0.1, 0.2, 0.3],
-  enfermaria: [0, 0.25, 0.35, 0.5], oficina: [0, 0.25, 0.5, 0.75], canil: [0, 0.02, 0.04, 0.06],
-  muralha: [0, 1, 1, 2], gerador: [0, 1, 2, 3], arquivo: [0, 0.5, 1, 1.5], campo: [0, 0.1, 0.2, 0.3]
-};
+export const EFEITO = { enfermaria: [0, 0.25, 0.35, 0.5], muralha: [0, 1, 1, 2], gerador: [0, 1, 2, 3] };
 
 export const REGIOES = ['O Vale', 'Rodovia Morta', 'Cidade Afundada', 'Floresta Silenciosa', 'O Hospital', 'Zona Ferrugem', 'Metrô', 'Deserto de Vidro', 'Porto Cinza', 'Serra do Sinal'];
 export const POSTOS_VALE = ['A Torre', 'Fogueira do Lago', 'Barco Afundado', 'Posto de Gasolina', 'Ponte Quebrada', 'Celeiro Queimado', 'Antena de Rádio', 'A Capela', 'Túnel da Serra', 'Passagem do Norte'];
@@ -109,48 +98,18 @@ export const TOME_REGIAO = (r) => (r < 3 ? ['m1', 'm1', 'm1'] : r < 6 ? ['m1', '
 
 // ---------- Refúgio: lore e descrição dos efeitos ----------
 export const ESTRUTURA_INFO = {
-  campo: { lore: 'Um terreno limpo atrás da torre, com troncos para levantar e cordas para pular. A milícia treina aqui.', efeito: (n) => `+${[0, 10, 20, 30][n]}% de XP e Água por treino` },
-  arquivo: { lore: 'Prateleiras com os manuais do Instituto que você já domina. Só abre para quem passou na prova.', efeito: (n) => `+${[0, 50, 100, 150][n]}% de Conhecimento por aula concluída` },
-  horta: { lore: 'Terra boa ao pé da torre. O que nasce aqui não precisa ser saqueado.', efeito: (n) => `+${[0, 10, 20, 30][n]}% de Comida` },
-  filtro: { lore: 'Areia, carvão e paciência: água limpa todo dia.', efeito: (n) => `+${[0, 10, 20, 30][n]}% de Água` },
   gerador: { lore: 'Um motor velho que ainda gira. Energia é tempo livre.', efeito: (n) => `+${n} dia(s) de descanso extra por mês` },
   enfermaria: { lore: 'Gaze, álcool e remédios contados. Ninguém fica para trás.', efeito: (n) => `−${[0, 25, 35, 50][n]}% nas perdas quando os Ocos chegam` },
-  oficina: { lore: 'Ferramentas no lugar certo consertam o que os Ocos quebram.', efeito: (n) => `consertos ${[0, 25, 50, 75][n]}% mais baratos` },
   radio: { lore: 'Mais alcance, mais vozes, mais acordos com os outros refúgios.', efeito: (n) => (n >= 3 ? '3 negociações de Chamado por dia' : n >= 2 ? '2 negociações de Chamado por dia' : 'antena montada (nível 2 libera mais negociações)') },
-  biblioteca: { lore: 'Livros salvos da cidade. Cada um ensina algo que o mundo esqueceu.', efeito: (n) => `+${[0, 10, 20, 30][n]}% de XP de Foco` },
-  canil: { lore: 'Um canto quente para a Lua. Farejadora descansada acha mais coisas.', efeito: (n) => `+${[0, 2, 4, 6][n]} pontos de chance de baú nos passeios` },
   muralha: { lore: 'Tábuas, sucata e arame. Os Ocos batem e voltam.', efeito: (n) => `segura ${[0, 1, 1, 2][n]} dano(s) por semana` }
 };
 
-// ---------- Mercador: itens simbólicos ----------
-export const MERCADOR = [
-  { id: 't-batedor', tipo: 'titulo', nome: 'Batedor do Vale', preco: {}, lore: 'Quem sai primeiro e volta por último.' },
-  { id: 't-insone', tipo: 'titulo', nome: 'Insone', preco: { conhecimento: 25 }, lore: 'Lê à luz de vela quando todos dormem.' },
-  { id: 't-fogueira', tipo: 'titulo', nome: 'Guardião da Fogueira', preco: { laco: 40 }, lore: 'O fogo nunca apagou no seu turno.' },
-  { id: 't-mecanico', tipo: 'titulo', nome: 'Mecânico de Rádio', preco: { sucata: 40 }, lore: 'Todo chiado tem conserto.' },
-  { id: 't-leitor', tipo: 'titulo', nome: 'Leitor das Ruínas', preco: { conhecimento: 50 }, lore: 'Entende os manuais de antes da Queda.' },
-  { id: 't-serra', tipo: 'titulo', nome: 'Corredor da Serra', preco: { agua: 50 }, lore: 'Sobe a trilha sem parar para respirar.' },
-  { id: 't-negociante', tipo: 'titulo', nome: 'Negociante do Posto', preco: { combustivel: 60 }, lore: 'Ninguém sai perdendo numa troca com você.' },
-  { id: 'l-coleira', tipo: 'lua', nome: 'Coleira de couro para a Lua', preco: { laco: 40 }, lore: 'Com a plaquinha "LUA MARIA" polida.' },
-  { id: 'l-cobertor', tipo: 'lua', nome: 'Cobertor de lã para a Lua', preco: { laco: 30, sucata: 10 }, lore: 'As noites na torre são frias.' },
-  { id: 'l-osso', tipo: 'lua', nome: 'Osso de verdade', preco: { comida: 25 }, lore: 'Ela vai enterrar no canto da horta.' },
-  { id: 'e-lanterna', tipo: 'equip', nome: 'Lanterna do batedor', preco: { combustivel: 45 }, lore: 'Luz curta e baixa, para não chamar os Ocos.' },
-  { id: 'e-mochila', tipo: 'equip', nome: 'Mochila reforçada', preco: { sucata: 60 }, lore: 'Cabe o mapa, o cantil e a ração da Lua.' },
-  { id: 'e-binoculo', tipo: 'equip', nome: 'Binóculo da torre', preco: { conhecimento: 30, sucata: 30 }, lore: 'Dá para ver a Névoa chegando.' },
-  // trazidos pelos comerciantes quando você estuda marketing (curso de tráfego/marketing com pelo menos uma aula feita)
-  { id: 'm-megafone', tipo: 'equip', nome: 'Megafone do pregoeiro', preco: { combustivel: 40, sucata: 20 }, lore: 'Os comerciantes ouvem de longe que o Refúgio está aberto.', requer: 'marketing' },
-  { id: 'm-placa', tipo: 'equip', nome: 'Placa pintada do Refúgio', preco: { sucata: 35, laco: 15 }, lore: 'Letras grandes na estrada: "TROCAS AQUI".', requer: 'marketing' },
-  { id: 'm-t-pregoeiro', tipo: 'titulo', nome: 'Pregoeiro do Posto', preco: { combustivel: 70 }, lore: 'Sabe vender até chuva no deserto de vidro.', requer: 'marketing' }
-];
-// Comerciante viajante (Evento da semana): item exclusivo só nessas semanas
-MERCADOR.push({ id: 'e-mapa-velho', tipo: 'equip', nome: 'Mapa rabiscado do comerciante', preco: { combustivel: 40, sucata: 20 }, lore: 'Comprado de um viajante que nunca diz de onde vem.', evento: 'comerciante' });
 // Títulos de nível (v2.1): a cada 10 níveis, um título novo (aparece na Ficha e no momento do marco)
 export const TITULOS_NIVEL = { 10: 'Rastreador', 20: 'Guia de estrada', 30: 'Batedor veterano', 40: 'Mestre de travessia', 50: 'Sentinela da Névoa', 60: 'Guardião de rotas', 70: 'Lenda do rádio', 80: 'Voz do Farol', 90: 'Lanterna da serra', 100: 'Aquele que chegou' };
 export const tituloNivel = (n) => { let t = 'Sobrevivente'; for (const k of Object.keys(TITULOS_NIVEL).map(Number).sort((a, b) => a - b)) if (n >= k) t = TITULOS_NIVEL[k]; return t; };
 export const MERCADOR_CARO = 1.25; // limite de gasto estourado em Finanças no mês: Mercador 25% mais caro até o mês virar
-export const TIPOS_MERCADOR = { titulo: 'Títulos', lua: 'Para a Lua', equip: 'Equipamento' };
-// recompensas reais: preço em recursos (qualquer tipo); referência R$ 1 ≈ 2 recursos
-export const REAL_POR_REAL = 2;
+// recompensas reais: preço em recursos (qualquer tipo); referência R$ 1 ≈ 8 recursos (~1 dia de jogo = 120)
+export const REAL_POR_REAL = 8;
 
 // v2.4 (07/12): cada região tem o próprio ritmo — dias por posto (35 por região) e travas do alemão em postos diferentes.
 // O último posto de cada região continua sendo a passagem (mapa do Seu Tomás + Pós em dia + transmissão decifrada), porque é ele que abre a próxima zona.
