@@ -95,6 +95,13 @@ export default {
     watch(() => P.value && globalDe(), (g, a) => { if (a == null && g != null) nextTick(abrir3D); else if (mapa && g !== a) { mapa.mostrar(dadosMapa()); chegada(); } });
     onMounted(() => nextTick(() => { medirTela(); abrir3D(); }));
     onBeforeUnmount(() => { fechar3D(); clearTimeout(tAviso); });
+    // arrastar a gaveta para os lados troca de posto e a câmera acompanha a trilha
+    let gx = null, arrastou = false;
+    const passar = (d) => { const n = Math.max(0, Math.min(9, (sel.value ?? 0) + d)); if (n === sel.value) return; sel.value = n; mapa?.trilha(n); };
+    const gavIni = (e) => { gx = gaveta.value === 'regioes' ? null : [e.clientX, e.clientY]; arrastou = false; };
+    const gavFim = (e) => { if (!gx) return; const dx = e.clientX - gx[0], dy = e.clientY - gx[1]; gx = null;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) { arrastou = true; passar(dx < 0 ? 1 : -1); } };
+    const gavCab = () => { if (arrastou) { arrastou = false; return; } gaveta.value = gaveta.value ? '' : 'posto'; };
     const focarAtual = () => { sel.value = Math.min(9, atual.value); gaveta.value = ''; mapa?.trilha(); };
     const lerDiario = () => { cheia.value = false; nextTick(() => document.querySelector('.mp-info')?.scrollIntoView({ behavior: 'smooth' })); };
     const nivel = computed(() => E.value?.nivel || null);
@@ -118,7 +125,7 @@ export default {
         txt: nv ? 'O rádio não pega nada daqui. Só se revela quando você chegar.' : '', img: nv ? null : 'img/postos/p' + (regMapa.value * 10 + t.i) + '.webp' }; });
     return { regMapa, E, jogo, P, postos, sel, info, regioes, faixa, noVale, MORAL, estrada, corReg, nomeReg: computed(() => REGIOES[regMapa.value]),
       gaveta, alturaTela, modo, caixa, agulha, pronto, falhou, cheia, intro, aviso, toqueInfo, toque, horaAuto, hora, clima, nivel, recursos, radioTxt, semRolar, regVer,
-      trocarModo, trocarHora, verRegiao, focarAtual, lerDiario, pularIntro: () => mapa?.pularIntro() };
+      trocarModo, trocarHora, verRegiao, focarAtual, passar, gavIni, gavFim, gavCab, lerDiario, pularIntro: () => mapa?.pularIntro() };
   },
   template: `
   <section class="mp">
@@ -144,8 +151,10 @@ export default {
       </div>
       <div class="m3d-aviso" :class="{ on: aviso }" aria-live="assertive">{{ aviso }}</div>
       <div v-show="!gaveta" class="m3d-radio esc" :class="{ parado: semRolar }"><b>● AO VIVO</b><div><span>{{ radioTxt }}</span></div></div>
-      <section class="m3d-gav esc" :class="{ aberta: !!gaveta }" aria-label="Gaveta do mapa">
-        <button class="m3d-gav-cab" :aria-expanded="!!gaveta" @click="gaveta = gaveta ? '' : 'posto'">
+      <section class="m3d-gav esc" :class="{ aberta: !!gaveta }" aria-label="Gaveta do mapa" @pointerdown="gavIni" @pointerup="gavFim" @pointercancel="gavFim">
+        <button v-if="gaveta !== 'regioes'" class="m3d-gav-seta" aria-label="Posto anterior" :disabled="info.i <= 0" @click="passar(-1)">‹</button>
+        <button v-if="gaveta !== 'regioes'" class="m3d-gav-seta dir" aria-label="Próximo posto" :disabled="info.i >= 9" @click="passar(1)">›</button>
+        <button class="m3d-gav-cab" :aria-expanded="!!gaveta" @click="gavCab">
           <i class="m3d-alca"></i>
           <span class="m3d-gav-l"><small :style="{ color: gaveta === 'regioes' ? '#F2A24A' : info.cor }">{{ gaveta === 'regioes' ? 'A JORNADA ATÉ O FAROL' : 'POSTO ' + (info.i + 1) + ' · ' + info.estado }}</small><em>{{ gaveta ? 'fechar ▾' : 'abrir ▴' }}</em></span>
           <span class="m3d-gav-l"><b>{{ gaveta === 'regioes' ? '10 regiões' : info.nome }}</b><em v-if="gaveta !== 'regioes' && info.prog">{{ info.prog.n }}/{{ info.prog.t }} dias</em></span>

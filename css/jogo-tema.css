@@ -1590,3 +1590,7 @@ html body main.tela-rotina .rs-topo .rs-cab { background: linear-gradient(90deg,
 .m3d-reg-n svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; }
 .m3d-reg.atual .m3d-reg-n { background: #F2A24A; color: #1A140E; border-color: #F2A24A; } .m3d-reg:not(:disabled):not(.atual) .m3d-reg-n { border-color: #F2A24A; color: #FFC27A; }
 .m3d-reg.ver b { color: #FFC27A; }
+.m3d-gav { touch-action: pan-y; }
+.m3d-gav-cab { padding-inline: 44px; }
+.m3d-gav-seta { position: absolute; top: 26px; left: 6px; z-index: 1; width: 34px; height: 44px; border: 0; background: none; color: #FFC27A; font-size: 28px; line-height: 1; cursor: pointer; }
+.m3d-gav-seta.dir { left: auto; right: 6px; } .m3d-gav-seta:disabled { opacity: .2; cursor: default; }

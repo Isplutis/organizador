@@ -369,7 +369,7 @@ export async function criarMapa3D(alvoEl, opts = {}) {
     if (morto) return; raf = requestAnimationFrame(laco); if (!visivel || document.hidden || !M) return;
     const dt = Math.min(.05, (agora - antes) / 1000), s = agora / 1000; antes = agora;
     if (intro) passoIntro(dt);
-    else if (voo) { voo.t = Math.min(1, voo.t + dt / 1.3); const k = voo.t * voo.t * (3 - 2 * voo.t); alvo.lerpVectors(voo.de, voo.para, k); dist = voo.d0 + (voo.d1 - voo.d0) * k; if (voo.t === 1) voo = null; }
+    else if (voo) { voo.t = Math.min(1, voo.t + dt / 1.3); const k = voo.t * voo.t * (3 - 2 * voo.t); alvo.lerpVectors(voo.de, voo.para, k); dist = voo.d0 + (voo.d1 - voo.d0) * k; if (voo.a1 != null) { ang = voo.a0 + voo.a1 * k; inc = voo.i0 + (voo.i1 - voo.i0) * k; } if (voo.t === 1) voo = null; }
     if (Math.abs(M.frente - M.frenteAlvo) > .05) { M.frente += (M.frenteAlvo - M.frente) * Math.min(1, dt * 1.1); posNevoas(); }
     M.matT.uniforms.t.value = s; if (M.matA) M.matA.uniforms.t.value = s;
     { // vida do cenário: roda mesmo com "reduzir movimento" (é lenta); só o sobrevoo respeita a preferência
@@ -408,7 +408,9 @@ export async function criarMapa3D(alvoEl, opts = {}) {
     mover(de, para, som = true) { if (!M) return; M.frente = frenteDe(de); M.frenteAlvo = frenteDe(para); posNevoas(); pintar(para); rota(para); if (som) sintonizar(); voar(M.pontos[Math.min(9, para)], 70); },
     sintonizar,
     focar(i) { if (M && M.pontos[i]) voar(M.pontos[i]); },
-    trilha() { if (!M) return; const de = alvo.clone(), d0 = dist; vistaTrilha(Math.min(9, M.d.atual)); voo = { de, para: alvo.clone(), d0, d1: dist, t: 0 }; alvo.copy(de); },
+    trilha(i = M?.d.atual) { if (!M) return; const de = alvo.clone(), d0 = dist, a0 = ang, i0 = inc; vistaTrilha(Math.max(0, Math.min(9, i)));
+      const a1 = Math.atan2(Math.sin(ang - a0), Math.cos(ang - a0)); // giro pelo caminho mais curto
+      voo = { de, para: alvo.clone(), d0, d1: dist, a0, a1, i0, i1: inc, t: 0 }; alvo.copy(de); ang = a0; inc = i0; },
     pularIntro: fimIntro,
     tempo(hora, clima, auto = true) { if (!M) return; M.horaAuto = auto; luzes(hora, clima ?? M.clima); },
     estado: () => M && { hora: M.hora, clima: M.clima },
