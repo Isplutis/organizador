@@ -1520,3 +1520,44 @@ html body main.tela-rotina .rs-topo .rs-cab { background: linear-gradient(90deg,
 .hb-cores { border: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; } .hb-cores legend { margin-bottom: 6px; }
 .hb-cores button { width: 34px; height: 34px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; } .hb-cores button[aria-pressed=true] { border-color: #ECE6DC; box-shadow: 0 0 0 2px #12151A inset; }
 .hb-grupo > .linha { min-height: 0 !important; flex: none !important; }
+
+/* ---------- Rádio (v2.16.0): painel com visor, dial e teclas de sintonia ---------- */
+.rdp { display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 22px; background: linear-gradient(180deg, #2C231C 0%, #1A1511 100%); border: 1px solid rgba(242, 162, 74, .32); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 14px 30px rgba(0, 0, 0, .4); margin-bottom: 6px; }
+.rdp-topo { display: flex; gap: 10px; align-items: stretch; }
+.rdp-falante { width: 70px; flex: none; border-radius: 14px; background: radial-gradient(circle, rgba(0, 0, 0, .55) 1.6px, transparent 2px) 0 0 / 8px 8px, #231C16; border: 1px solid rgba(0, 0, 0, .4); }
+.rdp-visor { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 12px; background: #0D0A07; border: 1px solid rgba(242, 162, 74, .25); box-shadow: inset 0 0 18px rgba(242, 162, 74, .1); }
+.rdp-visor small { font: 600 10px ui-monospace, monospace; letter-spacing: .12em; color: #F2A24A; }
+.rdp-visor b { font: 600 14px ui-monospace, monospace; color: #FFC27A; text-shadow: 0 0 8px rgba(242, 162, 74, .45); }
+.rdp-visor span { font: 500 11px ui-monospace, monospace; color: #C9B49A; }
+.rdp-engr { width: 44px; flex: none; border-radius: 12px; border: 1px solid rgba(0, 0, 0, .5); background: linear-gradient(180deg, #3A2F26, #231C16); color: #ECE6DC; display: grid; place-items: center; cursor: pointer; }
+.rdp-engr svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.rdp-dial { position: relative; height: 40px; border-radius: 10px; background: linear-gradient(180deg, #120E0A, #1C1611); border: 1px solid rgba(0, 0, 0, .5); overflow: hidden; }
+.rdp-num { position: absolute; top: 3px; transform: translateX(-50%); font: 500 9px ui-monospace, monospace; color: rgba(255, 194, 122, .7); }
+.rdp-tick { position: absolute; bottom: 0; width: 1px; height: 7px; background: rgba(255, 194, 122, .55); } .rdp-tick.g { height: 14px; }
+.rdp-agulha { position: absolute; top: 2px; bottom: 2px; width: 2px; background: #E8695C; box-shadow: 0 0 8px rgba(232, 105, 92, .8); transition: left .35s; }
+.rdp-leds { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #C9B49A; } .rdp-leds > span { display: flex; align-items: center; gap: 8px; } .rdp-leds b { color: #FFC27A; }
+.led { width: 8px; height: 8px; border-radius: 50%; flex: none; } .led.v { background: #E8695C; box-shadow: 0 0 6px #E8695C; } .led.a { background: #F2A24A; box-shadow: 0 0 6px #F2A24A; }
+.rdp-leds .led.v + span b { color: #F2B0A8; }
+.rdp-teclas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.rdp-teclas button { min-height: 52px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: linear-gradient(180deg, #3A2F26, #231C16); color: #ECE6DC; border: 1px solid rgba(0, 0, 0, .5); box-shadow: 0 3px 0 #120E0A; cursor: pointer; }
+.rdp-teclas button small { font: 600 10px ui-monospace, monospace; letter-spacing: .1em; } .rdp-teclas button b { font-size: 13px; }
+.rdp-teclas button.on { background: linear-gradient(180deg, #F2A24A, #C9802F); color: #1A140E; border-color: #FFC27A; box-shadow: inset 0 2px 4px rgba(0, 0, 0, .3); transform: translateY(2px); }
+.rd-volta { align-self: flex-start; min-height: 44px; border: 0; background: none; color: #F2A24A; font-size: 14px; cursor: pointer; padding: 0; }
+.rd-tk { border-left: 4px dotted var(--c) !important; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 10%, transparent), rgba(236, 230, 220, .03)) !important; }
+.rd-linha { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 14px; border-radius: 14px; width: 100%; text-align: left; font-size: 13px; color: #ECE6DC; cursor: pointer; margin-top: 8px; }
+.rd-linha > span:nth-child(2) { flex: 1; color: #B3AA9C; } .rd-linha > span:nth-child(2) b { color: #ECE6DC; } .rd-linha > i { font-style: normal; color: #8FC7E8; }
+.rd-tri { border: 1px dashed rgba(143, 199, 232, .4); background: rgba(143, 199, 232, .06); } .rd-tri > span:first-child { color: #8FC7E8; font-size: 18px; }
+.rd-pri { border: 1px solid rgba(236, 230, 220, .08); background: rgba(236, 230, 220, .04); } .rd-pri > span:first-child { color: #F2A24A; font-size: 16px; } .rd-pri > b { font: 600 13px ui-monospace, monospace; color: #FFC27A; }
+.rd-sem { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 8px 0; }
+.rd-sem-d { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0; border-radius: 12px; border: 1px solid transparent; } .rd-sem-d.hoje { background: rgba(242, 162, 74, .14); border-color: rgba(242, 162, 74, .45); }
+.rd-sem-d small { font: 600 10px ui-monospace, monospace; color: #9A9184; } .rd-sem-d b { font: 600 13px ui-monospace, monospace; }
+.rd-sem-d span { display: flex; gap: 2px; } .rd-sem-d i { width: 6px; height: 6px; border-radius: 50%; background: rgba(236, 230, 220, .14); } .rd-sem-d i.on { background: #F2A24A; }
+.rd-boletim { display: flex; flex-direction: column; gap: 4px; }
+.arq-fitas { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
+.arq-fita { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 12px; border-radius: 16px; border: 1px solid rgba(236, 230, 220, .1); background: rgba(236, 230, 220, .04); color: #ECE6DC; text-align: left; cursor: pointer; }
+.arq-fita.on { border-color: var(--c); background: color-mix(in srgb, var(--c) 10%, transparent); }
+.arq-cas { width: 54px; height: 34px; border-radius: 6px; background: #231C16; border: 1px solid var(--c); display: flex; align-items: center; justify-content: space-around; flex: none; } .arq-cas i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--c); }
+.arq-ft { flex: 1; display: flex; flex-direction: column; gap: 2px; } .arq-ft b { font-size: 15px; } .arq-ft small { font-size: 12px; color: #B3AA9C; } .arq-fita em { font: 600 13px ui-monospace, monospace; font-style: normal; color: var(--c); }
+.arq-slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+.arq-slot { aspect-ratio: 1; border-radius: 10px; display: grid; place-items: center; background: rgba(236, 230, 220, .04); border: 1px solid rgba(236, 230, 220, .1); color: #6E665C; font: 600 12px ui-monospace, monospace; }
+.arq-slot.ok { background: color-mix(in srgb, var(--c) 15%, transparent); border-color: var(--c); color: var(--c); cursor: pointer; } .arq-slot svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; }

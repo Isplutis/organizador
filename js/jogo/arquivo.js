@@ -28,7 +28,15 @@ export default {
   template: `
   <section class="tj-arq">
     <div class="tj-rd-cab"><span class="tj-et">ARQUIVO DO RÁDIO</span><small>{{ nAnna + nFarol }} de {{ anna.length + farol.length }}</small></div>
-    <div class="tj-arq-abas" role="tablist"><button role="tab" :aria-selected="aba === 'anna'" :class="{ ativo: aba === 'anna' }" @click="aba = 'anna'">Frequência estrangeira · {{ nAnna }}/{{ anna.length }}</button><button role="tab" :aria-selected="aba === 'farol'" :class="{ ativo: aba === 'farol' }" @click="aba = 'farol'">Arquivo do Farol · {{ nFarol }}/{{ farol.length }}</button></div>
+    <div class="arq-fitas" role="tablist">
+      <button v-for="f in [['anna', 'Frequência estrangeira', 'uma transmissão em alemão por região', nAnna, anna.length, '#E0C35B'], ['farol', 'Arquivo do Farol', 'um fragmento a cada 10 páginas do caderno', nFarol, farol.length, '#8FC7E8']]" :key="f[0]"
+        role="tab" class="arq-fita" :class="{ on: aba === f[0] }" :style="{ '--c': f[5] }" :aria-selected="aba === f[0]" @click="aba = f[0]; aberta = null">
+        <span class="arq-cas" aria-hidden="true"><i></i><i></i></span><span class="arq-ft"><b>{{ f[1] }}</b><small>{{ f[2] }}</small></span><em>{{ f[3] }}/{{ f[4] }}</em></button>
+    </div>
+    <div class="arq-slots" :style="{ '--c': aba === 'anna' ? '#E0C35B' : '#8FC7E8' }">
+      <button v-for="(x, i) in (aba === 'anna' ? anna : farol)" :key="i" class="arq-slot" :class="{ ok: x.ok }" :disabled="!x.ok" :aria-label="x.ok ? 'Abrir ' + (x.titulo || x.t) : 'Bloqueada'" @click="aberta = (aba === 'anna' ? 'a' + x.r : 'f' + x.i); verTodas = true">
+        <template v-if="x.ok">{{ i + 1 }}</template><svg v-else viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg></button>
+    </div>
     <template v-if="aba === 'anna'">
       <p class="tj-txt">A Anna transmite do Farol, só em alemão. Uma mensagem por região: decifre no último posto (junto com o mapa do Seu Tomás) para abrir a próxima zona.</p>
       <div v-for="t in vis(anna)" :key="t.r" class="tj-arq-it" :class="{ ok: t.ok }">
