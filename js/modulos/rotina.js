@@ -40,7 +40,7 @@ export default {
     const calc = computed(() => cfg.value && criarCalc({ casa: casaDados.value, planos: planosDia.value, diaCfg: diaCfg.value, atividades: atividades.value, marcacoes: marcacoes.value, agua: agua.value, cfg: cfg.value, hoje: hoje.value, viagens: viagens.value, estudoDias: diasDeEstudo(sessoes.value, metasEstudo.value), inicio: inicioCont.value?.data || '' }));
 
     const aba = ref(((a) => (a === 'agua' || a === 'atividades' || a === 'semana7') ? 'semana' : (a === 'historico' || a === 'falhas') ? 'mes' : a)(sessionStorage.getItem('rotinaAba') || 'semana'));
-    const ajustes = ref(sessionStorage.getItem('rotinaAjustes') === '1');
+    const ajustes = ref(!props.fixa && sessionStorage.getItem('rotinaAjustes') === '1'); // Diário (fixa) não herda Ajustes da Rotina
     const deAj = ref(sessionStorage.getItem('ajDe') === 'rotina'); if (deAj.value) sessionStorage.removeItem('ajDe');
     const abrirAjustes = (v) => { if (!v && deAj.value) { deAj.value = false; sessionStorage.setItem('rotinaAjustes', '0'); return emit('ir', 'mais'); } ajustes.value = v; sessionStorage.setItem('rotinaAjustes', v ? '1' : '0'); window.scrollTo(0, 0); };
     const irAba = (k) => { aba.value = k; if (!props.fixa) sessionStorage.setItem('rotinaAba', k); };
