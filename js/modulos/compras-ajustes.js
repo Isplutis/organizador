@@ -1,4 +1,5 @@
 // Compras › Ajustes: índice + páginas (Categorias em árvore com sugeridas; Itens cadastrados com mover em lote).
+import { AjCab } from './aj-ui.js';
 import { icone } from '../icones.js';
 import { ref, reactive, computed } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo, fmtNum } from '../db.js';
@@ -10,7 +11,8 @@ const HUES = [0, 15, 25, 35, 45, 50, 80, 110, 150, 180, 200, 220, 250, 280, 310,
 const nk = (t) => String(t || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 export default {
-  components: { Modal, ItemForm },
+  components: { Modal, ItemForm, AjCab },
+  props: { voltarTxt: { type: String, default: 'Compras' } },
   emits: ['sair'],
   setup(props, { emit }) {
     const cats = vivo(() => db.categorias.filter((c) => !c.excluido).toArray(), []);
@@ -84,13 +86,12 @@ export default {
       grupos, lote, alternar, subsLote, mover, itemEd, saldos, novoDaSec, corCat, emoCat, fmtNum, HUES, cor: (h) => `hsl(${h}, 70%, 62%)` };
   },
   template: `
-  <div class="cm-aj">
-    <button class="btn-voltar" @click="voltar">‹ {{ sug.aberto ? 'Categorias' : sec ? 'Ajustes' : 'Compras' }}</button>
-    <div class="cm-cab"><b>{{ tituloSec }}</b><small>{{ sec || sug.aberto ? 'ajustes de compras' : 'cadastros do estoque' }}</small></div>
+  <div class="cm-aj ap">
+    <AjCab :voltar="sug.aberto ? 'Categorias' : sec ? 'Compras' : voltarTxt" area="POSTO DE TROCA" :titulo="sec || sug.aberto ? tituloSec : 'Compras'" :sub="sec || sug.aberto ? '' : 'Categorias e itens do estoque.'" @voltar="voltar"></AjCab>
 
-    <section v-if="!sec" class="cm-pag">
-      <button v-for="x in secoes" :key="x.k" class="cm-aj-it" @click="irSec(x.k)"><span class="cm-aj-ic" v-html="icone(x.ic, 20)"></span><span class="cm-aj-t"><b>{{ x.n }}</b><small>{{ x.info }}</small><small v-if="x.alerta" class="cm-alerta">● {{ x.alerta }}</small></span><span class="cm-aj-s">›</span></button>
-    </section>
+    <section v-if="!sec" class="ap-sec"><div class="ap-card">
+      <button v-for="x in secoes" :key="x.k" class="ap-l" @click="irSec(x.k)"><span class="ap-ic" v-html="icone(x.ic, 18)"></span><span class="ap-t"><b>{{ x.n }}</b><small>{{ x.info }}</small><small v-if="x.alerta" class="ap-al">● {{ x.alerta }}</small></span><span class="ap-ch">›</span></button>
+    </div></section>
 
     <template v-else-if="sec==='cats' && sug.aberto">
       <p class="dica ajuda">Desmarque o que não quer, renomeie e acrescente subcategorias. Nada é criado até você confirmar. ✓ = já existe e será reaproveitada.</p>
@@ -105,6 +106,7 @@ export default {
     </template>
 
     <template v-else-if="sec==='cats'">
+      <section class="ap-sec"><div class="ap-card"><button class="ap-l ap-add" @click="novoDaSec">Nova categoria</button></div></section>
       <button class="cm-sug-bt" @click="abrirSug">✨ Adicionar categorias sugeridas<small>escolha e edite antes de criar</small></button>
       <section class="cm-pag">
         <p v-if="!tops.length" class="suave pequeno">Nenhuma categoria ainda. Use as sugeridas ou toque em +.</p>
@@ -116,6 +118,7 @@ export default {
     </template>
 
     <template v-else-if="sec==='itens'">
+      <section class="ap-sec"><div class="ap-card"><button class="ap-l ap-add" @click="novoDaSec">Novo item</button></div></section>
       <div class="cm-lote"><button class="cm-btn-p" @click="lote.ativo = !lote.ativo; lote.sel = new Set()">{{ lote.ativo ? 'cancelar seleção' : 'selecionar para mover' }}</button><button v-if="lote.ativo" class="cm-btn-p" :disabled="!lote.sel.size" @click="lote.aberto = true">mover ({{ lote.sel.size }})</button></div>
       <p v-if="!grupos.length" class="vazio">Nenhum item cadastrado. Toque em +.</p>
       <section v-for="g in grupos" :key="g.c.id" class="cm-pag">
@@ -126,7 +129,7 @@ export default {
         </template>
       </section>
     </template>
-    <button v-if="sec && !sug.aberto" class="fab cm-fab" aria-label="Novo" @click="novoDaSec">+</button>
+
 
     <Modal v-if="ed.aberto" :titulo="ed.paiId ? (ed.id ? 'Subcategoria' : 'Nova subcategoria') : (ed.id ? 'Categoria' : 'Nova categoria')" @fechar="ed.aberto=false">
       <div class="grade-2"><label class="campo">Nome <input v-model="ed.nome" autofocus></label><label class="campo">Emoji (opcional) <input v-model="ed.emoji" maxlength="4"></label></div>

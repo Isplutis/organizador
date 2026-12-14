@@ -1679,3 +1679,8 @@ div.ap-l, label.ap-l { cursor: default; } label.ap-l:has(input[type=checkbox]) {
 .ap-card .aj-linha + .aj-linha { border-top: 1px solid rgba(236, 230, 220, .07); }
 .ap-card .aj-dias i.on { background: #F2A24A; color: #1A140E; } .ap-card .aj-pill { background: rgba(242, 162, 74, .12); color: #FFC27A; }
 .ap-card .aj-linha.alvo { box-shadow: inset 0 0 0 2px #F2A24A; }
+.fut-cab { display: flex; align-items: flex-start; gap: 10px; } .fut-cab small { flex: 1; }
+.ap-card .ca-aj { background: none; border-radius: 0; margin: 0; } .ap-card .ca-aj .cresce { display: flex; flex-direction: column; } .ap-card .ca-quemtag { flex: none; }
+.lua-topo { display: flex; align-items: center; gap: 8px; } .lua-topo .lua-abas { flex: 1; min-width: 0; } .btn-engr svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.rg.ap { background: none; border: 0; padding: 0; box-shadow: none; }
+main:has(.ap-cab) .nj { display: none; } /* "O que isso desbloqueia" fica fora das páginas de ajustes */

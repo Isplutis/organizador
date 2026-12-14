@@ -85,7 +85,7 @@ export default {
     <Curso v-else-if="tela && tela.cursoId" :curso-id="tela.cursoId" :voltar="true"></Curso>
     <template v-else-if="aba==='ano'"><Evo @ir="irArea" @tela="evoTela = $event"></Evo><Ano v-if="!evoTela" :ofensiva="resumo.ofen" @ir="irArea"></Ano></template>
     <Curso v-else-if="aba==='pos'" curso-id="pos-puc"></Curso>
-    <Duolingo v-else-if="aba==='duo'" :foco="duoFoco"></Duolingo>
+    <Duolingo v-else-if="aba==='duo'" :foco="duoFoco" @ir="$emit('ir', $event)"></Duolingo>
     <Metas v-else-if="aba==='metas'"></Metas>
     <Leituras v-else-if="aba==='leit'"></Leituras>
     <Cursos v-else></Cursos>

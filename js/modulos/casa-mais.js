@@ -96,26 +96,24 @@ export const Ajustes = {
     return { COMODOS: CA.COMODOS, comodoDe: CA.comodoDe, c, sec, busca, novaP, addP, renP, delP, grupos, ed, novo, editar, alt, salvar, excluir, pausar, FREQS: CA.FREQS, DSIG };
   },
   template: `
-  <div class="pilha">
-    <div class="chips"><button class="chip" :class="{ ativo: sec==='tarefas' }" @click="sec='tarefas'">Tarefas</button><button class="chip" :class="{ ativo: sec==='pessoas' }" @click="sec='pessoas'">Pessoas</button></div>
+  <div class="ap">
+    <div class="ap-abas" role="tablist"><button role="tab" :class="{ on: sec==='tarefas' }" :aria-selected="sec==='tarefas'" @click="sec='tarefas'">Tarefas</button><button role="tab" :class="{ on: sec==='pessoas' }" :aria-selected="sec==='pessoas'" @click="sec='pessoas'">Pessoas</button></div>
     <template v-if="sec==='pessoas'">
-      <p class="dica ajuda">Quem também pode fazer tarefas da casa. Em cada tarefa você escolhe quem pode fazer; sem ninguém marcado, a tarefa é só sua.</p>
-      <div class="ca-cartao">
-        <div v-for="p in c.pessoas.value" :key="p.id" class="ca-hl"><input class="cresce ca-pnome" :value="p.nome" @change="renP(p, $event.target.value)" aria-label="Nome"><button class="btn-x" @click="delP(p)" aria-label="Remover">×</button></div>
-        <p v-if="!c.pessoas.value.length" class="suave">Ninguém cadastrado.</p>
-        <div class="ca-add"><input v-model="novaP" placeholder="Ex.: Diarista, Namorada, Mãe" @keyup.enter="addP"><button class="btn primario" @click="addP">+</button></div>
-      </div>
+      <section class="ap-sec"><h3>Pessoas</h3><div class="ap-card">
+        <div v-for="p in c.pessoas.value" :key="p.id" class="ap-l"><input class="cresce ca-pnome" style="flex:1;width:auto" :value="p.nome" @change="renP(p, $event.target.value)" aria-label="Nome"><button class="btn-x" @click="delP(p)" aria-label="Remover">×</button></div>
+        <p v-if="!c.pessoas.value.length">Ninguém cadastrado.</p>
+        <div class="ap-l"><input v-model="novaP" placeholder="Ex.: Diarista, Namorada, Mãe" @keyup.enter="addP" style="flex:1;width:auto" aria-label="Nova pessoa"><button class="ap-acao" style="border:0;background:none;min-height:44px" @click="addP">+ Adicionar</button></div>
+      </div><p class="ap-nota">Quem também pode fazer tarefas da casa. Em cada tarefa você escolhe quem pode fazer; sem ninguém marcado, a tarefa é só sua.</p></section>
     </template>
     <template v-else>
-      <input v-model="busca" placeholder="Buscar tarefa" class="ca-busca">
-      <div v-for="[g, itens] in grupos" :key="g" class="ca-cartao">
-        <div class="ca-cab"><b>{{ g }}</b><small>{{ itens.length }}</small></div>
-        <button v-for="t in itens" :key="t.id" class="ca-aj" :class="{ pausada: t.pausadaEm }" @click="editar(t)">
+      <input v-model="busca" placeholder="Buscar tarefa" class="ap-busca" type="search" aria-label="Buscar tarefa">
+      <section class="ap-sec"><div class="ap-card"><button class="ap-l ap-add" @click="novo">Nova tarefa</button></div></section>
+      <section v-for="[g, itens] in grupos" :key="g" class="ap-sec"><h3>{{ g }} · {{ itens.length }}</h3><div class="ap-card">
+        <button v-for="t in itens" :key="t.id" class="ap-l ca-aj" :class="{ off: t.pausadaEm }" @click="editar(t)">
           <span class="ca-ic">{{ COMODOS.find(k => k.k===comodoDe(t)).ic }}</span><span class="cresce">{{ t.nome }}<small class="suave">{{ t.pausadaEm ? ' · pausada' : '' }}{{ t.rotina===false ? ' · fora do To-Do' : '' }}{{ t.hora ? ' · ' + t.hora : '' }}</small></span>
           <small class="ca-quemtag">{{ (t.pessoas||[]).length ? (t.pessoas.map(c.nomeP).join(', ')) : 'só eu' }}</small>
         </button>
-      </div>
-      <button class="fab ca-fab" @click="novo" aria-label="Nova tarefa">+</button>
+      </div></section>
     </template>
 
     <Modal v-if="ed.on" :titulo="ed.t.id ? 'Editar tarefa' : 'Nova tarefa'" @fechar="ed.on=false">

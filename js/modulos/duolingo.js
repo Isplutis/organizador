@@ -1,4 +1,5 @@
 // Estudos > Duolingo: Hoje | Alemão | Xadrez. Hoje = ofensiva, idioma do dia, revisões e palavra do dia.
+import { AjCab, salvo } from './aj-ui.js';
 import { ref, reactive, computed, inject, provide, watch } from '../../lib/vue.esm-browser.prod.js';
 import * as I from '../servicos/idiomas-servico.js';
 import { garantirAtividadeFlash, conferirFlashHoje } from '../servicos/idiomas-rotina.js';
@@ -12,9 +13,10 @@ import * as R from '../servicos/rotina-servico.js';
 import * as E from '../servicos/estudos-servico.js';
 
 export default {
-  components: { Modal, Alemao, Xadrez, Falar, Artigo, CapturaRapida },
+  emits: ['ir'],
+  components: { Modal, AjCab, Alemao, Xadrez, Falar, Artigo, CapturaRapida },
   props: { foco: { type: String, default: '' } },
-  setup(props) {
+  setup(props, { emit }) {
     const est = inject('est');
     const marc = vivo(() => db.marcacoes.where('atividadeId').anyOf('duolingo', 'r27-duo').toArray(), []);
     const base = vivo(() => db.meta.get('duoBase'), null);
@@ -52,7 +54,8 @@ export default {
     function irXadrez(k) { sessionStorage.setItem('xadrezSub', k === 'pad' ? 'taticas' : 'aberturas'); sessionStorage.setItem('xadrezIniciar', k === 'pad' ? 'taticas' : 'aberturas'); irAba('xadrez'); }
     const chess = reactive({ aberto: false, v: '' });
     if (sessionStorage.getItem('duoChessCfg')) { sessionStorage.removeItem('duoChessCfg'); I.lerCfg().then((c) => { chess.v = c?.chesscom || ''; chess.aberto = true; }); } // aberto por Ajustes
-    async function salvarChess() { await I.salvarCfg({ chesscom: chess.v.trim() }); chess.aberto = false; avisar('Usuário salvo'); }
+    async function salvarChess() { await I.salvarCfg({ chesscom: chess.v.trim() }); salvo(); } // v2.19.0: página de ajustes, salva ao sair do campo
+    const sairChess = () => { chess.aberto = false; emit('ir', 'mais'); };
 
     async function concluir() {
       await E.marcarDuo(hoje.value, !feitoHoje.value);
@@ -84,10 +87,16 @@ export default {
     }
     // Fase 10: as abas Alemão e Xadrez têm o próprio Hoje (ofensiva, revisões, rating) — recebem estes dados
     provide('duo', { ofen, recorde, feitoHoje, concluir, avisoNoite, hist, alternarDia, ontem, feitoOntem, pend, pdd, estI, cfg, anelRev, irTreino, abrirCaptura: () => { cap.value = true; }, xPend, irXadrez, ratings, rating });
-    return { ontem, feitoOntem, alternarDia, recorde, avisoNoite, menu, irPalavras, xTotal, anelRev, xPend, irXadrez, aba, irAba, estI, pend, pdd, cfg, cap, chess, salvarChess, irTreino, ofen, idioma, feitoHoje, hist, rating, evol, maxR, minR, concluir, ed, salvar };
+    return { ontem, feitoOntem, alternarDia, recorde, avisoNoite, menu, irPalavras, xTotal, anelRev, xPend, irXadrez, aba, irAba, estI, pend, pdd, cfg, cap, chess, salvarChess, sairChess, irTreino, ofen, idioma, feitoHoje, hist, rating, evol, maxR, minR, concluir, ed, salvar };
   },
   template: `
-  <div class="pilha duo">
+  <section v-if="chess.aberto" class="ap">
+    <AjCab area="LANCES DO SEU TOMÁS" titulo="Xadrez" sub="Conta usada para ler as suas partidas." @voltar="sairChess"></AjCab>
+    <section class="ap-sec"><h3>Chess.com</h3><div class="ap-card">
+      <label class="ap-l"><span class="ap-t"><b>Usuário</b><small>público, sem senha</small></span><input v-model="chess.v" autocapitalize="off" autocomplete="off" placeholder="seu usuário" @change="salvarChess"></label>
+    </div><p class="ap-nota">Salva sozinho ao sair do campo.</p></section>
+  </section>
+  <div v-else class="pilha duo">
     <div v-if="!foco" class="seg-visao duo-abas"><button :class="{ ativo: aba==='hoje' }" @click="irAba('hoje')">Hoje</button><button v-if="foco !== 'xadrez'" :class="{ ativo: aba==='alemao' }" @click="irAba('alemao')">🇩🇪 Alemão</button><button v-if="foco !== 'alemao'" :class="{ ativo: aba==='xadrez' }" @click="irAba('xadrez')">♟️ Xadrez</button></div>
     <template v-if="aba==='hoje'">
       <div class="duo-hero" :class="{ feito: feitoHoje, x: idioma==='Xadrez' }" @click="menu=false">
@@ -135,9 +144,5 @@ export default {
       <div class="acoes"><button class="btn" @click="ed.tipo=null">Cancelar</button><button class="btn primario" @click="salvar">Salvar</button></div>
     </Modal>
     <CapturaRapida v-if="cap" @fechar="cap = false"></CapturaRapida>
-    <Modal v-if="chess.aberto" titulo="Usuário do Chess.com" @fechar="chess.aberto=false">
-      <label class="campo">Nome de usuário <input v-model="chess.v" autocapitalize="off" autocomplete="off"></label>
-      <div class="acoes"><button class="btn" @click="chess.aberto=false">Cancelar</button><button class="btn primario" @click="salvarChess">Salvar</button></div>
-    </Modal>
   </div>`
 };

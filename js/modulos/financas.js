@@ -22,7 +22,7 @@ const AMP = `<svg viewBox="0 0 86 120" aria-hidden="true"><rect x="10" y="2" wid
 export default {
   emits: ['ir'],
   components: { Resumo, Lancamentos, Categorias, Metas, Lancar, Config, Assinaturas, Banco, Cartoes, Senha, FinHoje, FinPlanejar, FinAnalises, FinInvest, Estoque },
-  setup() {
+  setup(props, { emit }) {
     // ----- senha (criptografia) -----
     const liberado = computed(() => C.estado.carregado && C.estado.ativo && C.estado.aberto);
     const posAtivar = ref(false); // mostra a tela de "pronto" logo depois de ativar
@@ -56,6 +56,8 @@ export default {
     const pend = sessionStorage.getItem('finNovo');
     if (pend) { sessionStorage.removeItem('finNovo'); try { form.value = JSON.parse(pend); } catch { /* ignora */ } }
     const config = ref(sessionStorage.getItem('finAjAberto') === '1');
+    const deAj = ref(sessionStorage.getItem('ajDe') === 'financas'); if (deAj.value) sessionStorage.removeItem('ajDe');
+    const sairConfig = () => { config.value = false; if (deAj.value) { deAj.value = false; emit('ir', 'mais'); } };
     watch(config, (v) => { sessionStorage.setItem('finAjAberto', v ? '1' : ''); if (!v) sessionStorage.removeItem('finAjSec'); });
     const finDe = (m) => F.criarFin({ cdi: cdiV.value?.fatores, contas: D.contas.value, cartoes: D.cartoes.value, categorias: D.categorias.value, caixinhas: D.caixinhas.value, fixas: D.fixas.value,
       lancs: D.lancs.value, cotacao: cot.value.valor, hoje: hojeStr(), inicio: D.inicio.value?.data || '' }, visao.value, m);
@@ -70,7 +72,7 @@ export default {
     const voltarAjustes = () => { aba.value = 'hoje'; sessionStorage.setItem('finAba', 'hoje'); config.value = true; };
     const comMes = computed(() => ['lanc', 'cat', 'analises'].includes(aba.value));
     const mercado = computed(() => { if (!liberado.value) return null; const f = F.mesDe(hojeStr()) === mes.value ? fin.value : null; const c = f?.categoriasV.find((x) => /mercado|supermercado/i.test(x.nome) && x.orcamento > 0); return c ? { usado: c.total, limite: c.orcamento, sobra: c.orcamento - c.total } : null; });
-    return { NOS_AJUSTES, abrirDosAjustes, voltarAjustes, ABAS, comMes, mercado, fmtR: F.fmtR, alertaAj, pendBanco, inicioTxt, AMP, liberado, visao, mudarVisao, aba, irAba, fin, mes, mudarMes, nomeMes: F.nomeMes, form, abrirLanc, config, avisar };
+    return { deAj, sairConfig, NOS_AJUSTES, abrirDosAjustes, voltarAjustes, ABAS, comMes, mercado, fmtR: F.fmtR, alertaAj, pendBanco, inicioTxt, AMP, liberado, visao, mudarVisao, aba, irAba, fin, mes, mudarMes, nomeMes: F.nomeMes, form, abrirLanc, config, avisar };
   },
   template: `
   <section v-if="!liberado && aba === 'compras'" class="pilha fin livro">
@@ -80,7 +82,7 @@ export default {
   <template v-else-if="!liberado"><Senha :amp="AMP"></Senha><p class="f3-semsenha"><button class="fc-link" @click="irAba('compras')">Abrir Compras (lista e despensa) sem senha</button></p></template>
 
   <section v-else-if="config" class="pilha fin livro">
-    <Config @sair="config=false" @aba="abrirDosAjustes"></Config>
+    <Config :voltar-txt="deAj ? 'Ajustes' : 'Finanças'" @sair="sairConfig" @aba="abrirDosAjustes"></Config>
   </section>
 
   <section v-else class="pilha fin livro">

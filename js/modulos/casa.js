@@ -1,5 +1,6 @@
 // Seção Casa: Hoje (por cômodo) | Semana | Próximas | Mais (Histórico, Notas) · Ajustes.
 // Cada linha segue o padrão do To-Do da Rotina: ✓ feita por mim · inicial = outra pessoa · ✕ não feita.
+import { AjCab } from './aj-ui.js';
 import { ref, computed, provide, inject, onMounted } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
 import { avisar } from '../ui.js';
@@ -130,8 +131,9 @@ const Mais = {
 };
 
 export default {
-  components: { Hoje, Semana, Proximas, Mais, Ajustes },
-  setup() {
+  emits: ['ir'],
+  components: { AjCab, Hoje, Semana, Proximas, Mais, Ajustes },
+  setup(props, { emit }) {
     onMounted(() => CA.garantirCasa());
     const tarefasV = vivo(() => db.casaTarefas.toArray(), []), cfg = vivo(() => CA.lerCfg(), { pessoas: [] });
     const marcV = vivo(() => db.marcacoes.filter((m) => m.atividadeId?.startsWith('casa:')).toArray(), []);
@@ -153,16 +155,18 @@ export default {
     }
     provide('casa', { tarefas, pessoas, feitas, hoje, marca, quemTxt, freqTxt, marcar, nomeP, marcV, cfg });
     const aba = ref(((a) => (['hoje', 'semana', 'proximas', 'mais'].includes(a) ? a : 'hoje'))(sessionStorage.getItem('casaAba'))), ajustes = ref(sessionStorage.getItem('casaAj') === '1'); sessionStorage.removeItem('casaAj');
+    const deAj = ref(sessionStorage.getItem('ajDe') === 'casa'); if (deAj.value) sessionStorage.removeItem('ajDe');
+    const sairAj = () => { ajustes.value = false; if (deAj.value) { deAj.value = false; emit('ir', 'mais'); } };
     const irAba = (k) => { aba.value = k; sessionStorage.setItem('casaAba', k); window.scrollTo(0, 0); };
     const abas = [['hoje', 'Hoje'], ['semana', 'Semana'], ['proximas', 'Próximas'], ['mais', 'Mais']];
     const comp = { hoje: 'Hoje', semana: 'Semana', proximas: 'Proximas', mais: 'Mais' };
     const atrasadas = computed(() => tarefas.value.filter((t) => !CA.ehFixa(t) && !t.pausadaEm && CA.vencimento(t, feitas.value[t.id] || [], R.somaDias(hoje.value, 1)) < hoje.value && !(feitas.value[t.id] || []).some((x) => x.data === hoje.value)).length);
-    return { aba, irAba, abas, comp, ajustes, atrasadas };
+    return { deAj, sairAj, aba, irAba, abas, comp, ajustes, atrasadas };
   },
   template: `
   <section class="casa pilha">
     <template v-if="ajustes">
-      <button class="btn-voltar" @click="ajustes=false">‹ Casa</button>
+      <AjCab :voltar="deAj ? 'Ajustes' : 'Casa'" area="TAREFAS DO LAR" titulo="Casa" sub="Tarefas, frequências e quem faz." @voltar="sairAj"></AjCab>
       <Ajustes></Ajustes>
     </template>
     <template v-else>

@@ -1,4 +1,5 @@
 // Finanças > configurações: contas, cartões, categorias, contas fixas, início e segurança.
+import { AjCab } from './aj-ui.js';
 import { ref, reactive, computed, inject } from '../../lib/vue.esm-browser.prod.js';
 import { db, lerNumero, agora } from '../db.js';
 import { avisar, Modal, confirmar } from '../ui.js';
@@ -12,7 +13,8 @@ import { BancoConexoes } from './fin-banco.js';
 const HUES = [0, 20, 35, 45, 55, 75, 95, 120, 150, 160, 175, 190, 210, 220, 240, 265, 280, 300, 330];
 
 export default {
-  components: { Modal, Seguranca, BancoConexoes },
+  components: { Modal, AjCab, Seguranca, BancoConexoes },
+  props: { voltarTxt: { type: String, default: 'Finanças' } },
   emits: ['sair', 'aba'],
   setup(props, { emit }) {
     const { fin, D } = inject('fin');
@@ -119,20 +121,18 @@ export default {
       opcoesOrigem, catsOpc, novaFixa, editarFixa, inicio, salvarInicio, ESTILOS: Object.keys(F.ESTILOS_CONTA), GRAD: F.ESTILOS_CONTA, HUES, tom: F.tom, fmtR: F.fmtR, fmtU: F.fmtU };
   },
   template: `
-  <div class="lv-aj">
-    <button class="btn-voltar" @click="voltar">‹ {{ sec ? 'Ajustes' : 'Finanças' }}</button>
-    <div class="lv-folha-cab"><div class="lv-mes"><b>{{ tituloSec }}</b><small>{{ sec ? 'ajustes de finanças' : 'cadastros e configurações' }}</small></div></div>
+  <div class="lv-aj ap">
+    <AjCab :voltar="sug.aberto ? 'Categorias' : sec ? 'Finanças' : voltarTxt" area="POSTO DE TROCA" :titulo="sec ? tituloSec : 'Finanças'" :sub="sec ? '' : 'Contas, cartões, categorias e segurança.'" @voltar="voltar"></AjCab>
+    <section v-if="sec && temNovo && !sug.aberto" class="ap-sec"><div class="ap-card"><button class="ap-l ap-add" @click="novoDaSec">Novo</button></div></section>
 
-    <section v-if="!sec" class="lv-pag lv-aj-ind">
-      <span class="tj-et">CADASTROS</span>
-      <div class="aj-grade"><button v-for="(x, i) in secoes" :key="x.k" class="aj-tile" :style="{ '--c': ['#F2A24A', '#E2B6C4', '#E0A458', '#6FB3C8', '#8FC27A', '#B3AA9C', '#C9A27A'][i % 7] }" @click="irSec(x.k)">
-        <span class="aj-ic">{{ x.ic }}</span><b>{{ x.n }}</b><small>{{ x.info }}</small><small v-if="x.alerta" class="aj-al">● {{ x.alerta }}</small>
-      </button></div>
-      <span class="tj-et" style="margin-top:14px">TELAS DE ACOMPANHAMENTO</span>
-      <button v-for="x in [['cartoes', '💳', 'Faturas dos cartões', 'compras e faturas por cartão'], ['cat', '🏷️', 'Gastos por categoria', 'o mês por categoria e subcategoria'], ['metas', '🐷', 'Caixinhas', 'guardar para objetivos'], ['assin', '🔁', 'Assinaturas', 'serviços recorrentes'], ['banco', '🔗', 'Banco: revisar lançamentos', 'o que veio do banco espera sua confirmação']]" :key="x[0]" class="lv-aj-it" @click="$emit('aba', x[0])">
-        <span class="lv-aj-ic">{{ x[1] }}</span><span class="lv-aj-t"><b>{{ x[2] }}</b><small>{{ x[3] }}</small></span><span class="lv-aj-s">›</span>
-      </button>
-    </section>
+    <template v-if="!sec">
+      <section class="ap-sec"><h3>Cadastros</h3><div class="ap-card">
+        <button v-for="x in secoes" :key="x.k" class="ap-l" @click="irSec(x.k)"><span class="ap-ic" aria-hidden="true">{{ x.ic }}</span><span class="ap-t"><b>{{ x.n }}</b><small>{{ x.info }}</small><small v-if="x.alerta" class="ap-al">● {{ x.alerta }}</small></span><span class="ap-ch">›</span></button>
+      </div></section>
+      <section class="ap-sec"><h3>Telas de acompanhamento</h3><div class="ap-card">
+        <button v-for="x in [['cartoes', '💳', 'Faturas dos cartões', 'compras e faturas por cartão'], ['cat', '🏷️', 'Gastos por categoria', 'o mês por categoria e subcategoria'], ['metas', '🐷', 'Caixinhas', 'guardar para objetivos'], ['assin', '🔁', 'Assinaturas', 'serviços recorrentes'], ['banco', '🔗', 'Banco: revisar lançamentos', 'o que veio do banco espera sua confirmação']]" :key="x[0]" class="ap-l" @click="$emit('aba', x[0])"><span class="ap-ic" aria-hidden="true">{{ x[1] }}</span><span class="ap-t"><b>{{ x[2] }}</b><small>{{ x[3] }}</small></span><span class="ap-ch">›</span></button>
+      </div></section>
+    </template>
 
     <section v-else-if="sec==='contas'" class="lv-pag">
       <button v-for="c in contas" :key="c.id" class="lv-aj-row" @click="editarConta(c)"><i class="lv-pt" :style="{ background: GRAD[c.estilo] }"></i><span class="lv-aj-t"><b>{{ c.nome }} <em class="lv-etq">{{ c.pessoa }}</em></b><small>{{ (c.moedas || ['BRL']).join(' + ') }} · saldo inicial {{ fmtR(c.saldoInicial?.BRL || 0) }}{{ (c.moedas || []).includes('USD') ? ' / ' + fmtU(c.saldoInicial?.USD || 0) : '' }}</small></span><span class="lv-aj-s">›</span></button>
@@ -173,7 +173,6 @@ export default {
       <section class="lv-pag pilha"><p><b>Registros desde:</b> {{ inicio ? inicio.split('-').reverse().join('/') : '—' }}</p><p class="dica ajuda">O saldo inicial de cada conta (seção Contas) é o saldo nessa data. Para começar o ano limpo, use Configurações › Início e limpeza › Apagar histórico (Finanças): os lançamentos antigos saem e os saldos continuam iguais. O banco não importa mais histórico antigo.</p></section>
       <section class="lv-pag"><Seguranca></Seguranca></section>
     </template>
-    <button v-if="temNovo && !sug.aberto" class="fab" aria-label="Novo item" @click="novoDaSec">+</button>
 
     <Modal v-if="ed.tipo" :titulo="({ conta: 'Conta', cartao: 'Cartão de crédito', categoria: 'Categoria', sub: 'Subcategoria', fixa: 'Conta fixa' })[ed.tipo]" @fechar="ed.tipo=null">
       <label class="campo">Nome <input v-model="ed.v.nome" autofocus></label>

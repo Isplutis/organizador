@@ -1,5 +1,6 @@
 // Futebol · "Rádio esportivo do Vale" (v2.9.0): Jogos (ontem → 6 dias à frente) | Tabelas | Ajustes (campeonatos).
 // Ao vivo pela ESPN; "Onde assistir" abre uma busca no Google (nenhuma fonte grátis traz os canais do Brasil).
+import { AjCab, salvo } from './aj-ui.js';
 import { ref, computed, watch, onMounted, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
 import { vivo } from '../db.js';
 import { avisar } from '../ui.js';
@@ -22,10 +23,13 @@ export const Partida = {
 };
 
 export default {
-  components: { Partida },
-  setup() {
+  emits: ['ir'],
+  components: { Partida, AjCab },
+  setup(props, { emit }) {
     const hoje = hojeStr();
-    const aba = ref(sessionStorage.getItem('futAba') || 'jogos'); const irAba = (k) => { aba.value = k; sessionStorage.setItem('futAba', k); };
+    const aba = ref(sessionStorage.getItem('futAba') || 'jogos'); const irAba = (k) => { aba.value = k; sessionStorage.setItem('futAba', k); window.scrollTo(0, 0); };
+    const deAj = ref(sessionStorage.getItem('ajDe') === 'futebol'); if (deAj.value) sessionStorage.removeItem('ajDe');
+    const sairAj = () => { irAba('jogos'); if (deAj.value) { deAj.value = false; emit('ir', 'mais'); } };
     const cfg = vivo(() => F.lerCfg(), null);
     // ---------- jogos ----------
     const dias = F.diasAgenda(hoje), dia = ref(hoje), carregando = ref(false), res = ref({ jogos: [], erros: [] });
@@ -48,13 +52,20 @@ export default {
     async function carregarTab() { tabCarr.value = true; tabErro.value = ''; try { tab.value = await F.tabela(ligaTab.value); } catch { tab.value = null; tabErro.value = 'Sem conexão com o placar agora. Tente de novo mais tarde.'; } tabCarr.value = false; }
     watch([aba, ligaTab], () => { if (aba.value === 'tabelas') carregarTab(); }, { immediate: true });
     // ---------- ajustes ----------
-    async function alternarLiga(k) { const l = cfg.value.ligas.includes(k) ? cfg.value.ligas.filter((x) => x !== k) : [...cfg.value.ligas, k]; if (!l.length) return avisar('Deixe pelo menos um campeonato'); await F.salvarCfg({ ...cfg.value, ligas: l }); }
-    return { hoje, aba, irAba, cfg, dias, dia, carregando, res, grupos, carregar, ligaTab, tab, tabErro, tabCarr, alternarLiga, F, fdia };
+    async function alternarLiga(k) { const l = cfg.value.ligas.includes(k) ? cfg.value.ligas.filter((x) => x !== k) : [...cfg.value.ligas, k]; if (!l.length) return avisar('Deixe pelo menos um campeonato'); await F.salvarCfg({ ...cfg.value, ligas: l }); salvo(); }
+    return { deAj, sairAj, hoje, aba, irAba, cfg, dias, dia, carregando, res, grupos, carregar, ligaTab, tab, tabErro, tabCarr, alternarLiga, F, fdia };
   },
   template: `
-  <section class="pilha fut">
-    <div class="fut-cab"><small class="suave">Nas noites de jogo, o rádio do posto pega a frequência dos estádios que restaram. O Vale inteiro para para ouvir.</small></div>
-    <div class="abas-seg"><button v-for="[k, n] in [['jogos','Jogos'],['tabelas','Tabelas'],['ajustes','Campeonatos']]" :key="k" :class="{ ativo: aba===k }" @click="irAba(k)">{{ n }}</button></div>
+  <section v-if="aba==='ajustes'" class="ap">
+    <AjCab :voltar="deAj ? 'Ajustes' : 'Futebol'" area="RÁDIO ESPORTIVO" titulo="Futebol" sub="O que o rádio esportivo sintoniza." @voltar="sairAj"></AjCab>
+    <section class="ap-sec"><h3>Seu time</h3><div class="ap-card"><div class="ap-l"><span class="ap-t"><b>Time em destaque</b></span><span class="ap-v">Atlético-MG</span></div></div></section>
+    <section class="ap-sec"><h3>Campeonatos</h3><div class="ap-card">
+      <label v-for="l in F.LIGAS" :key="l.k" class="ap-l"><span class="ap-t"><b>{{ l.n }}</b></span><span class="ap-sw"><input type="checkbox" :checked="cfg && cfg.ligas.includes(l.k)" @change="alternarLiga(l.k)" :aria-label="l.n"><i></i></span></label>
+    </div><p class="ap-nota">Deixe pelo menos um ligado.</p></section>
+  </section>
+  <section v-else class="pilha fut">
+    <div class="fut-cab"><small class="suave">Nas noites de jogo, o rádio do posto pega a frequência dos estádios que restaram. O Vale inteiro para para ouvir.</small><button class="btn-engr fut-aj" aria-label="Ajustes do Futebol" @click="irAba('ajustes')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></div>
+    <div class="abas-seg"><button v-for="[k, n] in [['jogos','Jogos'],['tabelas','Tabelas']]" :key="k" :class="{ ativo: aba===k }" @click="irAba(k)">{{ n }}</button></div>
 
     <template v-if="aba==='jogos'">
       <div class="rt-dias"><button v-for="d in dias" :key="d" :aria-pressed="String(dia === d)" @click="dia = d">{{ fdia(d, hoje) }}</button></div>
@@ -76,10 +87,5 @@ export default {
           <tbody><tr v-for="x in g.linhas" :key="x.id" :class="{ fav: cfg && cfg.times.includes(x.id) }"><td>{{ x.pos }}</td><td class="fut-tn"><img v-if="x.logo" :src="x.logo" alt="" loading="lazy">{{ x.nome }}</td><td><b>{{ x.pts }}</b></td><td>{{ x.j }}</td><td>{{ x.v }}</td><td>{{ x.e }}</td><td>{{ x.d }}</td><td>{{ x.sg }}</td></tr></tbody></table></div>
     </template>
 
-    <template v-else>
-      <div class="vg-card"><span class="vg-et">Campeonatos que o rádio sintoniza</span>
-        <label v-for="l in F.LIGAS" :key="l.k" class="rt-sug"><input type="checkbox" :checked="cfg && cfg.ligas.includes(l.k)" @change="alternarLiga(l.k)"> <span>{{ l.n }}</span></label>
-        <small class="suave">Seu time em destaque: Atlético-MG.</small></div>
-    </template>
   </section>`
 };

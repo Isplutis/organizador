@@ -1,4 +1,5 @@
 // Seção da Lua (pet · "Canil da Farejadora"): Hoje | Saúde | Rotina | Vet | Perfil (SOS sem senha, perfil, documentos e marcos, PDF, passeios e refeições).
+import { AjCab, salvo } from './aj-ui.js';
 import { ref, reactive, computed, provide, watch, onMounted, onUnmounted, Teleport, nextTick } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo, fmtNum, lerNumero } from '../db.js';
 import { avisar, Modal, confirmar } from '../ui.js';
@@ -16,9 +17,9 @@ const fd = (s) => s ? s.slice(8, 10) + '/' + s.slice(5, 7) : '';
 const hm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
 const Ajustes = {
-  components: { Modal },
-  props: { embutido: Boolean },
+  props: { embutido: Boolean, ap: Boolean, voltarTxt: { type: String, default: 'Lua' } },
   emits: ['sair', 'pdf'],
+  components: { Modal, AjCab },
   setup(props, { emit }) {
     const { perfil, cfg } = inject2();
     const sec = ref(sessionStorage.getItem('luaAjSec') || '');
@@ -38,7 +39,7 @@ const Ajustes = {
       // exceções por dia da semana: campo vazio = usa o padrão
       c.porDia.forEach((x, d) => { const m = String(x.meta).trim() === '' ? null : Math.max(1, Math.min(6, parseInt(x.meta, 10) || 1)), mi = String(x.minutos).trim() === '' ? null : Math.max(0, parseInt(x.minutos, 10) || 0); if (m != null || mi != null) porDia[d] = { ...(m != null ? { meta: m } : {}), ...(mi != null ? { minutos: mi } : {}) }; });
       await L.salvarCfg({ passeios: { meta, minutos: parseInt(c.minutos, 10) || 0, horarios: [], porDia }, refeicoes: { horarios: horas(c.refeicoes), gDia: c.gDia ? lerNumero(String(c.gDia)) : 0, racao: c.racao.trim() }, pessoas: c.pessoas.split(',').map((x) => x.trim()).filter(Boolean) });
-      avisar('Salvo · a atividade “Passear com a Lua” da Rotina foi atualizada');
+      salvo(); // v2.19.0: salva ao sair de cada campo
     }
     async function escolherFoto(ev) {
       const f = ev.target.files?.[0]; ev.target.value = ''; if (!f) return;
@@ -68,10 +69,15 @@ const Ajustes = {
     return { DSEM, vetsLista, vetSos, tel, escolherFoto, tirarFoto, sec, irSec, voltar, p, c, salvarPerfil, salvarCfg, doc, abrirDoc, salvarDoc, excluirDoc, marcos, mc, abrirMarco, salvarMarco, excluirMarco, secoes, fd, idadeTxt: L.idadeTxt };
   },
   template: `
-  <div class="lua-aj pilha">
+  <div class="lua-aj pilha" :class="{ ap }">
+    <AjCab v-if="ap" :voltar="sec ? 'Lua' : voltarTxt" area="CANIL DA FAREJADORA" :titulo="({ perfil: 'Dados da Lua', docs: 'Documentos e marcos', rotina: 'Passeios e refeições' })[sec] || 'Lua'" :sub="sec ? '' : 'Perfil, documentos, passeios e refeições.'" @voltar="sec ? irSec('') : $emit('sair')"></AjCab>
+    <section v-if="ap && !sec" class="ap-sec"><h3>Lua</h3><div class="ap-card">
+      <button v-for="x in secoes" :key="x.k" class="ap-l" @click="x.k==='pdf' ? $emit('pdf') : irSec(x.k)"><span class="ap-ic" aria-hidden="true">{{ x.ic }}</span><span class="ap-t"><b>{{ x.n }}</b><small :class="{ 'ap-al': x.al }">{{ x.info }}</small></span><span class="ap-ch">›</span></button>
+    </div><p class="ap-nota">O SOS da Lua e o perfil completo ficam na aba Perfil da Lua.</p></section>
+    <template v-if="!ap">
     <button v-if="sec || !embutido" class="btn-voltar" @click="voltar">‹ {{ sec ? 'Perfil' : 'Lua' }}</button>
     <div v-if="sec || !embutido" class="lua-cab"><b>{{ ({ perfil: 'Dados da Lua', docs: 'Documentos e marcos', rotina: 'Passeios e refeições' })[sec] || 'Perfil da Lua' }}</b></div>
-    <section v-if="!sec" class="lua-pag lua-sos">
+    <section v-if="!sec && !ap" class="lua-pag lua-sos">
       <div class="lua-tit-l"><h3 class="lua-tit">SOS da {{ p.nome || 'Lua' }} · sem senha</h3><button class="lua-link" @click="irSec('perfil')">editar</button></div>
       <div class="lua-sos-t"><span class="lua-foto"><img v-if="p.foto" :src="p.foto" alt="Foto da Lua"><template v-else>🐾</template></span><div><b>{{ p.nome || 'Lua' }}</b><small>{{ [p.especie, p.raca, p.sexo, p.nascimento ? idadeTxt(p.nascimento) : ''].filter(Boolean).join(' · ') }}</small></div></div>
       <div class="lua-l"><span>Microchip</span><i></i><b>{{ p.microchip || '—' }}</b></div>
@@ -82,7 +88,8 @@ const Ajustes = {
       <div class="lua-l"><span>Tutor(a)</span><i></i><a v-if="p.telefone" :href="tel(p.telefone)"><b>{{ p.tutor || 'tutor' }} · {{ p.telefone }}</b></a><b v-else>{{ p.tutor || '—' }}</b></div>
       <p class="dica ajuda">Fica legível sem a senha de Finanças, para quem achar a Lua ou para o veterinário de plantão.</p>
     </section>
-    <section v-if="!sec" class="lua-pag"><button v-for="x in secoes" :key="x.k" class="lua-it" @click="x.k==='pdf' ? $emit('pdf') : irSec(x.k)"><span class="lua-ic">{{ x.ic }}</span><span class="lua-t"><b>{{ x.n }}</b><small :class="{ 'lua-al': x.al }">{{ x.al ? '● ' : '' }}{{ x.info }}</small></span><span class="lua-s">›</span></button></section>
+    </template>
+    <section v-if="!sec" v-show="!ap" class="lua-pag"><button v-for="x in secoes" :key="x.k" class="lua-it" @click="x.k==='pdf' ? $emit('pdf') : irSec(x.k)"><span class="lua-ic">{{ x.ic }}</span><span class="lua-t"><b>{{ x.n }}</b><small :class="{ 'lua-al': x.al }">{{ x.al ? '● ' : '' }}{{ x.info }}</small></span><span class="lua-s">›</span></button></section>
 
     <section v-else-if="sec==='perfil'" class="lua-pag pilha">
       <div class="lua-foto-ed"><span class="lua-foto g"><img v-if="p.foto" :src="p.foto" alt="Foto da Lua"><template v-else>🐾</template></span>
@@ -115,19 +122,19 @@ const Ajustes = {
 
     <section v-else class="lua-pag pilha">
       <h3 class="lua-tit">Passeios</h3>
-      <div class="grade-2"><label class="campo">Meta de passeios por dia <input v-model="c.meta" type="number" min="1" max="6"></label><label class="campo">Minutos por dia (total) <input v-model="c.minutos" type="number" min="0"></label></div>
+      <div class="grade-2"><label class="campo">Meta de passeios por dia <input v-model="c.meta" @change="salvarCfg" type="number" min="1" max="6"></label><label class="campo">Minutos por dia (total) <input v-model="c.minutos" @change="salvarCfg" type="number" min="0"></label></div>
       <h3 class="lua-tit">Meta por dia da semana</h3>
       <p class="dica">Deixe em branco para usar o padrão ({{ c.meta }} passeio(s) · {{ c.minutos }} min).</p>
       <div class="lua-pd"><span></span><small>Passeios</small><small>Minutos</small>
         <template v-for="(x, d) in c.porDia" :key="d"><span>{{ DSEM[d] }}</span>
-          <input v-model="x.meta" type="number" min="1" max="6" :placeholder="String(c.meta)" :aria-label="'Passeios na ' + DSEM[d]">
-          <input v-model="x.minutos" type="number" min="0" :placeholder="String(c.minutos)" :aria-label="'Minutos na ' + DSEM[d]"></template></div>
+          <input v-model="x.meta" @change="salvarCfg" type="number" min="1" max="6" :placeholder="String(c.meta)" :aria-label="'Passeios na ' + DSEM[d]">
+          <input v-model="x.minutos" @change="salvarCfg" type="number" min="0" :placeholder="String(c.minutos)" :aria-label="'Minutos na ' + DSEM[d]"></template></div>
       <p class="dica ajuda" style="margin-top:10px">Vira a atividade “Passear com a Lua 🐾” na Rotina (conta no %). Registrar um passeio marca o próximo horário; se quem levou não foi você, conta como “outra pessoa fez”.</p>
       <h3 class="lua-tit">Refeições</h3>
-      <label class="campo">Horários das refeições <input v-model="c.refeicoes" placeholder="08:00, 19:00"></label>
-      <div class="grade-2"><label class="campo">Ração atual <input v-model="c.racao" placeholder="marca e linha"></label><label class="campo">Gramas por dia <input v-model="c.gDia" inputmode="decimal"></label></div>
-      <label class="campo">Quem cuida (separado por vírgula) <input v-model="c.pessoas" placeholder="Eu, Lavinia"></label>
-      <button class="btn primario" @click="salvarCfg">Salvar</button>
+      <label class="campo">Horários das refeições <input v-model="c.refeicoes" @change="salvarCfg" placeholder="08:00, 19:00"></label>
+      <div class="grade-2"><label class="campo">Ração atual <input v-model="c.racao" @change="salvarCfg" placeholder="marca e linha"></label><label class="campo">Gramas por dia <input v-model="c.gDia" @change="salvarCfg" inputmode="decimal"></label></div>
+      <label class="campo">Quem cuida (separado por vírgula) <input v-model="c.pessoas" @change="salvarCfg" placeholder="Eu, Lavinia"></label>
+      <p class="ap-nota">Salva sozinho ao sair de cada campo.</p>
     </section>
 
     <Modal v-if="doc.aberto" :titulo="doc.i >= 0 ? 'Documento' : 'Novo documento'" @fechar="doc.aberto=false">
@@ -236,14 +243,17 @@ const Hoje = {
 };
 
 export default {
+  emits: ['ir'],
   components: { Modal, Ajustes, Hoje, LuaSaude, LuaRotina, LuaVet, Ficha },
-  setup() {
+  setup(props, { emit }) {
     const regs = vivo(() => db.luaReg.toArray(), []), planos = vivo(() => db.luaPlanos.toArray(), []), vets = vivo(() => db.luaVets.toArray(), []);
     const perfilV = vivo(() => L.lerPerfil(), { nome: 'Lua', docs: [] }), cfg = vivo(() => L.lerCfg(), L.CFG_PADRAO);
     const D = computed(() => L.criarLua({ regs: regs.value, planos: planos.value, vets: vets.value, perfil: perfilV.value || {}, cfg: cfg.value }));
     const aba = ref(sessionStorage.getItem('luaAba') || 'hoje');
     const irAba = (k) => { aba.value = k; sessionStorage.setItem('luaAba', k); window.scrollTo(0, 0); };
-    if (sessionStorage.getItem('luaAj') === '1') { sessionStorage.removeItem('luaAj'); aba.value = 'perfil'; } // antigo botão de ajustes = aba Perfil
+    const ajPag = ref(sessionStorage.getItem('luaAj') === '1'); sessionStorage.removeItem('luaAj'); // v2.19.0: página de ajustes da Lua
+    const deAj = ref(sessionStorage.getItem('ajDe') === 'lua'); if (deAj.value) sessionStorage.removeItem('ajDe');
+    const sairAj = () => { ajPag.value = false; sessionStorage.removeItem('luaAjSec'); if (deAj.value) { deAj.value = false; emit('ir', 'mais'); } };
     // jogo: humor da Lua no Refúgio e nível de Laço; ração acabando na Despensa
     const { estado: EJ } = jogoVivo();
     const jogoLua = computed(() => { const E = EJ.value; if (!E) return null; const H = { animada: ['animada', 'A moral da semana está firme: ela corre na frente na trilha.'], tranquila: ['tranquila', 'Cochila perto do fogo.'], preocupada: ['inquieta', 'A semana está difícil; ela fica de olho em você.'], abatida: ['abatida', 'A Névoa chegou. Um passeio ajuda os dois.'] }[E.luaHumor] || ['tranquila', '']; return { humor: H[0], txt: H[1], laco: E.atrib?.laco?.nivel || 1, xpNoNivel: E.atrib?.laco?.xpNoNivel || 0, xpProx: E.atrib?.laco?.xpProx || 0, faixa: faixaMoral(E.moralSemana ?? null) }; });
@@ -301,13 +311,16 @@ export default {
     const fab = () => { if (aba.value === 'perfil') return; if (aba.value === 'hoje' || aba.value === 'rotina') novoPasseio(!!passeio.value); else window.dispatchEvent(new CustomEvent('lua-fab', { detail: aba.value })); };
     const ficha = ref(false);
     const alertaAj = computed(() => !perfilV.value?.nascimento);
-    return { ficha, aba, irAba, ps, salvarPasseio, descartarPasseio, fin, lancarFin, fab, alertaAj, cfg, D };
+    return { ajPag, deAj, sairAj, ficha, aba, irAba, ps, salvarPasseio, descartarPasseio, fin, lancarFin, fab, alertaAj, cfg, D };
   },
   template: `
   <Ficha v-if="ficha" @fechar="ficha=false"></Ficha>
-  <section class="pilha lua">
+  <section v-if="ajPag" class="pilha lua ap">
+    <Ajustes ap :voltar-txt="deAj ? 'Ajustes' : 'Lua'" @sair="sairAj" @pdf="ficha=true"></Ajustes>
+  </section>
+  <section v-else class="pilha lua">
     <div class="lua-topo">
-      <nav class="lua-abas" aria-label="Seções da Lua"><button v-for="[k, n] in [['hoje','Hoje'],['saude','Saúde'],['rotina','Rotina'],['vet','Vet'],['perfil','Perfil']]" :key="k" :class="{ on: aba===k }" @click="irAba(k)">{{ n }}<b v-if="k==='saude' && D.alertas.length" class="lua-badge">{{ D.alertas.length }}</b><i v-if="k==='perfil' && alertaAj" class="dot-aviso"></i></button></nav>
+      <nav class="lua-abas" aria-label="Seções da Lua"><button v-for="[k, n] in [['hoje','Hoje'],['saude','Saúde'],['rotina','Rotina'],['vet','Vet'],['perfil','Perfil']]" :key="k" :class="{ on: aba===k }" @click="irAba(k)">{{ n }}<b v-if="k==='saude' && D.alertas.length" class="lua-badge">{{ D.alertas.length }}</b><i v-if="k==='perfil' && alertaAj" class="dot-aviso"></i></button></nav><button class="btn-engr lua-aj-btn" aria-label="Ajustes da Lua" @click="ajPag = true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
     </div>
     <Hoje v-if="aba==='hoje'"></Hoje>
     <LuaSaude v-else-if="aba==='saude'"></LuaSaude>

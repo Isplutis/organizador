@@ -130,6 +130,9 @@ export default {
     // Rádio em abas (v2.5): Hoje · Semana · Gerenciar · Arquivo
     const radioAba = ref(sessionStorage.getItem('radioAba') || 'hoje');
     const irRadio = (k) => { radioAba.value = k; sessionStorage.setItem('radioAba', k); };
+    const gerenciando = computed(() => props.secao === 'radio' && radioAba.value === 'gerenciar');
+    const rgDeAj = ref(sessionStorage.getItem('ajDe') === 'radio'); if (rgDeAj.value) sessionStorage.removeItem('ajDe');
+    const sairGerenciar = () => { irRadio('hoje'); if (rgDeAj.value) { rgDeAj.value = false; emit('ir', 'mais'); } };
     const editarNoGerenciar = () => { neg.value = null; sessionStorage.setItem('rgAba', 'chamados'); irRadio('gerenciar'); };
     // ---------- lazer ----------
     const lazerHoje = computed(() => { const r = {}; for (const l of regsVivos.value) if (l.tipo === 'lazer' && l.data === hoje) r[l.sub] = (r[l.sub] || 0) + 1; return r; });
@@ -359,10 +362,14 @@ export default {
       ].filter((c) => !(orgS.value.off || []).includes('m:' + c.k)).sort((a, b) => ordemMais.value.indexOf(a.k) - ordemMais.value.indexOf(b.k));
     });
     return { semanaCh, CARTOES, MAIS, ordemMais, ACOES, org, ordemCartoes, cartoesOn, acoesSel, acoesOn, moverCartao, alternarCartao, alternarAcao, acao, radioPend, maisDoDia, orgOff: computed(() => orgS.value.off || []), ontem, mostrarOntem, fecharOntem, agoraMin, duoOf, ehDuoM, ciclo, irNotif, radioAba, irRadio, editarNoGerenciar, radioTotal, radioFeitos, som, alternarSom, datasEsp, nd, addData, removerData, especialHoje, relatorios, semana, ensaio: hoje < '2027-01-01', urgTrab, irTrab, casaChamados, missoesSaude, estante, mapaViajante, chamadosLua, irLua, estudoPend, irEstudo, lembrarPlano, nomeProx, irPlanejar, casaInfo, agora, turnoHoje, feitosHoje, nMissoes: computed(() => missoes.value.filter((m) => !m.justo).length), cumprir, focar, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, vocab, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
-      E, jogo, diaN, faixaSem, faixaHoje, lavinia, LUA, recursos, posto, ultimo, descansoHoje, descansoValeu, dash, comecar, descansar, cfg, abrirCfg, fecharCfg, cfgDeAj, salvarCfg, voltarApresentacao, MORAL, fmtData };
+      E, jogo, diaN, faixaSem, faixaHoje, lavinia, LUA, recursos, posto, ultimo, descansoHoje, descansoValeu, dash, comecar, descansar, gerenciando, rgDeAj, sairGerenciar, cfg, abrirCfg, fecharCfg, cfgDeAj, salvarCfg, voltarApresentacao, MORAL, fmtData };
   },
   template: `
-  <div class="tj" :class="{ 'so-ap': cfg }">
+  <div class="tj" :class="{ 'so-ap': cfg || gerenciando }">
+    <section v-if="gerenciando" class="ap">
+      <AjCab :voltar="rgDeAj ? 'Ajustes' : 'Rádio'" area="CANAL 7" titulo="Rádio" sub="O que o rádio pode sortear para você." @voltar="sairGerenciar"></AjCab>
+      <RadioGerenciar :chamados="chamados" :aleatorias="aleatorias.length" @ir="$emit('ir', $event)" @migrar="migrarAleatorias"/>
+    </section>
     <section v-if="cfg" class="ap">
       <AjCab :voltar="cfgDeAj ? 'Ajustes' : 'Refúgio'" area="JOGO" titulo="Jornada" sub="Como o jogo conta os seus dias." @voltar="fecharCfg"></AjCab>
       <section class="ap-sec"><h3>Jornada</h3><div class="ap-card">
@@ -426,8 +433,7 @@ export default {
       </div></div>
       <div class="tj-corpo">
         <template v-if="secao === 'radio'">
-          <button v-if="radioAba === 'gerenciar'" class="rd-volta" @click="irRadio('hoje')">‹ Rádio</button>
-          <section v-else class="rdp" aria-label="Painel do rádio">
+          <section v-if="radioAba !== 'gerenciar'" class="rdp" aria-label="Painel do rádio">
             <div class="rdp-topo"><span class="rdp-falante" aria-hidden="true"></span>
               <div class="rdp-visor"><small>CANAL 7 · FM {{ { hoje: '96.4', semana: '101.8', arquivo: '106.2' }[radioAba] }}</small><b>{{ posto.regiaoNome.toUpperCase() }} · POSTO {{ posto.idx + 1 }}/10</b><span>{{ ensaio ? 'ENSAIO · ' : '' }}DIA {{ diaN }} · MORAL {{ E.moralHoje ?? '–' }}</span></div>
               <button class="rdp-engr" aria-label="Gerenciar Chamados" @click="irRadio('gerenciar')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></div>
@@ -584,7 +590,6 @@ export default {
             <small>Rende aqui: {{ semana.desafio.dica }}. Cumprir: +100 XP e baú.</small></div>
           <div v-else class="tj-sm-bl"><span class="tj-sm-t">DESAFIO DO PILAR FRACO</span><small>Começa na segunda semana da jornada (precisa de uma semana para comparar).</small></div>
         </section>
-        <RadioGerenciar v-if="radioAba === 'gerenciar'" :chamados="chamados" :aleatorias="aleatorias.length" @ir="$emit('ir', $event)" @migrar="migrarAleatorias"/>
         <ArquivoRadio v-if="radioAba === 'arquivo'"></ArquivoRadio>
         </template>
         <template v-if="secao === 'refugio'">

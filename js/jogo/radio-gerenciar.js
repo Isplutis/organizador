@@ -1,6 +1,7 @@
 // Rádio › Gerenciar (v2.5): um lugar só para editar Chamados do rádio, tarefas da Casa e Reserva.
 // Mesmo padrão nas três listas: nome real em destaque, resumo embaixo, ✎ abre o editor, interruptor liga/desliga sem abrir.
 import { ref, computed, reactive, onMounted } from '../../lib/vue.esm-browser.prod.js';
+import { salvo } from '../modulos/aj-ui.js';
 import { db, vivo, agora } from '../db.js';
 import { avisar, confirmar, Modal } from '../ui.js';
 import { AREAS, TAMANHOS } from './config.js';
@@ -36,7 +37,7 @@ export default {
     const resumoCasa = (t) => freqTxt(t) + (nomesDe(t).length ? ' · eu ou ' + nomesDe(t).join(' ou ') : '') + (t.reserva ? ' · ' + (t.reserva === 'lavi' ? 'Lavinia faz' : 'mais tarde') : vaiParaRadio(t) ? ' · vale como Chamado' : '');
 
     // ----- liga/desliga -----
-    const alternarCh = (c) => salvarChamado({ ...c, ativo: c.ativo === false });
+    const alternarCh = async (c) => { await salvarChamado({ ...c, ativo: c.ativo === false }); salvo(); };
     async function escolha(t, v) { const tg = await db.meta.get('casaTriagem'); if (tg) await db.meta.put({ ...tg, escolhas: { ...tg.escolhas, [t.id]: v }, atualizadoEm: agora() }); }
     async function alternarCasa(t) {
       if (t.reserva) { await aplicar(t, 'eu'); await escolha(t, 'eu'); avisar('✓ ' + t.nome + ' voltou para a Rotina'); }
@@ -85,40 +86,40 @@ export default {
     return { pessoas, alternarPessoa, aba, irAba, busca, conta, listaCh, listaCasa, listaRes, resumoCh, resumoCasa, alternarCh, alternarCasa, ed, editarCh, editarCasa, novo, alternarDia, salvar, excluir, combinada, DOW, FREQS, AREAS, TAMANHOS };
   },
   template: `
-  <section class="rg">
-    <input v-model="busca" class="rg-busca" type="search" placeholder="Buscar Chamado ou tarefa" aria-label="Buscar Chamado ou tarefa">
-    <div class="rg-chips" role="tablist">
-      <button role="tab" :aria-selected="aba==='chamados'" :class="{ on: aba==='chamados' }" @click="irAba('chamados')">Chamados do rádio · {{ conta.chamados }}</button>
+  <section class="rg ap">
+    <div class="ap-abas" role="tablist">
+      <button role="tab" :aria-selected="aba==='chamados'" :class="{ on: aba==='chamados' }" @click="irAba('chamados')">Chamados · {{ conta.chamados }}</button>
       <button role="tab" :aria-selected="aba==='casa'" :class="{ on: aba==='casa' }" @click="irAba('casa')">Casa · {{ conta.casa }}</button>
       <button role="tab" :aria-selected="aba==='reserva'" :class="{ on: aba==='reserva' }" @click="irAba('reserva')">Reserva · {{ conta.reserva }}</button>
     </div>
-    <p class="rg-dica" v-if="aba==='chamados'">O rádio sorteia de 1 a 3 destes por dia, priorizando o que está atrasado.</p>
-    <p class="rg-dica" v-else-if="aba==='casa'">Tarefas da Casa que estão na Rotina. Desligar manda para a Reserva (sem cobrar nada).</p>
-    <p class="rg-dica" v-else>Guardadas: não aparecem na Rotina nem contam como falha. Ligue quando for começar.</p>
+    <input v-model="busca" class="ap-busca" type="search" placeholder="Buscar Chamado ou tarefa" aria-label="Buscar Chamado ou tarefa">
+    <p class="ap-nota" v-if="aba==='chamados'">O rádio sorteia de 1 a 3 destes por dia, priorizando o que está atrasado.</p>
+    <p class="ap-nota" v-else-if="aba==='casa'">Tarefas da Casa que estão na Rotina. Desligar manda para a Reserva (sem cobrar nada).</p>
+    <p class="ap-nota" v-else>Guardadas: não aparecem na Rotina nem contam como falha. Ligue quando for começar.</p>
 
-    <template v-if="aba==='chamados'">
-      <div v-for="c in listaCh" :key="c.id" class="rg-l" :class="{ off: c.ativo === false }">
-        <button class="rg-t" @click="editarCh(c)"><b>{{ c.nome }}</b><small>{{ resumoCh(c) }}</small></button>
-        <button class="rg-ed" :aria-label="'Editar ' + c.nome" @click="editarCh(c)">✎</button>
-        <label class="rg-sw"><input type="checkbox" :checked="c.ativo !== false" @change="alternarCh(c)" :aria-label="'Ativo: ' + c.nome"><i></i></label>
-      </div>
-    </template>
-    <template v-else>
-      <div v-for="t in (aba==='casa' ? listaCasa : listaRes)" :key="t.id" class="rg-l" :class="{ off: !!t.reserva }">
-        <button class="rg-t" @click="editarCasa(t)"><b>{{ t.ic }} {{ t.nome }}</b><small>{{ resumoCasa(t) }}</small></button>
-        <button class="rg-ed" :aria-label="'Editar ' + t.nome" @click="editarCasa(t)">✎</button>
-        <label class="rg-sw"><input type="checkbox" :checked="!t.reserva" @change="alternarCasa(t)" :aria-label="'Na Rotina: ' + t.nome"><i></i></label>
-      </div>
-    </template>
-    <p v-if="(aba==='chamados' ? listaCh : aba==='casa' ? listaCasa : listaRes).length === 0" class="rg-dica">{{ busca ? 'Nada encontrado.' : aba==='reserva' ? 'A Reserva está vazia.' : 'Nada aqui ainda.' }}</p>
-    <button v-if="aba !== 'reserva'" class="tj-btn rg-novo" @click="novo">+ {{ aba==='chamados' ? 'Novo Chamado' : 'Nova tarefa da Casa' }}</button>
-
-    <div class="rg-pe">
-      <button v-if="aleatorias" class="tj-link" @click="$emit('migrar')">Virar Chamados ({{ aleatorias }} aleatória(s) na Rotina)</button>
-      <button v-if="aba==='chamados'" class="tj-link" @click="combinada">Usar a lista combinada</button>
-      <button v-if="aba!=='chamados'" class="tj-link" @click="$emit('ir', 'triagem')">Refazer a triagem</button>
-      <button v-if="aba!=='chamados'" class="tj-link" @click="$emit('ir', 'casa')">Histórico da Casa</button>
+    <div class="ap-card">
+      <button v-if="aba !== 'reserva'" class="ap-l ap-add" @click="novo">{{ aba==='chamados' ? 'Novo Chamado' : 'Nova tarefa da Casa' }}</button>
+      <template v-if="aba==='chamados'">
+        <div v-for="c in listaCh" :key="c.id" class="ap-l" :class="{ off: c.ativo === false }">
+          <button class="ap-t" :aria-label="'Editar ' + c.nome" @click="editarCh(c)"><b>{{ c.nome }}</b><small>{{ resumoCh(c) }}</small></button>
+          <span class="ap-sw"><input type="checkbox" :checked="c.ativo !== false" @change="alternarCh(c)" :aria-label="'Ativo: ' + c.nome"><i></i></span>
+        </div>
+      </template>
+      <template v-else>
+        <div v-for="t in (aba==='casa' ? listaCasa : listaRes)" :key="t.id" class="ap-l" :class="{ off: !!t.reserva }">
+          <button class="ap-t" :aria-label="'Editar ' + t.nome" @click="editarCasa(t)"><b>{{ t.ic }} {{ t.nome }}</b><small>{{ resumoCasa(t) }}</small></button>
+          <span class="ap-sw"><input type="checkbox" :checked="!t.reserva" @change="alternarCasa(t)" :aria-label="'Na Rotina: ' + t.nome"><i></i></span>
+        </div>
+      </template>
     </div>
+    <p v-if="(aba==='chamados' ? listaCh : aba==='casa' ? listaCasa : listaRes).length === 0" class="ap-nota">{{ busca ? 'Nada encontrado.' : aba==='reserva' ? 'A Reserva está vazia.' : 'Nada aqui ainda.' }}</p>
+
+    <section class="ap-sec"><h3>Mais</h3><div class="ap-card">
+      <button v-if="aleatorias" class="ap-l ap-acao" @click="$emit('migrar')">Virar Chamados ({{ aleatorias }} aleatória(s) na Rotina)</button>
+      <button v-if="aba==='chamados'" class="ap-l ap-acao" @click="combinada">Usar a lista combinada</button>
+      <button v-if="aba!=='chamados'" class="ap-l ap-acao" @click="$emit('ir', 'triagem')">Refazer a triagem</button>
+      <button v-if="aba!=='chamados'" class="ap-l ap-acao" @click="$emit('ir', 'casa')">Histórico da Casa</button>
+    </div></section>
 
     <Modal v-if="ed" :titulo="ed.tipo==='ch' ? (ed.v.id ? 'Editar Chamado' : 'Novo Chamado') : (ed.v.id ? 'Editar tarefa' : 'Nova tarefa da Casa')" @fechar="ed = null">
       <label class="campo">{{ ed.tipo==='ch' ? 'O que é (vida real)' : 'Nome' }} <input v-model="ed.v.nome" :placeholder="ed.tipo==='ch' ? 'Ex.: Ligar para a família' : 'Ex.: Limpar a geladeira'"></label>

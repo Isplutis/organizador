@@ -14,8 +14,9 @@ import { UNIDADES, SeletorUnidade } from './unidades.js';
 export { UNIDADES, SeletorUnidade };
 
 export default {
+  emits: ['ir'],
   components: { Modal, Ajustes, Analise, Historico, ItemForm, SeletorUnidade, Compras, Online },
-  setup() {
+  setup(props, { emit }) {
     const itens = vivo(() => db.itens.filter((i) => !i.excluido).toArray(), []);
     const cats = vivo(() => db.categorias.filter((c) => !c.excluido).toArray(), []);
     const saldos = vivo(() => S.mapaSaldos(), {});
@@ -50,7 +51,8 @@ export default {
     const nivel = (it) => { const r = it.qtdReposicaoPadrao || 1; const f = Math.min(1, it.saldo / (r * 1.5)); return { w: Math.round(f * 100), c: it.zerado ? 'z' : (it.prev && it.prev.dias <= 3) || it.saldo < r * 0.5 ? 'b' : it.saldo < r ? 'm' : 'a' }; };
     const semCat = computed(() => itens.value.filter((i) => !i.categoriaId).length);
     const ajustes = ref(sessionStorage.getItem('compAjAberto') === '1');
-    const abrirAjustes = (v) => { ajustes.value = v; sessionStorage.setItem('compAjAberto', v ? '1' : ''); if (!v) sessionStorage.removeItem('compAjSec'); window.scrollTo(0, 0); };
+    const deAj = ref(sessionStorage.getItem('ajDe') === 'compras'); if (deAj.value) sessionStorage.removeItem('ajDe');
+    const abrirAjustes = (v) => { if (!v && deAj.value) { deAj.value = false; sessionStorage.setItem('compAjAberto', ''); return emit('ir', 'mais'); } ajustes.value = v; sessionStorage.setItem('compAjAberto', v ? '1' : ''); if (!v) sessionStorage.removeItem('compAjSec'); window.scrollTo(0, 0); };
 
     // Toque curto = passo de baixa; toque longo (0,5 s) = digitar quantidade.
     let timer = null, longo = false;
@@ -94,10 +96,10 @@ export default {
 
     const aba = ref(({ categorias: 'itens' })[sessionStorage.getItem('estoqueAba')] || sessionStorage.getItem('estoqueAba') || 'itens');
     const irAba = (k) => { aba.value = k; sessionStorage.setItem('estoqueAba', k); };
-    return { busca, filtroCat, setFiltro, gruposV, resumo, nivel, aba, irAba, grupos, cats, fmtNum, iniciar, cancelar, clique, dq, confirmarQtd, itemEd, novo, editar, saldos, semCat, ajustes, abrirAjustes, emoCat, UNIDADES };
+    return { busca, filtroCat, setFiltro, gruposV, resumo, nivel, aba, irAba, grupos, cats, fmtNum, iniciar, cancelar, clique, dq, confirmarQtd, itemEd, novo, editar, saldos, semCat, deAj, ajustes, abrirAjustes, emoCat, UNIDADES };
   },
   template: `
-  <Ajustes v-if="ajustes" class="compras" @sair="abrirAjustes(false)"></Ajustes>
+  <Ajustes v-if="ajustes" class="compras" :voltar-txt="deAj ? 'Ajustes' : 'Compras'" @sair="abrirAjustes(false)"></Ajustes>
   <section v-else class="pilha compras">
     <div class="cm-topo">
       <nav class="cm-abas" aria-label="Seções de Compras"><button v-for="[k, n] in [['itens','Estoque'],['compras','Lista'],['historico','Histórico'],['online','Online'],['analise','Análise']]" :key="k" :class="{ on: aba===k }" @click="irAba(k)">{{ n }}</button></nav>
