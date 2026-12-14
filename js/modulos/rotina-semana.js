@@ -245,7 +245,7 @@ export default {
       const cs = cartoes.value.filter((x) => x.per === p).sort((x, y) => (x.hora || '99').localeCompare(y.hora || '99') || !!x.a.casa - !!y.a.casa);
       const ex = linhasExtra.value.filter((x) => x.per === p).map((e) => ({ ...e, cor: R.corDe({ id: e.k }) }));
       const linhas = [...cs.map((x) => ({ k: x.k, x, h: x.hora || '99' })), ...ex.map((e) => ({ k: e.k, e, h: e.h || '99' }))].sort((a, b) => a.h.localeCompare(b.h));
-      const feita = (l) => (l.x ? l.x.ok : l.e.comp.feito); // v2.18.3: feitas vão para o grupo do fim
+      const feita = (l) => (l.x ? l.x.ok || l.x.falhou : l.e.comp.feito); // v2.19.1: feitas e não feitas vão para RESOLVIDAS, no fim
       return { p, nome: NOME_PER[p], cs, linhas: linhas.filter((l) => !feita(l)), prontas: linhas.filter(feita), extras: ex, feitos: cs.filter((x) => x.ok).length };
     }).filter((g) => g.cs.length || g.extras.length));
     const feitas = computed(() => grupos.value.flatMap((g) => g.prontas));
@@ -316,7 +316,7 @@ export default {
         </div></template>
       </section>
       <section v-if="feitas.length" class="hb-grupo hb-feitas">
-        <button class="hb-et hb-et-bt" :aria-expanded="verFeitas" @click="verFeitas = !verFeitas"><span>FEITAS</span><small>{{ feitas.length }} · {{ verFeitas ? 'recolher ▴' : 'ver ▾' }}</small></button>
+        <button class="hb-et hb-et-bt" :aria-expanded="verFeitas" @click="verFeitas = !verFeitas"><span>RESOLVIDAS</span><small>{{ feitas.length }} · {{ verFeitas ? 'recolher ▴' : 'ver ▾' }}</small></button>
         <template v-if="verFeitas">
         <template v-for="l in feitas" :key="l.k"><div v-if="l.x" class="hb" :class="{ cor: !!l.x.a.casa || l.x.k === 'passeio', ok: l.x.ok, falhou: l.x.falhou, atrasada: l.x.atrasada && !l.x.ok, justo: l.x.justo }" :style="{ '--c': l.x.cor }">
           <button class="hb-h" :aria-label="'Opções de ' + l.x.a.nome" @click="opc = l.x">{{ l.x.hora || '—' }}</button>

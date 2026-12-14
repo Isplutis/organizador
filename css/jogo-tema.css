@@ -1684,3 +1684,6 @@ div.ap-l, label.ap-l { cursor: default; } label.ap-l:has(input[type=checkbox]) {
 .lua-topo { display: flex; align-items: center; gap: 8px; } .lua-topo .lua-abas { flex: 1; min-width: 0; } .btn-engr svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .rg.ap { background: none; border: 0; padding: 0; box-shadow: none; }
 main:has(.ap-cab) .nj { display: none; } /* "O que isso desbloqueia" fica fora das páginas de ajustes */
+/* v2.19.1: não feita = contorno vermelho */
+html body main.tela-rotina .hb.falhou { border: 1px solid #E8948A; box-shadow: inset 0 0 0 1px rgba(232, 148, 138, .35); }
+html body main.tela-rotina .hb.falhou .hb-bt { border-color: #E8948A; color: #E8948A; } html body main.tela-rotina .hb.falhou .hb-bt b { color: #E8948A; }
