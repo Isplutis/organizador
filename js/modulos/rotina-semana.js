@@ -245,8 +245,12 @@ export default {
       const cs = cartoes.value.filter((x) => x.per === p).sort((x, y) => (x.hora || '99').localeCompare(y.hora || '99') || !!x.a.casa - !!y.a.casa);
       const ex = linhasExtra.value.filter((x) => x.per === p).map((e) => ({ ...e, cor: R.corDe({ id: e.k }) }));
       const linhas = [...cs.map((x) => ({ k: x.k, x, h: x.hora || '99' })), ...ex.map((e) => ({ k: e.k, e, h: e.h || '99' }))].sort((a, b) => a.h.localeCompare(b.h));
-      return { p, nome: NOME_PER[p], cs, linhas, extras: ex, feitos: cs.filter((x) => x.ok).length };
+      const feita = (l) => (l.x ? l.x.ok : l.e.comp.feito); // v2.18.3: feitas vão para o grupo do fim
+      return { p, nome: NOME_PER[p], cs, linhas: linhas.filter((l) => !feita(l)), prontas: linhas.filter(feita), extras: ex, feitos: cs.filter((x) => x.ok).length };
     }).filter((g) => g.cs.length || g.extras.length));
+    const feitas = computed(() => grupos.value.flatMap((g) => g.prontas));
+    const verFeitas = ref(sessionStorage.getItem('rsFeitas') === '1');
+    watch(verFeitas, (v) => sessionStorage.setItem('rsFeitas', v ? '1' : '0'));
     const opc = ref(null); // cartão com as opções abertas
     const mais = ref(false); // v2.18.0: ⋯ Mais do dia (números, prioridades, Pós, planejar, grade, novo hábito, viagem)
     async function tocar(x) {
@@ -262,7 +266,7 @@ export default {
     }
     provide('rsCtx', { forca, forcaPasseio, motivoDe, irCasa: () => { location.hash = 'casa'; }, icone, r, sel, editavel, marcar, feitoComp, irPasseio, irAgua, litros, cfgDia, duoIdioma, fmtNum });
     const MOTIVOS = R.MOTIVOS_FORCA;
-    return { mais, PERS, per, grupos, cartoes, tocar, opc, fm, confirmarForca, MOTIVOS, icone, semHoraTudo, semHoraSemCasa, posTopo, topo, casaSem, casaTot, casaFeitas, casaAberto, alternarCasa, irCasa: () => { location.hash = 'casa'; }, planoTxt, abrirPlano, abrirRevisao, noite, resolvidas, resAberto, prog, pProg, emTeste, tituloDia, linhaTempo, agoraTxt, ehHoje, menu, vazioTxt, semHora, comHora, feitoComp, irAgua, r, sel, dias, mudarSemana, ehSemanaAtual, pDia, pSemana, pMes, editavel, aviso, ocs, cfgDia, litros, semanais, soAgua,
+    return { feitas, verFeitas, mais, PERS, per, grupos, cartoes, tocar, opc, fm, confirmarForca, MOTIVOS, icone, semHoraTudo, semHoraSemCasa, posTopo, topo, casaSem, casaTot, casaFeitas, casaAberto, alternarCasa, irCasa: () => { location.hash = 'casa'; }, planoTxt, abrirPlano, abrirRevisao, noite, resolvidas, resAberto, prog, pProg, emTeste, tituloDia, linhaTempo, agoraTxt, ehHoje, menu, vazioTxt, semHora, comHora, feitoComp, irAgua, r, sel, dias, mudarSemana, ehSemanaAtual, pDia, pSemana, pMes, editavel, aviso, ocs, cfgDia, litros, semanais, soAgua,
       irEstudos: () => { sessionStorage.setItem('estudosAba', 'pos'); location.hash = 'estudos'; }, duoIdioma, hm, marcar, sugerir, viagem, podeViagem, fmtData, fmtHora: R.fmtHora, fmtNum, R };
   },
   template: `
@@ -296,7 +300,7 @@ export default {
       <div v-if="cartoes.length" class="hb-chips" role="tablist" aria-label="Período do dia">
         <button v-for="[k, n] in PERS" :key="k" role="tab" :aria-selected="per === k" :class="{ on: per === k }" @click="per = k">{{ n }}</button>
       </div>
-      <section v-for="g in grupos" :key="g.p" class="hb-grupo">
+      <section v-for="g in grupos" v-show="g.linhas.length" :key="g.p" class="hb-grupo">
         <h2 class="hb-et"><span>{{ g.nome }}</span><small>{{ g.feitos }}/{{ g.cs.length }}</small></h2>
         <template v-for="l in g.linhas" :key="l.k"><div v-if="l.x" class="hb" :class="{ cor: !!l.x.a.casa || l.x.k === 'passeio', ok: l.x.ok, falhou: l.x.falhou, atrasada: l.x.atrasada && !l.x.ok, justo: l.x.justo }" :style="{ '--c': l.x.cor }">
           <button class="hb-h" :aria-label="'Opções de ' + l.x.a.nome" @click="opc = l.x">{{ l.x.hora || '—' }}</button>
@@ -310,6 +314,23 @@ export default {
           <span class="hb-info"><b>{{ l.e.comp.titulo }}</b><small>{{ l.e.comp.pas ? l.e.comp.sub : l.e.comp.lua ? (l.e.comp.sub || 'Lua') + ' · não conta no %' : 'compromisso' + (l.e.comp.sub ? ' · ' + l.e.comp.sub : '') }}</small></span>
           <button v-if="l.e.comp.podeFeito" class="hb-bt" :aria-label="(l.e.comp.feito ? 'Desmarcar ' : 'Marcar ') + l.e.comp.titulo" @click="feitoComp(l.e.comp)"><b>{{ l.e.comp.feito ? '✓' : '' }}</b></button>
         </div></template>
+      </section>
+      <section v-if="feitas.length" class="hb-grupo hb-feitas">
+        <button class="hb-et hb-et-bt" :aria-expanded="verFeitas" @click="verFeitas = !verFeitas"><span>FEITAS</span><small>{{ feitas.length }} · {{ verFeitas ? 'recolher ▴' : 'ver ▾' }}</small></button>
+        <template v-if="verFeitas">
+        <template v-for="l in feitas" :key="l.k"><div v-if="l.x" class="hb" :class="{ cor: !!l.x.a.casa || l.x.k === 'passeio', ok: l.x.ok, falhou: l.x.falhou, atrasada: l.x.atrasada && !l.x.ok, justo: l.x.justo }" :style="{ '--c': l.x.cor }">
+          <button class="hb-h" :aria-label="'Opções de ' + l.x.a.nome" @click="opc = l.x">{{ l.x.hora || '—' }}</button>
+          <button class="hb-info" :aria-label="'Opções de ' + l.x.a.nome" @click="opc = l.x"><b>{{ l.x.a.nome }}</b><small v-if="l.x.sub">{{ l.x.sub }}</small></button>
+          <button class="hb-bt" :aria-label="(l.x.meta ? 'Somar em ' : l.x.ok ? 'Desmarcar ' : 'Marcar ') + l.x.a.nome" @click="tocar(l.x)">
+            <b v-if="l.x.meta">{{ l.x.num }}<i>/{{ l.x.meta }}{{ l.x.un ? ' ' + l.x.un : '' }}</i></b><b v-else>{{ l.x.ok ? '✓' : l.x.justo ? '☂' : l.x.falhou ? '✕' : '' }}</b>
+          </button>
+        </div>
+        <div v-else class="hb" :class="{ cor: !!l.e.comp.lua, ok: l.e.comp.feito }" :style="{ '--c': l.e.cor }">
+          <span class="hb-h">{{ l.e.h || '—' }}</span>
+          <span class="hb-info"><b>{{ l.e.comp.titulo }}</b><small>{{ l.e.comp.pas ? l.e.comp.sub : l.e.comp.lua ? (l.e.comp.sub || 'Lua') + ' · não conta no %' : 'compromisso' + (l.e.comp.sub ? ' · ' + l.e.comp.sub : '') }}</small></span>
+          <button v-if="l.e.comp.podeFeito" class="hb-bt" :aria-label="(l.e.comp.feito ? 'Desmarcar ' : 'Marcar ') + l.e.comp.titulo" @click="feitoComp(l.e.comp)"><b>{{ l.e.comp.feito ? '✓' : '' }}</b></button>
+        </div></template>
+        </template>
       </section>
       <p v-if="cartoes.length" class="hb-dica">Botão: marca ou soma · nome: Lavinia fez, força maior, falhei, editar.</p>
     </div>
