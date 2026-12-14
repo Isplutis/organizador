@@ -285,16 +285,15 @@ export async function criarMapa3D(alvoEl, opts = {}) {
     // estado
     M.frente = M.frenteAlvo = frenteDe(d.atual);
     pintar(d.atual); rota(d.atual); posNevoas(); luzes(d.hora, d.clima);
-    M.angIni = melhorAng(M.pontos[ip]);
-    alvo.copy(M.pontos[ip]); ang = M.angIni; inc = .5; dist = 85; voo = null;
+    vistaTrilha(ip); voo = null;
   }
-  // de que lado olhar o posto sem um morro na frente: testa 16 direções e fica com a mais livre (o sul, se empatar)
-  function melhorAng(p) {
-    let melhor = 0, menor = 1e9;
-    for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; let pior = 0;
-      for (let t = .15; t <= 1; t += .085) { const x = p.x + 74 * t * Math.sin(a), z = p.z + 74 * t * Math.cos(a), linha = p.y + 42 * t; pior = Math.max(pior, M.noChao(x, z) - linha); }
-      const custo = pior + (k ? .5 : 0); if (custo < menor) { menor = custo; melhor = a; } }
-    return melhor;
+  // v2.17.0: a carta segue a trilha — a câmera fica atrás do posto e olha para o próximo (no último, segue a direção de chegada)
+  function vistaTrilha(i) {
+    const P0 = M.pontos[i], prox = M.pontos[i + 1], ant = M.pontos[i - 1];
+    const dx = prox ? prox.x - P0.x : ant ? P0.x - ant.x : 0, dz = prox ? prox.z - P0.z : ant ? P0.z - ant.z : -1;
+    M.angIni = Math.atan2(-dx, -dz); // câmera do lado oposto ao próximo posto
+    alvo.copy(P0); if (prox) alvo.lerp(prox, .3); alvo.y = M.noChao(alvo.x, alvo.z);
+    ang = M.angIni; inc = .55; dist = 80;
   }
   const frenteDe = (a) => (a >= 10 ? -TAM : M.pontos[a].z - 10);
   function posNevoas() { M.nevoas.forEach((n) => { const z = M.frente - 2 - n.userData.rz * (M.frente + TAM / 2); n.position.set(n.userData.x, M.noChao(n.userData.x, z) + n.userData.dy, z); n.visible = M.frente > -TAM / 2; }); NV.frente.value = M.frente; }
@@ -344,7 +343,7 @@ export async function criarMapa3D(alvoEl, opts = {}) {
   function tocar([x, y]) { m2.set(x / cv.clientWidth * 2 - 1, -y / cv.clientHeight * 2 + 1); ray.setFromCamera(m2, cam);
     const h = ray.intersectObjects(M.postos.map((o) => o.toque))[0]; if (!h) return; const i = h.object.userData.i; voar(M.pontos[i]); opts.aoTocar?.(i, h.object.userData.st); }
   const voar = (p, d1 = 48) => { voo = { de: alvo.clone(), para: p.clone(), d0: dist, d1, t: 0 }; };
-  function fimIntro() { if (!intro) return; intro = null; opts.aoIntro?.(false); ang = M.angIni; inc = .5; dist = 85; alvo.copy(M.pontos[Math.min(9, M.d.atual)]); }
+  function fimIntro() { if (!intro) return; intro = null; opts.aoIntro?.(false); vistaTrilha(Math.min(9, M.d.atual)); }
   function passoIntro(dt) { intro.t = Math.min(1, intro.t + dt / 7); const k = intro.t * intro.t * (3 - 2 * intro.t), p = M.pontos[Math.min(9, M.d.atual)];
     alvo.set(p.x, p.y, -120 + (p.z + 120) * k); ang = M.angIni + Math.PI * (1 - k); inc = .75 - .25 * k; dist = 150 - 65 * k; if (intro.t === 1) fimIntro(); }
 
@@ -409,6 +408,7 @@ export async function criarMapa3D(alvoEl, opts = {}) {
     mover(de, para, som = true) { if (!M) return; M.frente = frenteDe(de); M.frenteAlvo = frenteDe(para); posNevoas(); pintar(para); rota(para); if (som) sintonizar(); voar(M.pontos[Math.min(9, para)], 70); },
     sintonizar,
     focar(i) { if (M && M.pontos[i]) voar(M.pontos[i]); },
+    trilha() { if (!M) return; const de = alvo.clone(), d0 = dist; vistaTrilha(Math.min(9, M.d.atual)); voo = { de, para: alvo.clone(), d0, d1: dist, t: 0 }; alvo.copy(de); },
     pularIntro: fimIntro,
     tempo(hora, clima, auto = true) { if (!M) return; M.horaAuto = auto; luzes(hora, clima ?? M.clima); },
     estado: () => M && { hora: M.hora, clima: M.clima },
