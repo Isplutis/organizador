@@ -3,6 +3,7 @@ import { ref, watch } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
 import { avisar, confirmar } from '../ui.js';
 import * as DS from '../servicos/dia-servico.js';
+import { salvo } from './aj-ui.js';
 
 const DIAS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 export default {
@@ -10,7 +11,7 @@ export default {
     const fonte = vivo(() => DS.lerCfg(), null), atividades = vivo(() => db.atividades.toArray(), []);
     const c = ref(null), aberto = ref(null);
     watch(fonte, (v) => { if (v && !c.value) c.value = JSON.parse(JSON.stringify(v)); }, { immediate: true });
-    const salvar = async () => { await DS.salvarCfg(c.value); avisar('Salvo'); };
+    const salvar = async () => { await DS.salvarCfg(c.value); salvo(); };
     const ativas = () => atividades.value.filter((a) => !a.excluido && !a.pausada && !a.agua).sort((x, y) => x.nome.localeCompare(y.nome, 'pt-BR'));
     function alternar(lista, v) { const i = lista.indexOf(v); if (i >= 0) lista.splice(i, 1); else lista.push(v); }
     function alternarDia(t, d) { for (const o of c.value.tipos) if (o !== t) o.dias = (o.dias || []).filter((x) => x !== d); alternar(t.dias, d); }
@@ -19,14 +20,14 @@ export default {
     return { c, aberto, DIAS, salvar, ativas, alternar, alternarDia, novo, remover };
   },
   template: `
-  <div v-if="c" class="da">
-    <div class="cartao">
-      <label class="campo">Costumo acordar às <input type="time" v-model="c.acordar" @change="salvar"></label>
-      <label class="da-sw"><input type="checkbox" v-model="c.deslocar" @change="salvar"> Mover os horários conforme a hora em que acordei</label>
-      <label class="da-sw"><input type="checkbox" v-model="c.perguntar" @change="salvar"> Perguntar "Como vai ser seu dia?" ao abrir o app (4h–15h)</label>
-      <label class="da-sw"><input type="checkbox" v-model="c.revisar" @change="salvar"> Revisão da noite a partir das <input type="time" v-model="c.revisaoHora" @change="salvar" :disabled="!c.revisar" style="width:auto"></label>
-    </div>
-    <div class="da-cab"><b>Tipos de dia</b><button class="btn mini" @click="novo">+ Tipo</button></div>
+  <div v-if="c" class="da ap">
+    <section class="ap-sec"><h3>Meu dia</h3><div class="ap-card">
+      <label class="ap-l"><span class="ap-t"><b>Costumo acordar às</b></span><input type="time" v-model="c.acordar" @change="salvar" style="width:110px"></label>
+      <label class="ap-l"><span class="ap-t"><b>Mover os horários</b><small>conforme a hora em que acordei</small></span><span class="ap-sw"><input type="checkbox" v-model="c.deslocar" @change="salvar" aria-label="Mover os horários conforme a hora em que acordei"><i></i></span></label>
+      <label class="ap-l"><span class="ap-t"><b>Perguntar "Como vai ser seu dia?"</b><small>ao abrir o app, das 4h às 15h</small></span><span class="ap-sw"><input type="checkbox" v-model="c.perguntar" @change="salvar" aria-label="Perguntar como vai ser seu dia"><i></i></span></label>
+      <label class="ap-l"><span class="ap-t"><b>Revisão da noite</b><small>a partir de</small></span><input type="time" v-model="c.revisaoHora" @change="salvar" :disabled="!c.revisar" style="width:96px"><span class="ap-sw"><input type="checkbox" v-model="c.revisar" @change="salvar" aria-label="Revisão da noite"><i></i></span></label>
+    </div></section>
+    <section class="ap-sec"><h3>Tipos de dia</h3><div class="ap-card"><button class="ap-l ap-add" @click="novo">Novo tipo de dia</button></div></section>
     <div v-for="t in c.tipos" :key="t.id" class="cartao da-tipo">
       <div class="da-lin" @click="aberto = aberto===t.id ? null : t.id"><span class="da-ic">{{ t.ic }}</span><b class="cresce">{{ t.nome }}</b><small class="suave">{{ t.ocultar.length ? t.ocultar.length + ' oculta(s)' : 'todas' }} · {{ (t.dias||[]).map(d => DIAS[d]).join(' ') || 'sem dia padrão' }}</small><span>{{ aberto===t.id ? '▴' : '▾' }}</span></div>
       <template v-if="aberto===t.id">

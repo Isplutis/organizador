@@ -2,6 +2,7 @@
 import { ref, computed } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
 import { avisar } from '../ui.js';
+import { AjCab, salvo } from './aj-ui.js';
 
 const I = {
   resumo: '<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/>',
@@ -38,21 +39,33 @@ export const AREAS_APP = [
 
 export default {
   emits: ['ir'],
-  setup() {
+  components: { AjCab },
+  setup(props, { emit }) {
     const pref = vivo(() => db.meta.get('areasOcultas'), null);
     const triagem = vivo(async () => !!(await db.meta.get('casaTriagem')), false); // depois da triagem, a Casa sai da Mochila (histórico: Rádio › Reserva)
     const ocultas = computed(() => new Set(pref.value?.lista || []));
-    const org = ref(sessionStorage.getItem('arOrg') === '1'); sessionStorage.removeItem('arOrg'); // aberto por Ajustes
+    const deAj = sessionStorage.getItem('arOrg') === '1'; const org = ref(deAj); sessionStorage.removeItem('arOrg'); // aberto por Ajustes
+    const fechar = () => { org.value = false; if (deAj) emit('ir', 'mais'); };
     const lista = computed(() => AREAS_APP.filter(([k]) => !(k === 'casa' && triagem.value)).filter(([k]) => org.value || !ocultas.value.has(k)).map(([k, n, c, av]) => ({ k, n, c, av, oculta: ocultas.value.has(k), ic: I[k] })));
     async function alternar(a) {
       if (a.k === 'mais') return avisar('Ajustes não pode ser escondido');
       const s = new Set(ocultas.value); s.has(a.k) ? s.delete(a.k) : s.add(a.k);
-      await db.meta.put({ chave: 'areasOcultas', lista: [...s], atualizadoEm: new Date().toISOString() });
+      await db.meta.put({ chave: 'areasOcultas', lista: [...s], atualizadoEm: new Date().toISOString() }); salvo();
     }
-    return { lista, org, alternar, nOcultas: computed(() => ocultas.value.size) };
+    return { lista, org, fechar, deAj, alternar, nOcultas: computed(() => ocultas.value.size) };
   },
   template: `
-  <section class="ar">
+  <section v-if="org" class="ap">
+    <AjCab :voltar="deAj ? 'Ajustes' : 'Mochila'" area="FORA DO JOGO" titulo="Mochila" sub="Quais áreas aparecem na Mochila." @voltar="fechar"></AjCab>
+    <section class="ap-sec"><h3>Áreas visíveis · {{ lista.length - nOcultas }} de {{ lista.length }}</h3><div class="ap-card">
+      <label v-for="a in lista" :key="a.k" class="ap-l" :class="{ off: a.oculta }">
+        <span class="ap-ic" :style="{ color: a.c, background: 'color-mix(in srgb, ' + a.c + ' 14%, transparent)' }"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="a.ic"></svg></span>
+        <span class="ap-t"><b>{{ a.n }}</b><small v-if="a.k === 'mais'">sempre visível</small></span>
+        <span class="ap-sw"><input type="checkbox" :checked="!a.oculta" :disabled="a.k === 'mais'" @change="alternar(a)" :aria-label="'Mostrar ' + a.n"><i></i></span>
+      </label>
+    </div><p class="ap-nota">Esconder só tira a área da Mochila; nada é apagado.</p></section>
+  </section>
+  <section v-else class="ar">
     <header class="ar-cab"><span class="ar-et">{{ lista.length }} ÁREAS NA MOCHILA</span><h2>Tudo o que move<br>o seu dia</h2>
       <p>{{ org ? 'Toque numa área para esconder ou mostrar.' : 'Toque numa área para abrir.' }}</p></header>
     <div class="ar-grade">
@@ -62,7 +75,7 @@ export default {
         <b>{{ a.n }}</b><small v-if="a.av">{{ a.av }}</small>
       </button>
     </div>
-    <button class="ar-org" @click="org = !org">{{ org ? 'Pronto' : 'Organizar áreas' + (nOcultas ? ' · ' + nOcultas + ' escondida' + (nOcultas > 1 ? 's' : '') : '') }}</button>
+    <button class="ar-org" @click="org = true">{{ 'Organizar áreas' + (nOcultas ? ' · ' + nOcultas + ' escondida' + (nOcultas > 1 ? 's' : '') : '') }}</button>
   </section>`
 };
 

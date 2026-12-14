@@ -1623,3 +1623,59 @@ span.hb-info { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .hb-et-bt { display: flex; justify-content: space-between; align-items: baseline; width: 100%; min-height: 44px; border: 0; background: none; padding: 0 2px; cursor: pointer; color: inherit; }
 .hb-et-bt span { font: 600 10px ui-monospace, monospace; letter-spacing: .14em; color: #B3AA9C; } .hb-et-bt small { font: 600 10px ui-monospace, monospace; color: #FFC27A; }
 .hb-feitas { border-top: 1px dashed rgba(236, 230, 220, .12); margin-top: 12px; padding-top: 4px; }
+
+/* ---------- Ajustes padronizados (v2.19.0): mesma página, mesmas linhas em todas as áreas ---------- */
+.ap { display: flex; flex-direction: column; gap: 16px; padding-bottom: 24px; }
+.ap-topo { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
+.ap-voltar { min-height: 44px; padding: 0 10px 0 0; border: 0; background: none; color: #FFC27A; font-weight: 600; font-size: 15px; cursor: pointer; }
+.ap-salvo { font: 600 11px ui-monospace, monospace; color: #9FD6A6; }
+.ap-cab { display: flex; flex-direction: column; gap: 2px; padding: 0 4px; }
+.ap-cab span { font: 600 10px ui-monospace, monospace; letter-spacing: .16em; color: #F2A24A; }
+.ap-cab h2 { margin: 0; font: 700 28px Oswald, var(--fonte-titulo, sans-serif); color: #ECE6DC; }
+.ap-cab p { margin: 0; font-size: 13px; color: #B3AA9C; }
+.ap-sec { display: flex; flex-direction: column; gap: 6px; }
+.ap-sec > h3 { margin: 0; padding: 0 4px; font: 600 10px ui-monospace, monospace; letter-spacing: .14em; color: #B3AA9C; text-transform: uppercase; }
+.ap-card { border-radius: 16px; background: rgba(236, 230, 220, .04); border: 1px solid rgba(236, 230, 220, .08); overflow: hidden; }
+.ap-nota { margin: 0; padding: 0 4px; font-size: 12px; line-height: 1.45; color: #9A9184; }
+.ap-l { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; box-sizing: border-box; padding: 8px 14px; border: 0; background: none; text-align: left; color: #ECE6DC; font: inherit; text-decoration: none; cursor: pointer; }
+.ap-l + .ap-l { border-top: 1px solid rgba(236, 230, 220, .07); }
+div.ap-l, label.ap-l { cursor: default; } label.ap-l:has(input[type=checkbox]) { cursor: pointer; }
+.ap-l.off .ap-t b { color: #9A9184; }
+.ap-ic { width: 32px; height: 32px; flex: none; border-radius: 9px; display: grid; place-items: center; background: rgba(242, 162, 74, .12); color: #FFC27A; }
+.ap-ic svg { width: 18px; height: 18px; }
+.ap-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; border: 0; background: none; padding: 0; text-align: left; color: inherit; font: inherit; cursor: inherit; }
+.ap-t b { font-size: 15px; font-weight: 600; } .ap-t small { font-size: 12px; color: #9A9184; }
+.ap-v { font: 600 12px ui-monospace, monospace; color: #B3AA9C; text-align: right; } .ap-v.al { color: #F2B65A; }
+.ap-ch { color: #9A9184; font-size: 18px; }
+.ap-l input:not([type=checkbox]), .ap-l select { width: 150px; min-height: 36px; box-sizing: border-box; padding: 0 10px; border-radius: 10px; border: 1px solid rgba(236, 230, 220, .16); background: rgba(0, 0, 0, .25); color: #ECE6DC; font-size: 14px; }
+.ap-l input[type=date] { width: 150px; }
+.ap-sw { position: relative; flex: none; width: 46px; height: 28px; }
+.ap-sw input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.ap-sw i { position: absolute; inset: 0; border-radius: 14px; background: rgba(236, 230, 220, .18); pointer-events: none; transition: background .15s; }
+.ap-sw i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #ECE6DC; transition: left .15s; }
+.ap-sw input:checked + i { background: #F2A24A; } .ap-sw input:checked + i::after { left: 21px; background: #1A140E; }
+.ap-sw input:focus-visible + i { outline: 2px solid #FFC27A; outline-offset: 2px; }
+.ap-acao { color: #FFC27A; font-weight: 600; font-size: 15px; }
+.ap-perigo { color: #E8948A; font-weight: 600; font-size: 15px; }
+.ap-add { color: #FFC27A; font-weight: 600; font-size: 15px; }
+.ap-add::before { content: '+'; width: 32px; height: 32px; flex: none; border-radius: 9px; display: grid; place-items: center; border: 1px dashed rgba(242, 162, 74, .5); font-size: 18px; }
+.ap-abas { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: rgba(236, 230, 220, .05); border: 1px solid rgba(236, 230, 220, .08); }
+.ap-abas button { flex: 1; min-height: 38px; border-radius: 10px; border: 0; background: none; color: #ECE6DC; font-size: 13px; font-weight: 600; cursor: pointer; }
+.ap-abas button.on { background: #F2A24A; color: #1A140E; }
+.ap-busca { width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 14px; border-radius: 12px; border: 1px solid rgba(236, 230, 220, .12); background: rgba(236, 230, 220, .04); color: #ECE6DC; font-size: 14px; }
+.ap-ok { color: #9FD6A6; } .ap-al { color: #F2B65A; }
+/* textos e botões que ficam dentro de um cartão de ajustes */
+.ap-card > p, .ap-card > .dica { margin: 0; padding: 12px 14px; font-size: 13px; color: #B3AA9C; }
+.ap-card > .acoes, .ap-card > .btn, .ap-card > .campo { margin: 10px 14px; }
+.ap-card > p + .acoes { margin-top: 0; }
+.ap-l > span:not([class]) { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ap-l .nt-faixa { display: flex; align-items: center; gap: 4px; } .ap-l .nt-faixa input, .ap-l input.nt-h, .ap-l select.nt-h { width: 86px; }
+.ap-l.btn-arquivo { position: relative; } .ap-l.btn-arquivo input[type=file] { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+.ap-l:disabled { opacity: .5; cursor: default; }
+.ap-l > span:not([class]) b { font-size: 15px; font-weight: 600; } .ap-l > span:not([class]) small { font-size: 12px; color: #9A9184; }
+.tj.so-ap > :not(.ap) { display: none !important; }
+/* linhas antigas da Rotina dentro do cartão padrão */
+.ap-card .aj-linha { background: none !important; border: 0; border-radius: 0; min-height: 56px; padding: 8px 10px 8px 4px; }
+.ap-card .aj-linha + .aj-linha { border-top: 1px solid rgba(236, 230, 220, .07); }
+.ap-card .aj-dias i.on { background: #F2A24A; color: #1A140E; } .ap-card .aj-pill { background: rgba(242, 162, 74, .12); color: #FFC27A; }
+.ap-card .aj-linha.alvo { box-shadow: inset 0 0 0 2px #F2A24A; }

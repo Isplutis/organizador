@@ -18,7 +18,10 @@ const P = {
   estrela: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
   mais: '<path d="M12 5v14M5 12h14"/>',
   sino: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
-  play: '<path d="M8 5l11 7-11 7z" fill="currentColor"/>'
+  play: '<path d="M8 5l11 7-11 7z" fill="currentColor"/>',
+  som: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6"/>',
+  radio: '<path d="M4 9h16v11H4zM7 9l9-5"/><circle cx="15" cy="14.5" r="2"/><path d="M7 13h4M7 16h4"/>',
+  bola: '<circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 5h-5L8 10z"/>'
 };
 export function icone(nome, n = 18) {
   return `<svg class="ic" width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[nome] || ''}</svg>`;

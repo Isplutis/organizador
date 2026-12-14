@@ -8,13 +8,15 @@ import * as B from '../servicos/backup-servico.js';
 import { hojeStr } from '../servicos/rotina-servico.js';
 import * as F from '../servicos/fin-servico.js';
 import Notificacoes from './notificacoes.js';
+import { AjCab, salvo } from './aj-ui.js';
+import { somLigado, ligarSom } from '../jogo/sons.js';
 import { inscrito as notifInscrito } from '../servicos/notif-servico.js';
 import { sync, conectar, resolverPrimeira, desconectar, sincronizar, carregarLogin, ID_FIXO } from '../sync.js';
 
 export const VERSAO = '2.18.3';
 
 export default {
-  components: { Modal, Notificacoes },
+  components: { Modal, Notificacoes, AjCab },
   emits: ['ir'],
   setup(props, { emit }) {
     const persistente = ref('verificando…');
@@ -46,7 +48,7 @@ export default {
     watch(inicioCont, (v) => { inicioData.value = v?.data || ''; }, { immediate: true });
     async function salvarInicio() {
       await db.meta.put({ chave: 'inicioContagem', data: inicioData.value || '', atualizadoEm: agoraISO() });
-      avisar(inicioData.value ? 'Contagem começa em ' + inicioData.value.split('-').reverse().join('/') : 'Contagem sem data de início');
+      salvo(); avisar(inicioData.value ? 'Contagem começa em ' + inicioData.value.split('-').reverse().join('/') : 'Contagem sem data de início');
     }
     // Backup manual
     const bkUlt = ref(B.ultimoBackup());
@@ -77,17 +79,20 @@ export default {
       { k: 'sobre', n: 'Sobre', ic: 'info', info: 'versão ' + VERSAO, st: '' }]);
     const tituloSec = computed(() => secoes.value.find((x) => x.k === sec.value)?.n || 'Configurações');
     // Ajustes de todas as áreas num lugar só: cada item abre a tela de ajustes da própria área
-    const AJ = { rotina: ['rotinaAjustes', '1', 'rotina'], financas: ['finAjAberto', '1', 'financas'], compras: ['compAjAberto', '1', 'compras'], lua: ['luaAj', '1', 'lua'], casa: ['casaAj', '1', 'casa'], jornada: ['jogoCfg', '1', 'refugio'], mochila: ['arOrg', '1', 'areas'], xadrez: ['duoChessCfg', '1', 'xadrez'] };
-    const AJ_LISTA = [
-      ['jornada', 'Jornada do jogo', 'início da jornada, voltar à apresentação, montar a rotina de 2027', '#F2A24A', 'fogo'],
-      ['mochila', 'Mochila', 'esconder ou mostrar áreas', '#C9A27A', 'caixa'],
-      ['rotina', 'Rotina', 'atividades, contagem e início da contagem', '#7FCB9B', 'calendario'],
-      ['financas', 'Finanças', 'contas, cartões, categorias, fixas, banco, segurança', '#E6B85A', 'etiqueta'],
-      ['compras', 'Compras (em Finanças)', 'categorias, subcategorias e itens', '#FFA94D', 'caixa'],
-      ['lua', 'Lua', 'perfil, passeios, refeições e remédios', '#E2B6C4', 'pata'],
-      ['casa', 'Casa', 'tarefas, frequências e quem faz (a triagem fica em Rádio › Reserva)', '#F5C542', 'estrela'],
-      ['xadrez', 'Xadrez', 'usuário do Chess.com', '#C9C2B3', 'alvo']];
-    const abrirAjustes = (aba) => { const k = AJ[aba]; sessionStorage.setItem(k[0], k[1]); emit('ir', k[2]); };
+    const som = ref(somLigado()); const trocarSom = () => { som.value = !som.value; ligarSom(som.value); salvo(); };
+    const AJ = { radio: ['radioAba', 'gerenciar', 'radio'], futebol: ['futAba', 'ajustes', 'futebol'], rotina: ['rotinaAjustes', '1', 'rotina'], financas: ['finAjAberto', '1', 'financas'], compras: ['compAjAberto', '1', 'compras'], lua: ['luaAj', '1', 'lua'], casa: ['casaAj', '1', 'casa'], jornada: ['jogoCfg', '1', 'refugio'], mochila: ['arOrg', '1', 'areas'], xadrez: ['duoChessCfg', '1', 'xadrez'] };
+    const AJ_LISTA = [ // v2.19.0: as 10 áreas direto na tela de Ajustes
+      ['jornada', 'Jornada', 'início, rotina de 2027, sons, datas especiais', 'fogo'],
+      ['mochila', 'Mochila', 'áreas visíveis', 'caixa'],
+      ['rotina', 'Rotina', 'atividades, contagem e meu dia', 'calendario'],
+      ['radio', 'Rádio', 'Chamados, Casa e Reserva', 'radio'],
+      ['financas', 'Finanças', 'contas, cartões, categorias, senha', 'etiqueta'],
+      ['compras', 'Compras', 'categorias e itens', 'caixa'],
+      ['lua', 'Lua', 'perfil, passeios, refeições e remédios', 'pata'],
+      ['casa', 'Casa', 'tarefas, frequências e pessoas', 'estrela'],
+      ['futebol', 'Futebol', 'campeonatos', 'bola'],
+      ['xadrez', 'Xadrez', 'usuário do Chess.com', 'alvo']];
+    const abrirAjustes = (aba) => { const k = AJ[aba]; sessionStorage.setItem(k[0], k[1]); sessionStorage.setItem('ajDe', aba); emit('ir', k[2]); }; // ajDe: a página da área volta para Ajustes
     // Apagar histórico: data de corte + abas escolhidas; backup antes; confirmação digitando APAGAR
     const lp = reactive({ corte: hojeStr(), grupos: LP.GRUPOS.map((g) => g.k), n: {}, conf: false, txt: '', ocupado: false });
     watch(inicioCont, (v) => { if (v?.data) lp.corte = v.data; }, { immediate: true }); // sugere a data de início
@@ -113,66 +118,83 @@ export default {
         await contarLp();
       } catch (e) { avisar(e.message); } finally { lp.ocupado = false; }
     }
-    return { AJ_LISTA, icone, lp, GRUPOS: LP.GRUPOS, fmtD, finAberta, totalLp, alternarLp, pedirLimpeza, executarLimpeza, sec, irSec, secoes, tituloSec, abrirAjustes, bkUlt, bk, baixar, escolherArquivo, restaurar, fmtData, inicioData, salvarInicio, ID_FIXO, persistente, VERSAO, sync, clientId, ocupado, pergunta, ligar, escolher, agora, sair, ultimoTxt, estadoTxt };
+    return { som, trocarSom, AJ_LISTA, icone, lp, GRUPOS: LP.GRUPOS, fmtD, finAberta, totalLp, alternarLp, pedirLimpeza, executarLimpeza, sec, irSec, secoes, tituloSec, abrirAjustes, bkUlt, bk, baixar, escolherArquivo, restaurar, fmtData, inicioData, salvarInicio, ID_FIXO, persistente, VERSAO, sync, clientId, ocupado, pergunta, ligar, escolher, agora, sair, ultimoTxt, estadoTxt };
   },
   template: `
-  <section class="pilha cfg">
-    <button v-if="sec" class="btn-voltar" @click="irSec('')">‹ Configurações</button>
-    <div v-if="sec" class="cfg-cab"><b>{{ tituloSec }}</b></div>
+  <section class="pilha cfg ap">
+    <template v-if="!sec">
+      <header class="ap-cab"><span>AJUSTES · OFICINA DO RÁDIO</span><h2>Ajustes</h2><p>{{ sync.conectado ? 'Sincronizado com o Drive' : 'Tudo salvo neste aparelho' }} · versão {{ VERSAO }}</p></header>
+      <section class="ap-sec"><h3>Dados</h3><div class="ap-card">
+        <button v-for="x in secoes.slice(0, 2)" :key="x.k" class="ap-l" @click="irSec(x.k)"><span class="ap-ic" v-html="icone(x.ic, 18)"></span><span class="ap-t"><b>{{ x.n }}</b><small :class="{ 'ap-al': x.st==='alerta', 'ap-ok': x.st==='ok' }">{{ x.info }}</small></span><span class="ap-ch">›</span></button>
+      </div></section>
+      <section class="ap-sec"><h3>Este aparelho</h3><div class="ap-card">
+        <button class="ap-l" @click="irSec('notif')"><span class="ap-ic" v-html="icone('sino', 18)"></span><span class="ap-t"><b>Notificações</b><small>{{ secoes[2].info }}</small></span><span class="ap-ch">›</span></button>
+        <label class="ap-l"><span class="ap-ic" v-html="icone('som', 18)"></span><span class="ap-t"><b>Sons do jogo</b><small>nos momentos importantes</small></span><span class="ap-sw"><input type="checkbox" :checked="som" @change="trocarSom" aria-label="Sons do jogo"><i></i></span></label>
+        <button class="ap-l" @click="irSec('inicio')"><span class="ap-ic" v-html="icone('calendario', 18)"></span><span class="ap-t"><b>Início e limpeza</b><small>{{ secoes[3].info }}</small></span><span class="ap-ch">›</span></button>
+      </div></section>
+      <section class="ap-sec"><h3>Áreas</h3><div class="ap-card">
+        <button v-for="a in AJ_LISTA" :key="a[0]" class="ap-l" @click="abrirAjustes(a[0])"><span class="ap-ic" v-html="icone(a[3], 18)"></span><span class="ap-t"><b>{{ a[1] }}</b><small>{{ a[2] }}</small></span><span class="ap-ch">›</span></button>
+      </div></section>
+      <section class="ap-sec"><h3>Sobre</h3><div class="ap-card">
+        <button class="ap-l" @click="irSec('sobre')"><span class="ap-ic" v-html="icone('info', 18)"></span><span class="ap-t"><b>Sobre o app</b></span><span class="ap-v">v{{ VERSAO }}</span><span class="ap-ch">›</span></button>
+      </div></section>
+    </template>
+    <AjCab v-else :titulo="tituloSec" area="OFICINA DO RÁDIO" @voltar="irSec('')"></AjCab>
 
-    <section v-if="!sec" class="fz-hero cfg-hero"><span class="tj-et" style="color:#C9BFAE">OFICINA DO RÁDIO · AJUSTES</span>
-      <div class="fz-big"><b style="color:#C9BFAE">v{{ VERSAO }}</b><span><b>{{ sync.conectado ? 'sincronizado com o Drive' : 'tudo salvo neste aparelho' }}</b><small>último backup: {{ fmtData(bkUlt) }}{{ sync.conectado ? '' : ' · ligue a sincronização ou faça backup' }}</small></span></div></section>
-    <div v-if="!sec" class="cfg-pag cfg-grade">
-      <button v-for="x in secoes" :key="x.k" class="cfg-it" @click="irSec(x.k)"><span class="cfg-ic" v-html="icone(x.ic, 20)"></span><span class="cfg-t"><b>{{ x.n }}</b><small :class="{ 'cfg-al': x.st==='alerta', 'cfg-ok': x.st==='ok' }">{{ x.st==='alerta' ? '● ' : x.st==='ok' ? '✓ ' : '' }}{{ x.info }}</small></span><span class="cfg-s">›</span></button>
-    </div>
-
-    <template v-else-if="sec==='sync'">
-      <div v-if="!sync.conectado" class="cfg-pag pilha">
-        <label v-if="!ID_FIXO" class="campo">ID do cliente Google <input v-model="clientId" placeholder="xxxx.apps.googleusercontent.com" autocomplete="off"></label>
-        <button class="btn primario" :disabled="ocupado" @click="ligar">{{ ocupado ? 'Conectando…' : 'Conectar ao Google' }}</button>
-        <p class="dica ajuda">Os dados ficam numa pasta oculta do seu Drive que só este app enxerga. Uma janela do Google vai pedir sua autorização.</p>
-      </div>
-      <div v-else class="cfg-pag pilha">
-        <div class="cfg-l"><span>Estado</span><i></i><b>{{ estadoTxt }}</b></div>
-        <div class="cfg-l"><span>Última sincronização</span><i></i><b>{{ ultimoTxt }}</b></div>
-        <div class="acoes"><button class="btn" @click="sair">Desconectar</button><button class="btn primario" :disabled="sync.estado==='sincronizando'" @click="agora">Sincronizar agora</button></div>
-        <p class="dica ajuda">Sincroniza sozinho ao abrir o app, ao voltar a internet e alguns segundos depois de cada alteração. A cada ~1 hora o Google pode pedir para reconectar (toque no aviso no topo).</p>
-      </div>
+    <template v-if="sec==='sync'">
+      <section v-if="!sync.conectado" class="ap-sec"><h3>Google Drive</h3>
+        <div class="ap-card">
+          <label v-if="!ID_FIXO" class="ap-l"><span class="ap-t"><b>ID do cliente Google</b></span><input v-model="clientId" placeholder="xxxx.apps.googleusercontent.com" autocomplete="off"></label>
+          <button class="ap-l ap-acao" :disabled="ocupado" @click="ligar">{{ ocupado ? 'Conectando…' : 'Conectar ao Google' }}</button>
+        </div>
+        <p class="ap-nota">Os dados ficam numa pasta oculta do seu Drive que só este app enxerga. Uma janela do Google vai pedir sua autorização.</p>
+      </section>
+      <section v-else class="ap-sec"><h3>Google Drive</h3>
+        <div class="ap-card">
+          <div class="ap-l"><span class="ap-t"><b>Estado</b></span><span class="ap-v">{{ estadoTxt }}</span></div>
+          <div class="ap-l"><span class="ap-t"><b>Última sincronização</b></span><span class="ap-v">{{ ultimoTxt }}</span></div>
+          <button class="ap-l ap-acao" :disabled="sync.estado==='sincronizando'" @click="agora">Sincronizar agora</button>
+          <button class="ap-l ap-perigo" @click="sair">Desconectar deste aparelho</button>
+        </div>
+        <p class="ap-nota">Sincroniza sozinho ao abrir o app, ao voltar a internet e alguns segundos depois de cada alteração. A cada ~1 hora o Google pode pedir para reconectar (toque no aviso no topo).</p>
+      </section>
     </template>
 
     <Notificacoes v-else-if="sec==='notif'" @ir="$emit('ir', $event)"/>
-    <div v-else-if="sec==='backup'" class="cfg-pag pilha">
-      <div class="cfg-l"><span>Último backup neste aparelho</span><i></i><b>{{ fmtData(bkUlt) }}</b></div>
-      <button class="btn primario" @click="baixar">Baixar backup agora</button>
-      <label class="btn btn-arquivo">Restaurar de um arquivo…<input type="file" accept=".json,application/json" @change="escolherArquivo"></label>
-      <p class="dica ajuda">O arquivo tem TODOS os seus dados. Finanças vai cifrada (só abre com a sua senha ou a chave de recuperação); o resto vai legível: guarde em local seguro (ex.: uma pasta sua no Drive ou no PC) e não envie a ninguém. Lembrete no Início a cada 30 dias.</p>
-    </div>
+    <section v-else-if="sec==='backup'" class="ap-sec"><h3>Backup</h3>
+      <div class="ap-card">
+        <div class="ap-l"><span class="ap-t"><b>Último backup neste aparelho</b></span><span class="ap-v">{{ fmtData(bkUlt) }}</span></div>
+        <button class="ap-l ap-acao" @click="baixar">Baixar backup agora</button>
+        <label class="ap-l ap-acao btn-arquivo">Restaurar de um arquivo…<input type="file" accept=".json,application/json" @change="escolherArquivo"></label>
+      </div>
+      <p class="ap-nota">O arquivo tem TODOS os seus dados. Finanças vai cifrada (só abre com a sua senha ou a chave de recuperação); o resto vai legível: guarde em local seguro e não envie a ninguém.</p>
+    </section>
 
-    <div v-else-if="sec==='inicio'" class="cfg-pag pilha">
-      <b class="cfg-sub">Início da contagem</b>
-      <label class="campo">Data em que o app passa a valer <input type="date" v-model="inicioData" @change="salvarInicio"></label>
-      <p class="dica ajuda">Vale para tudo: Rotina, Constância, Início, metas e sequência. Antes dessa data é período de teste: dá para marcar tudo, mas não conta nos percentuais.</p>
-      <b class="cfg-sub">Apagar histórico</b>
-      <label class="campo">Apagar o que aconteceu antes de <input type="date" v-model="lp.corte"></label>
-      <label v-for="g in GRUPOS" :key="g.k" class="lp-g" :class="{ off: !lp.grupos.includes(g.k) }">
-        <input type="checkbox" :checked="lp.grupos.includes(g.k)" @change="alternarLp(g.k)">
-        <span class="cresce"><b>{{ g.n }} <em>{{ lp.n[g.k] ?? '…' }}</em></b><small>{{ g.d }}</small><small v-if="g.cifra && !finAberta" class="lp-al">Finanças bloqueada: abra Finanças e digite a senha antes.</small></span>
-      </label>
-      <p class="dica ajuda">Nunca são apagados: atividades da Rotina, tarefas da Casa, itens e categorias de Compras, contas, cartões, categorias e fixas de Finanças, perfil e planos da Lua, cursos, metas e hobbies. Um backup é baixado automaticamente antes. A exclusão vai para o Drive e para os outros aparelhos.</p>
-      <button class="btn perigo" :disabled="!totalLp" @click="pedirLimpeza">Apagar {{ totalLp }} registro(s) antes de {{ fmtD(lp.corte) }}…</button>
-    </div>
+    <template v-else-if="sec==='inicio'">
+      <section class="ap-sec"><h3>Início da contagem</h3>
+        <div class="ap-card"><label class="ap-l"><span class="ap-t"><b>O app passa a valer em</b></span><input type="date" v-model="inicioData" @change="salvarInicio"></label></div>
+        <p class="ap-nota">Vale para tudo: Rotina, Constância, Início, metas e sequência. Antes dessa data é período de teste: dá para marcar tudo, mas não conta nos percentuais.</p>
+      </section>
+      <section class="ap-sec"><h3>Apagar histórico</h3>
+        <div class="ap-card">
+          <label class="ap-l"><span class="ap-t"><b>Apagar o que aconteceu antes de</b></span><input type="date" v-model="lp.corte"></label>
+          <label v-for="g in GRUPOS" :key="g.k" class="ap-l" :class="{ off: !lp.grupos.includes(g.k) }">
+            <span class="ap-t"><b>{{ g.n }} · {{ lp.n[g.k] ?? '…' }}</b><small>{{ g.d }}</small><small v-if="g.cifra && !finAberta" class="ap-al">Finanças bloqueada: abra Finanças e digite a senha antes.</small></span>
+            <span class="ap-sw"><input type="checkbox" :checked="lp.grupos.includes(g.k)" @change="alternarLp(g.k)" :aria-label="'Incluir ' + g.n"><i></i></span>
+          </label>
+          <button class="ap-l ap-perigo" :disabled="!totalLp" @click="pedirLimpeza">Apagar {{ totalLp }} registro(s) antes de {{ fmtD(lp.corte) }}…</button>
+        </div>
+        <p class="ap-nota">Nunca são apagados: atividades da Rotina, tarefas da Casa, itens e categorias de Compras, contas, cartões, categorias e fixas de Finanças, perfil e planos da Lua, cursos, metas e hobbies. Um backup é baixado automaticamente antes.</p>
+      </section>
+    </template>
 
-
-    <div v-else-if="sec==='abas'" class="cfg-pag">
-      <button v-for="a in AJ_LISTA" :key="a[0]" class="cfg-it" @click="abrirAjustes(a[0])"><span class="cfg-ic" :style="{ color: a[3] }" v-html="icone(a[4], 20)"></span><span class="cfg-t"><b>{{ a[1] }}</b><small>{{ a[2] }}</small></span><span class="cfg-s">›</span></button>
-
-    </div>
-
-    <div v-else class="cfg-pag pilha">
-      <div class="cfg-l"><span>Versão</span><i></i><b>{{ VERSAO }}</b></div>
-      <div class="cfg-l"><span>Armazenamento persistente</span><i></i><b>{{ persistente }}</b></div>
-      <p class="dica ajuda">Organizador pessoal · funciona offline · dados no seu aparelho e no seu Google Drive.</p>
-    </div>
+    <section v-else-if="sec" class="ap-sec"><h3>Este app</h3>
+      <div class="ap-card">
+        <div class="ap-l"><span class="ap-t"><b>Versão</b></span><span class="ap-v">{{ VERSAO }}</span></div>
+        <div class="ap-l"><span class="ap-t"><b>Armazenamento persistente</b></span><span class="ap-v">{{ persistente }}</span></div>
+      </div>
+      <p class="ap-nota">Organizador pessoal · funciona offline · dados no seu aparelho e no seu Google Drive.</p>
+    </section>
 
     <Modal v-if="lp.conf" titulo="Confirmar exclusão" @fechar="lp.conf=false">
       <p>Vai apagar <b>{{ totalLp }}</b> registro(s) de antes de <b>{{ fmtD(lp.corte) }}</b> em: {{ GRUPOS.filter((g) => lp.grupos.includes(g.k)).map((g) => g.n).join(', ') }}.</p>

@@ -12,15 +12,17 @@ import Falhas from './rotina-falhas.js';
 import Agua from './agua.js';
 import Form from './rotina-form.js';
 import Ajustes from './rotina-atividades.js';
+import { AjCab } from './aj-ui.js';
 import Viagem from './rotina-viagem.js';
 import Diario from './rotina-diario.js';
 import { RotDia, RotSemana7, RotMes } from './rotina-cal.js';
 import { Painel, Semanas as RotSemanas } from './rotina-painel.js';
 
 export default {
-  components: { Semana, Historico, Falhas, Agua, Form, Ajustes, Viagem, Diario, RotDia, RotSemana7, RotMes, Painel, RotSemanas },
+  emits: ['ir'],
+  components: { AjCab, Semana, Historico, Falhas, Agua, Form, Ajustes, Viagem, Diario, RotDia, RotSemana7, RotMes, Painel, RotSemanas },
   props: { fixa: { type: String, default: '' }, sem: { type: String, default: '' } },
-  setup(props) {
+  setup(props, { emit }) {
     const atividades = vivo(() => db.atividades.toArray(), []);
     const marcacoes = vivo(() => db.marcacoes.toArray(), []);
     const agua = vivo(() => db.agua.toArray(), []);
@@ -39,7 +41,8 @@ export default {
 
     const aba = ref(((a) => (a === 'agua' || a === 'atividades' || a === 'semana7') ? 'semana' : (a === 'historico' || a === 'falhas') ? 'mes' : a)(sessionStorage.getItem('rotinaAba') || 'semana'));
     const ajustes = ref(sessionStorage.getItem('rotinaAjustes') === '1');
-    const abrirAjustes = (v) => { ajustes.value = v; sessionStorage.setItem('rotinaAjustes', v ? '1' : '0'); window.scrollTo(0, 0); };
+    const deAj = ref(sessionStorage.getItem('ajDe') === 'rotina'); if (deAj.value) sessionStorage.removeItem('ajDe');
+    const abrirAjustes = (v) => { if (!v && deAj.value) { deAj.value = false; sessionStorage.setItem('rotinaAjustes', '0'); return emit('ir', 'mais'); } ajustes.value = v; sessionStorage.setItem('rotinaAjustes', v ? '1' : '0'); window.scrollTo(0, 0); };
     const irAba = (k) => { aba.value = k; if (!props.fixa) sessionStorage.setItem('rotinaAba', k); };
     if (props.fixa) aba.value = props.fixa; else if (props.sem && aba.value === props.sem) aba.value = 'semana';
     const form = ref(null); // null = fechado; {} = nova; atividade = editar
@@ -51,16 +54,15 @@ export default {
      .filter(([k]) => k !== props.sem); // Atividades foi para Ajustes; Água para Saúde
     const comp = { semana: 'RotDia', semana7: 'RotSemana7', mes: 'Painel', semanas: 'RotSemanas', historico: 'Painel', falhas: 'Painel', agua: 'Agua', diario: 'Diario' };
     const alerta = computed(() => false); // bolinha no ícone de ajustes quando algo precisar de atenção
-    return { calc, aba, irAba, abas, comp, form, viagem, ajustes, abrirAjustes, alerta, editar: (a) => { form.value = a || {}; window.scrollTo(0, 0); } };
+    return { deAj, calc, aba, irAba, abas, comp, form, viagem, ajustes, abrirAjustes, alerta, editar: (a) => { form.value = a || {}; window.scrollTo(0, 0); } };
   },
   template: `
   <section v-if="form" class="pilha rot-pag">
     <Form :atividade="form" :voltar="ajustes ? 'Ajustes' : 'Rotina'" @fechar="form=null"></Form>
   </section>
   <section v-if="ajustes" v-show="!form" class="pilha rot-pag">
-    <button class="btn-voltar" @click="abrirAjustes(false)">‹ Rotina</button>
+    <AjCab :voltar="deAj ? 'Ajustes' : 'Rotina'" area="ESCALA DE TURNOS" titulo="Rotina" sub="Atividades, regras de contagem e o seu dia." @voltar="abrirAjustes(false)"></AjCab>
     <Ajustes v-if="calc"></Ajustes>
-    <button class="fab" @click="editar()" aria-label="Nova atividade">+</button>
   </section>
   <section v-show="!form && !ajustes" class="pilha">
     <div v-if="!fixa" class="rot-topo">

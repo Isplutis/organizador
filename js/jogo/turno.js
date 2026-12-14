@@ -20,6 +20,7 @@ import RefugioBolhas from '../modulos/refugio-bolhas.js';
 import { DUO_IDS } from '../servicos/estudos-servico.js';
 import Rotina2027 from './rotina-2027-ui.js';
 import Refugio from './refugio.js';
+import { AjCab, salvo } from '../modulos/aj-ui.js';
 import Mercador from './mercador.js';
 import { DesafioAlemao, DesafioTome, DesafioMaquina, DesafioDecifrar } from './desafios-ui.js';
 import ArquivoRadio from './arquivo.js';
@@ -54,7 +55,7 @@ const fmtData = (s) => s.split('-').reverse().join('/');
 const difDias = (a, b) => Math.round((new Date(a + 'T12:00') - new Date(b + 'T12:00')) / 864e5);
 
 export default {
-  components: { Modal, RefugioBolhas, ChamadosLista, RadioGerenciar, DuoHoje, AguaRapida, LuaHoje, FutebolHoje, ClimaHoje, Rotina2027, DesafioAlemao, DesafioTome, DesafioMaquina, DesafioDecifrar, ArquivoRadio, MetasVigia, Refugio, Mercador },
+  components: { Modal, AjCab, RefugioBolhas, ChamadosLista, RadioGerenciar, DuoHoje, AguaRapida, LuaHoje, FutebolHoje, ClimaHoje, Rotina2027, DesafioAlemao, DesafioTome, DesafioMaquina, DesafioDecifrar, ArquivoRadio, MetasVigia, Refugio, Mercador },
   props: { calc: { type: Object, default: null }, secao: { type: String, default: 'refugio' } },
   emits: ['ir'],
   setup(props, { emit }) {
@@ -84,12 +85,15 @@ export default {
     }
     // configurações da jornada
     const cfg = ref(null);
-    const abrirCfg = () => { cfg.value = { inicio: jogo.value?.inicio || hoje }; };
-    if (props.secao === 'refugio' && sessionStorage.getItem('jogoCfg')) { sessionStorage.removeItem('jogoCfg'); const p = watch(jogo, (j) => { if (j) { abrirCfg(); setTimeout(() => p()); } }, { immediate: true }); } // aberto por Ajustes
+    const cfgDeAj = ref(false); // aberto pela tela de Ajustes: ‹ volta para lá
+    const abrirCfg = (deAj) => { cfgDeAj.value = deAj === true; cfg.value = { inicio: jogo.value?.inicio || hoje }; window.scrollTo(0, 0); };
+    const fecharCfg = () => { cfg.value = null; if (cfgDeAj.value) emit('ir', 'mais'); };
+    if (props.secao === 'refugio' && sessionStorage.getItem('jogoCfg')) { sessionStorage.removeItem('jogoCfg'); const p = watch(jogo, (j) => { if (j) { abrirCfg(true); setTimeout(() => p()); } }, { immediate: true }); } // aberto por Ajustes
     async function salvarCfg() {
       if (!cfg.value.inicio || cfg.value.inicio > hoje) return avisar('Escolha uma data até hoje');
-      if (cfg.value.inicio !== jogo.value?.inicio && !(await confirmar({ titulo: 'Recomeçar a jornada?', texto: `A jornada vai ser recalculada a partir de ${fmtData(cfg.value.inicio)}. Gastos e construções de antes dessa data deixam de contar. Seus registros do app não são apagados.`, ok: 'Recomeçar' }))) return;
-      await salvarJogo({ inicio: cfg.value.inicio }); cfg.value = null; avisar('Jornada atualizada');
+      if (cfg.value.inicio === jogo.value?.inicio) return;
+      if (!(await confirmar({ titulo: 'Recomeçar a jornada?', texto: `A jornada vai ser recalculada a partir de ${fmtData(cfg.value.inicio)}. Gastos e construções de antes dessa data deixam de contar. Seus registros do app não são apagados.`, ok: 'Recomeçar' }))) return;
+      await salvarJogo({ inicio: cfg.value.inicio }); salvo(); // v2.19.0: salva ao mudar, a página continua aberta
     }
     async function voltarApresentacao() {
       if (!(await confirmar({ titulo: 'Voltar à apresentação?', texto: 'A jornada fica desligada até você tocar em "Começar a jornada" de novo. Seus registros do app não são apagados.', ok: 'Voltar' }))) return;
@@ -355,10 +359,27 @@ export default {
       ].filter((c) => !(orgS.value.off || []).includes('m:' + c.k)).sort((a, b) => ordemMais.value.indexOf(a.k) - ordemMais.value.indexOf(b.k));
     });
     return { semanaCh, CARTOES, MAIS, ordemMais, ACOES, org, ordemCartoes, cartoesOn, acoesSel, acoesOn, moverCartao, alternarCartao, alternarAcao, acao, radioPend, maisDoDia, orgOff: computed(() => orgS.value.off || []), ontem, mostrarOntem, fecharOntem, agoraMin, duoOf, ehDuoM, ciclo, irNotif, radioAba, irRadio, editarNoGerenciar, radioTotal, radioFeitos, som, alternarSom, datasEsp, nd, addData, removerData, especialHoje, relatorios, semana, ensaio: hoje < '2027-01-01', urgTrab, irTrab, casaChamados, missoesSaude, estante, mapaViajante, chamadosLua, irLua, estudoPend, irEstudo, lembrarPlano, nomeProx, irPlanejar, casaInfo, agora, turnoHoje, feitosHoje, nMissoes: computed(() => missoes.value.filter((m) => !m.justo).length), cumprir, focar, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, vocab, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
-      E, jogo, diaN, faixaSem, faixaHoje, lavinia, LUA, recursos, posto, ultimo, descansoHoje, descansoValeu, dash, comecar, descansar, cfg, abrirCfg, salvarCfg, voltarApresentacao, MORAL, fmtData };
+      E, jogo, diaN, faixaSem, faixaHoje, lavinia, LUA, recursos, posto, ultimo, descansoHoje, descansoValeu, dash, comecar, descansar, cfg, abrirCfg, fecharCfg, cfgDeAj, salvarCfg, voltarApresentacao, MORAL, fmtData };
   },
   template: `
-  <div class="tj">
+  <div class="tj" :class="{ 'so-ap': cfg }">
+    <section v-if="cfg" class="ap">
+      <AjCab :voltar="cfgDeAj ? 'Ajustes' : 'Refúgio'" area="JOGO" titulo="Jornada" sub="Como o jogo conta os seus dias." @voltar="fecharCfg"></AjCab>
+      <section class="ap-sec"><h3>Jornada</h3><div class="ap-card">
+        <label class="ap-l"><span class="ap-t"><b>Início da jornada</b></span><input type="date" v-model="cfg.inicio" @change="salvarCfg"></label>
+        <button class="ap-l ap-acao" @click="cfg = null; r27 = true">Montar a rotina de 2027</button>
+        <button class="ap-l ap-acao" @click="voltarApresentacao">Voltar à apresentação</button>
+      </div><p class="ap-nota">Mudar a data recalcula o jogo a partir dela (pede confirmação). Use na virada para começar em 01/01/2027. Nenhum registro do app é apagado.</p></section>
+      <section class="ap-sec"><h3>Momentos</h3><div class="ap-card">
+        <label class="ap-l"><span class="ap-t"><b>Sons do jogo</b><small>nos momentos importantes</small></span><span class="ap-sw"><input type="checkbox" :checked="som" @change="alternarSom($event.target.checked)" aria-label="Sons do jogo"><i></i></span></label>
+        <button class="ap-l" @click="cfg = null; irNotif()"><span class="ap-t"><b>Notificações e lembretes</b></span><span class="ap-ch">›</span></button>
+      </div></section>
+      <section class="ap-sec"><h3>Datas especiais</h3><div class="ap-card">
+        <div v-for="x in datasEsp" :key="x.id" class="ap-l"><span class="ap-t"><b>{{ x.nome }}</b><small>{{ x.md.split('-').reverse().join('/') }}</small></span><button class="ap-perigo" style="border:0;background:none;min-height:44px" @click="removerData(x)">remover</button></div>
+        <div class="ap-l"><input v-model="nd.nome" placeholder="Ex.: aniversário da Lua" aria-label="Nome da data" style="flex:1;width:auto;min-width:0"><input type="date" v-model="nd.data" aria-label="Data" style="width:150px;flex:none"></div>
+        <button class="ap-l ap-add" @click="addData">Nova data especial</button>
+      </div><p class="ap-nota">Aniversários e datas importantes viram um cartão no Refúgio e rendem um baú garantido no fim do dia.</p></section>
+    </section>
     <button v-if="secao === 'refugio' && lembrarPlano" class="tj-triagem tj-plano" @click="irPlanejar"><span class="tj-et">POSTO DE TROCA · PLANO DO MÊS</span><b>Planeje {{ nomeProx }} antes de começar</b><small>Leva 3 minutos: renda, contas fixas e limites por categoria.</small></button>
     <button v-if="secao !== 'radio' && !casaInfo.triagem && casaInfo.tarefas" class="tj-triagem" @click="$emit('ir', 'triagem')"><span class="tj-et">TRIAGEM DA CASA · PENDENTE</span><b>Escolha o que é seu agora</b><small>{{ casaInfo.tarefas }} tarefas: o que for da Lavinia ou ficar para depois vai para a Reserva, sem cobrar nada.</small></button>
     <template v-if="jogo && !jogo.inicio">
@@ -377,7 +398,7 @@ export default {
       <div v-if="secao === 'refugio'" class="rf-hero">
         <div class="rf-hero-top"><span class="tj-et rf-sub">{{ ensaio ? 'ENSAIO · ' : '' }}DIA {{ diaN }} · {{ posto.regiaoNome.toUpperCase() }} · POSTO {{ posto.idx + 1 }}/10</span>
           <div class="rf-hero-bts"><button class="rf-ic" aria-label="Organizar cartões" @click="org = true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
-          <button class="rf-ic" aria-label="Configurar a jornada" @click="abrirCfg">⋯</button></div></div>
+          <button class="rf-ic" aria-label="Configurar a jornada" @click="abrirCfg()">⋯</button></div></div>
         <div class="rf-anel" role="img" :aria-label="'Moral de hoje ' + (E.moralHoje ?? 'sem dados') + ', ' + feitosHoje + ' de ' + nMissoes + ' missões'">
           <svg viewBox="0 0 290 290" aria-hidden="true"><circle cx="145" cy="145" r="136" fill="none" stroke="rgba(236,230,220,.10)" stroke-width="8"/>
             <circle cx="145" cy="145" r="136" fill="none" :stroke="faixaHoje ? faixaHoje[1] : '#F2A24A'" stroke-width="8" stroke-linecap="round" :stroke-dasharray="(nMissoes ? feitosHoje / nMissoes * 854.5 : 0) + ' 855'" transform="rotate(-90 145 145)"/>
@@ -389,7 +410,7 @@ export default {
       </div>
       <div v-else-if="secao !== 'radio'" class="tj-hero"><div class="tj-hero-in">
         <div class="tj-topo"><span class="tj-et">{{ ensaio ? 'ENSAIO · ' : '' }}DIA {{ diaN }} · {{ posto.regiaoNome.toUpperCase() }} · POSTO {{ posto.idx + 1 }}/10</span>
-          <button class="tj-cfg" aria-label="Configurar a jornada" @click="abrirCfg">⋯</button></div>
+          <button class="tj-cfg" aria-label="Configurar a jornada" @click="abrirCfg()">⋯</button></div>
         <div class="tj-linha">
           <div class="tj-esq">
             <h3>{{ posto.nome }}</h3>
@@ -637,19 +658,6 @@ export default {
         <p v-if="!trocas.length" class="dica">Nenhum outro Chamado disponível agora.</p>
         <div class="acoes"><span class="espaco"></span><button class="btn" @click="neg.modo = 'menu'">Voltar</button></div>
       </template>
-    </Modal>
-    <Modal v-if="cfg" titulo="Jornada" @fechar="cfg = null">
-      <label class="campo">Início da jornada <input type="date" v-model="cfg.inicio"></label>
-      <p class="dica ajuda">Mudar a data recalcula o jogo a partir dela. Use na virada para começar em 01/01/2027. Nenhum registro do app é apagado.</p>
-      <button class="btn" style="width:100%;margin:6px 0" @click="cfg = null; r27 = true">Montar a rotina de 2027</button>
-      <label class="tj-sw"><input type="checkbox" :checked="som" @change="alternarSom($event.target.checked)"> Sons do jogo nos momentos importantes</label>
-      <button class="btn" style="width:100%;margin:6px 0" @click="cfg = null; irNotif()">Notificações e lembretes</button>
-      <b class="tj-sub2">Datas especiais</b>
-      <p class="dica ajuda">Aniversários e datas importantes viram um cartão no Refúgio e rendem um baú garantido no fim do dia.</p>
-      <div v-for="x in datasEsp" :key="x.id" class="fz-l"><span>{{ x.nome }}</span><b>{{ x.md.split('-').reverse().join('/') }} <button class="fz-link" @click="removerData(x)">remover</button></b></div>
-      <div class="grade-2"><input v-model="nd.nome" placeholder="Ex.: aniversário da Lua" aria-label="Nome da data"><input type="date" v-model="nd.data" aria-label="Data"></div>
-      <button class="btn" style="width:100%;margin:6px 0" @click="addData">+ Data especial</button>
-      <div class="acoes"><button class="btn" @click="voltarApresentacao">Voltar à apresentação</button><span class="espaco"></span><button class="btn" @click="cfg = null">Cancelar</button><button class="btn primario" @click="salvarCfg">Salvar</button></div>
     </Modal>
   </div>`
 };

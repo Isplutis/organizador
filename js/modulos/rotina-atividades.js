@@ -96,19 +96,19 @@ export default {
     return { irCfgInicio: () => { sessionStorage.setItem('cfgSec', 'inicio'); location.hash = 'mais'; }, sec, irSec, st, busca, menu, grupos, pausadas, ativas, podeArrastar, drag, iniciar, pausar, reativar, duplicar, excluir, editar, inicioData, salvarInicio, statusCont, nAtivas: computed(() => ativas.value.length), nPausadas: computed(() => vivas.value.filter(pausada).length) };
   },
   template: `
-  <div class="pilha aj" @click="menu=null">
-    <div class="aj-cab"><span class="aj-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="7" cy="18" r="2"/></svg></span><div><h2>Ajustes da Rotina</h2><small class="suave">Cadastro das atividades e regras de contagem</small></div></div>
-    <div class="chips"><button class="chip" :class="{ ativo: sec==='atv' }" @click="irSec('atv')">Atividades</button><button class="chip" :class="{ ativo: sec==='cont' }" @click="irSec('cont')">Contagem</button><button class="chip" :class="{ ativo: sec==='dia' }" @click="irSec('dia')">Meu dia</button></div>
+  <div class="ap rot-aj" @click="menu=null">
+    <div class="ap-abas" role="tablist"><button role="tab" :class="{ on: sec==='atv' }" :aria-selected="sec==='atv'" @click="irSec('atv')">Atividades</button><button role="tab" :class="{ on: sec==='cont' }" :aria-selected="sec==='cont'" @click="irSec('cont')">Contagem</button><button role="tab" :class="{ on: sec==='dia' }" :aria-selected="sec==='dia'" @click="irSec('dia')">Meu dia</button></div>
     <DiaAjustes v-if="sec==='dia'"></DiaAjustes>
 
     <template v-if="sec==='atv'">
-      <input v-model="busca" class="aj-busca" type="search" placeholder="Buscar atividade" aria-label="Buscar atividade">
-      <div class="seg-visao"><button :class="{ ativo: st==='ativas' }" @click="st='ativas'">Ativas · {{ nAtivas }}</button><button :class="{ ativo: st==='pausadas' }" @click="st='pausadas'">Pausadas · {{ nPausadas }}</button></div>
+      <input v-model="busca" class="ap-busca" type="search" placeholder="Buscar atividade" aria-label="Buscar atividade">
+      <div class="ap-abas"><button :class="{ on: st==='ativas' }" @click="st='ativas'">Ativas · {{ nAtivas }}</button><button :class="{ on: st==='pausadas' }" @click="st='pausadas'">Pausadas · {{ nPausadas }}</button></div>
 
       <template v-if="st==='ativas'">
         <p v-if="!grupos.length" class="vazio">{{ busca ? 'Nada encontrado.' : 'Nenhuma atividade. Toque em + para criar.' }}</p>
-        <section v-for="g in grupos" :key="g.k" class="pilha-p">
-          <h3 class="rotulo">{{ g.nome }} <span class="suave">· {{ g.itens.length }}</span></h3>
+        <section class="ap-sec"><div class="ap-card"><button class="ap-l ap-add" @click="editar()">Nova atividade</button></div></section>
+        <section v-for="g in grupos" :key="g.k" class="ap-sec">
+          <h3>{{ g.nome }} · {{ g.itens.length }}</h3><div class="ap-card">
           <div v-for="(x, i) in g.itens" :key="x.a.id" class="aj-linha" :data-ord="i" :data-g="g.k" :class="{ arrastando: drag && drag.g===g.k && drag.de===i, alvo: drag && drag.g===g.k && drag.para===i && drag.de!==i, auto: x.a.agua }">
             <span v-if="podeArrastar && !x.a.agua" class="aj-alca" @pointerdown="iniciar($event, g.k, i)" aria-label="Arrastar para ordenar">⋮⋮</span>
             <span v-else class="aj-alca vazia"></span>
@@ -121,12 +121,13 @@ export default {
               <div v-if="menu===x.a.id" class="aj-menu"><button @click="editar(x.a)">Editar</button><button @click="duplicar(x.a)">Duplicar</button><button class="perigo" @click="pausar(x.a)">Pausar</button></div>
             </div>
           </div>
-        </section>
-        <p v-if="podeArrastar" class="dica">Arraste pela alça ⋮⋮ para mudar a ordem (vale para as atividades sem horário no To-Do; as com horário seguem a hora).</p>
+        </div></section>
+        <p v-if="podeArrastar" class="ap-nota">Arraste pela alça ⋮⋮ para mudar a ordem (vale para as atividades sem horário no To-Do; as com horário seguem a hora).</p>
       </template>
 
       <template v-else>
         <p v-if="!pausadas.length" class="vazio">Nenhuma atividade pausada.</p>
+        <section v-else class="ap-sec"><h3>Pausadas · {{ pausadas.length }}</h3><div class="ap-card">
         <div v-for="x in pausadas" :key="x.a.id" class="aj-linha pausada">
           <span class="aj-alca vazia"></span>
           <span class="aj-info"><b>{{ x.a.nome }}</b><span class="aj-meta"><span class="aj-pill">pausada desde {{ x.desde }}</span></span></span>
@@ -135,16 +136,17 @@ export default {
             <div v-if="menu===x.a.id" class="aj-menu"><button @click="reativar(x.a)">Reativar</button><button class="perigo" @click="excluir(x.a)">Excluir de vez</button></div>
           </div>
         </div>
-        <p class="dica ajuda">Pausar mantém o histórico. Reativar volta a contar a partir de hoje. “Excluir de vez” apaga o histórico.</p>
+        </div></section>
+        <p class="ap-nota">Pausar mantém o histórico. Reativar volta a contar a partir de hoje. “Excluir de vez” apaga o histórico.</p>
       </template>
     </template>
 
     <template v-else-if="sec==='cont'">
-      <div class="caixa pilha aj-caixa">
-        <div class="linha-form"><span class="cresce"><b>Início da contagem:</b> {{ inicioData ? inicioData.split('-').reverse().join('/') : 'sem data' }}</span><button class="btn alinhar-base" @click="irCfgInicio">Alterar</button></div>
-        <p class="aj-status">{{ statusCont }}</p>
-        <p class="dica ajuda">Antes dessa data as atividades aparecem e podem ser marcadas (teste), mas não contam em percentuais nem na Constância. A data é uma só para o app inteiro: Configurações › Início e limpeza.</p>
+      <section class="ap-sec"><h3>Contagem</h3><div class="ap-card">
+        <button class="ap-l" @click="irCfgInicio"><span class="ap-t"><b>Início da contagem</b><small>{{ statusCont }}</small></span><span class="ap-v">{{ inicioData ? inicioData.split('-').reverse().join('/') : 'sem data' }}</span><span class="ap-ch">›</span></button>
       </div>
+        <p class="ap-nota">Antes dessa data as atividades aparecem e podem ser marcadas (teste), mas não contam em percentuais nem na Constância. A data é uma só para o app inteiro: Ajustes › Início e limpeza.</p>
+      </section>
     </template>
   </div>`
 };
