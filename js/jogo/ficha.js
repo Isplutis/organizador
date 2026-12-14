@@ -55,8 +55,9 @@ export default {
       aneis: [0.25, 0.5, 0.75, 1].map((q) => poli(() => 90 * q)),
       eixos: PILARES.map((_, i) => pt(i, 90)),
       forma: poli((i) => 9 * (pilares.value[i].v ?? 0)),
+      antes: poli((i) => 9 * (pilares.value[i].ant ?? 0)), temAntes: pilares.value.some((p) => p.ant != null),
       pontos: pilares.value.map((p, i) => ({ xy: pt(i, 9 * (p.v ?? 0)), cor: p.cor, sem: p.v == null })),
-      rotulos: pilares.value.map((p, i) => ({ xy: pt(i, 110), t: p.n + ' ' + (p.v == null ? '–' : virg(p.v)) }))
+      rotulos: pilares.value.map((p, i) => ({ xy: pt(i, 110), t: p.n }))
     }));
     // score da semana = moral da semana / 10; comparação com a média da semana passada
     const hist = computed(() => (E.value?.historico || []).filter((h) => h.moral != null && !h.descanso && !h.viagem));
@@ -79,6 +80,37 @@ export default {
         [E.value ? 'Nível ' + E.value.nivel.nivel : '–', E.value ? tituloNivel(E.value.nivel.nivel) + ' · ' + E.value.nivel.xpNoNivel + ' / ' + E.value.nivel.xpProx + ' XP' : '']
       ];
     });
+    // v2.20.0: moral de cada dia da semana (barrinhas do score)
+    const LETRAS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];
+    const diasSem = computed(() => LETRAS.map((l, i) => { const d = somaDias(seg, i), h = (E.value?.historico || []).find((x) => x.data === d);
+      const v = h && h.moral != null && !h.descanso && !h.viagem ? h.moral / 10 : null; return { l, d, v, hoje: d === hoje, txt: v == null ? (h?.viagem ? '✈' : h?.descanso ? 'desc.' : '–') : virg(v), alt: v == null ? 0 : Math.round(v * 8), firme: v != null && v * 10 >= MORAL.firme }; }));
+    const melhorDia = computed(() => { const c = diasSem.value.filter((x) => x.v != null); if (!c.length) return ''; const m = c.reduce((a, x) => (x.v > a.v ? x : a)); return ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'][diasSem.value.indexOf(m)] + ' (' + m.txt + ')'; });
+    // o que muda a semana: até 3 avisos tirados dos atributos
+    const avisos = computed(() => {
+      const out = [], s = semana.value, f = focar.value;
+      if (f && s?.[f.k]) { const a = s[f.k], falta = Math.max(0, Math.ceil(0.6 * a.t - a.f)); out.push({ cor: '#E8948A', t: f.n + ' está em ' + virg(f.v), s: a.f + ' de ' + a.t + ' feitos' + (falta ? '. Mais ' + falta + ' levam ' + f.n + ' a 6,0.' : '.') }); }
+      const caiu = [...comDados.value].filter((p) => p.dif != null && p.dif < 0 && p.k !== f?.k).sort((a, b) => a.dif - b.dif)[0];
+      if (caiu) out.push({ cor: '#F2C14A', t: caiu.n + ' caiu ' + virg(-caiu.dif), s: 'Era ' + virg(caiu.ant) + ' na semana passada.' });
+      if (maiorEvol.value) out.push({ cor: '#8FC27A', t: maiorEvol.value.n + ' subiu ' + virg(maiorEvol.value.dif), s: 'O seu melhor avanço da semana.' });
+      return out;
+    });
+    // histórico: 8 semanas ou 6 meses (score = moral média; atributos = notas do período)
+    const histAba = ref(sessionStorage.getItem('fcHist') || 'sem');
+    const irHist = (k) => { histAba.value = k; sessionStorage.setItem('fcHist', k); };
+    const ultimoDia = (ym) => { const [y, m] = ym.split('-').map(Number); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); };
+    const historico = computed(() => {
+      const per = [];
+      if (histAba.value === 'sem') for (let i = 7; i >= 0; i--) { const ini = somaDias(seg, -7 * i); per.push({ ini, fim: i ? somaDias(ini, 6) : hoje, l: ini.slice(8, 10) + '/' + ini.slice(5, 7) }); }
+      else { const d = new Date(hoje + 'T12:00'); for (let i = 5; i >= 0; i--) { const x = new Date(d.getFullYear(), d.getMonth() - i, 1), ym = x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'); per.push({ ini: ym + '-01', fim: i ? ultimoDia(ym) : hoje, l: x.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '') }); } }
+      const ini0 = jogo.value?.inicio || '';
+      const col = per.map((p) => { const hs = hist.value.filter((h) => h.data >= p.ini && h.data <= p.fim); const v = hs.length ? hs.reduce((a, h) => a + h.moral, 0) / hs.length / 10 : null; return { ...p, v, txt: v == null ? '–' : virg(v), alt: v == null ? 2 : Math.max(2, Math.round(v * 8)), firme: v != null && v * 10 >= MORAL.firme }; });
+      const ns = per.map((p) => (p.fim < ini0 ? null : notas(p.ini > ini0 ? p.ini : ini0, p.fim)));
+      const mapa = PILARES.map(([k, n]) => ({ n, cor: AREAS[k].cor, cel: ns.map((x) => { const a = x?.[k]; return a?.t ? a.f / a.t : null; }) }));
+      return { col, mapa, n: per.length };
+    });
+    // registro: dias de jornada e recorde de dias firmes seguidos
+    const diasJornada = computed(() => (jogo.value?.inicio ? Math.round((new Date(hoje + 'T12:00') - new Date(jogo.value.inicio + 'T12:00')) / 864e5) + 1 : 0));
+    const recorde = computed(() => { let r = 0, c = 0; for (const h of [...(E.value?.historico || [])].sort((a, b) => a.data.localeCompare(b.data))) { if (h.viagem || h.descanso || h.aberto) continue; c = h.moral >= MORAL.firme ? c + 1 : 0; r = Math.max(r, c); } return r; });
     // Meu sonho: a meta escolhida (padrão: a de longo prazo mais adiantada)
     const MV = metasVivas();
     const sonhoPref = vivo(() => db.meta.get('fichaSonho'), null);
@@ -101,7 +133,8 @@ export default {
     const fmtD = (d) => (d ? d.split('-').reverse().slice(0, 2).join('/') : '');
     const faltaTxt = (k) => (k.alvo > 1 ? Math.round(k.v) + ' de ' + k.alvo : 'ainda não');
     const imgSonho = computed(() => (sonho.value ? imgs.value['meta:' + sonho.value.id] || '' : ''));
-    return { vendo, cat, cats, lista, trofeu, picker, arte, fmtD, faltaTxt, nFeitas, proxima, conquistas, imgSonho, E, jogo, pilares, radar, maiorEvol, focar, score, difScore, faixa, numeros, sonho, fmtSonho, ativas, trocando, escolher, virg };
+    const ultimas = computed(() => conquistas.value.filter((k) => k.feita).sort((a, b) => (b.data || '').localeCompare(a.data || '')).slice(0, 2));
+    return { diasSem, melhorDia, avisos, histAba, irHist, historico, diasJornada, recorde, ultimas, vendo, cat, cats, lista, trofeu, picker, arte, fmtD, faltaTxt, nFeitas, proxima, conquistas, imgSonho, E, jogo, pilares, radar, maiorEvol, focar, score, difScore, faixa, numeros, MORAL, tituloNivel, sonho, fmtSonho, ativas, trocando, escolher, virg };
   },
   template: `
   <section class="fc">
@@ -121,35 +154,68 @@ export default {
     </template>
     <p v-else-if="jogo && !jogo.inicio" class="vazio">A ficha começa a contar quando a jornada começa (toque em Refúgio › Começar a jornada).</p>
     <template v-else>
-    <section class="fc-score">
-      <div class="fc-anel" role="img" :aria-label="'Score da semana ' + virg(score)">
-        <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" stroke="rgba(236,230,220,.12)" stroke-width="9" fill="none"/><circle cx="50" cy="50" r="42" :stroke="faixa ? faixa[1] : '#F2A24A'" stroke-width="9" fill="none" stroke-linecap="round" :stroke-dasharray="((score || 0) / 10 * 264).toFixed(0) + ' 264'" transform="rotate(-90 50 50)"/></svg>
-        <b>{{ virg(score) }}</b></div>
-      <div class="fc-sc-t"><span class="tj-et">SCORE DA SEMANA</span>
-        <b v-if="faixa">Moral {{ faixa[0] }}<template v-if="E"> · {{ E.postoInfo.regiaoNome }}, posto {{ E.postoInfo.idx + 1 }}</template></b><b v-else>Sem dias fechados ainda</b>
-        <span v-if="difScore != null" :class="difScore >= 0 ? 'fc-up' : 'fc-down'">{{ difScore >= 0 ? '+' : '' }}{{ virg(difScore) }} em relação à semana passada</span>
-        <small>A moral da semana, de 0 a 10.</small></div>
+    <header class="fc2-topo"><span>DIA {{ diasJornada }}<template v-if="E"> · {{ E.postoInfo.regiaoNome.toUpperCase() }}, POSTO {{ E.postoInfo.idx + 1 }}</template></span></header>
+    <section class="fc2-cx fc2-score">
+      <span v-if="faixa" class="fc2-selo" :style="{ color: faixa[1], borderColor: faixa[1] }">{{ faixa[0].toUpperCase() }}</span>
+      <span class="tj-et">SCORE DA SEMANA</span>
+      <div class="fc2-nota"><b>{{ virg(score) }}</b><span><small>/ 10</small><em v-if="difScore != null" :class="difScore >= 0 ? 'fc-up' : 'fc-down'">{{ difScore >= 0 ? '▲ +' : '▼ ' }}{{ virg(difScore) }} vs semana passada</em><em v-else>sem semana passada para comparar</em></span></div>
+      <div class="fc2-dias" role="img" :aria-label="'Moral por dia: ' + diasSem.map((d) => d.l + ' ' + d.txt).join(', ')">
+        <span v-for="(d, i) in diasSem" :key="i" :class="{ hoje: d.hoje }"><small>{{ d.txt }}</small><i><b :style="{ height: d.alt + 'px', background: d.firme ? '#8FC27A' : '#F2C14A' }"></b></i><small>{{ d.l }}</small></span>
+      </div>
+      <p v-if="melhorDia">Melhor dia: {{ melhorDia }}. Firme a partir de {{ virg(MORAL.firme / 10) }}.</p>
+      <p v-else>Os dias aparecem aqui quando fecham. Firme a partir de {{ virg(MORAL.firme / 10) }}.</p>
     </section>
-    <section class="fc-card">
-      <div class="fc-cab"><span class="tj-et">EQUILÍBRIO DA SEMANA</span><small>0 a 10</small></div>
-      <svg viewBox="0 0 300 250" class="fc-radar" role="img" :aria-label="'Equilíbrio por pilar: ' + pilares.map((p) => p.n + ' ' + (p.v == null ? 'sem dados' : virg(p.v))).join(', ')">
-        <polygon v-for="(a, i) in radar.aneis" :key="'a' + i" :points="a" fill="none" stroke="rgba(236,230,220,.10)"/>
-        <line v-for="(e, i) in radar.eixos" :key="'e' + i" x1="150" y1="122" :x2="e[0]" :y2="e[1]" stroke="rgba(236,230,220,.10)"/>
-        <polygon :points="radar.forma" fill="rgba(242,162,74,.18)" stroke="#F2A24A" stroke-width="2"/>
-        <circle v-for="(p, i) in radar.pontos" :key="'p' + i" :cx="p.xy[0]" :cy="p.xy[1]" r="4" :fill="p.sem ? 'transparent' : p.cor"/>
-        <text v-for="(r, i) in radar.rotulos" :key="'r' + i" :x="r.xy[0]" :y="r.xy[1] + 4" text-anchor="middle" font-size="11" fill="#B3AA9C">{{ r.t }}</text>
-      </svg>
-      <div class="fc-dest">
-        <span class="fc-bom" v-if="maiorEvol">▲ Maior evolução: <b>{{ maiorEvol.n }}</b></span><span class="fc-bom" v-else>▲ Nenhum pilar subiu ainda</span>
-        <span class="fc-foco" v-if="focar">● Pilar a focar: <b>{{ focar.n }}</b></span>
+
+    <section class="fc2-sec"><h3>Atributos · 0 a 10</h3>
+      <div class="fc2-cx">
+        <svg viewBox="0 0 300 250" class="fc-radar" role="img" :aria-label="'Atributos: ' + pilares.map((p) => p.n + ' ' + (p.v == null ? 'sem dados' : virg(p.v))).join(', ')">
+          <polygon v-for="(a, i) in radar.aneis" :key="'a' + i" :points="a" fill="none" stroke="rgba(236,230,220,.10)"/>
+          <line v-for="(e, i) in radar.eixos" :key="'e' + i" x1="150" y1="122" :x2="e[0]" :y2="e[1]" stroke="rgba(236,230,220,.10)"/>
+          <polygon v-if="radar.temAntes" :points="radar.antes" fill="none" stroke="rgba(236,230,220,.5)" stroke-width="1.5" stroke-dasharray="4 4"/>
+          <polygon :points="radar.forma" fill="rgba(242,162,74,.18)" stroke="#F2A24A" stroke-width="2"/>
+          <circle v-for="(p, i) in radar.pontos" :key="'p' + i" :cx="p.xy[0]" :cy="p.xy[1]" r="4" :fill="p.sem ? 'transparent' : p.cor"/>
+          <text v-for="(r, i) in radar.rotulos" :key="'r' + i" :x="r.xy[0]" :y="r.xy[1] + 4" text-anchor="middle" font-size="11" fill="#B3AA9C">{{ r.t }}</text>
+        </svg>
+        <div class="fc2-attrs">
+          <span v-for="p in pilares" :key="p.k" :class="{ foco: focar && focar.k === p.k }"><i :style="{ background: p.cor }"></i><b>{{ p.n }}</b><em>{{ p.v == null ? '–' : virg(p.v) }}</em><small v-if="p.dif != null" :class="p.dif >= 0 ? 'fc-up' : 'fc-down'">{{ p.dif >= 0 ? '▲' : '▼' }}{{ virg(Math.abs(p.dif)) }}</small></span>
+        </div>
+        <p class="fc2-leg"><i></i> linha tracejada = semana passada</p>
       </div>
     </section>
-    <button class="fc-conq" @click="vendo = 'conquistas'">
-      <span class="fc-conq-ic">🏆</span>
-      <span class="fc-conq-t"><span class="tj-et">CONQUISTAS · {{ nFeitas }} DE {{ conquistas.length }}</span><b>{{ proxima ? 'Próxima: ' + proxima.nome : 'Todas conquistadas!' }}</b><small v-if="proxima">{{ proxima.crit }} · {{ Math.round(proxima.pct * 100) }}%</small></span><span class="cfg-s">›</span>
-    </button>
-    <section class="fc-sec"><span class="tj-et">SEMANA EM NÚMEROS</span>
-      <div class="fc-nums"><div v-for="(x, i) in numeros" :key="i"><b>{{ x[0] }}</b><small>{{ x[1] }}</small></div></div></section>
+
+    <section v-if="avisos.length" class="fc2-sec"><h3>O que muda a semana</h3>
+      <div class="fc2-cx fc2-lista"><div v-for="(a, i) in avisos" :key="i" class="fc2-av"><i :style="{ background: a.cor }"></i><span><b>{{ a.t }}</b><small>{{ a.s }}</small></span></div></div>
+    </section>
+
+    <section class="fc2-sec"><h3>Histórico</h3>
+      <div class="ap-abas" role="tablist"><button role="tab" :class="{ on: histAba === 'sem' }" :aria-selected="histAba === 'sem'" @click="irHist('sem')">8 semanas</button><button role="tab" :class="{ on: histAba === 'mes' }" :aria-selected="histAba === 'mes'" @click="irHist('mes')">6 meses</button></div>
+      <div class="fc2-cx fc2-hist">
+        <span class="tj-et">{{ histAba === 'sem' ? 'SCORE DAS ÚLTIMAS 8 SEMANAS' : 'SCORE MÉDIO POR MÊS' }}</span>
+        <div class="fc2-cols"><span v-for="(c, i) in historico.col" :key="i"><small>{{ c.txt }}</small><b :style="{ height: c.alt + 'px', background: i === historico.n - 1 ? '#F2A24A' : c.v == null ? 'rgba(236,230,220,.1)' : c.firme ? '#8FC27A' : 'rgba(242,193,74,.6)' }"></b><small>{{ c.l }}</small></span></div>
+        <span class="tj-et">ATRIBUTOS POR {{ histAba === 'sem' ? 'SEMANA' : 'MÊS' }}</span>
+        <div class="fc2-mapa"><div v-for="m in historico.mapa" :key="m.n" :style="{ gridTemplateColumns: '66px repeat(' + historico.n + ', minmax(0, 1fr))' }"><small>{{ m.n }}</small><i v-for="(x, i) in m.cel" :key="i" :title="x == null ? 'sem dados' : virg(x * 10)" :style="{ background: x == null ? 'rgba(236,230,220,.05)' : 'color-mix(in srgb, ' + m.cor + ' ' + Math.round(12 + x * 85) + '%, transparent)' }"></i></div></div>
+        <small class="fc2-nota-p">Quanto mais forte a cor, maior a nota do atributo {{ histAba === 'sem' ? 'naquela semana' : 'naquele mês' }}. Cinza: sem dados.</small>
+      </div>
+    </section>
+
+    <section class="fc2-sec"><h3>Registro do sobrevivente</h3>
+      <div class="fc2-cx fc2-reg">
+        <div class="fc2-niv"><b>{{ E ? 'Nível ' + E.nivel.nivel + ' · ' + tituloNivel(E.nivel.nivel) : '–' }}</b><small v-if="E">{{ E.nivel.xpNoNivel }} / {{ E.nivel.xpProx }} XP</small></div>
+        <span class="tj-bar"><i :style="{ width: E ? Math.min(100, E.nivel.xpNoNivel / E.nivel.xpProx * 100) + '%' : '0%' }"></i></span>
+        <div class="fc2-nums">
+          <span><b>{{ diasJornada }}</b><small>dias de jornada</small></span>
+          <span><b>{{ recorde }}</b><small>recorde de dias firmes seguidos</small></span>
+          <span v-for="(x, i) in numeros.slice(0, 5)" :key="i"><b>{{ x[0] }}</b><small>{{ x[1] }} na semana</small></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="fc2-sec"><h3 class="fc2-h-l">Conquistas · {{ nFeitas }} de {{ conquistas.length }} <button class="fc-link" @click="vendo = 'conquistas'">ver todas ›</button></h3>
+      <div class="fc2-cx fc2-conq">
+        <button v-if="proxima" class="fc2-prox" @click="trofeu = proxima"><span><b>Próxima: {{ proxima.nome }}</b><small>{{ faltaTxt(proxima) }}</small></span><small>{{ proxima.crit }}</small><span class="tj-bar"><i :style="{ width: Math.round(proxima.pct * 100) + '%' }"></i></span></button>
+        <div class="fc2-ult"><button v-for="k in ultimas" :key="k.id" @click="trofeu = k"><b>🏆 {{ k.nome }}</b><small>{{ fmtD(k.data) }}</small></button><button class="fc2-misterio" @click="vendo = 'conquistas'"><b>?</b><small>a descobrir</small></button></div>
+      </div>
+    </section>
     <section v-if="sonho" class="fc-sonho" :style="imgSonho ? { backgroundImage: 'linear-gradient(180deg, rgba(11, 13, 16, .05), rgba(11, 13, 16, .88)), url(' + imgSonho + ')' } : null">
       <div class="fc-sonho-in"><span class="tj-et" style="color:#5BC0BE">MEU SONHO · {{ sonho.prazo === 'longo' ? 'JURAMENTO' : sonho.prazo === 'medio' ? 'CONTRATO' : 'ENCOMENDA' }}</span>
         <b class="fc-sonho-n">{{ sonho.nome }}</b>
@@ -157,7 +223,7 @@ export default {
         <small>{{ fmtSonho(sonho) }}{{ sonho.restamDias ? ' · faltam ' + sonho.restamDias + ' dias' : '' }} · <button class="fc-link" @click="trocando = true">trocar o sonho</button></small>
         <button class="fc-link fc-foto" @click="picker = 'meta:' + sonho.id">{{ imgSonho ? 'trocar a foto' : '+ colocar uma foto do seu sonho' }}</button></div>
     </section>
-    <p v-else class="vazio">Crie uma meta em Mais › Metas para ela virar o seu cartão "Meu sonho".</p>
+    <section v-else class="fc2-cx fc2-sonho0"><span class="tj-et">MEU SONHO</span><small>Crie uma meta em Metas para ela virar o seu cartão "Meu sonho".</small></section>
     </template>
     <Modal v-if="trofeu" :titulo="trofeu.nome" @fechar="trofeu = null">
       <div class="cq-det" :class="{ bloq: !trofeu.feita }" :style="trofeu.feita ? { backgroundImage: 'linear-gradient(180deg,rgba(11,13,16,0) 40%,rgba(11,13,16,.85)),url(' + arte(trofeu).img + ')' } : null">
