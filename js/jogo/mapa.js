@@ -55,7 +55,9 @@ export default {
     const climaReal = () => { const p = ultimaPrevisao(), h = p && naHora(p, hojeStr(), new Date().toTimeString().slice(0, 5)); if (!h) return { c: 'limpo', txt: '' };
       const c = +h.code, tp = tempo(c); return { c: c >= 51 && c !== 71 && c < 77 || c >= 80 ? 'chuva' : c === 45 || c === 48 ? 'neblina' : 'limpo', txt: h.temp + '° · ' + tp.jn.toUpperCase() }; };
     const clima = ref(climaReal());
-    const dadosMapa = () => ({ regiao: regMapa.value, atual: atual.value, lore: LORES[regMapa.value], hora: hora.value, clima: clima.value.c, imgs: { bernardo: 'img/jogo/bernardo.webp', lavinia: 'img/jogo/lavinia.webp', lua: 'img/jogo/lua.webp' } });
+    // Ocos na cena 3D (v2.23.1): Rastros 1 vulto longe, Rondando 3, Cerco 6 perto do posto — só na região onde você está
+    const nOcos = computed(() => { const v = E.value?.ocosHoje?.v || 0; return P.value?.regiao !== regMapa.value ? 0 : v >= 75 ? 6 : v >= 50 ? 3 : v >= 25 ? 1 : 0; });
+    const dadosMapa = () => ({ ocos: nOcos.value, regiao: regMapa.value, atual: atual.value, lore: LORES[regMapa.value], hora: hora.value, clima: clima.value.c, imgs: { bernardo: 'img/jogo/bernardo.webp', lavinia: 'img/jogo/lavinia.webp', lua: 'img/jogo/lua.webp' } });
     const avisar = (t) => { aviso.value = t; clearTimeout(tAviso); tAviso = setTimeout(() => { aviso.value = ''; }, 2800); };
     const globalDe = () => (P.value?.chegou ? 100 : (P.value?.regiao ?? 0) * 10 + (P.value?.idx ?? 0));
     async function abrir3D() {
@@ -89,7 +91,7 @@ export default {
       horaAuto.value = ordem[i] === 'auto'; hora.value = horaAuto.value ? horaReal() : ordem[i];
       mapa?.tempo(hora.value, clima.value.c, horaAuto.value); }
     const verRegiao = (i) => { if (i > (P.value?.regiao ?? 0)) return; regVer.value = i === (P.value?.regiao ?? 0) ? null : i; toque.value = null; sel.value = atual.value >= 10 ? 9 : atual.value; scrollTo({ top: 0, behavior: 'smooth' }); };
-    watch(regMapa, () => { if (mapa) mapa.mostrar(dadosMapa()); });
+    watch([regMapa, nOcos], () => { if (mapa) mapa.mostrar(dadosMapa()); });
     watch(() => P.value && globalDe(), (g, a) => { if (a == null && g != null) nextTick(abrir3D); else if (mapa && g !== a) { mapa.mostrar(dadosMapa()); chegada(); } });
     onMounted(() => nextTick(() => { medirTela(); abrir3D(); }));
     onBeforeUnmount(() => { fechar3D(); clearTimeout(tAviso); });
@@ -121,9 +123,7 @@ export default {
     const toqueInfo = computed(() => { const t = toque.value; if (!t) return null; const nv = t.st === 'nevoa';
       return { et: nv ? 'SOB A NÉVOA' : t.st === 'atual' ? 'VOCÊ ESTÁ AQUI' : 'POSTO ALCANÇADO', nome: nv ? 'Posto ' + (t.i + 1) : NOMES_POSTOS[regMapa.value][t.i],
         txt: nv ? 'O rádio não pega nada daqui. Só se revela quando você chegar.' : '', img: nv ? null : 'img/postos/p' + (regMapa.value * 10 + t.i) + '.webp' }; });
-    // Ocos (v2.23.0): vultos na borda do mapa quando rondam (3) ou cercam (6) — só no lugar onde você está
-    const vultos = computed(() => { const v = E.value?.ocosHoje?.v || 0; return regVer.value != null ? 0 : v >= 75 ? 6 : v >= 50 ? 3 : 0; });
-    return { vultos, regMapa, E, jogo, P, postos, sel, info, regioes, faixa, noVale, MORAL, estrada, corReg, nomeReg: computed(() => REGIOES[regMapa.value]),
+    return { regMapa, E, jogo, P, postos, sel, info, regioes, faixa, noVale, MORAL, estrada, corReg, nomeReg: computed(() => REGIOES[regMapa.value]),
       gaveta, alturaTela, modo, caixa, agulha, pronto, falhou, cheia, intro, aviso, toqueInfo, toque, horaAuto, hora, clima, nivel, recursos, radioTxt, semRolar, regVer,
       trocarModo, trocarHora, verRegiao, focarAtual, passar, gavIni, gavFim, gavCab, lerDiario, pularIntro: () => mapa?.pularIntro() };
   },
@@ -133,7 +133,6 @@ export default {
     <template v-else>
     <div v-if="modo === '3d'" ref="caixa" class="m3d m3d-tela" :class="{ intro }" :style="{ height: alturaTela }">
       <i class="m3d-crt"></i>
-      <div v-if="vultos" class="oc-vultos" :class="{ cerco: vultos > 3 }" role="img" :aria-label="vultos > 3 ? 'Ocos cercando o posto' : 'Ocos rondando o posto'"><i v-for="n in vultos" :key="n" :style="{ left: (6 + (n * 37) % 88) + '%', animationDelay: n * .4 + 's', transform: 'scale(' + (.7 + (n % 3) * .15) + ')' }"></i></div>
       <div class="m3d-topo esc">
         <div class="m3d-tit m3d-cart"><small>CARTA DO BATEDOR · REGIÃO {{ regMapa + 1 }}</small><b>{{ nomeReg.toUpperCase() }} <span>· {{ P?.chegou ? 'NO FAROL' : regVer != null ? 'ATRAVESSADA' : 'POSTO ' + ((P?.idx ?? 0) + 1) + '/10' }}</span></b>
           <em v-if="E && E.nevoa && regVer == null"><i class="led v"></i>Névoa avançou · {{ MORAL.resgateDias }} dias com moral {{ MORAL.resgateMin }}+</em>
@@ -190,7 +189,6 @@ export default {
     <button v-else class="bt sec m3d-volta" @click="trocarModo('3d')">Ver a carta em 3D</button>
     <div class="mp-mapa">
       <img v-if="!noVale" :src="'img/jogo/mapa-r' + (regMapa + 1) + '.webp'" :alt="'Mapa ilustrado da região ' + nomeReg + ': o caminho sobe do sul ao norte pelos 10 postos'">
-      <div v-if="vultos" class="oc-vultos" :class="{ cerco: vultos > 3 }" role="img" :aria-label="vultos > 3 ? 'Ocos cercando o posto' : 'Ocos rondando o posto'"><i v-for="n in vultos" :key="n" :style="{ left: (6 + (n * 37) % 88) + '%', animationDelay: n * .4 + 's', transform: 'scale(' + (.7 + (n % 3) * .15) + ')' }"></i></div>
       <img v-else src="img/jogo/mapa-vale.webp" alt="Mapa ilustrado do Vale: a torre ao sul, o lago, a estrada, a vila em ruínas, a antena e a serra coberta pela Névoa ao norte">
       <button v-for="p in postos" :key="p.i" class="mp-pt" :class="[p.st, { sel: sel === p.i }]" :style="{ left: p.x + '%', top: p.y + '%' }"
         :aria-label="'Posto ' + (p.i + 1) + ': ' + p.nome" :aria-pressed="sel === p.i" @click="sel = p.i">

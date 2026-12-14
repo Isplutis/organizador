@@ -258,6 +258,41 @@ export async function criarMapa3D(alvoEl, opts = {}) {
       const p = M.pontos[ip]; s.position.set(p.x + x, noChao(p.x + x, p.z + z) + (k === 'lua' ? 1.6 : 2.2), p.z + z); cena.add(s); M.grupo.push(s);
     });
 
+    // Ocos (v2.23.1) · "Casca": gente de cinza endurecida, clara e rachada, sem rosto e com um buraco atravessando o peito.
+    // A cabeça fica inclinada, como quem escuta, e vira devagar para a câmera. No Cerco, pó cinza cai em volta do posto.
+    M.ocos = []; M.po = null;
+    if (d.ocos && d.atual < 10) {
+      const p = M.pontos[ip], raio = d.ocos >= 6 ? 7 : d.ocos >= 3 ? 11 : 16;
+      const tc = document.createElement('canvas'); tc.width = tc.height = 64; const t2 = tc.getContext('2d'); t2.fillStyle = '#b8b4ac'; t2.fillRect(0, 0, 64, 64);
+      t2.strokeStyle = '#3e3b37'; t2.lineWidth = 1.2; for (let n = 0; n < 9; n++) { let x = Math.random() * 64, y = Math.random() * 64; t2.beginPath(); t2.moveTo(x, y); for (let q = 0; q < 4; q++) { x += (Math.random() - .5) * 14; y += 4 + Math.random() * 8; t2.lineTo(x, y); } t2.stroke(); } // rachaduras
+      const tx = new T.CanvasTexture(tc); tx.wrapS = tx.wrapT = T.RepeatWrapping; const mat = new T.MeshLambertMaterial({ map: tx });
+      // tronco: ombros largos afinando na cintura, com um buraco oval de lado a lado
+      const tf = new T.Shape(); tf.moveTo(-.36, 0); tf.lineTo(.36, 0); tf.quadraticCurveTo(.46, .7, .6, 1.22); tf.quadraticCurveTo(.6, 1.46, .34, 1.48); tf.lineTo(-.34, 1.48); tf.quadraticCurveTo(-.6, 1.46, -.6, 1.22); tf.quadraticCurveTo(-.46, .7, -.36, 0);
+      const furo = new T.Path(); furo.absellipse(0, .78, .25, .33, 0, Math.PI * 2, false); tf.holes.push(furo);
+      const gTronco = new T.ExtrudeGeometry(tf, { depth: .34, bevelEnabled: true, bevelSize: .06, bevelThickness: .06, bevelSegments: 2, curveSegments: 14 });
+      const peca = (geo, x, y, z, pai, rz = 0) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.z = rz; pai.add(m); return m; };
+      const gPerna = new T.CylinderGeometry(.16, .12, 2.2, 6), gBraco = new T.CylinderGeometry(.12, .09, 2.1, 6);
+      for (let k = 0; k < d.ocos; k++) {
+        const a = Math.PI * (.15 + k * 1.7 / Math.max(1, d.ocos)) + (k % 2) * .2, r = raio + (k % 3) * 1.6, x = p.x + Math.cos(a) * r, z = p.z - Math.sin(a) * r;
+        const g = new T.Group();
+        peca(gPerna, -.24, 1.1, 0, g, .03); peca(gPerna, .24, 1.1, 0, g, -.03);
+        // tronco em moldura: o vazio no meio deixa ver o que está atrás
+        peca(gTronco, 0, 2.2, -.17, g);
+        peca(gBraco, -.7, 2.62, 0, g, -.1); peca(gBraco, .7, 2.6, 0, g, .12);
+        peca(new T.CylinderGeometry(.12, .14, .4, 6), 0, 3.85, 0, g);
+        const h = new T.Group(); h.position.set(0, 4.05, 0); g.add(h);
+        const cab = peca(new T.SphereGeometry(.36, 10, 8), 0, .42, 0, h); cab.scale.set(1, 1.35, .95); // cabeça lisa, sem rosto
+        g.scale.setScalar(1.2 + (k % 3) * .08); g.position.set(x, noChao(x, z), z); g.lookAt(p.x, g.position.y, p.z);
+        g.userData = { k, h, inclina: k % 2 ? .38 : -.32 }; h.rotation.z = g.userData.inclina; cena.add(g); M.ocos.push(g);
+      }
+      if (d.ocos >= 6) { // Cerco: pó cinza caindo como neve suja
+        const n = 160, pos = new Float32Array(n * 3);
+        for (let q = 0; q < n; q++) { pos[q * 3] = p.x + (Math.random() - .5) * 30; pos[q * 3 + 1] = p.y + Math.random() * 14; pos[q * 3 + 2] = p.z + (Math.random() - .5) * 30; }
+        M.po = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(pos, 3)), new T.PointsMaterial({ color: 0x9a948a, size: .25, transparent: true, opacity: .75 }));
+        M.po.userData.base = p.y; cena.add(M.po);
+      }
+    }
+
     // Névoa viva (nuvens que seguem a frente)
     const tp = texPuff(); M.nevoas = [];
     for (let i = 0; i < (leve ? 40 : 70); i++) { const m = new T.Sprite(new T.SpriteMaterial({ map: tp, transparent: true, opacity: .5 + Math.random() * .3, depthWrite: false }));
@@ -376,6 +411,9 @@ export async function criarMapa3D(alvoEl, opts = {}) {
         else if (tipo === 'agua') o.material.opacity = .55 + Math.sin(s * 9) * .12; else if (tipo === 'pisca') o.material.opacity = .4 + .6 * Math.max(0, Math.sin(s * 3 + k));
       }
       M.grupo.forEach((g, i) => { g.position.y += Math.sin(s * 2 + i) * .004; });
+      M.ocos.forEach((g) => { // a cabeça vira devagar para a câmera, sem perder a inclinação de quem escuta
+        const u = g.userData, q0 = u.h.quaternion.clone(); u.h.lookAt(cam.position); u.h.rotateZ(u.inclina); const q1 = u.h.quaternion.clone(); u.h.quaternion.copy(q0).slerp(q1, Math.min(1, dt * .5)); });
+      if (M.po) { const q = M.po.geometry.attributes.position; for (let i = 0; i < q.count; i++) { let y = q.getY(i) - dt * 1.1; if (y < M.po.userData.base) y += 14; q.setY(i, y); q.setX(i, q.getX(i) + Math.sin(s + i) * dt * .3); } q.needsUpdate = true; }
     }
     M.part.position.set(alvo.x, 0, alvo.z); M.chuva.position.set(cam.position.x, 0, cam.position.z);
     if (M.horaAuto !== false && agora - ultHora > 60000) { ultHora = agora; const h = horaReal(); if (h !== M.hora) luzes(h, M.clima); }

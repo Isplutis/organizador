@@ -10,12 +10,9 @@ import { opcoesTroca } from './radio.js';
 import ChamadosLista from './chamados-lista.js';
 import RadioGerenciar from './radio-gerenciar.js';
 import { usarOfensiva } from '../modulos/duo-ofensiva.js';
-import DuoHoje from '../modulos/duo-hoje.js';
-import AguaRapida from '../modulos/agua-rapida.js';
-import LuaHoje from '../modulos/lua-hoje.js';
-import FutebolHoje from '../modulos/futebol-hoje.js';
-import ClimaHoje from '../modulos/clima-hoje.js';
-import RefugioBolhas from '../modulos/refugio-bolhas.js';
+import RefugioLazer from '../modulos/refugio-lazer.js';
+import * as S from '../servicos/saude-servico.js';
+import * as LS from '../servicos/lua-servico.js';
 import { DUO_IDS } from '../servicos/estudos-servico.js';
 import Rotina2027 from './rotina-2027-ui.js';
 import Refugio from './refugio.js';
@@ -31,7 +28,7 @@ const MetasVigia = { setup() { metasVivas(); return {}; }, template: '<span hidd
 import { DESAFIO } from './config.js';
 import * as DS from '../servicos/dia-servico.js';
 import { db, vivo } from '../db.js';
-import { marcar, somaDias, beber as beberAgua } from '../servicos/rotina-servico.js';
+import { marcar, somaDias, beber as beberAgua, lerCfgAgua, versaoEm } from '../servicos/rotina-servico.js';
 import { ATIV_PASSEIO, cuidadosVencidos, CATS as LUA_CATS } from '../servicos/lua-servico.js';
 import { capituloPais } from '../servicos/viagens-servico.js';
 import { atrasadas as atrasadasTrab } from '../servicos/trabalho-servico.js';
@@ -54,7 +51,7 @@ const fmtData = (s) => s.split('-').reverse().join('/');
 const difDias = (a, b) => Math.round((new Date(a + 'T12:00') - new Date(b + 'T12:00')) / 864e5);
 
 export default {
-  components: { Modal, AjCab, RefugioBolhas, ChamadosLista, RadioGerenciar, DuoHoje, AguaRapida, LuaHoje, FutebolHoje, ClimaHoje, Rotina2027, DesafioAlemao, DesafioTome, DesafioMaquina, DesafioDecifrar, ArquivoRadio, MetasVigia, Refugio },
+  components: { Modal, AjCab, RefugioLazer, ChamadosLista, RadioGerenciar, Rotina2027, DesafioAlemao, DesafioTome, DesafioMaquina, DesafioDecifrar, ArquivoRadio, MetasVigia, Refugio },
   props: { calc: { type: Object, default: null }, secao: { type: String, default: 'refugio' } },
   emits: ['ir'],
   setup(props, { emit }) {
@@ -324,28 +321,6 @@ export default {
     const radioTotal = computed(() => radioHoje.value.length + casaChamados.value.length + chamadosLua.value.length + urgTrab.value.length);
     const radioFeitos = computed(() => radioHoje.value.filter((x) => x.feito).length + casaChamados.value.filter((m) => m.feito).length);
     const irNotif = () => { sessionStorage.setItem('cfgSec', 'notif'); emit('ir', 'mais'); };
-    // ---------- Refúgio (v2.13.0): cartões que arrastam, ações rápidas e "Mais do dia", com ordem escolhida em Organizar ----------
-    const CARTOES = { duo: 'Duolingo', futebol: 'Futebol', lua: 'Lua', clima: 'Céu de hoje', agua: 'Água', lazer: 'Lazer · bônus', especial: 'Dia especial', estudo: 'Também no estudo' };
-    const ACOES = { agua: ['+500 ml', '💧', '#6FB7E0', 'Beber 500 ml'], lua: ['Sair c/ Lua', '🐾', '#E2B6C4', 'Abrir o passeio da Lua'], radio: ['Rádio', '📻', '#F2A24A', 'Abrir o Rádio'],
-      jogos: ['Jogos', '⚽', '#7FCB9B', 'Jogos de hoje'], foco: ['Foco', '⏱', '#B49BE0', 'Começar foco'], clima: ['Céu', '⛅', '#8FC7E8', 'Abrir o clima'], rotina: ['Rotina', '✓', '#C9A27A', 'Abrir a Rotina'], saude: ['Saúde', '♥', '#E8695C', 'Abrir a Saúde'] };
-    const lerOrg = () => { try { return JSON.parse(localStorage.getItem('refugioOrg')) || {}; } catch { return {}; } };
-    const orgS = ref(lerOrg()), org = ref(false);
-    const ordem = (salvo, todos) => { const o = (salvo || []).filter((k) => todos[k]); return [...o, ...Object.keys(todos).filter((k) => !o.includes(k))]; };
-    const ordemCartoes = computed(() => ordem(orgS.value.cartoes, CARTOES));
-    const cartoesOn = computed(() => ordemCartoes.value.filter((k) => !(orgS.value.off || []).includes(k)));
-    const acoesSel = computed(() => (orgS.value.acoes || ['agua', 'lua', 'radio', 'jogos', 'foco']).filter((k) => ACOES[k]));
-    const acoesOn = computed(() => acoesSel.value.map((k) => ({ k, n: ACOES[k][0], ic: ACOES[k][1], cor: ACOES[k][2], rot: ACOES[k][3] })));
-    const gravarOrg = (mud) => { orgS.value = { ...orgS.value, ...mud }; try { localStorage.setItem('refugioOrg', JSON.stringify(orgS.value)); } catch { /* */ } };
-    const moverCartao = (k, d) => { const o = [...ordemCartoes.value], i = o.indexOf(k), j = i + d; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; gravarOrg({ cartoes: o }); };
-    const alternarCartao = (k) => { const off = orgS.value.off || []; gravarOrg({ off: off.includes(k) ? off.filter((x) => x !== k) : [...off, k] }); };
-    const alternarAcao = (k) => { const a = acoesSel.value; if (a.includes(k)) gravarOrg({ acoes: a.filter((x) => x !== k) }); else if (a.length >= 5) avisar('Até 5 ações rápidas'); else gravarOrg({ acoes: [...a, k] }); };
-    const radioPend = computed(() => radioHoje.value.filter((x) => !x.feito && !x.adiado).length);
-    async function acao(k) {
-      if (k === 'agua') { await beberAgua(500); return avisar('💧 +500 ml'); }
-      if (k === 'lua') { sessionStorage.setItem('luaAba', 'hoje'); return emit('ir', 'lua'); }
-      if (k === 'foco') return focar();
-      emit('ir', { radio: 'radio', jogos: 'futebol', clima: 'clima', rotina: 'rotina', saude: 'saude' }[k]);
-    }
     // ---------- Refúgio (v2.23.0): Ocos, próximas da Rotina, missões do Trabalho, recursos e história do posto ----------
     const oc = computed(() => E.value?.ocosHoje || { v: 0, i: 0, nome: 'Silêncio', cor: '#8FC27A', defesa: {} });
     const ocosMotivo = computed(() => { const u = oc.value.ult; if (!u) return 'Ainda sem dias fechados na jornada.'; if (!u.sobe && !u.desce) return 'O último dia fechado não mexeu na ameaça.';
@@ -364,8 +339,26 @@ export default {
     const proxPremio = computed(() => (merc.value?.reais || []).filter((r) => !r.excluido).sort((a, b) => a.preco - b.preco).find((r) => r.preco > totalRec.value) || null);
     const aguaHoje = vivo(async () => (await db.agua.where('data').equals(hoje).toArray()).filter((x) => !x.excluido).reduce((a, x) => a + (+x.ml || 0), 0), 0);
     const hist = ref(false);
+    const corMoral = computed(() => faixaHoje.value?.[1] || '#F2A24A');
+    const postoTxt = computed(() => { const p = posto.value; if (!p) return ''; if (p.chegou) return 'Você chegou ao Farol';
+      const f = p.dias - p.progresso; return f > 0 ? `Faltam ${f} dia${f > 1 ? 's' : ''} com moral ${p.limite}+ para o próximo posto` : 'Falta o desafio do posto (Base, desafio e Máquina)'; });
+    // Mais do dia: 4 contadores de 1 toque (protótipo)
+    const cfgAgua = vivo(() => lerCfgAgua(), null), frutas = vivo(async () => (await db.sDia.get(hoje + '|fruta'))?.n || 0, 0);
+    const luaRegs = vivo(() => db.luaReg.where('data').equals(hoje).toArray(), []), luaCfg = vivo(() => LS.lerCfg(), null);
+    const fmt1 = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
+    const contadores = computed(() => {
+      const meta = (cfgAgua.value && versaoEm(cfgAgua.value.versoes, hoje))?.meta || 3, l = aguaHoje.value / 1000;
+      const pas = luaRegs.value.filter((r) => !r.excluido && r.tipo === 'passeio').length, mp = luaCfg.value ? LS.metaPasseio(luaCfg.value, hoje).meta : 0;
+      const duo = missoes.value.filter(ehDuoM), duoF = duo.filter((m) => m.feito).length;
+      return [
+        { k: 'agua', n: 'Água', cor: '#6FB7E0', v: fmt1(l) + '/' + fmt1(meta) + ' L', toque: '+250 ml', somar: async () => { await beberAgua(250); avisar('💧 +250 ml'); } },
+        { k: 'fruta', n: 'Frutas', cor: '#F2A24A', v: frutas.value + '/' + S.CONTADORES.fruta.meta, toque: '+1', somar: async () => { await S.somarDia('fruta', 1); avisar('🍎 +1 fruta'); } },
+        { k: 'lua', n: 'Passeios', cor: '#E2B6C4', v: pas + '/' + mp, toque: '+1', somar: () => { sessionStorage.setItem('luaAba', 'hoje'); emit('ir', 'lua'); } },
+        { k: 'duo', n: 'Duolingo', cor: '#7FCB9B', v: duoF + '/' + (duo.length || 1), toque: '+1', somar: () => { const m = duo.find((x) => !x.feito); return m ? cumprir(m) : emit('ir', 'alemao'); } }
+      ];
+    });
     const irTransmissao = () => { sessionStorage.setItem('radioAba', 'arquivo'); emit('ir', 'radio'); };
-    return { oc, ocosMotivo, proximas, oficina, alternarMissao, trocarMissoes, totalRec, proxPremio, aguaHoje, hist, irTransmissao, hm2, semanaCh, CARTOES, ACOES, org, ordemCartoes, cartoesOn, acoesSel, acoesOn, moverCartao, alternarCartao, alternarAcao, acao, radioPend, orgOff: computed(() => orgS.value.off || []), ontem, mostrarOntem, fecharOntem, agoraMin, duoOf, ehDuoM, ciclo, irNotif, radioAba, irRadio, editarNoGerenciar, radioTotal, radioFeitos, datasEsp, nd, addData, removerData, especialHoje, relatorios, semana, ensaio: hoje < '2027-01-01', urgTrab, irTrab, casaChamados, missoesSaude, estante, mapaViajante, chamadosLua, irLua, estudoPend, irEstudo, lembrarPlano, nomeProx, irPlanejar, casaInfo, agora, turnoHoje, feitosHoje, nMissoes: computed(() => missoes.value.filter((m) => !m.justo).length), cumprir, focar, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
+    return { estudoPend, irEstudo, corMoral, postoTxt, contadores, oc, ocosMotivo, proximas, oficina, alternarMissao, trocarMissoes, totalRec, proxPremio, aguaHoje, hist, irTransmissao, hm2, semanaCh, ontem, mostrarOntem, fecharOntem, agoraMin, duoOf, ehDuoM, ciclo, irNotif, radioAba, irRadio, editarNoGerenciar, radioTotal, radioFeitos, datasEsp, nd, addData, removerData, especialHoje, relatorios, semana, ensaio: hoje < '2027-01-01', urgTrab, irTrab, casaChamados, missoesSaude, estante, mapaViajante, chamadosLua, irLua, lembrarPlano, nomeProx, irPlanejar, casaInfo, agora, turnoHoje, feitosHoje, nMissoes: computed(() => missoes.value.filter((m) => !m.justo).length), cumprir, focar, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
       E, jogo, diaN, faixaSem, faixaHoje, lavinia, LUA, recursos, posto, ultimo, descansoHoje, descansoValeu, dash, comecar, descansar, gerenciando, rgDeAj, sairGerenciar, cfg, abrirCfg, fecharCfg, cfgDeAj, salvarCfg, voltarApresentacao, MORAL, fmtData };
   },
   template: `
@@ -405,35 +398,6 @@ export default {
       </div>
     </template>
     <template v-else-if="E">
-      <div v-if="secao === 'refugio'" class="rf-hero">
-        <div class="rf-hero-top"><span class="tj-et rf-sub">{{ ensaio ? 'ENSAIO · ' : '' }}DIA {{ diaN }} · {{ posto.regiaoNome.toUpperCase() }} · POSTO {{ posto.idx + 1 }}/10</span>
-          <div class="rf-hero-bts"><button class="rf-ic" aria-label="Organizar cartões" @click="org = true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
-          <button class="rf-ic" aria-label="Configurar a jornada" @click="abrirCfg()">⋯</button></div></div>
-        <div class="rf-anel" role="img" :aria-label="'Moral de hoje ' + (E.moralHoje ?? 'sem dados') + ', ' + feitosHoje + ' de ' + nMissoes + ' missões'">
-          <svg viewBox="0 0 290 290" aria-hidden="true"><circle cx="145" cy="145" r="136" fill="none" stroke="rgba(236,230,220,.10)" stroke-width="8"/>
-            <circle cx="145" cy="145" r="136" fill="none" :stroke="faixaHoje ? faixaHoje[1] : '#F2A24A'" stroke-width="8" stroke-linecap="round" :stroke-dasharray="(nMissoes ? feitosHoje / nMissoes * 854.5 : 0) + ' 855'" transform="rotate(-90 145 145)"/>
-            <circle cx="145" cy="145" r="124" fill="none" stroke="rgba(242,162,74,.25)" stroke-width="1" stroke-dasharray="2 6"/></svg>
-          <div class="tj-hero rf-cena"><div class="rf-cena-in"><small>MORAL</small><b>{{ E.moralHoje ?? '–' }}</b><span>{{ nMissoes ? feitosHoje + ' de ' + nMissoes + ' missões' : 'sem missões hoje' }}</span></div></div>
-        </div>
-        <h3 class="rf-posto">{{ posto.nome.toUpperCase() }}</h3>
-        <p class="rf-frase"><template v-if="faixaSem">Moral da semana: <b :style="{ color: faixaSem[1] }">{{ faixaSem[0] }}</b> · </template>{{ lavinia }} {{ LUA[E.luaHumor] }}.</p>
-      </div>
-      <div v-else-if="secao !== 'radio'" class="tj-hero"><div class="tj-hero-in">
-        <div class="tj-topo"><span class="tj-et">{{ ensaio ? 'ENSAIO · ' : '' }}DIA {{ diaN }} · {{ posto.regiaoNome.toUpperCase() }} · POSTO {{ posto.idx + 1 }}/10</span>
-          <button class="tj-cfg" aria-label="Configurar a jornada" @click="abrirCfg()">⋯</button></div>
-        <div class="tj-linha">
-          <div class="tj-esq">
-            <h3>{{ posto.nome }}</h3>
-            <span class="tj-sub" v-if="faixaSem">Moral da semana: <b :style="{ color: faixaSem[1] }">{{ faixaSem[0] }} · {{ E.moralSemana }}</b></span>
-            <span class="tj-sub" v-else>A moral da semana aparece após o primeiro dia.</span>
-            <span class="tj-grupo"><span class="tj-av"><img src="img/jogo/lavinia.webp" alt="Lavinia"><img src="img/jogo/lua.webp" alt="A Lua"></span>{{ lavinia }} {{ LUA[E.luaHumor] }}.</span>
-          </div>
-          <div class="tj-anel" role="img" :aria-label="'Moral de hoje: ' + (E.moralHoje ?? 'sem dados')">
-            <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" stroke="rgba(236,230,220,.12)" stroke-width="9" fill="none"/><circle cx="50" cy="50" r="42" :stroke="faixaHoje ? faixaHoje[1] : '#F2A24A'" stroke-width="9" fill="none" stroke-linecap="round" :stroke-dasharray="dash + ' 264'" transform="rotate(-90 50 50)"/></svg>
-            <div><small>MORAL</small><b>{{ E.moralHoje ?? '–' }}</b></div>
-          </div>
-        </div>
-      </div></div>
       <div class="tj-corpo">
         <template v-if="secao === 'radio'">
           <section v-if="radioAba !== 'gerenciar'" class="rdp" aria-label="Painel do rádio">
@@ -450,58 +414,49 @@ export default {
         </template>
         <div v-if="E.nevoa && secao !== 'radio'" class="tj-nevoa"><b>A Névoa avançou.</b> Faça 3 dias seguidos com moral {{ MORAL.resgateMin }} ou mais para reacender o rádio e recuperar o posto.</div>
         <template v-if="secao === 'refugio'">
-        <RefugioBolhas @ir="$emit('ir', $event)"></RefugioBolhas>
-        <section class="oc-card" :class="'oc-n' + oc.i" :style="{ '--oc': oc.cor }" aria-label="Ameaça dos Ocos">
-          <div class="oc-cab"><span class="tj-et">OCOS · {{ oc.nome.toUpperCase() }}</span><b>{{ oc.v }} <small>/ 100</small></b></div>
-          <div class="oc-bar" role="meter" aria-label="Ameaça dos Ocos" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="oc.v"><i :style="{ width: Math.max(2, oc.v) + '%' }"></i><span style="left:25%"></span><span style="left:50%"></span><span style="left:75%"></span></div>
-          <small class="oc-mot">{{ ocosMotivo }}</small>
-          <button v-if="oc.cerco" class="oc-alerta urg" @click="$emit('ir', 'radio')"><span><b>Defender a torre</b><small>Cumpra todos os Chamados de hoje ({{ oc.defesa.feitos }}/{{ oc.defesa.total }}) e feche o dia com moral 70+ (agora {{ oc.defesa.moral ?? '–' }}). Senão, os Ocos derrubam uma estrutura.</small></span><i>Rádio ›</i></button>
-          <button v-else-if="oc.v >= 50" class="oc-alerta" @click="$emit('ir', 'radio')"><span><b>Ocos rondando a torre.</b><small>Cada Chamado cumprido hoje afasta 10. Chamado perdido custa 50% a mais.</small></span><i>Rádio ›</i></button>
-          <p v-else-if="oc.v >= 25" class="oc-txt">Pegadas perto da cerca. Um dia firme afasta 8.</p>
-        </section>
-        <section class="rf-sec" aria-label="Próximas da Rotina"><div class="rf-cab"><span class="tj-et">PRÓXIMAS DA ROTINA</span><button class="tj-link" @click="$emit('ir', 'rotina')">o dia ›</button></div>
-          <button v-for="m in proximas" :key="m.id" class="rf-tk" :class="{ atras: m.hora && hm2(m.hora) < agoraMin - 30 }" :aria-label="'Cumprir ' + m.real" @click="cumprir(m)">
-            <span class="rf-tk-h">{{ m.hora || 'hoje' }}</span><span class="rf-tk-t"><b>{{ m.real }}</b><small>{{ m.nome }}</small></span><span class="rf-tk-ck" aria-hidden="true">{{ m.passeio ? '🐾' : '' }}</span></button>
-          <p v-if="!proximas.length" class="tj-txt">{{ nMissoes ? 'Tudo da Rotina cumprido hoje. A fogueira está acesa.' : 'Sem atividades na Rotina hoje.' }}</p>
-        </section>
-        <section v-if="oficina" class="rf-sec" aria-label="Missões do Trabalho"><div class="rf-cab"><span class="tj-et">OFICINA · MISSÕES DE HOJE</span><span class="rf-cont">{{ oficina.feitas }}/{{ oficina.total || 3 }}{{ oficina.vale ? ' · +60 XP' : '' }}</span></div>
-          <button v-for="t in oficina.its" :key="t.id" class="rf-tk" :class="{ feito: t.status === 'feito' }" :aria-pressed="t.status === 'feito'" @click="alternarMissao(t)">
-            <span class="rf-tk-ck2" aria-hidden="true">{{ t.status === 'feito' ? '✓' : '' }}</span><span class="rf-tk-t"><b>{{ t.titulo }}</b></span></button>
-          <p class="rf-nota">{{ !oficina.p ? 'Nenhuma missão escolhida ontem.' : oficina.vale ? 'Escolhidas no "Encerrar o dia".' : 'Escolhidas depois das 11h: não valem XP.' }} {{ oficina.troca ? 'Não deu? Troque até as 11h sem perder o XP.' : '' }}
-            <button v-if="oficina.troca || !oficina.p" class="tj-link" @click="trocarMissoes">{{ oficina.p ? 'trocar' : 'escolher' }}</button></p>
-        </section>
-        <section v-if="acoesOn.length" class="rf-sec"><div class="rf-cab"><span class="tj-et">MAIS DO DIA</span><button class="tj-link" @click="org = true">organizar</button></div>
-          <div class="rf-acoes">
-            <button v-for="a in acoesOn" :key="a.k" class="rf-acao" :aria-label="a.rot" @click="acao(a.k)"><span :style="{ '--c': a.cor }">{{ a.ic }}<i v-if="a.k === 'radio' && radioPend" class="rf-selo">{{ radioPend }}</i></span><small>{{ a.k === 'agua' ? (aguaHoje / 1000).toFixed(1).replace('.', ',') + ' L · +500' : a.n }}</small></button>
+        <section class="rf-top">
+          <div class="rf-top-l">
+            <svg width="84" height="84" viewBox="0 0 84 84" role="img" :aria-label="'Moral do dia: ' + (E.moralHoje ?? 'sem dados')"><circle cx="42" cy="42" r="35" fill="none" stroke="rgba(236,230,220,.10)" stroke-width="9"/><circle cx="42" cy="42" r="35" fill="none" :stroke="corMoral" stroke-width="9" stroke-linecap="round" :stroke-dasharray="(E.moralHoje || 0) * 2.2 + ' 220'" transform="rotate(-90 42 42)"/><text x="42" y="44" text-anchor="middle" fill="#ECE6DC" font-family="Oswald" font-size="24" font-weight="700">{{ E.moralHoje ?? '–' }}</text><text x="42" y="60" text-anchor="middle" fill="#B3AA9C" font-family="IBM Plex Mono" font-size="9">MORAL</text></svg>
+            <div class="rf-top-t"><span class="rf-et2" :style="{ color: corMoral }">{{ ensaio ? 'ENSAIO · ' : '' }}{{ faixaHoje ? 'DIA ' + faixaHoje[0].toUpperCase() + ' · ' : '' }}{{ feitosHoje }} DE {{ nMissoes }} FEITAS</span>
+              <b>POSTO {{ posto.idx + 1 }} · {{ posto.regiaoNome.toUpperCase() }}</b><span class="rf-top-s">{{ postoTxt }}</span></div>
+            <button class="rf-ic" aria-label="Configurar a jornada" @click="abrirCfg()">⋯</button>
+          </div>
+          <div class="rf-oc" :style="{ '--oc': oc.cor }">
+            <div class="rf-oc-cab"><span class="rf-et2">OCOS · {{ oc.nome.toUpperCase() }}</span><span class="rf-et2">{{ oc.v }} / 100</span></div>
+            <div class="rf-oc-bar" role="meter" aria-label="Ameaça dos Ocos" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="oc.v"><i :style="{ width: (100 - oc.v) + '%' }"></i><span style="left:25%"></span><span style="left:50%"></span><span style="left:75%"></span></div>
+            <small>{{ ocosMotivo }}</small>
           </div>
         </section>
-        <section class="rf-sec rf-rec" aria-label="Recursos"><div class="rf-cab"><span class="tj-et">RECURSOS · {{ totalRec }}</span><button class="tj-link" @click="$emit('ir', 'taverna')">Taverna ›</button></div>
-          <div class="rf-rec-g"><span v-for="r in recursos" :key="r.n"><b :style="{ color: r.cor }">{{ r.v }}</b><small>{{ r.n }}</small></span></div>
-          <p v-if="proxPremio" class="rf-nota">Próximo prêmio: <b>{{ proxPremio.nome }}</b> · faltam {{ proxPremio.preco - totalRec }}</p>
+        <button v-if="oc.cerco" class="oc-alerta urg" @click="$emit('ir', 'radio')"><span><b>Defender a torre</b><small>Cumpra todos os Chamados de hoje ({{ oc.defesa.feitos }}/{{ oc.defesa.total }}) e feche o dia com moral 70+ (agora {{ oc.defesa.moral ?? '–' }}). Senão, os Ocos derrubam uma estrutura.</small></span><i>Rádio ›</i></button>
+        <button v-else-if="oc.v >= 50" class="rf-alerta" @click="$emit('ir', 'radio')">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a5 5 0 0 0-5 5v2l-2 4h14l-2-4V8a5 5 0 0 0-5-5z"/><path d="M9 18a3 3 0 0 0 6 0"/></svg>
+          <span><b>Ocos rondando a torre.</b> Cumpra 1 Chamado hoje para afastá-los (−10).</span><i>Rádio ›</i></button>
+        <section v-if="especialHoje.length" class="tj-radio tj-esp"><span class="tj-et" style="color:#E2B6C4">HOJE É UM DIA ESPECIAL</span><b v-for="x in especialHoje" :key="x.id" class="tj-esp-t">{{ x.nome }}</b><small>A fogueira está mais alta hoje. Ao fim do dia, um baú garantido.</small></section>
+        <section class="rf-box" aria-label="Próximas da Rotina"><div class="rf-box-cab"><span class="rf-et2" style="color:#7FCB9B">PRÓXIMAS DA ROTINA</span><button class="tj-link" @click="$emit('ir', 'rotina')">o dia ›</button></div>
+          <button v-for="m in proximas" :key="m.id" class="rf-ln" :aria-label="'Cumprir ' + m.real" @click="cumprir(m)"><span class="rf-ln-h" :class="{ atras: m.hora && hm2(m.hora) < agoraMin - 30 }">{{ m.hora || 'hoje' }}</span><span class="rf-ln-t">{{ m.real }}</span><span class="rf-ck"></span></button>
+          <button v-if="estudoPend.desafio" class="rf-ln" @click="irEstudo"><span class="rf-ln-h">até 0h</span><span class="rf-ln-t">Desafio diário de xadrez</span><i class="rf-ir">›</i></button>
+          <p v-if="!proximas.length" class="rf-nota">{{ nMissoes ? 'Tudo da Rotina cumprido hoje. A fogueira está acesa.' : 'Sem atividades na Rotina hoje.' }}</p>
         </section>
-        <section v-if="cartoesOn.length" class="rf-sec" aria-label="Hoje no Vale">
-          <div class="rf-cab"><span class="tj-et">HOJE NO VALE · ARRASTE ›</span></div>
-          <div class="rf-trilho" role="list">
-            <template v-for="k in cartoesOn" :key="k">
-            <div v-if="k === 'duo'" class="rf-slide">
-<DuoHoje @ir="$emit('ir', $event)"></DuoHoje>
-            </div>
-            <div v-else-if="k === 'futebol'" class="rf-slide">
-<FutebolHoje @ir="$emit('ir', $event)"></FutebolHoje>
-            </div>
-            <div v-else-if="k === 'lua'" class="rf-slide">
-<LuaHoje @ir="$emit('ir', $event)"></LuaHoje>
-            </div>
-            <div v-else-if="k === 'clima'" class="rf-slide">
-<ClimaHoje @ir="$emit('ir', $event)"></ClimaHoje>
-            </div>
-            <div v-else-if="k === 'agua'" class="rf-slide">
-<AguaRapida @ir="$emit('ir', $event)"></AguaRapida>
-            </div>
-            <div v-else-if="k === 'especial'" class="rf-slide">
-        <section v-if="secao === 'refugio' && especialHoje.length" class="tj-radio tj-esp"><span class="tj-et" style="color:#E2B6C4">HOJE É UM DIA ESPECIAL</span><b v-for="x in especialHoje" :key="x.id" class="tj-esp-t">{{ x.nome }}</b><small>A fogueira está mais alta hoje. Ao fim do dia, um baú garantido.</small></section>
-            </div>
-            <div v-else-if="k === 'lazer'" class="rf-slide">
+        <section v-if="oficina" class="rf-box" aria-label="Missões do Trabalho"><div class="rf-box-cab"><span class="rf-et2" style="color:#C9A27A">OFICINA · MISSÕES DE HOJE</span><span class="rf-et2" style="color:#C9A27A">{{ oficina.feitas }}/{{ oficina.total || 3 }}{{ oficina.vale ? ' · +60 XP' : '' }}</span></div>
+          <button v-for="t in oficina.its" :key="t.id" class="rf-ln" :aria-pressed="t.status === 'feito'" @click="alternarMissao(t)"><span class="rf-ck" :class="{ on: t.status === 'feito' }">{{ t.status === 'feito' ? '✓' : '' }}</span><span class="rf-ln-t">{{ t.titulo }}</span></button>
+          <p class="rf-nota">{{ !oficina.p ? 'Nenhuma missão escolhida ontem.' : oficina.vale ? 'Escolhidas ontem no "Encerrar o dia".' : 'Escolhidas depois das 11h: não valem XP.' }}{{ oficina.troca && oficina.p ? ' Não deu? Troque de manhã, até as 11h, sem perder o XP.' : '' }}
+            <button v-if="oficina.troca || !oficina.p" class="tj-link" @click="trocarMissoes">{{ oficina.p ? 'trocar' : 'escolher' }}</button></p>
+        </section>
+        <span class="rf-et3">MAIS DO DIA</span>
+        <section class="rf-cont">
+          <button v-for="c in contadores" :key="c.k" @click="c.somar()"><b :style="{ color: c.cor }">{{ c.v }}</b><small>{{ c.n }}</small><small class="rf-cont-t" :style="{ color: c.cor }">{{ c.toque }}</small></button>
+        </section>
+        <section class="rf-recbox" aria-label="Recursos"><div class="rf-box-cab"><span class="rf-et2" style="color:#FFC27A">RECURSOS · {{ totalRec }}</span><button class="tj-link" @click="$emit('ir', 'taverna')">Taverna ›</button></div>
+          <div class="rf-rec6"><div v-for="r in recursos" :key="r.n"><b :style="{ color: r.cor }">{{ r.v }}</b><small>{{ r.n.length > 8 ? r.n.slice(0, 7) + '.' : r.n }}</small></div></div>
+          <template v-if="proxPremio"><div class="rf-nota2">Próximo prêmio: <b>{{ proxPremio.nome }}</b> · faltam {{ proxPremio.preco - totalRec }}</div>
+            <div class="rf-pbar"><i :style="{ width: Math.min(100, totalRec / proxPremio.preco * 100) + '%' }"></i></div></template>
+        </section>
+        <RefugioLazer @ir="$emit('ir', $event)"></RefugioLazer>
+        <section v-if="capitulo" class="rf-box"><span class="rf-et2" style="color:#6FB3C8">HISTÓRIA DO POSTO {{ posto.idx + 1 }}</span>
+          <button class="rf-ln" @click="hist = true"><span class="rf-ln-t">Diário do posto</span><i class="rf-ir">ler ›</i></button>
+          <button class="rf-ln" @click="irTransmissao"><span class="rf-ln-t">Transmissão do rádio</span><i class="rf-ir">ouvir ›</i></button>
+        </section>
+        <details class="rf-det"><summary>Lazer, base, desafio do posto e Máquina</summary>
         <div class="tj-lazer">
           <div class="tj-rd-cab"><span class="tj-et">LAZER · BÔNUS</span><label class="tj-lavi"><input type="checkbox" v-model="comLavi"> com a Lavinia</label></div>
           <div class="tj-lz-bt">
@@ -512,20 +467,6 @@ export default {
           </div>
           <button v-if="ultimoLazer" class="tj-link" @click="desfazerLazer">desfazer último</button>
         </div>
-            </div>
-            <div v-else-if="k === 'estudo'" class="rf-slide">
-        <section v-if="secao === 'refugio' && estudoPend.desafio" class="tj-turno es5-turno"><div class="tj-nv-l"><h3>Também no estudo</h3></div>
-          <button v-if="estudoPend.desafio" class="tj-ms" @click="irEstudo('xadrez')"><span class="tj-ck2"></span><span class="tj-ms-t"><b>Desafio diário de xadrez</b><small>chess.com e Duolingo · até meia-noite</small></span></button>
-        </section>
-            </div>
-            </template>
-          </div>
-        </section>
-        <section v-if="capitulo" class="rf-sec rf-hist"><span class="tj-et">HISTÓRIA DO POSTO {{ posto.idx + 1 }}</span>
-          <button class="rf-tk" @click="hist = true"><span class="rf-tk-t"><b>Diário do posto</b><small>{{ capitulo.titulo }}</small></span><i class="rf-ir">ler ›</i></button>
-          <button class="rf-tk" @click="irTransmissao"><span class="rf-tk-t"><b>Transmissão do rádio</b><small>Arquivo do Farol</small></span><i class="rf-ir">ouvir ›</i></button>
-        </section>
-        <details class="rf-det"><summary>Base, desafio do posto e Máquina</summary>
         <section class="tj-base">
           <div class="tj-nv-l"><h3>A base</h3><span>{{ base.length }} CONSTRUÍDA{{ base.length === 1 ? '' : 'S' }}</span></div>
           <div class="tj-base-l">
@@ -621,17 +562,6 @@ export default {
         <div class="tl-rec"><span v-for="r in recursos" :key="r.n" :title="r.n"><i :style="{ background: r.cor }"></i>{{ r.v }}</span></div></header>
       <Refugio :E="E"/>
     </div>
-    <Modal v-if="org" titulo="Organizar o Refúgio" @fechar="org = false">
-      <p class="dica">Mude a ordem com as setas e desligue o que não quer ver. A área continua na Mochila.</p>
-      <span class="tj-et">MAIS DO DIA · ATÉ 5</span>
-      <div class="rf-org-ac"><button v-for="(v, k) in ACOES" :key="k" :aria-pressed="acoesSel.includes(k)" @click="alternarAcao(k)">{{ v[1] }} {{ v[0] }}</button></div>
-      <span class="tj-et">HOJE NO VALE</span>
-      <div v-for="(k, i) in ordemCartoes" :key="k" class="rf-org-l">
-        <button :aria-label="'Subir ' + CARTOES[k]" :disabled="!i" @click="moverCartao(k, -1)">↑</button><button :aria-label="'Descer ' + CARTOES[k]" :disabled="i === ordemCartoes.length - 1" @click="moverCartao(k, 1)">↓</button>
-        <span>{{ CARTOES[k] }}</span>
-        <button role="switch" class="rf-sw" :aria-checked="!orgOff.includes(k)" :aria-label="'Mostrar ' + CARTOES[k]" @click="alternarCartao(k)"><i></i></button>
-      </div>
-    </Modal>
     <Modal v-if="hob" :titulo="hob.tipo === 'filme' ? 'Vi um filme' : 'Terminei'" @fechar="hob = null">
       <div v-if="hob.tipo !== 'filme'" class="seg-visao"><button :class="{ ativo: hob.tipo === 'livro' }" @click="hob.tipo = 'livro'">Livro</button><button :class="{ ativo: hob.tipo === 'serie' }" @click="hob.tipo = 'serie'">Série</button></div>
       <label class="campo">Nome <input v-model="hob.titulo" list="tj-hob" placeholder="Escolha da sua lista ou digite"></label>

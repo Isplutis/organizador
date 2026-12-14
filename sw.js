@@ -81,7 +81,7 @@ const ARQUIVOS = [
   './img/abertura/r10-pc-entardecer.webp', './img/abertura/r10-pc-noite.webp', './js/dados/lore-regioes.js', './css/inicio.css', './css/tema.css', './css/rotina.css',
   './css/evolucao.css', './js/icones.js', './js/jogo/config.js', './js/jogo/fontes.js', './js/jogo/motor.js', './js/jogo/jogo-servico.js', './js/jogo/turno.js',
   './js/jogo/radio.js', './js/jogo/chamados-servico.js', './js/jogo/chamados-lista.js', './js/jogo/radio-gerenciar.js', './js/modulos/notificacoes.js',
-  './js/modulos/duo-ofensiva.js', './js/modulos/duo-hoje.js', './js/modulos/agua-rapida.js', './js/modulos/lua-hoje.js', './js/servicos/notif-servico.js', './js/jogo/lore.js',
+  './js/modulos/duo-ofensiva.js', './js/modulos/duo-hoje.js', './js/servicos/notif-servico.js', './js/jogo/lore.js',
   './js/jogo/rotina-2027-ui.js', './js/jogo/desafios-servico.js', './js/jogo/desafios-ui.js', './js/jogo/refugio.js', './js/jogo/taverna.js', './js/jogo/taverneiro.js', './js/dados/taverneiro.js', './js/dados/desafios.js',
   './js/dados/tome.js', './js/servicos/estudos-hub.js', './js/dados/transmissoes.js', './js/jogo/arquivo.js', './js/modulos/no-jogo.js', './js/modulos/saude-fase7.js',
   './js/modulos/treino.js', './js/servicos/saude-servico.js', './js/servicos/treino-servico.js', './js/servicos/metas-vivas.js', './css/jogo.css', './css/jogo-tema.css',
@@ -93,7 +93,7 @@ const ARQUIVOS = [
   './img/jogo/lavinia.webp', './img/jogo/bernardo.webp', './img/fundo/amanhecer.webp', './img/fundo/dia.webp', './img/fundo/entardecer.webp', './img/fundo/noite.webp',
   './img/fundo/pc-amanhecer.webp', './img/fundo/pc-dia.webp', './img/fundo/pc-entardecer.webp', './img/fundo/pc-noite.webp', './js/modulos/abertura.js', './icones/icone-192.png',
   './icones/icone-512.png', './js/dicas.js', './js/jogo/mapa3d-kit.js', './js/jogo/mapa3d.js', './js/modulos/aj-ui.js', './js/modulos/avisos-topo.js', './js/modulos/cadeado.js',
-  './js/modulos/clima-hoje.js', './js/modulos/clima.js', './js/modulos/futebol-hoje.js', './js/modulos/futebol.js', './js/modulos/refugio-bolhas.js',
+  './js/modulos/clima.js', './js/modulos/futebol.js', './js/modulos/refugio-lazer.js',
   './js/modulos/rotina-painel.js', './js/modulos/viagens-roteiro.js', './js/servicos/clima-servico.js', './js/servicos/futebol-servico.js'
 ];
 
