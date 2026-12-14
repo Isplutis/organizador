@@ -3,6 +3,7 @@
 import { db, agora } from '../db.js';
 import { ROTINA_2027 } from '../jogo/lore.js';
 import { usarMetasCombinadas } from './pessoal-servico.js';
+import { versaoEm } from './rotina-servico.js';
 
 const ENSAIO = '2026-12-07';
 export const INICIO_2027 = '2027-01-01'; // a jornada de verdade (o que vem antes é ensaio) // Rotina 2027 em ensaio desde esta data (antes valia só a partir de 01/01/2027)
@@ -98,5 +99,21 @@ export async function ajustesUnicos() {
     // 14) v2.14.0 (13/12): passeios da Lua sem horário fixo — 1 item por dia na Rotina, feito quando a meta do dia é batida
     { const a = await db.atividades.get('lua-passeio');
       if (a && !a.excluido && !a.semHora1312) { const { garantirPasseio } = await import('./lua-servico.js'); await garantirPasseio(); await db.atividades.update('lua-passeio', { semHora1312: true }); } }
+    // 15) v2.15.0 (13/12): hábitos reorganizados — itens que eram vários viram um, com contador (vale a partir de 14/12; o histórico antigo fica)
+    { const DESDE = '2026-12-14';
+      const juntar = async (id, outros, nome, jn) => {
+        const a = await db.atividades.get(id);
+        if (!a || a.excluido || a.desativadoEm || a.junta1312) return;
+        const hs = {}, somar = (x) => { const v = versaoEm(x.versoes, DESDE) || x.versoes[x.versoes.length - 1]; for (const [d, l] of Object.entries(v?.horarios || {})) hs[d] = [...new Set([...(hs[d] || []), ...l])].sort(); };
+        somar(a);
+        for (const o of outros) { const b = await db.atividades.get(o); if (b && !b.excluido && !b.desativadoEm) { somar(b); await db.atividades.update(o, { desativadoEm: DESDE, atualizadoEm: agora() }); } }
+        await db.atividades.update(id, { nome, jogoNome: jn || a.jogoNome, versoes: [...a.versoes.filter((v) => v.desde < DESDE), { desde: DESDE, horarios: hs }], junta1312: true, atualizadoEm: agora() });
+      };
+      await juntar('r27-cafe', ['r27-almoco', 'r27-lanche', 'r27-janta'], 'Refeições', 'Ranchos do dia');
+      await juntar('r27-abrir', ['r27-fechar'], 'Trabalho: abrir e fechar', 'Abrir e fechar a oficina');
+      await juntar('r27-pos', ['r27-possab'], 'Pós', 'Manuais do Instituto');
+      await juntar('r27-lixo', ['r27-separarlixo'], 'Lixo', 'Lixo da ronda');
+      // "500 ml ao acordar" entra no contador de Água
+      for (const id of ['r27-agua', 'beber-500-acordar']) { const ag = await db.atividades.get(id); if (ag && !ag.excluido && !ag.desativadoEm) await db.atividades.update(id, { desativadoEm: DESDE, atualizadoEm: agora() }); } }
   } catch (e) { console.error('ajustesUnicos', e); }
 }

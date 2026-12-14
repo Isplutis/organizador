@@ -15,9 +15,10 @@ import Ajustes from './rotina-atividades.js';
 import Viagem from './rotina-viagem.js';
 import Diario from './rotina-diario.js';
 import { RotDia, RotSemana7, RotMes } from './rotina-cal.js';
+import { Painel, Semanas as RotSemanas } from './rotina-painel.js';
 
 export default {
-  components: { Semana, Historico, Falhas, Agua, Form, Ajustes, Viagem, Diario, RotDia, RotSemana7, RotMes },
+  components: { Semana, Historico, Falhas, Agua, Form, Ajustes, Viagem, Diario, RotDia, RotSemana7, RotMes, Painel, RotSemanas },
   props: { fixa: { type: String, default: '' }, sem: { type: String, default: '' } },
   setup(props) {
     const atividades = vivo(() => db.atividades.toArray(), []);
@@ -46,9 +47,9 @@ export default {
     provide('rot', { contasHoje, calc, atividades, agua, cfg, hoje, editar: (a) => { form.value = a || {}; window.scrollTo(0, 0); }, abrirViagem: (v) => { viagem.value = v; }, irAba });
 
     // Fase 4: Dia (Lista ou Grade por hora) · Semana · Mês (Histórico + humor + Constância). Diário é área própria na Mochila.
-    const abas = [['semana', 'Dia'], ['mes', 'Mês'], ['diario', 'Diário']] // visão Semana removida a pedido (07/12)
+    const abas = [['semana', 'Dia'], ['mes', 'Mês'], ['semanas', 'Semanas'], ['diario', 'Diário']] // v2.15.0: Mês virou painel; Semanas por área do jogo
      .filter(([k]) => k !== props.sem); // Atividades foi para Ajustes; Água para Saúde
-    const comp = { semana: 'RotDia', semana7: 'RotSemana7', mes: 'RotMes', historico: 'RotMes', falhas: 'RotMes', agua: 'Agua', diario: 'Diario' };
+    const comp = { semana: 'RotDia', semana7: 'RotSemana7', mes: 'Painel', semanas: 'RotSemanas', historico: 'Painel', falhas: 'Painel', agua: 'Agua', diario: 'Diario' };
     const alerta = computed(() => false); // bolinha no ícone de ajustes quando algo precisar de atenção
     return { calc, aba, irAba, abas, comp, form, viagem, ajustes, abrirAjustes, alerta, editar: (a) => { form.value = a || {}; window.scrollTo(0, 0); } };
   },

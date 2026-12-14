@@ -22,7 +22,7 @@ export default {
       nome: a?.nome || '', tipo: a?.tipo || 'fixo', modoHora: a?.modoHora || 'ate', vezes: v?.vezes || 1, dias,
       aleatoria: !!v?.aleatoria, outraPessoa: a?.outraPessoa || '', temOutra: !!a?.outraPessoa,
       temAgua: (a?.aguaMl || 0) > 0, aguaMl: String(a?.aguaMl || 500),
-      jogoNome: a?.jogoNome || '', jogoLore: a?.jogoLore || '', jogoArea: a?.jogoArea || '', noite: a?.noite || '',
+      cor: a ? R.corDe(a) : R.PASTEIS[0], jogoNome: a?.jogoNome || '', jogoLore: a?.jogoLore || '', jogoArea: a?.jogoArea || '', noite: a?.noite || '',
       mesmo: unicos.size <= 1,
       horarios: [...(lista([0, 1, 2, 3, 4, 5, 6].find((d) => hor[d]) ?? 0))],
       porDia: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, [...lista(d)]]))
@@ -56,7 +56,7 @@ export default {
       // sem nome/lore no jogo: usa a sugestão (toda atividade tem lore)
       if (!f.jogoNome.trim() || !f.jogoLore.trim()) { const x = sugestao.value; if (!f.jogoNome.trim()) f.jogoNome = x.jogoNome; if (!f.jogoLore.trim()) f.jogoLore = x.jogoLore; }
       const dados = { id: a?.id, nome: f.nome, tipo: f.tipo, modoHora: f.modoHora, outraPessoa: f.temOutra ? f.outraPessoa : '', aguaMl: f.temAgua ? parseInt(f.aguaMl, 10) : 0,
-        jogoNome: f.jogoNome.trim(), jogoLore: f.jogoLore.trim(), jogoArea: f.jogoArea || '', noite: f.noite || '' };
+        jogoNome: f.jogoNome.trim(), jogoLore: f.jogoLore.trim(), jogoArea: f.jogoArea || '', noite: f.noite || '', cor: f.cor };
       if (f.temAgua && !(parseInt(f.aguaMl, 10) > 0)) return avisar('Informe os ml de água');
       if (f.temOutra && !f.outraPessoa.trim()) return avisar('Informe o nome da outra pessoa');
       if (!ehAgua) {
@@ -78,13 +78,14 @@ export default {
       if (!(await confirmar({ titulo: `Pausar “${a.nome}”?`, texto: 'Ela sai da rotina a partir de hoje. O histórico fica guardado e você pode reativar nos Ajustes.', ok: 'Pausar' }))) return;
       await R.desativar(a.id); avisar('Atividade pausada'); emit('fechar');
     }
-    return { sugestao, sugerir, areaAuto, AREAS, previa, a, f, ehAgua, resumo, diasSel, add, rem, salvar, desativar, LETRAS, DIAS: R.DIAS };
+    return { sugestao, sugerir, areaAuto, AREAS, previa, a, f, ehAgua, resumo, diasSel, add, rem, salvar, desativar, LETRAS, DIAS: R.DIAS, R };
   },
   template: `
   <div class="pilha aj aj-form">
     <button class="btn-voltar" @click="$emit('fechar')">‹ {{ voltar }}</button>
     <div class="aj-cab"><div><h2>{{ a ? a.nome : 'Nova atividade' }}</h2><small class="suave">{{ a ? 'Editar atividade' : 'Cadastro na Rotina' }}</small></div></div>
     <label class="campo">Nome <input v-model="f.nome" :autofocus="!a" placeholder="Ex.: Ler 10 páginas"></label>
+    <fieldset class="campo hb-cores"><legend>Cor do hábito</legend><button v-for="c in R.PASTEIS" :key="c" type="button" :aria-label="'Cor ' + c" :aria-pressed="f.cor === c" :style="{ background: c }" @click="f.cor = c"></button></fieldset>
     <p v-if="ehAgua" class="dica">Água é diária e concluída automaticamente. Meta e recipientes ficam em Saúde › Água.</p>
     <template v-else>
       <section class="aj-card">
