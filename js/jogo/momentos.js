@@ -6,7 +6,6 @@ import { db, vivo, agora } from '../db.js';
 import { jogoVivo } from './jogo-servico.js';
 import { REGIOES, NOMES_POSTOS, tituloNivel, MORAL } from './config.js';
 import { LORES, REGIOES_LORE } from '../dados/lore-postos.js';
-import { tocar } from './sons.js';
 import { retroDoMes } from './logbook.js';
 
 const INICIO_REAL = '2027-01-01';
@@ -41,12 +40,11 @@ export default {
     watch([vistosM, lista], async ([v, l]) => { if (v === null && l.length) await db.meta.put({ chave: 'momentosVistos', ids: l.filter((m) => m.tipo !== 'inicio').map((m) => m.id), atualizadoEm: agora() }); });
     const atual = computed(() => pend.value[0] || null);
     const passo = ref(1);
-    const tocados = new Set(); // o som toca uma vez por momento (a lista é recalculada a cada mudança)
-    watch(atual, (m) => { passo.value = 1; if (!m || tocados.has(m.id)) return; tocados.add(m.id); try { navigator.vibrate?.([60, 40, 60]); } catch { /* ok */ }
-      tocar(...({ inicio: ['radio', 'fogueira'], posto: ['bau'], regiao: ['vento', 'radio'], nevoa: ['vento'], resgate: ['radio'], nivel: ['bau'], final: ['fogueira', 'radio'], trava: ['bau'], retro: ['radio'] }[m.tipo] || [])); });
+    const tocados = new Set(); // vibra uma vez por momento (a lista é recalculada a cada mudança)
+    watch(atual, (m) => { passo.value = 1; if (!m || tocados.has(m.id)) return; tocados.add(m.id); try { navigator.vibrate?.([60, 40, 60]); } catch { /* ok */ } });
     async function fechar() {
       const m = atual.value; if (!m) return;
-      if (m.tipo === 'regiao' && passo.value < 3) { passo.value++; if (passo.value === 3) tocar('vento'); return; }
+      if (m.tipo === 'regiao' && passo.value < 3) { passo.value++; return; }
       const v = vistosM.value || { ids: [] };
       await db.meta.put({ chave: 'momentosVistos', ids: [...new Set([...(v.ids || []), m.id])], atualizadoEm: agora() });
     }

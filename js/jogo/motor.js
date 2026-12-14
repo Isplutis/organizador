@@ -1,7 +1,7 @@
 // DEPOIS DA QUEDA — motor do jogo. Puro e determinístico: o mesmo histórico gera o mesmo estado em qualquer aparelho.
 // Entrada: dias (de fontes.js) + livro (eventos exclusivos do jogo: gastos, construções, consertos, descansos).
 import { AREAS, RECURSOS, XP, NIVEL, ATRIB, REC, MORAL, faixaMoral, NEGOC, FALHA, ESTRUTURAS, CUSTO_NIVEL, custoEstrutura, CONSERTO, EFEITO,
-  diasPosto, desafiosPosto, POSTO_MORAL, BAU, DESCANSO_SEMANA, REGIOES, NOMES_POSTOS, DESAFIO } from './config.js';
+  diasPosto, desafiosPosto, POSTO_MORAL, BAU, DESCANSO_SEMANA, REGIOES, NOMES_POSTOS, DESAFIO, OCOS, nivelOcos } from './config.js';
 
 // Número 0–1 estável a partir de um texto (mesmo sorteio em qualquer aparelho)
 export function sorte(t) { let h = 2166136261; for (const c of String(t)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; }
@@ -51,7 +51,8 @@ export function simular(dias, livro = [], opcoes = {}) {
     recursos: Object.fromEntries(RECURSOS.map((r) => [r, 0])),
     estruturas: Object.fromEntries(Object.keys(ESTRUTURAS).map((k) => [k, { nivel: 0, danificada: false }])),
     posto: 0, progresso: 0, nevoa: false, seqCritica: 0, seqResgate: 0,
-    baus: [], historico: [], eventos: [], descansosUsados: {}, murDanos: {}, gastos: 0
+    baus: [], historico: [], eventos: [], descansosUsados: {}, murDanos: {}, gastos: 0,
+    ocos: OCOS.inicio, ocosHist: [], seqCalma: 0, divida: {}
   };
   const ev = (data, tipo, texto, extra = {}) => E.eventos.push({ data, tipo, texto, ...extra });
   // desafios: o que falta para conquistar o posto atual (até a data)
@@ -73,7 +74,8 @@ export function simular(dias, livro = [], opcoes = {}) {
     E.bloqueio = null; xpConquista += XP.posto; ev(data, 'posto', `Posto conquistado: ${P.nome}`, { posto: E.posto }); E.posto++; E.progresso = 0;
   };
   let recDia = null; // v2.5.7: recursos ganhos/perdidos no dia (resumo "Ontem no Vale")
-  const ganhar = (rec, v) => { E.recursos[rec] = Math.max(0, E.recursos[rec] + v); if (recDia && v) recDia[rec] = (recDia[rec] || 0) + v; };
+  // fiado da Taverna: o que você ganha paga primeiro a dívida daquele recurso
+  const ganhar = (rec, v) => { if (v > 0 && E.divida[rec]) { const p = Math.min(v, E.divida[rec]); E.divida[rec] -= p; v -= p; } E.recursos[rec] = Math.max(0, E.recursos[rec] + v); if (recDia && v) recDia[rec] = (recDia[rec] || 0) + v; };
   const nv = (k) => (E.estruturas[k].danificada ? 0 : E.estruturas[k].nivel);
   const ef = (k) => EFEITO[k]?.[nv(k)] || 0;
 
@@ -85,7 +87,7 @@ export function simular(dias, livro = [], opcoes = {}) {
   const primeiro = dias[0]?.data;
   for (const d of Object.keys(livroPorDia)) if (!primeiro || d < primeiro) delete livroPorDia[d];
   const aplicarLivro = (l) => {
-    if (l.tipo === 'gasto') { for (const [r, v] of Object.entries(l.recursos || {})) ganhar(r, -v); E.gastos++; }
+    if (l.tipo === 'gasto') { for (const [r, v] of Object.entries(l.recursos || {})) { const tem = E.recursos[r] || 0; ganhar(r, -v); if (v > tem) E.divida[r] = (E.divida[r] || 0) + v - tem; } E.gastos++; }
     else if (l.tipo === 'ganho') for (const [r, v] of Object.entries(l.recursos || {})) ganhar(r, v);
     else if (l.tipo === 'construir' && ESTRUTURAS[l.estrutura]) {
       const st = E.estruturas[l.estrutura]; if (st.nivel >= 3) return;
@@ -141,11 +143,12 @@ export function simular(dias, livro = [], opcoes = {}) {
     E.historico.push({ data: dia.data, moral, descanso, aberto: !fechado, areas: areaDia, rec: recDia, feitos: dia.itens.filter((i) => i.feito).length, total: dia.itens.length });
 
     if (fechado) {
-      // falhas de Chamado: os Ocos chegam
+      const o0 = E.ocos; // ameaça no começo do dia
+      // falhas de Chamado: os Ocos chegam (Rondando: perda +50%)
       for (const i of dia.itens) {
         if (!i.chamado || i.feito || descanso) continue;
         const f = FALHA[i.chamado], mult = i.urgente ? FALHA.urgente : 1, rec = AREAS[i.area]?.recurso || 'comida';
-        const perda = Math.round(f.perda * mult * (evDia === 'horda' ? 2 : 1) * (1 - ef('enfermaria'))); // Horda: perda em dobro
+        const perda = Math.round(f.perda * mult * (evDia === 'horda' ? 2 : 1) * (o0 >= OCOS.rondando ? OCOS.perdaRondando : 1) * (1 - ef('enfermaria'))); // Horda: perda em dobro
         ganhar(rec, -perda);
         let dano = i.urgente ? 1 : f.dano;
         if (dano && sorte('dano|' + i.id) < dano) {
@@ -157,6 +160,28 @@ export function simular(dias, livro = [], opcoes = {}) {
           }
         }
         ev(dia.data, 'falha', `Chamado perdido: −${perda} ${AREAS[i.area]?.rnome || 'Comida'}`, { perda, recurso: rec });
+      }
+
+      // ameaça dos Ocos: sobe com atrasos, cai quando você cumpre
+      { const S = OCOS.sobe, D = OCOS.desce, ch = dia.itens.filter((i) => i.chamado && !i.bonus); let sobe = 0, desce = 0;
+        for (const i of ch) { if (i.feito) desce += D.chamado; else if (!descanso) sobe += S.perdido + (i.urgente ? S.atrasado : 0); }
+        if (!descanso && moral != null && moral < MORAL.abalada) sobe += S.critica;
+        if (!descanso && dia.itens.some((i) => i.ocos && !i.feito)) sobe += S.lixo;
+        if (moral != null && moral >= MORAL.firme) desce += D.firme;
+        if (dia.itens.some((i) => i.passeio && i.feito)) desce += D.passeio;
+        desce += D.muralha * nv('muralha');
+        if (evDia === 'horda') sobe *= 2;
+        if (o0 >= OCOS.cerco) { // Cerco: "Defender a torre" = todos os Chamados do dia e moral firme
+          if (!descanso && moral != null && moral >= MORAL.firme && ch.every((i) => i.feito)) { desce += D.defesa; ev(dia.data, 'defesa', 'Você defendeu a torre: os Ocos recuaram'); }
+          else { const alvos = Object.keys(E.estruturas).filter((k) => E.estruturas[k].nivel > 0 && !E.estruturas[k].danificada);
+            if (alvos.length) { const k = alvos[Math.floor(sorte('cerco|' + dia.data) * alvos.length)]; E.estruturas[k].danificada = true; ev(dia.data, 'dano', `O Cerco derrubou: ${ESTRUTURAS[k].nome}`); }
+            else ev(dia.data, 'cerco', 'Os Ocos cercaram a torre a noite toda'); }
+        }
+        E.ocos = Math.max(0, Math.min(100, o0 + sobe - desce));
+        E.ocosHist.push({ data: dia.data, v: E.ocos, sobe, desce });
+        // Noite tranquila: 7 dias seguidos em Silêncio rendem um baú
+        E.seqCalma = E.ocos < OCOS.niveis[1][0] ? E.seqCalma + 1 : 0;
+        if (E.seqCalma >= OCOS.calma) { E.seqCalma = 0; const r = RECURSOS[Math.floor(sorte('calma|' + dia.data) * RECURSOS.length)]; ganhar(r, 20); E.baus.push({ data: dia.data, id: 'calma|' + dia.data, tipo: 'recursos', recurso: r }); ev(dia.data, 'calma', 'Noite tranquila: uma semana em silêncio'); }
       }
 
       if (!descanso && moral != null) {
@@ -202,6 +227,10 @@ export function simular(dias, livro = [], opcoes = {}) {
   E.atrib = Object.fromEntries(Object.entries(E.atributos).map(([k, v]) => [k, { xp: v, ...nivelAtributo(v) }]));
   const PI = infoPosto(E.posto);
   E.postoInfo = { ...PI, progresso: E.progresso, desafios: desafiosPosto(PI.regiao, PI.idx), faltam: E.posto < 100 ? faltando(PI, dias[dias.length - 1]?.data || '9999') : [] };
+  // ameaça de hoje: o valor do último dia fechado; no Cerco, a defesa de hoje em andamento
+  { const v = E.ocos, n = nivelOcos(v), ult = E.ocosHist[E.ocosHist.length - 1], hj = dias[dias.length - 1];
+    const ch = hj && hj.fechado === false ? hj.itens.filter((i) => i.chamado && !i.bonus) : [];
+    E.ocosHoje = { v, ...n, cerco: v >= OCOS.cerco, ult, defesa: { feitos: ch.filter((i) => i.feito).length, total: ch.length, moral: E.moralHoje } }; }
   E.maquina = maquina.reduce((m, x) => Math.max(m, x.nivel || 0), 0);
   E.negociacao = limitesNegociacao(E);
   E.luaHumor = E.nevoa ? 'abatida' : E.faixaSemana === 'firme' ? 'animada' : E.faixaSemana === 'critica' ? 'preocupada' : 'tranquila';

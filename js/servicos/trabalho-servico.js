@@ -32,6 +32,9 @@ export async function planejarAmanha({ ids, ondeParei = '', paraHoje = false }, 
 }
 export function proximoDiaUtil(d) { let x = somaDias(d, 1); while ([0, 6].includes(new Date(x + 'T12:00').getDay())) x = somaDias(x, 1); return x; }
 const horaLocal = (iso) => { const d = new Date(iso); return d.getHours() * 60 + d.getMinutes(); };
+// valem XP: escolhidas na véspera ou trocadas de manhã, até as 11h (v2.23.0)
+export const TROCA_ATE = 11 * 60;
+export const valeXpPlano = (p) => !!p && !!p.definidoDia && (p.definidoDia < p.id || (p.definidoDia === p.id && horaLocal(p.definidoEm) < TROCA_ATE));
 export function missoesStatus(plano, tarefas) {
   if (!plano) return null;
   const its = plano.ids.map((id) => tarefas.find((t) => t.id === id)).filter(Boolean);
@@ -56,7 +59,7 @@ export async function salvarRevisao(v, hoje = hojeStr()) { const id = sextaDe(ho
 export function bonusTrabalho({ tarefas = [], planos = [], horas = [], revisoes = [] }, inicio = '', hoje = hojeStr()) {
   const r = {}, add = (d, it) => { if (d && d < hoje && (!inicio || d >= inicio)) (r[d] ||= []).push(it); };
   for (const p of planos.filter(vivo)) {
-    if (!p.definidoDia || p.definidoDia >= p.id) continue; // só vale o que foi escolhido antes do dia
+    if (!valeXpPlano(p)) continue; // só vale o que foi escolhido na véspera ou até as 11h do dia
     const st = missoesStatus(p, tarefas); if (!st || !st.total) continue;
     const ok = st.its.length === st.total && st.its.every((t) => t.status === 'feito' && t.feitoEm && t.feitoEm <= p.id);
     if (ok) add(p.id, { id: 'trabmis|' + p.id, area: 'disciplina', xp: 60, rec: 12, bau: new Date(p.id + 'T12:00').getDay() === 5 });

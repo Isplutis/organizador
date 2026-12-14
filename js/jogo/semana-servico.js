@@ -13,7 +13,7 @@ export const EVENTOS = {
   calma: { nome: 'Semana calma', ic: '🌤', cor: '#B3AA9C', txt: 'Nenhum sinal estranho no rádio. Uma semana comum no Vale.' },
   horda: { nome: 'Horda', ic: '🧟', cor: '#E8695C', txt: 'Chamado não cumprido perde o dobro. Cumprir todos os Chamados da semana: baú.' },
   tempestade: { nome: 'Tempestade de cinzas', ic: '🌪', cor: '#6FB7E0', txt: 'A rotina de Vigor (água, sono, remédio, treino) rende o dobro de Água.' },
-  comerciante: { nome: 'Comerciante viajante', ic: '🛒', cor: '#8FC27A', txt: 'Recompensas do Mercador 25% mais baratas (sem desconto se o limite de Finanças estourar).' },
+  comerciante: { nome: 'Comerciante viajante', ic: '🛒', cor: '#8FC27A', txt: 'Prêmios da Taverna 25% mais baratos (sem desconto se o limite de Finanças estourar).' },
   ferido: { nome: 'Sobrevivente ferido', ic: '🩹', cor: '#E2B6C4', txt: '5 dias com a meta de água cumprida: +30 Laço e baú.' },
   sinal: { nome: 'Sinal fraco', ic: '📡', cor: '#B08AD8', txt: 'Para decifrar o rádio, o estudo vale mais: XP de Foco em dobro.' }
 };

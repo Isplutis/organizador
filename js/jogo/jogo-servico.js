@@ -36,6 +36,7 @@ export async function alternarDescanso(dia) {
 // Livro: só eventos exclusivos do jogo. Nunca se apaga de verdade (excluido = true), para a sincronização.
 async function registrar(ev) { const id = uid(); await db.jLivro.put({ excluido: false, data: hojeStr(), ...ev, id, atualizadoEm: agora() }); return id; }
 export const gastar = (recursos, motivo = '', item = null) => registrar({ tipo: 'gasto', recursos, motivo, ...(item ? { item } : {}) });
+export const receber = (recursos, motivo = '') => registrar({ tipo: 'ganho', recursos, motivo });
 export const construir = (estrutura) => registrar({ tipo: 'construir', estrutura });
 export const consertar = (estrutura) => registrar({ tipo: 'consertar', estrutura });
 export const desfazer = (id) => db.jLivro.update(id, { excluido: true, atualizadoEm: agora() });
@@ -207,6 +208,12 @@ export function custoTotal(E, total) {
     const tira = Math.min(disp, Math.max(1, Math.ceil(falta / 4)), falta); r[k] = (r[k] || 0) + tira; falta -= tira;
   }
   return falta > 0 ? null : r;
+}
+// fiado (Tião com 4 canecas): resgata faltando até 10%; o que falta vira dívida e sai do que você ganhar depois
+export function custoFiado(E, total) {
+  const soma = Object.values(E.recursos).reduce((a, b) => a + b, 0); if (soma >= total || soma < total * 0.9) return null;
+  const r = { ...E.recursos }, maior = Object.entries(E.recursos).sort((a, b) => b[1] - a[1])[0][0]; r[maior] += total - soma;
+  return Object.fromEntries(Object.entries(r).filter(([, v]) => v > 0));
 }
 export async function lerMercador() { return (await db.meta.get('jogoMercador')) || { chave: 'jogoMercador', reais: [] }; }
 export async function salvarReal(x) {

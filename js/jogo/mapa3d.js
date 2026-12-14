@@ -347,19 +347,6 @@ export async function criarMapa3D(alvoEl, opts = {}) {
   function passoIntro(dt) { intro.t = Math.min(1, intro.t + dt / 7); const k = intro.t * intro.t * (3 - 2 * intro.t), p = M.pontos[Math.min(9, M.d.atual)];
     alvo.set(p.x, p.y, -120 + (p.z + 120) * k); ang = M.angIni + Math.PI * (1 - k); inc = .75 - .25 * k; dist = 150 - 65 * k; if (intro.t === 1) fimIntro(); }
 
-  // ---------- som: rádio sintonizando (bipes subindo + chiado curto) ----------
-  let audio = null;
-  function sintonizar() {
-    try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); const t0 = audio.currentTime + .02;
-      [620, 880, 1240].forEach((f, i) => { const o = audio.createOscillator(), g = audio.createGain(), t = t0 + i * .11; o.type = 'square'; o.frequency.setValueAtTime(f, t);
-        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.06, t + .01); g.gain.linearRampToValueAtTime(0, t + .07); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + .08); });
-      const dur = .32, b = audio.createBuffer(1, Math.floor(audio.sampleRate * dur), audio.sampleRate), dd = b.getChannelData(0);
-      for (let i = 0; i < dd.length; i++) dd[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / dd.length) * .3;
-      const s = audio.createBufferSource(), f = audio.createBiquadFilter(), t = t0 + .36; s.buffer = b; f.type = 'bandpass'; f.Q.value = 4; f.frequency.setValueAtTime(700, t); f.frequency.exponentialRampToValueAtTime(3200, t + dur);
-      s.connect(f).connect(audio.destination); s.start(t);
-    } catch { /* sem som */ }
-  }
-
   // ---------- laço ----------
   function medir() { const w = cv.clientWidth || 300, h = cv.clientHeight || 300; R.setPixelRatio(DPR()); R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
   const ro = new ResizeObserver(medir); ro.observe(cv);
@@ -405,8 +392,7 @@ export async function criarMapa3D(alvoEl, opts = {}) {
   const api = {
     mostrar(d, { introducao = false } = {}) { montar(d); medir(); if (introducao && !reduzir) { intro = { t: 0 }; opts.aoIntro?.(true); } },
     // anima a Névoa de um posto para outro (chegada ou recuo) com o rádio sintonizando
-    mover(de, para, som = true) { if (!M) return; M.frente = frenteDe(de); M.frenteAlvo = frenteDe(para); posNevoas(); pintar(para); rota(para); if (som) sintonizar(); voar(M.pontos[Math.min(9, para)], 70); },
-    sintonizar,
+    mover(de, para) { if (!M) return; M.frente = frenteDe(de); M.frenteAlvo = frenteDe(para); posNevoas(); pintar(para); rota(para); voar(M.pontos[Math.min(9, para)], 70); },
     focar(i) { if (M && M.pontos[i]) voar(M.pontos[i]); },
     trilha(i = M?.d.atual) { if (!M) return; const de = alvo.clone(), d0 = dist, a0 = ang, i0 = inc; vistaTrilha(Math.max(0, Math.min(9, i)));
       const a1 = Math.atan2(Math.sin(ang - a0), Math.cos(ang - a0)); // giro pelo caminho mais curto
@@ -415,7 +401,7 @@ export async function criarMapa3D(alvoEl, opts = {}) {
     tempo(hora, clima, auto = true) { if (!M) return; M.horaAuto = auto; luzes(hora, clima ?? M.clima); },
     estado: () => M && { hora: M.hora, clima: M.clima },
     leve(v) { leve = v; if (M) { const d = M.d; montar(d); } medir(); },
-    destruir() { morto = true; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); ev.forEach(([a, t, f, o]) => a.removeEventListener(t, f, o)); desmontar(); ceu.geometry.dispose(); ceuMat.dispose(); R.dispose(); R.forceContextLoss?.(); cv.remove(); try { audio?.close(); } catch { /* */ } }
+    destruir() { morto = true; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); ev.forEach(([a, t, f, o]) => a.removeEventListener(t, f, o)); desmontar(); ceu.geometry.dispose(); ceuMat.dispose(); R.dispose(); R.forceContextLoss?.(); cv.remove(); }
   };
   raf = requestAnimationFrame(laco);
   return api;

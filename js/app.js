@@ -33,6 +33,7 @@ import Mapa from './jogo/mapa.js';
 import { Triagem, Reserva } from './jogo/triagem.js';
 import { garantirChamadosNovos } from './jogo/chamados-servico.js';
 import Ficha from './jogo/ficha.js';
+import Taverna from './jogo/taverna.js';
 import Areas from './modulos/areas.js';
 import { periodo } from './modulos/abertura.js';
 import { garantirAgua, migracoes } from './servicos/rotina-servico.js';
@@ -55,6 +56,7 @@ const MODULOS = {
   triagem:    { titulo: 'Triagem da Casa', jogo: 'Rádio · o que é seu agora', comp: Triagem, navDe: 'radio' },
   reserva:    { titulo: 'Reserva', jogo: 'Rádio · tarefas guardadas', comp: Reserva, navDe: 'radio' },
   mapa:       { titulo: 'Mapa', jogo: 'A jornada até o Farol', comp: Mapa, nav: true },
+  taverna:    { titulo: 'Taverna', jogo: 'Posto de troca · Tião Retrovisor', comp: Taverna, nav: true },
   ficha:      { titulo: 'Ficha', jogo: 'Sobrevivente', comp: Ficha, nav: true },
   areas:      { titulo: 'Mochila', jogo: 'Fora do jogo', comp: Areas, nav: true },
   rotina:     { titulo: 'Rotina', jogo: 'Escala de turnos', comp: Rotina },
@@ -86,6 +88,7 @@ const ICONES = {
   refugio: '<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-6 1 1 2 2 3 1-1-2 0-4 0-5z"/>',
   radio: '<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M7 8l9-5M7 14h4"/><circle cx="16" cy="14" r="2"/>',
   mapa: '<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
+  taverna: '<path d="M5 7h11v11a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z"/><path d="M16 10h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-2M5 4h11"/>',
   ficha: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
   areas: '<path d="M8 7V5a4 4 0 0 1 8 0v2"/><rect x="4" y="7" width="16" height="14" rx="4"/><path d="M4 13h16M10 13v3h4v-3"/>',
 };
@@ -99,7 +102,7 @@ const App = {
     const aba = ref(MODULOS[inicial] ? inicial : 'refugio'); preset(aba.value);
     const ir = (k) => { k = rota(k); if (!MODULOS[k]) return; preset(k); aba.value = k; location.hash = k; window.scrollTo(0, 0); };
     window.addEventListener('hashchange', () => { const k = rota(location.hash.slice(1)); if (MODULOS[k] && k !== aba.value) { preset(k); aba.value = k; } });
-    const NOMES_NAV = { refugio: 'Refúgio', radio: 'Rádio', mapa: 'Mapa', ficha: 'Ficha', areas: 'Mochila' };
+    const NOMES_NAV = { refugio: 'Refúgio', radio: 'Rádio', mapa: 'Mapa', taverna: 'Taverna', ficha: 'Ficha', areas: 'Mochila' };
     const menu = Object.entries(MODULOS).filter(([, m]) => m.nav).map(([k]) => ({ k, nome: NOMES_NAV[k], icone: ICONES[k] }));
     const navAtiva = computed(() => (MODULOS[aba.value]?.nav ? aba.value : MODULOS[aba.value]?.navDe || 'areas'));
     const pendRadio = ref(0); window.addEventListener('radio-pendentes', (e) => { pendRadio.value = e.detail || 0; });

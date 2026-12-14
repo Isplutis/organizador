@@ -1,9 +1,8 @@
 // DEPOIS DA QUEDA — telas do jogo na barra de baixo: secao='refugio' (tela inicial: Agora, Turno de hoje, a base, desafios, lazer)
-// e secao='radio' (Chamados do dia, lista, negociação). Refúgio e Mercador abrem em tela cheia por cima.
+// e secao='radio' (Chamados do dia, lista, negociação). Construir abre em tela cheia por cima; a Taverna tem aba própria.
 import { ref, reactive, computed, watch, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
-import { somLigado, ligarSom, tocar } from './sons.js';
 import { avisar, confirmar, Modal } from '../ui.js';
-import { jogoVivo, iniciarJogo, alternarDescanso, salvarJogo, limparDuplicadasLua } from './jogo-servico.js';
+import { jogoVivo, iniciarJogo, alternarDescanso, salvarJogo, limparDuplicadasLua, lerMercador } from './jogo-servico.js';
 import { salvarLeitura } from '../servicos/pessoal-servico.js';
 import { AREAS, faixaMoral, MORAL, TAMANHOS, LAZER } from './config.js';
 import * as CH from './chamados-servico.js';
@@ -21,7 +20,7 @@ import { DUO_IDS } from '../servicos/estudos-servico.js';
 import Rotina2027 from './rotina-2027-ui.js';
 import Refugio from './refugio.js';
 import { AjCab, salvo } from '../modulos/aj-ui.js';
-import Mercador from './mercador.js';
+import * as W from '../servicos/trabalho-servico.js';
 import { DesafioAlemao, DesafioTome, DesafioMaquina, DesafioDecifrar } from './desafios-ui.js';
 import ArquivoRadio from './arquivo.js';
 import * as DZ from './desafios-servico.js';
@@ -55,7 +54,7 @@ const fmtData = (s) => s.split('-').reverse().join('/');
 const difDias = (a, b) => Math.round((new Date(a + 'T12:00') - new Date(b + 'T12:00')) / 864e5);
 
 export default {
-  components: { Modal, AjCab, RefugioBolhas, ChamadosLista, RadioGerenciar, DuoHoje, AguaRapida, LuaHoje, FutebolHoje, ClimaHoje, Rotina2027, DesafioAlemao, DesafioTome, DesafioMaquina, DesafioDecifrar, ArquivoRadio, MetasVigia, Refugio, Mercador },
+  components: { Modal, AjCab, RefugioBolhas, ChamadosLista, RadioGerenciar, DuoHoje, AguaRapida, LuaHoje, FutebolHoje, ClimaHoje, Rotina2027, DesafioAlemao, DesafioTome, DesafioMaquina, DesafioDecifrar, ArquivoRadio, MetasVigia, Refugio },
   props: { calc: { type: Object, default: null }, secao: { type: String, default: 'refugio' } },
   emits: ['ir'],
   setup(props, { emit }) {
@@ -278,8 +277,7 @@ export default {
     // relatórios de expedição (Expedição da semana cumprida): uma página curta no Diário do Vale
     const REL = ['Voltamos antes da Névoa, com a mochila pesada e as botas gastas.', 'Uma semana inteira na estrada. A Lua dormiu a viagem de volta inteira.', 'Mapa atualizado, mantimentos no depósito, ninguém ferido.', 'Saímos com dúvida e voltamos com sobra. O Refúgio comeu bem esta noite.', 'O rádio ficou ligado a semana toda esperando a nossa volta. Voltamos.'];
     const relatorios = computed(() => (estado.value?.baus || []).filter((b) => String(b.id).startsWith('expedicao|')).map((b, i) => ({ id: b.id, data: b.data, txt: REL[i % REL.length] })).reverse());
-    // datas especiais e sons (v2.1)
-    const som = ref(somLigado()); const alternarSom = (v) => { som.value = v; ligarSom(v); if (v) tocar('bau'); };
+    // datas especiais (v2.1)
     const datasEspM = vivo(() => db.meta.get('datasEspeciais'), null);
     const datasEsp = computed(() => (datasEspM.value?.lista || []).filter((x) => !x.excluido));
     const nd = reactive({ nome: '', data: '' });
@@ -302,8 +300,8 @@ export default {
     // ---------- Rádio: pendentes (selo na barra de baixo) ----------
     watch(() => radioHoje.value.filter((x) => !x.feito && !x.adiado).length, (n) => window.dispatchEvent(new CustomEvent('radio-pendentes', { detail: n })), { immediate: true });
     // para as notificações (lembrete de Chamados e da Expedição): o que o Rádio sabe hoje
-    watch(() => [radioHoje.value.filter((x) => !x.feito && !x.adiado).length + casaChamados.value.filter((m) => !m.feito).length, semana.value?.dom, semana.value ? semana.value.expedicao.filter((e) => e.feito < e.alvo).length : null],
-      ([p, dom, f]) => { try { localStorage.setItem('notifJogo', JSON.stringify({ data: hoje, radioPend: p, expDom: dom, expFalta: f })); } catch { /* */ } }, { immediate: true });
+    watch(() => [radioHoje.value.filter((x) => !x.feito && !x.adiado).length + casaChamados.value.filter((m) => !m.feito).length, semana.value?.dom, semana.value ? semana.value.expedicao.filter((e) => e.feito < e.alvo).length : null, !!E.value?.ocosHoje?.cerco],
+      ([p, dom, f, cerco]) => { try { localStorage.setItem('notifJogo', JSON.stringify({ data: hoje, radioPend: p, expDom: dom, expFalta: f, cerco })); } catch { /* */ } }, { immediate: true });
     // Ontem no Vale (v2.5.7): na primeira abertura do dia, o que você ganhou no último dia jogado
     const REC_INFO = { ...Object.fromEntries(Object.values(AREAS).map((a) => [a.recurso, { n: a.rnome, cor: a.cor }])), combustivel: { n: 'Combustível', cor: '#E07A5F' } };
     const DSEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
@@ -327,19 +325,18 @@ export default {
     const radioFeitos = computed(() => radioHoje.value.filter((x) => x.feito).length + casaChamados.value.filter((m) => m.feito).length);
     const irNotif = () => { sessionStorage.setItem('cfgSec', 'notif'); emit('ir', 'mais'); };
     // ---------- Refúgio (v2.13.0): cartões que arrastam, ações rápidas e "Mais do dia", com ordem escolhida em Organizar ----------
-    const CARTOES = { agora: 'Próxima missão', duo: 'Duolingo', futebol: 'Futebol', lua: 'Lua', clima: 'Céu de hoje', agua: 'Água', lazer: 'Lazer · bônus', especial: 'Dia especial', estudo: 'Também no estudo' };
-    const MAIS = { turno: 'Turno de hoje', ontem: 'Ontem no Vale', jornada: 'Refúgio e jornada' };
+    const CARTOES = { duo: 'Duolingo', futebol: 'Futebol', lua: 'Lua', clima: 'Céu de hoje', agua: 'Água', lazer: 'Lazer · bônus', especial: 'Dia especial', estudo: 'Também no estudo' };
     const ACOES = { agua: ['+500 ml', '💧', '#6FB7E0', 'Beber 500 ml'], lua: ['Sair c/ Lua', '🐾', '#E2B6C4', 'Abrir o passeio da Lua'], radio: ['Rádio', '📻', '#F2A24A', 'Abrir o Rádio'],
       jogos: ['Jogos', '⚽', '#7FCB9B', 'Jogos de hoje'], foco: ['Foco', '⏱', '#B49BE0', 'Começar foco'], clima: ['Céu', '⛅', '#8FC7E8', 'Abrir o clima'], rotina: ['Rotina', '✓', '#C9A27A', 'Abrir a Rotina'], saude: ['Saúde', '♥', '#E8695C', 'Abrir a Saúde'] };
     const lerOrg = () => { try { return JSON.parse(localStorage.getItem('refugioOrg')) || {}; } catch { return {}; } };
     const orgS = ref(lerOrg()), org = ref(false);
     const ordem = (salvo, todos) => { const o = (salvo || []).filter((k) => todos[k]); return [...o, ...Object.keys(todos).filter((k) => !o.includes(k))]; };
-    const ordemCartoes = computed(() => ordem(orgS.value.cartoes, CARTOES)), ordemMais = computed(() => ordem(orgS.value.mais, MAIS));
+    const ordemCartoes = computed(() => ordem(orgS.value.cartoes, CARTOES));
     const cartoesOn = computed(() => ordemCartoes.value.filter((k) => !(orgS.value.off || []).includes(k)));
     const acoesSel = computed(() => (orgS.value.acoes || ['agua', 'lua', 'radio', 'jogos', 'foco']).filter((k) => ACOES[k]));
     const acoesOn = computed(() => acoesSel.value.map((k) => ({ k, n: ACOES[k][0], ic: ACOES[k][1], cor: ACOES[k][2], rot: ACOES[k][3] })));
     const gravarOrg = (mud) => { orgS.value = { ...orgS.value, ...mud }; try { localStorage.setItem('refugioOrg', JSON.stringify(orgS.value)); } catch { /* */ } };
-    const moverCartao = (k, d, lista = 'cartoes') => { const o = [...(lista === 'mais' ? ordemMais : ordemCartoes).value], i = o.indexOf(k), j = i + d; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; gravarOrg({ [lista]: o }); };
+    const moverCartao = (k, d) => { const o = [...ordemCartoes.value], i = o.indexOf(k), j = i + d; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; gravarOrg({ cartoes: o }); };
     const alternarCartao = (k) => { const off = orgS.value.off || []; gravarOrg({ off: off.includes(k) ? off.filter((x) => x !== k) : [...off, k] }); };
     const alternarAcao = (k) => { const a = acoesSel.value; if (a.includes(k)) gravarOrg({ acoes: a.filter((x) => x !== k) }); else if (a.length >= 5) avisar('Até 5 ações rápidas'); else gravarOrg({ acoes: [...a, k] }); };
     const radioPend = computed(() => radioHoje.value.filter((x) => !x.feito && !x.adiado).length);
@@ -349,18 +346,26 @@ export default {
       if (k === 'foco') return focar();
       emit('ir', { radio: 'radio', jogos: 'futebol', clima: 'clima', rotina: 'rotina', saude: 'saude' }[k]);
     }
-    const maisDoDia = computed(() => {
-      const prox = agora.value, o = ontem.value, p = posto.value;
-      return [
-        { k: 'turno', nome: 'Turno de hoje', destino: 'Rotina', ir: 'rotina', cor: '#F2A24A', num: feitosHoje.value + '/' + missoes.value.filter((m) => !m.justo).length,
-          resumo: (missoes.value.filter((m) => !m.feito && !m.falhou && !m.justo).length || 'nenhuma') + ' pendente(s)' + (prox?.hora ? ' · próxima ' + prox.hora : '') },
-        { k: 'ontem', nome: o?.titulo?.startsWith('ONTEM') || !o ? 'Ontem no Vale' : 'Último dia no Vale', destino: 'Lore', ir: 'lore', cor: '#C9A27A', num: o ? '+' + o.xp : '–',
-          resumo: !o ? 'ainda sem dia anterior' : o.viagem ? 'dia de viagem: jogo pausado' : '+' + o.xp + ' XP · moral ' + (o.moral ?? '–') + (o.total ? ' · ' + o.feitos + ' de ' + o.total + ' missões' : '') },
-        { k: 'jornada', nome: 'Refúgio e jornada', destino: 'Mapa', ir: 'mapa', cor: '#B3AA9C', num: E.value?.nivel?.nivel ?? '–',
-          resumo: 'Nível ' + (E.value?.nivel?.nivel ?? '–') + ' · ' + (p?.chegou ? 'no Farol' : 'Rumo a: ' + p?.nome + ' ' + p?.progresso + '/' + p?.dias) + ' · Máquina ' + maq.value.n + '/5' }
-      ].filter((c) => !(orgS.value.off || []).includes('m:' + c.k)).sort((a, b) => ordemMais.value.indexOf(a.k) - ordemMais.value.indexOf(b.k));
+    // ---------- Refúgio (v2.23.0): Ocos, próximas da Rotina, missões do Trabalho, recursos e história do posto ----------
+    const oc = computed(() => E.value?.ocosHoje || { v: 0, i: 0, nome: 'Silêncio', cor: '#8FC27A', defesa: {} });
+    const ocosMotivo = computed(() => { const u = oc.value.ult; if (!u) return 'Ainda sem dias fechados na jornada.'; if (!u.sobe && !u.desce) return 'O último dia fechado não mexeu na ameaça.';
+      return [u.sobe && 'subiu ' + u.sobe, u.desce && 'caiu ' + u.desce].filter(Boolean).join(' e ').replace(/^./, (c) => c.toUpperCase()) + ' no último dia fechado.'; });
+    const proximas = computed(() => { const p = missoes.value.filter((m) => !m.feito && !m.falhou && !m.justo && !m.outro); return [...p.filter((m) => m.hora).sort((a, b) => a.hora.localeCompare(b.hora)), ...p.filter((m) => !m.hora)].slice(0, 3); });
+    const wPlanos = vivo(() => db.wPlanos.toArray(), []);
+    const oficina = computed(() => {
+      const p = W.planoDe(wPlanos.value, hoje), util = ![0, 6].includes(new Date(hoje + 'T12:00').getDay()); if (!p && !util) return null;
+      const st = W.missoesStatus(p, wTarefas.value.filter((t) => !t.excluido));
+      return { p, its: st?.its || [], feitas: st?.feitas || 0, total: st?.total || 0, vale: W.valeXpPlano(p), troca: agoraMin.value < W.TROCA_ATE };
     });
-    return { semanaCh, CARTOES, MAIS, ordemMais, ACOES, org, ordemCartoes, cartoesOn, acoesSel, acoesOn, moverCartao, alternarCartao, alternarAcao, acao, radioPend, maisDoDia, orgOff: computed(() => orgS.value.off || []), ontem, mostrarOntem, fecharOntem, agoraMin, duoOf, ehDuoM, ciclo, irNotif, radioAba, irRadio, editarNoGerenciar, radioTotal, radioFeitos, som, alternarSom, datasEsp, nd, addData, removerData, especialHoje, relatorios, semana, ensaio: hoje < '2027-01-01', urgTrab, irTrab, casaChamados, missoesSaude, estante, mapaViajante, chamadosLua, irLua, estudoPend, irEstudo, lembrarPlano, nomeProx, irPlanejar, casaInfo, agora, turnoHoje, feitosHoje, nMissoes: computed(() => missoes.value.filter((m) => !m.justo).length), cumprir, focar, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
+    async function alternarMissao(t) { await W.moverTarefa(t, t.status === 'feito' ? 'afazer' : 'feito'); if (t.status !== 'feito') avisar('✓ ' + t.titulo); }
+    const trocarMissoes = () => { sessionStorage.setItem('abrirEncerrar', 'hoje'); emit('ir', 'trabalho'); };
+    const totalRec = computed(() => recursos.value.reduce((a, r) => a + r.v, 0));
+    const merc = vivo(() => lerMercador(), { reais: [] });
+    const proxPremio = computed(() => (merc.value?.reais || []).filter((r) => !r.excluido).sort((a, b) => a.preco - b.preco).find((r) => r.preco > totalRec.value) || null);
+    const aguaHoje = vivo(async () => (await db.agua.where('data').equals(hoje).toArray()).filter((x) => !x.excluido).reduce((a, x) => a + (+x.ml || 0), 0), 0);
+    const hist = ref(false);
+    const irTransmissao = () => { sessionStorage.setItem('radioAba', 'arquivo'); emit('ir', 'radio'); };
+    return { oc, ocosMotivo, proximas, oficina, alternarMissao, trocarMissoes, totalRec, proxPremio, aguaHoje, hist, irTransmissao, hm2, semanaCh, CARTOES, ACOES, org, ordemCartoes, cartoesOn, acoesSel, acoesOn, moverCartao, alternarCartao, alternarAcao, acao, radioPend, orgOff: computed(() => orgS.value.off || []), ontem, mostrarOntem, fecharOntem, agoraMin, duoOf, ehDuoM, ciclo, irNotif, radioAba, irRadio, editarNoGerenciar, radioTotal, radioFeitos, datasEsp, nd, addData, removerData, especialHoje, relatorios, semana, ensaio: hoje < '2027-01-01', urgTrab, irTrab, casaChamados, missoesSaude, estante, mapaViajante, chamadosLua, irLua, estudoPend, irEstudo, lembrarPlano, nomeProx, irPlanejar, casaInfo, agora, turnoHoje, feitosHoje, nMissoes: computed(() => missoes.value.filter((m) => !m.justo).length), cumprir, focar, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
       E, jogo, diaN, faixaSem, faixaHoje, lavinia, LUA, recursos, posto, ultimo, descansoHoje, descansoValeu, dash, comecar, descansar, gerenciando, rgDeAj, sairGerenciar, cfg, abrirCfg, fecharCfg, cfgDeAj, salvarCfg, voltarApresentacao, MORAL, fmtData };
   },
   template: `
@@ -377,7 +382,6 @@ export default {
         <button class="ap-l ap-acao" @click="voltarApresentacao">Voltar à apresentação</button>
       </div><p class="ap-nota">Mudar a data recalcula o jogo a partir dela (pede confirmação). Use na virada para começar em 01/01/2027. Nenhum registro do app é apagado.</p></section>
       <section class="ap-sec"><h3>Momentos</h3><div class="ap-card">
-        <label class="ap-l"><span class="ap-t"><b>Sons do jogo</b><small>nos momentos importantes</small></span><span class="ap-sw"><input type="checkbox" :checked="som" @change="alternarSom($event.target.checked)" aria-label="Sons do jogo"><i></i></span></label>
         <button class="ap-l" @click="cfg = null; irNotif()"><span class="ap-t"><b>Notificações e lembretes</b></span><span class="ap-ch">›</span></button>
       </div></section>
       <section class="ap-sec"><h3>Datas especiais</h3><div class="ap-card">
@@ -447,24 +451,39 @@ export default {
         <div v-if="E.nevoa && secao !== 'radio'" class="tj-nevoa"><b>A Névoa avançou.</b> Faça 3 dias seguidos com moral {{ MORAL.resgateMin }} ou mais para reacender o rádio e recuperar o posto.</div>
         <template v-if="secao === 'refugio'">
         <RefugioBolhas @ir="$emit('ir', $event)"></RefugioBolhas>
-        <section class="rf-sec" aria-label="Hoje no Vale">
+        <section class="oc-card" :class="'oc-n' + oc.i" :style="{ '--oc': oc.cor }" aria-label="Ameaça dos Ocos">
+          <div class="oc-cab"><span class="tj-et">OCOS · {{ oc.nome.toUpperCase() }}</span><b>{{ oc.v }} <small>/ 100</small></b></div>
+          <div class="oc-bar" role="meter" aria-label="Ameaça dos Ocos" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="oc.v"><i :style="{ width: Math.max(2, oc.v) + '%' }"></i><span style="left:25%"></span><span style="left:50%"></span><span style="left:75%"></span></div>
+          <small class="oc-mot">{{ ocosMotivo }}</small>
+          <button v-if="oc.cerco" class="oc-alerta urg" @click="$emit('ir', 'radio')"><span><b>Defender a torre</b><small>Cumpra todos os Chamados de hoje ({{ oc.defesa.feitos }}/{{ oc.defesa.total }}) e feche o dia com moral 70+ (agora {{ oc.defesa.moral ?? '–' }}). Senão, os Ocos derrubam uma estrutura.</small></span><i>Rádio ›</i></button>
+          <button v-else-if="oc.v >= 50" class="oc-alerta" @click="$emit('ir', 'radio')"><span><b>Ocos rondando a torre.</b><small>Cada Chamado cumprido hoje afasta 10. Chamado perdido custa 50% a mais.</small></span><i>Rádio ›</i></button>
+          <p v-else-if="oc.v >= 25" class="oc-txt">Pegadas perto da cerca. Um dia firme afasta 8.</p>
+        </section>
+        <section class="rf-sec" aria-label="Próximas da Rotina"><div class="rf-cab"><span class="tj-et">PRÓXIMAS DA ROTINA</span><button class="tj-link" @click="$emit('ir', 'rotina')">o dia ›</button></div>
+          <button v-for="m in proximas" :key="m.id" class="rf-tk" :class="{ atras: m.hora && hm2(m.hora) < agoraMin - 30 }" :aria-label="'Cumprir ' + m.real" @click="cumprir(m)">
+            <span class="rf-tk-h">{{ m.hora || 'hoje' }}</span><span class="rf-tk-t"><b>{{ m.real }}</b><small>{{ m.nome }}</small></span><span class="rf-tk-ck" aria-hidden="true">{{ m.passeio ? '🐾' : '' }}</span></button>
+          <p v-if="!proximas.length" class="tj-txt">{{ nMissoes ? 'Tudo da Rotina cumprido hoje. A fogueira está acesa.' : 'Sem atividades na Rotina hoje.' }}</p>
+        </section>
+        <section v-if="oficina" class="rf-sec" aria-label="Missões do Trabalho"><div class="rf-cab"><span class="tj-et">OFICINA · MISSÕES DE HOJE</span><span class="rf-cont">{{ oficina.feitas }}/{{ oficina.total || 3 }}{{ oficina.vale ? ' · +60 XP' : '' }}</span></div>
+          <button v-for="t in oficina.its" :key="t.id" class="rf-tk" :class="{ feito: t.status === 'feito' }" :aria-pressed="t.status === 'feito'" @click="alternarMissao(t)">
+            <span class="rf-tk-ck2" aria-hidden="true">{{ t.status === 'feito' ? '✓' : '' }}</span><span class="rf-tk-t"><b>{{ t.titulo }}</b></span></button>
+          <p class="rf-nota">{{ !oficina.p ? 'Nenhuma missão escolhida ontem.' : oficina.vale ? 'Escolhidas no "Encerrar o dia".' : 'Escolhidas depois das 11h: não valem XP.' }} {{ oficina.troca ? 'Não deu? Troque até as 11h sem perder o XP.' : '' }}
+            <button v-if="oficina.troca || !oficina.p" class="tj-link" @click="trocarMissoes">{{ oficina.p ? 'trocar' : 'escolher' }}</button></p>
+        </section>
+        <section v-if="acoesOn.length" class="rf-sec"><div class="rf-cab"><span class="tj-et">MAIS DO DIA</span><button class="tj-link" @click="org = true">organizar</button></div>
+          <div class="rf-acoes">
+            <button v-for="a in acoesOn" :key="a.k" class="rf-acao" :aria-label="a.rot" @click="acao(a.k)"><span :style="{ '--c': a.cor }">{{ a.ic }}<i v-if="a.k === 'radio' && radioPend" class="rf-selo">{{ radioPend }}</i></span><small>{{ a.k === 'agua' ? (aguaHoje / 1000).toFixed(1).replace('.', ',') + ' L · +500' : a.n }}</small></button>
+          </div>
+        </section>
+        <section class="rf-sec rf-rec" aria-label="Recursos"><div class="rf-cab"><span class="tj-et">RECURSOS · {{ totalRec }}</span><button class="tj-link" @click="$emit('ir', 'taverna')">Taverna ›</button></div>
+          <div class="rf-rec-g"><span v-for="r in recursos" :key="r.n"><b :style="{ color: r.cor }">{{ r.v }}</b><small>{{ r.n }}</small></span></div>
+          <p v-if="proxPremio" class="rf-nota">Próximo prêmio: <b>{{ proxPremio.nome }}</b> · faltam {{ proxPremio.preco - totalRec }}</p>
+        </section>
+        <section v-if="cartoesOn.length" class="rf-sec" aria-label="Hoje no Vale">
           <div class="rf-cab"><span class="tj-et">HOJE NO VALE · ARRASTE ›</span></div>
           <div class="rf-trilho" role="list">
             <template v-for="k in cartoesOn" :key="k">
-            <div v-if="k === 'agora'" class="rf-slide">
-        <section v-if="agora" class="tj-agora" :class="{ atras: agora.atrasada }">
-          <span class="tj-et">{{ agora.atrasada ? 'ATRASADA' : 'AGORA' }}{{ agora.hora ? ' · ' + agora.hora : '' }}{{ agora.area ? ' · ' + agora.area.toUpperCase() : '' }}</span>
-          <h3>{{ agora.nome }}</h3>
-          <p class="tj-ag-real">{{ agora.real }}{{ agora.nota ? ' · ' + agora.nota : '' }}</p>
-          <em>"{{ agora.lore }}"</em>
-          <div class="tj-ag-bt">
-            <button class="tj-btn" @click="cumprir(agora)">{{ agora.passeio ? 'Abrir o passeio' : '✓ Cumprir' }}</button>
-            <button v-if="agora.estudo" class="tj-btn2" @click="focar">Começar foco</button>
-          </div>
-        </section>
-        <section v-else-if="nMissoes" class="tj-agora feito"><span class="tj-et">TURNO COMPLETO</span><h3>Tudo cumprido hoje.</h3><em>"A fogueira está acesa e a Lua dorme tranquila."</em></section>
-            </div>
-            <div v-else-if="k === 'duo'" class="rf-slide">
+            <div v-if="k === 'duo'" class="rf-slide">
 <DuoHoje @ir="$emit('ir', $event)"></DuoHoje>
             </div>
             <div v-else-if="k === 'futebol'" class="rf-slide">
@@ -502,25 +521,18 @@ export default {
             </template>
           </div>
         </section>
-        <section v-if="acoesOn.length" class="rf-sec"><span class="tj-et rf-et">AÇÕES RÁPIDAS</span>
-          <div class="rf-acoes">
-            <button v-for="a in acoesOn" :key="a.k" class="rf-acao" :aria-label="a.rot" @click="acao(a.k)"><span :style="{ '--c': a.cor }">{{ a.ic }}<i v-if="a.k === 'radio' && radioPend" class="rf-selo">{{ radioPend }}</i></span><small>{{ a.n }}</small></button>
-          </div>
+        <section v-if="capitulo" class="rf-sec rf-hist"><span class="tj-et">HISTÓRIA DO POSTO {{ posto.idx + 1 }}</span>
+          <button class="rf-tk" @click="hist = true"><span class="rf-tk-t"><b>Diário do posto</b><small>{{ capitulo.titulo }}</small></span><i class="rf-ir">ler ›</i></button>
+          <button class="rf-tk" @click="irTransmissao"><span class="rf-tk-t"><b>Transmissão do rádio</b><small>Arquivo do Farol</small></span><i class="rf-ir">ouvir ›</i></button>
         </section>
-        <section class="rf-sec"><div class="rf-cab"><span class="tj-et">MAIS DO DIA</span><button class="tj-link" @click="org = true">organizar</button></div>
-          <button v-for="c in maisDoDia" :key="c.k" class="rf-card" :aria-label="c.nome + ', abre ' + c.destino" @click="$emit('ir', c.ir)">
-            <i :style="{ background: c.cor }"></i><span><b>{{ c.nome }}</b><small>{{ c.resumo }}</small></span><em :style="{ color: c.cor }">{{ c.num }}</em><span aria-hidden="true">›</span>
-          </button>
-        </section>
-        <details class="rf-det"><summary>Base, desafio do posto, Máquina e Diário do Vale</summary>
-        <div class="tj-rec"><span v-for="r in recursos" :key="r.n" class="tj-chip"><i :style="{ background: r.cor }"></i><b>{{ r.v }}</b>{{ r.n }}</span></div>
+        <details class="rf-det"><summary>Base, desafio do posto e Máquina</summary>
         <section class="tj-base">
           <div class="tj-nv-l"><h3>A base</h3><span>{{ base.length }} CONSTRUÍDA{{ base.length === 1 ? '' : 'S' }}</span></div>
           <div class="tj-base-l">
             <span v-for="b in base" :key="b.k" class="tj-est" :class="{ dano: b.dano }"><b>{{ b.nome }}</b><small>{{ b.dano ? 'danificada!' : 'nível ' + b.nivel }}</small></span>
             <span v-if="!base.length" class="tj-txt">Nenhuma estrutura ainda. Junte recursos e construa a primeira.</span>
           </div>
-          <div class="tj-ag-bt"><button class="tj-btn2" @click="abrirTela('refugio')">Construir</button><button class="tj-btn2 verde" @click="abrirTela('mercador')">Mercador</button></div>
+          <div class="tj-ag-bt"><button class="tj-btn2" @click="abrirTela('refugio')">Construir e consertar</button></div>
         </section>
         <div class="tj-nivel"><div class="tj-nv-l"><b>Nível {{ E.nivel.nivel }}</b><span>{{ E.nivel.xpNoNivel }} / {{ E.nivel.xpProx }} XP</span></div>
           <div class="tj-bar"><i :style="{ width: E.nivel.pct + '%' }"></i></div></div>
@@ -544,7 +556,9 @@ export default {
           <div v-for="p in poderes" :key="p.t" class="tj-poder"><b>{{ p.t }}</b><span>{{ p.v }}</span></div>
           <p v-if="maq.n && maq.prox" class="tj-txt">Próximo nível: <b>{{ maq.prox.nome }}</b> → {{ maq.prox.poder }}.</p>
         </div>
-        <section v-if="capitulo" class="tj-diario"><span class="tj-et" style="color:#6FB3C8">DIÁRIO DO VALE · CAPÍTULO {{ capitulo.n }}</span><img v-if="capitulo.img" class="tj-cap-img" :src="capitulo.img" :alt="'Ilustração: ' + capitulo.titulo" loading="lazy"><h3>{{ capitulo.titulo }}</h3>
+        </details>
+        <Modal v-if="hist && capitulo" :titulo="'Diário do posto ' + (posto.idx + 1)" @fechar="hist = false">
+        <section class="tj-diario"><span class="tj-et" style="color:#6FB3C8">DIÁRIO DO VALE · CAPÍTULO {{ capitulo.n }}</span><img v-if="capitulo.img" class="tj-cap-img" :src="capitulo.img" :alt="'Ilustração: ' + capitulo.titulo" loading="lazy"><h3>{{ capitulo.titulo }}</h3>
           <p>"{{ capitulo.texto }}"</p><small v-if="capitulo.prox">{{ capitulo.prox }}</small>
           <div v-for="m in missoesSaude" :key="m.id" class="tj-estante"><span class="tj-et" style="color:#7FC98F">ENFERMARIA · {{ m.nome.toUpperCase() }}</span><p>"{{ m.lore || 'Missão de saúde cumprida.' }} Feito em {{ m.concluidaEm.split('-').reverse().join('/') }}."</p></div>
           <div v-if="relatorios.length" class="tj-estante"><span class="tj-et" style="color:#C9A27A">RELATÓRIOS DE EXPEDIÇÃO · {{ relatorios.length }}</span>
@@ -553,10 +567,11 @@ export default {
             <p v-for="p in mapaViajante.slice(0, 3)" :key="p.id">"{{ p.txt }}" <small>{{ p.desde.split('-').reverse().join('/') }}</small></p></div>
           <div v-if="estante.length" class="tj-estante"><span class="tj-et" style="color:#E2B6C4">ESTANTE DO REFÚGIO · {{ estante.length }} LIVRO{{ estante.length > 1 ? 'S' : '' }}</span>
             <p v-for="l in estante.slice(0, 3)" :key="l.id">"Li <b>{{ l.titulo }}</b> à luz da fogueira{{ l.comLavinia ? ', com a Lavinia' : '' }}.{{ l.nota ? ' ' + '★'.repeat(l.nota) : '' }}{{ l.comentario ? ' ' + l.comentario : '' }}"</p></div></section>
-        </details>
+        </Modal>
         </template>
         <template v-if="secao === 'radio'">
         <section v-if="radioAba === 'hoje'" class="tj-radio rd-hoje">
+          <div v-if="oc.cerco" class="oc-alerta urg"><span><b>Defender a torre · Ocos em Cerco</b><small>Cumpra todos os Chamados de hoje ({{ oc.defesa.feitos }}/{{ oc.defesa.total }}) e feche o dia com moral 70+. Se falhar, uma estrutura cai.</small></span></div>
           <p v-if="!radioTotal" class="tj-txt">{{ !ativos.length ? 'Nenhum Chamado na lista. Abra Gerenciar para usar a lista combinada ou criar os seus.' : 'Silêncio no rádio hoje. Nada pendente.' }}</p>
           <template v-if="radioHoje.length"><span class="rd-g">TRANSMISSÕES DE HOJE · {{ radioHoje.filter((x) => x.feito).length }}/{{ radioHoje.length }}</span>
             <div v-for="x in radioHoje" :key="x.c.id" class="rd-l rd-tk" :class="{ feito: x.feito, adiado: x.adiado }" :style="{ '--c': AREAS[x.c.area]?.cor || '#F2A24A' }">
@@ -601,27 +616,20 @@ export default {
     </template>
     <div v-else class="tj-corpo"><p class="tj-txt">Carregando a jornada…</p></div>
     <MetasVigia v-if="secao === 'refugio' && vigiar && jogo && jogo.inicio"/>
-    <div v-if="tela && E" class="tl-over" role="dialog" :aria-label="tela === 'refugio' ? 'Refúgio' : 'Mercador'">
+    <div v-if="tela && E" class="tl-over" role="dialog" aria-label="Construir e consertar">
       <header class="tl-cab"><button class="tl-voltar" @click="fecharTela">‹ Voltar</button>
         <div class="tl-rec"><span v-for="r in recursos" :key="r.n" :title="r.n"><i :style="{ background: r.cor }"></i>{{ r.v }}</span></div></header>
-      <Refugio v-if="tela === 'refugio'" :E="E"/>
-      <Mercador v-else :E="E" :livro="livro"/>
+      <Refugio :E="E"/>
     </div>
     <Modal v-if="org" titulo="Organizar o Refúgio" @fechar="org = false">
       <p class="dica">Mude a ordem com as setas e desligue o que não quer ver. A área continua na Mochila.</p>
-      <span class="tj-et">AÇÕES RÁPIDAS · ATÉ 5</span>
+      <span class="tj-et">MAIS DO DIA · ATÉ 5</span>
       <div class="rf-org-ac"><button v-for="(v, k) in ACOES" :key="k" :aria-pressed="acoesSel.includes(k)" @click="alternarAcao(k)">{{ v[1] }} {{ v[0] }}</button></div>
       <span class="tj-et">HOJE NO VALE</span>
       <div v-for="(k, i) in ordemCartoes" :key="k" class="rf-org-l">
         <button :aria-label="'Subir ' + CARTOES[k]" :disabled="!i" @click="moverCartao(k, -1)">↑</button><button :aria-label="'Descer ' + CARTOES[k]" :disabled="i === ordemCartoes.length - 1" @click="moverCartao(k, 1)">↓</button>
         <span>{{ CARTOES[k] }}</span>
         <button role="switch" class="rf-sw" :aria-checked="!orgOff.includes(k)" :aria-label="'Mostrar ' + CARTOES[k]" @click="alternarCartao(k)"><i></i></button>
-      </div>
-      <span class="tj-et" style="display:block;margin-top:14px">MAIS DO DIA</span>
-      <div v-for="(k, i) in ordemMais" :key="k" class="rf-org-l">
-        <button :aria-label="'Subir ' + MAIS[k]" :disabled="!i" @click="moverCartao(k, -1, 'mais')">↑</button><button :aria-label="'Descer ' + MAIS[k]" :disabled="i === ordemMais.length - 1" @click="moverCartao(k, 1, 'mais')">↓</button>
-        <span>{{ MAIS[k] }}</span>
-        <button role="switch" class="rf-sw" :aria-checked="!orgOff.includes('m:' + k)" :aria-label="'Mostrar ' + MAIS[k]" @click="alternarCartao('m:' + k)"><i></i></button>
       </div>
     </Modal>
     <Modal v-if="hob" :titulo="hob.tipo === 'filme' ? 'Vi um filme' : 'Terminei'" @fechar="hob = null">

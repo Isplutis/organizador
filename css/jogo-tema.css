@@ -25,7 +25,7 @@ a { color: var(--acento); }
 .selo { font-family: var(--f-mono); letter-spacing: .04em; }
 
 /* ===== Barra de baixo (celular) e menu lateral (PC): só o jogo ===== */
-.menu { grid-template-columns: repeat(5, 1fr) !important; background: rgba(11, 13, 16, .97) !important; border-color: var(--borda) !important; }
+.menu { grid-template-columns: repeat(6, 1fr) !important; background: rgba(11, 13, 16, .97) !important; border-color: var(--borda) !important; }
 .menu button { color: var(--suave); }
 .menu button.ativo { color: var(--acento) !important; }
 .menu .m-ic { position: relative; display: inline-flex; }
@@ -1227,11 +1227,6 @@ button.rd-l { cursor: pointer; }
 .rf-acao > span { position: relative; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; background: color-mix(in srgb, var(--c) 14%, transparent); border: 1px solid color-mix(in srgb, var(--c) 50%, transparent); }
 .rf-acao small { font-size: 11px; }
 .rf-selo { position: absolute; top: -2px; right: -2px; min-width: 18px; height: 18px; border-radius: 9px; background: #E8695C; color: #fff; font: 700 10px/18px Inter, sans-serif; font-style: normal; text-align: center; }
-.rf-card { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 12px 14px; border-radius: 16px; background: rgba(236, 230, 220, .04); border: 1px solid rgba(236, 230, 220, .10); color: #ECE6DC; text-align: left; cursor: pointer; width: 100%; }
-.rf-card > i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
-.rf-card > span:first-of-type { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.rf-card b { font-size: 14px; font-weight: 600; } .rf-card small { font-size: 12px; color: #B3AA9C; }
-.rf-card em { font: 600 13px ui-monospace, monospace; font-style: normal; } .rf-card > span:last-child { color: #B3AA9C; font-size: 16px; }
 .rf-det { border: 1px solid rgba(236, 230, 220, .10); border-radius: 16px; padding: 0 14px; }
 .rf-det summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: #B3AA9C; }
 .rf-det[open] { padding-bottom: 14px; } .rf-det[open] > *:not(summary) { margin-top: 12px; }
@@ -1513,3 +1508,33 @@ html body main.tela-rotina .hb.falhou .hb-bt { border-color: #E8948A; color: #E8
 .fc2-leg2 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 11px; color: #9A9184; }
 .fc2-leg2 span { padding: 2px 6px; border-radius: 4px; font: 600 10px ui-monospace, monospace; } .fc2-leg2 span:not(:first-child) { margin-left: 6px; }
 .fc2-mapa .cab small { display: flex; flex-direction: column; line-height: 1.2; } .fc2-mapa .cab small i { font-style: normal; font-size: 8px; min-height: 10px; color: #B3AA9C; }
+
+/* Refúgio v2.23.0: ameaça dos Ocos, próximas da Rotina, Oficina, recursos, história do posto */
+.oc-card { --oc: #8FC27A; display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 16px; background: rgba(236, 230, 220, .04); border: 1px solid color-mix(in srgb, var(--oc) 45%, transparent); }
+.oc-cab { display: flex; justify-content: space-between; align-items: baseline; } .oc-cab .tj-et { color: var(--oc) !important; }
+.oc-cab b { font: 700 20px 'Oswald', sans-serif; color: #ECE6DC; } .oc-cab small { font-size: 12px; color: #B3AA9C; }
+.oc-bar { position: relative; height: 10px; border-radius: 99px; background: rgba(236, 230, 220, .10); overflow: hidden; }
+.oc-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: linear-gradient(90deg, #8FC27A, #E2C36A 33%, #F2A24A 66%, #E8695C); background-size: 300px 100%; transition: width .4s; }
+.oc-bar span { position: absolute; top: 0; bottom: 0; width: 2px; background: #14100A; }
+.oc-mot { font-size: 12px; color: #B3AA9C; } .oc-txt { margin: 0; font-size: 13px; color: #E2C36A; }
+.oc-alerta { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(242, 162, 74, .5); background: rgba(242, 162, 74, .10); color: #ECE6DC; cursor: pointer; }
+.oc-alerta > span { flex: 1; display: flex; flex-direction: column; gap: 2px; } .oc-alerta b { font-size: 14px; } .oc-alerta small { font-size: 12px; color: #D9CFC0; } .oc-alerta i { font-style: normal; color: #F2A24A; font-size: 13px; }
+.oc-alerta.urg { border-color: rgba(232, 105, 92, .7); background: rgba(232, 105, 92, .14); } .oc-alerta.urg b, .oc-alerta.urg i { color: #F3A39A; }
+.rd-hoje .oc-alerta { cursor: default; margin-bottom: 10px; }
+.rf-tk { display: flex; align-items: center; gap: 12px; min-height: 52px; width: 100%; padding: 8px 12px; border-radius: 14px; background: rgba(236, 230, 220, .04); border: 1px solid rgba(236, 230, 220, .10); color: #ECE6DC; text-align: left; cursor: pointer; }
+.rf-tk-h { flex: none; width: 46px; font: 600 12px 'IBM Plex Mono', monospace; color: #F2A24A; } .rf-tk.atras .rf-tk-h { color: #F3A39A; }
+.rf-tk-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .rf-tk-t b { font-size: 14px; font-weight: 600; } .rf-tk-t small { font-size: 12px; color: #B3AA9C; }
+.rf-tk-ck2 { flex: none; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; border: 2px solid rgba(236, 230, 220, .35); font-weight: 700; }
+.rf-tk.feito .rf-tk-ck2 { background: #8FC27A; border-color: #8FC27A; color: #14100A; } .rf-tk.feito .rf-tk-t b { text-decoration: line-through; opacity: .7; }
+.rf-ir { font-style: normal; font-size: 13px; color: #F2A24A; }
+.rf-cont { font: 600 12px 'IBM Plex Mono', monospace; color: #B3AA9C; }
+.rf-nota { margin: 0; font-size: 12px; color: #B3AA9C; } .rf-nota b { color: #ECE6DC; }
+.rf-rec-g { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.rf-rec-g span { display: flex; flex-direction: column; padding: 8px 10px; border-radius: 12px; background: rgba(236, 230, 220, .04); border: 1px solid rgba(236, 230, 220, .08); }
+.rf-rec-g b { font: 700 18px 'Oswald', sans-serif; } .rf-rec-g small { font-size: 11px; color: #B3AA9C; }
+@keyframes oc-balanco { 0%, 100% { translate: 0 0 } 50% { translate: 3px -2px } }
+.oc-vultos { position: absolute; left: 0; right: 0; bottom: 0; height: 26%; pointer-events: none; z-index: 2; }
+.oc-vultos i { position: absolute; bottom: 4%; width: 16px; height: 42px; border-radius: 45% 45% 20% 20% / 30% 30% 10% 10%; background: rgba(8, 6, 5, .82); box-shadow: 0 0 14px rgba(0, 0, 0, .6); animation: oc-balanco 3.2s ease-in-out infinite; transform-origin: bottom; }
+.oc-vultos i::before { content: ''; position: absolute; left: 3px; top: -11px; width: 10px; height: 12px; border-radius: 50%; background: inherit; }
+.oc-vultos.cerco i { background: rgba(4, 3, 2, .92); box-shadow: 0 0 18px rgba(232, 105, 92, .25); }
+@media (prefers-reduced-motion: reduce) { .oc-vultos i { animation: none; } }

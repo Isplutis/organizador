@@ -21,6 +21,13 @@ export const MORAL = { pesoRotina: 0.7, firme: 70, abalada: 45, nevoaDias: 3, re
 export const faixaMoral = (m) => (m == null ? null : m >= MORAL.firme ? 'firme' : m >= MORAL.abalada ? 'abalada' : 'critica');
 
 export const NEGOC = { dia: 1, semana: 4, trocar: 10, adiar: 20, radio2: 2, radio4: 3, bonusFirmeMax: 3 };
+// Ameaça dos Ocos (v2.23.0): 0–100, nasce dos atrasos e cai quando você cumpre. Vale no fim de cada dia fechado.
+export const OCOS = {
+  inicio: 10, rondando: 50, cerco: 75, perdaRondando: 1.5, calma: 7,
+  niveis: [[0, 'Silêncio', '#8FC27A'], [25, 'Rastros', '#E2C36A'], [50, 'Rondando', '#F2A24A'], [75, 'Cerco', '#E8695C']],
+  sobe: { atrasado: 10, perdido: 15, critica: 10, lixo: 5 }, desce: { chamado: 10, firme: 8, defesa: 40, muralha: 5, passeio: 3 }
+};
+export const nivelOcos = (v) => { const n = [...OCOS.niveis].reverse().find(([min]) => v >= min); return { nome: n[1], cor: n[2], i: OCOS.niveis.indexOf(n) }; };
 export const FALHA = { rapido: { perda: 10, dano: 0 }, medio: { perda: 20, dano: 0.25 }, grande: { perda: 40, dano: 1 }, urgente: 2 };
 
 export const ESTRUTURAS = { // v2.22.0: só as estruturas com efeito que se sente na rotina

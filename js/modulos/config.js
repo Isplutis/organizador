@@ -9,11 +9,10 @@ import { hojeStr } from '../servicos/rotina-servico.js';
 import * as F from '../servicos/fin-servico.js';
 import Notificacoes from './notificacoes.js';
 import { AjCab, salvo } from './aj-ui.js';
-import { somLigado, ligarSom } from '../jogo/sons.js';
 import { inscrito as notifInscrito } from '../servicos/notif-servico.js';
 import { sync, conectar, resolverPrimeira, desconectar, sincronizar, carregarLogin, ID_FIXO } from '../sync.js';
 
-export const VERSAO = '2.22.0';
+export const VERSAO = '2.23.0';
 
 export default {
   components: { Modal, Notificacoes, AjCab },
@@ -79,10 +78,9 @@ export default {
       { k: 'sobre', n: 'Sobre', ic: 'info', info: 'versão ' + VERSAO, st: '' }]);
     const tituloSec = computed(() => secoes.value.find((x) => x.k === sec.value)?.n || 'Configurações');
     // Ajustes de todas as áreas num lugar só: cada item abre a tela de ajustes da própria área
-    const som = ref(somLigado()); const trocarSom = () => { som.value = !som.value; ligarSom(som.value); salvo(); };
     const AJ = { radio: ['radioAba', 'gerenciar', 'radio'], futebol: ['futAba', 'ajustes', 'futebol'], rotina: ['rotinaAjustes', '1', 'rotina'], financas: ['finAjAberto', '1', 'financas'], compras: ['compAjAberto', '1', 'compras'], lua: ['luaAj', '1', 'lua'], casa: ['casaAj', '1', 'casa'], jornada: ['jogoCfg', '1', 'refugio'], mochila: ['arOrg', '1', 'areas'], xadrez: ['duoChessCfg', '1', 'xadrez'] };
     const AJ_LISTA = [ // v2.19.0: as 10 áreas direto na tela de Ajustes
-      ['jornada', 'Jornada', 'início, rotina de 2027, sons, datas especiais', 'fogo'],
+      ['jornada', 'Jornada', 'início, rotina de 2027, datas especiais', 'fogo'],
       ['mochila', 'Mochila', 'áreas visíveis', 'caixa'],
       ['rotina', 'Rotina', 'atividades, contagem e meu dia', 'calendario'],
       ['radio', 'Rádio', 'Chamados, Casa e Reserva', 'radio'],
@@ -118,7 +116,7 @@ export default {
         await contarLp();
       } catch (e) { avisar(e.message); } finally { lp.ocupado = false; }
     }
-    return { som, trocarSom, AJ_LISTA, icone, lp, GRUPOS: LP.GRUPOS, fmtD, finAberta, totalLp, alternarLp, pedirLimpeza, executarLimpeza, sec, irSec, secoes, tituloSec, abrirAjustes, bkUlt, bk, baixar, escolherArquivo, restaurar, fmtData, inicioData, salvarInicio, ID_FIXO, persistente, VERSAO, sync, clientId, ocupado, pergunta, ligar, escolher, agora, sair, ultimoTxt, estadoTxt };
+    return { AJ_LISTA, icone, lp, GRUPOS: LP.GRUPOS, fmtD, finAberta, totalLp, alternarLp, pedirLimpeza, executarLimpeza, sec, irSec, secoes, tituloSec, abrirAjustes, bkUlt, bk, baixar, escolherArquivo, restaurar, fmtData, inicioData, salvarInicio, ID_FIXO, persistente, VERSAO, sync, clientId, ocupado, pergunta, ligar, escolher, agora, sair, ultimoTxt, estadoTxt };
   },
   template: `
   <section class="pilha cfg ap">
@@ -129,7 +127,6 @@ export default {
       </div></section>
       <section class="ap-sec"><h3>Este aparelho</h3><div class="ap-card">
         <button class="ap-l" @click="irSec('notif')"><span class="ap-ic" v-html="icone('sino', 18)"></span><span class="ap-t"><b>Notificações</b><small>{{ secoes[2].info }}</small></span><span class="ap-ch">›</span></button>
-        <label class="ap-l"><span class="ap-ic" v-html="icone('som', 18)"></span><span class="ap-t"><b>Sons do jogo</b><small>nos momentos importantes</small></span><span class="ap-sw"><input type="checkbox" :checked="som" @change="trocarSom" aria-label="Sons do jogo"><i></i></span></label>
         <button class="ap-l" @click="irSec('inicio')"><span class="ap-ic" v-html="icone('calendario', 18)"></span><span class="ap-t"><b>Início e limpeza</b><small>{{ secoes[3].info }}</small></span><span class="ap-ch">›</span></button>
       </div></section>
       <section class="ap-sec"><h3>Áreas</h3><div class="ap-card">

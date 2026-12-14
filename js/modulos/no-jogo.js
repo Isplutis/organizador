@@ -49,9 +49,9 @@ const T = {
   financas: [
     ['⛽', '#8FC27A', 'Dia dentro do "posso gastar"', '+Combustível (pilar Comércio).'],
     ['🎁', '#F2A24A', 'Mês dentro do plano', 'Baú no fechamento do mês.'],
-    ['📉', '#E8695C', 'Limite estourado', 'Enquanto o mês não vira, o Mercador cobra 25% a mais.'],
+    ['📉', '#E8695C', 'Limite estourado', 'Enquanto o mês não vira, a Taverna cobra 25% a mais.'],
     ['📈', '#8FC27A', 'Saúde financeira 70+', 'Mês fechado com nota 70 ou mais: +5 de moral no 1º dia do mês seguinte.'],
-    ['🛒', '#E0A458', 'Recompensas do Mercador', 'Trocas com dinheiro reservam o valor aqui, para o prêmio ser sem culpa.']
+    ['🛒', '#E0A458', 'Prêmios da Taverna', 'Trocas com dinheiro reservam o valor aqui, para o prêmio ser sem culpa.']
   ]
 };
 T.saude = [
@@ -70,7 +70,7 @@ T.compras = [
   ['🧺', '#E6B85A', 'Zerado reposto em até 3 dias', '+10 XP de Engenho e +2 Sucata por item.'],
   ['📦', '#E6B85A', 'Domingo sem nada zerado', 'Baú (conta só itens que já tinham movimento).'],
   ['🛒', '#8FC27A', 'Lista toda comprada', 'Marcar o último item pendente da lista: +15 XP e +8 Combustível (Comércio).'],
-  ['🏪', '#E0A458', 'Recompensas do Mercador', 'Trocas com dinheiro reservam o valor em Finanças.']
+  ['🏪', '#E0A458', 'Prêmios da Taverna', 'Trocas com dinheiro reservam o valor em Finanças.']
 ];
 T.casa = [
   ['🏠', '#F5C542', 'Tarefas da casa', 'Estão na Rotina: contam como missões do Turno (pesam na moral).'],

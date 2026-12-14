@@ -26,7 +26,8 @@ export default {
     // ---------- Hoje ----------
     const plano = computed(() => W.planoDe(planos.value, hoje));
     const mis = computed(() => W.missoesStatus(plano.value, tarefas.value));
-    const valeXp = computed(() => !!plano.value && plano.value.definidoDia < hoje);
+    const valeXp = computed(() => W.valeXpPlano(plano.value));
+    const podeTrocar = () => new Date().getHours() < 11;
     const atrasadas = computed(() => W.atrasadas(tarefas.value, hoje));
     const fazendo = computed(() => tarefas.value.filter((t) => t.status === 'fazendo' && !(plano.value?.ids || []).includes(t.id)));
     const caixa = computed(() => tarefas.value.filter((t) => t.status === 'caixa').sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || '')));
@@ -72,7 +73,7 @@ export default {
     async function salvarEnc() {
       if (!enc.ids.length) return avisar('Escolha de 1 a 3 missões');
       const dia = await W.planejarAmanha({ ids: enc.ids, ondeParei: enc.ondeParei, paraHoje: enc.paraHoje }, hoje);
-      enc.aberto = false; avisar(enc.paraHoje ? 'Missões de hoje escolhidas (sem XP: valem as escolhidas na véspera)' : 'Missões de ' + DS[new Date(dia + 'T12:00').getDay()] + ' ' + fd(dia) + ' escolhidas 🌙');
+      enc.aberto = false; avisar(enc.paraHoje ? (W.valeXpPlano({ id: hoje, definidoDia: hoje, definidoEm: new Date().toISOString() }) ? 'Missões de hoje trocadas: continuam valendo XP' : 'Missões de hoje escolhidas (sem XP: depois das 11h)') : 'Missões de ' + DS[new Date(dia + 'T12:00').getDay()] + ' ' + fd(dia) + ' escolhidas 🌙');
     }
 
     // ---------- foco (Pomodoro do trabalho) ----------
@@ -85,7 +86,7 @@ export default {
     onUnmounted(() => clearInterval(timer));
     onMounted(async () => { if (pomo.value) { const { p } = await H.avancarPomo(pomo.value); pomo.value = p; } });
     // aviso das 18h30 (avisos-topo.js): abre o Encerrar o dia depois que as tarefas carregarem
-    const pedirEnc = () => { try { if (sessionStorage.getItem('abrirEncerrar') !== '1') return; sessionStorage.removeItem('abrirEncerrar'); } catch { return; } setTimeout(() => abrirEnc(false), 700); };
+    const pedirEnc = () => { let v; try { v = sessionStorage.getItem('abrirEncerrar'); if (v !== '1' && v !== 'hoje') return; sessionStorage.removeItem('abrirEncerrar'); } catch { return; } setTimeout(() => abrirEnc(v === 'hoje'), 700); }; // 'hoje': trocar as missões de hoje (Refúgio)
     onMounted(() => { pedirEnc(); window.addEventListener('abrir-encerrar', pedirEnc); }); onUnmounted(() => window.removeEventListener('abrir-encerrar', pedirEnc));
     function comecarFoco() {
       if (pomo.value) return avisar('Já há um Pomodoro rodando');
@@ -125,7 +126,7 @@ export default {
     const metasProf = computed(() => metas.value.filter((m) => !m.excluido && !m.concluidaEm && /promo|aumento|certifica|portf|carreira|trabalho|power ?bi|consult|youtube|tiktok/i.test(m.nome || '')));
     const irMetas = () => { location.hash = 'metas'; };
 
-    return { hoje, aba, irAba, plano, mis, valeXp, atrasadas, fazendo, caixa, horasHoje, totHoje, detox, planoAmanha, definidoTxt, alternarFeita, cx, salvarCx, virarTarefa, virarRapido, descartar,
+    return { hoje, aba, irAba, plano, mis, valeXp, podeTrocar, atrasadas, fazendo, caixa, horasHoje, totHoje, detox, planoAmanha, definidoTxt, alternarFeita, cx, salvarCx, virarTarefa, virarRapido, descartar,
       ed, nova, editar, salvarEd, excluirEd, mover, rp, abrirRp, salvarRp, filtro, colunas, enc, candidatas, abrirEnc, marcarEnc, addNova, salvarEnc,
       pc, passo, atalho, fc, pomo, comecarFoco, relogio, alternarPomo, pularPausa, encerrarFoco, ds, salvarDistr, distrSem, totDistr,
       semanaDias, porTipoSem, mxSem, hr, abrirHr, salvarHr, revAtual, rv, abrirRv, salvarRv, ehFimSemana, metasProf, irMetas,
@@ -141,7 +142,7 @@ export default {
         <div class="fz-tl"><span class="tj-et">OFICINA DO POSTO · MISSÕES DE HOJE</span><span v-if="detox" class="fz-fogo of-detox" :title="'recorde ' + detox.recorde">📵 {{ detox.atual }} {{ detox.atual === 1 ? 'DIA' : 'DIAS' }}</span></div>
         <div class="fz-big"><b>{{ mis ? mis.feitas + '/' + mis.total : '—' }}</b><span><b>{{ valeXp ? 'valem XP' : plano ? 'sem XP hoje' : 'sem missões' }}</b><small>{{ plano ? definidoTxt : 'escolha no Encerrar o dia' }}</small></span></div>
         <span class="fz-bar"><i :style="{ width: (mis ? mis.feitas / mis.total * 100 : 0) + '%' }"></i></span>
-        <small class="fz-mut">{{ valeXp ? 'Cumprir todas: +60 XP de Disciplina · sexta: baú.' : plano ? 'Escolhidas hoje: não valem XP (só as escolhidas na véspera).' : 'Nenhuma missão escolhida ontem. ' }}<button v-if="!plano" class="fz-link" @click="abrirEnc(true)">escolher para hoje (sem XP)</button></small>
+        <small class="fz-mut">{{ valeXp ? 'Cumprir todas: +60 XP de Disciplina · sexta: baú.' : plano ? 'Escolhidas depois das 11h: não valem XP.' : 'Nenhuma missão escolhida ontem. ' }}<button v-if="!plano || podeTrocar()" class="fz-link" @click="abrirEnc(true)">{{ podeTrocar() ? (plano ? 'trocar até as 11h (sem perder XP)' : 'escolher agora (vale XP até as 11h)') : 'escolher para hoje (sem XP)' }}</button></small>
       </section>
       <section v-if="atrasadas.length" class="fz-card of-atraso">
         <span class="tj-et" style="color:#F3A39A">ATRASADAS · CHAMADOS URGENTES NO RÁDIO</span>
@@ -265,7 +266,7 @@ export default {
       <p class="dica ajuda">Replanejar tira o Chamado urgente do Rádio. Sem punição: o importante é a tarefa ter um dia de verdade.</p>
       <div class="acoes"><span class="espaco"></span><button class="btn" @click="rp.aberto=false">Cancelar</button><button class="btn primario" @click="salvarRp">Replanejar</button></div>
     </Modal>
-    <Modal v-if="enc.aberto" :titulo="enc.paraHoje ? 'Missões de hoje (sem XP)' : 'Encerrar o dia'" @fechar="enc.aberto=false">
+    <Modal v-if="enc.aberto" :titulo="enc.paraHoje ? 'Missões de hoje' : 'Encerrar o dia'" @fechar="enc.aberto=false">
       <template v-if="!enc.paraHoje && caixa.length"><b class="of-et">1. Caixa de entrada ({{ caixa.length }})</b>
         <div v-for="t in caixa" :key="t.id" class="fz-it"><span class="fz-vn"><b>{{ t.titulo }}</b></span><button class="fz-btn" @click="virarRapido(t)">→ tarefa</button><button class="fz-btn of-sec" @click="descartar(t)">descartar</button></div></template>
       <b class="of-et">{{ enc.paraHoje ? 'Escolha até 3' : (caixa.length ? '2. ' : '1. ') + 'As 3 missões do próximo dia útil' }} · {{ enc.ids.length }}/3</b>

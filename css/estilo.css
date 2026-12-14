@@ -1049,7 +1049,7 @@ main.tela-rotina > section { padding-bottom: 84px; }
 .bu-gcab { display: flex; align-items: center; gap: 8px; margin: 8px 0 2px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--bu); } .bu-gcab span { font-size: 16px; }
 .bu-item { border-left: 3px solid var(--bu) !important; } .bu-item mark { background: color-mix(in srgb, var(--bu) 35%, transparent); color: #FFF; border-radius: 3px; padding: 0 1px; }
 /* ===== Lua (v0.41) — preto e branco elegante ===== */
-.menu { grid-template-columns: repeat(7, 1fr); }
+.menu { grid-template-columns: repeat(6, 1fr); }
 .menu button[data-k="lua"] { --mc: #FFFFFF; --mf: #262626; }
 .lua { --acento: #FFFFFF; --acento-texto: #000000; --lu-linha: #2E2E2E; --lu-fraco: #1F1F1F; --lu-papel: #111111; }
 .lua-topo { display: flex; align-items: flex-end; gap: 8px; }

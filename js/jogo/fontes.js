@@ -23,6 +23,7 @@ export function itemDe(o, st) {
   return {
     id: o.id, area: areaDe(o), feito: st === 'f' || st === 'o', pendente: st === 'p',
     passeio: o.a?.id === ID_PASSEIO, rot: !o.a?.agua, // rot: entra no sorteio das 3 prioridades
+    ocos: /\blixo\b|\bluz(es)?\b/i.test(o.a?.nome || o.t?.nome || ''), // a Rotina já diz que atraem os Ocos
     // tarefa da Casa que é Chamado (triagem "Eu faço" semanal/mensal): fica na Rotina e vale como Chamado no jogo
     chamado: o.surpresa ? (o.a?.jogoTamanho || 'medio') : o.t?.noRadio ? (o.t.freq === 'mensal' ? 'grande' : 'medio') : null,
     urgente: !!o.atrasada
