@@ -243,7 +243,9 @@ export default {
     const linhasExtra = computed(() => [...compsDia.value.map((x) => ({ k: x.k, comp: x, h: x.hora || '', per: perDe(x.hora) })), ...passeiosComp.value.map((x) => ({ k: x.k, comp: x, h: x.hora || '', per: perDe(x.hora) }))]);
     const grupos = computed(() => ['manha', 'tarde', 'noite', 'dia'].filter((p) => per.value === 'tudo' || per.value === p).map((p) => {
       const cs = cartoes.value.filter((x) => x.per === p).sort((x, y) => (x.hora || '99').localeCompare(y.hora || '99') || !!x.a.casa - !!y.a.casa);
-      return { p, nome: NOME_PER[p], cs, extras: linhasExtra.value.filter((x) => x.per === p).sort((x, y) => x.h.localeCompare(y.h)), feitos: cs.filter((x) => x.ok).length };
+      const ex = linhasExtra.value.filter((x) => x.per === p).map((e) => ({ ...e, cor: R.corDe({ id: e.k }) }));
+      const linhas = [...cs.map((x) => ({ k: x.k, x, h: x.hora || '99' })), ...ex.map((e) => ({ k: e.k, e, h: e.h || '99' }))].sort((a, b) => a.h.localeCompare(b.h));
+      return { p, nome: NOME_PER[p], cs, linhas, extras: ex, feitos: cs.filter((x) => x.ok).length };
     }).filter((g) => g.cs.length || g.extras.length));
     const opc = ref(null); // cartão com as opções abertas
     const mais = ref(false); // v2.18.0: ⋯ Mais do dia (números, prioridades, Pós, planejar, grade, novo hábito, viagem)
@@ -296,14 +298,18 @@ export default {
       </div>
       <section v-for="g in grupos" :key="g.p" class="hb-grupo">
         <h2 class="hb-et"><span>{{ g.nome }}</span><small>{{ g.feitos }}/{{ g.cs.length }}</small></h2>
-        <div v-for="x in g.cs" :key="x.k" class="hb" :class="{ ok: x.ok, falhou: x.falhou, atrasada: x.atrasada && !x.ok, justo: x.justo }" :style="{ '--c': x.cor }">
-          <button class="hb-h" :aria-label="'Opções de ' + x.a.nome" @click="opc = x">{{ x.hora || '—' }}</button>
-          <button class="hb-info" :aria-label="'Opções de ' + x.a.nome" @click="opc = x"><b>{{ x.a.nome }}</b><small v-if="x.sub">{{ x.sub }}</small></button>
-          <button class="hb-bt" :aria-label="(x.meta ? 'Somar em ' : x.ok ? 'Desmarcar ' : 'Marcar ') + x.a.nome" @click="tocar(x)">
-            <b v-if="x.meta">{{ x.num }}<i>/{{ x.meta }}{{ x.un ? ' ' + x.un : '' }}</i></b><b v-else>{{ x.ok ? '✓' : x.justo ? '☂' : x.falhou ? '✕' : '' }}</b>
+        <template v-for="l in g.linhas" :key="l.k"><div v-if="l.x" class="hb" :class="{ cor: !!l.x.a.casa || l.x.k === 'passeio', ok: l.x.ok, falhou: l.x.falhou, atrasada: l.x.atrasada && !l.x.ok, justo: l.x.justo }" :style="{ '--c': l.x.cor }">
+          <button class="hb-h" :aria-label="'Opções de ' + l.x.a.nome" @click="opc = l.x">{{ l.x.hora || '—' }}</button>
+          <button class="hb-info" :aria-label="'Opções de ' + l.x.a.nome" @click="opc = l.x"><b>{{ l.x.a.nome }}</b><small v-if="l.x.sub">{{ l.x.sub }}</small></button>
+          <button class="hb-bt" :aria-label="(l.x.meta ? 'Somar em ' : l.x.ok ? 'Desmarcar ' : 'Marcar ') + l.x.a.nome" @click="tocar(l.x)">
+            <b v-if="l.x.meta">{{ l.x.num }}<i>/{{ l.x.meta }}{{ l.x.un ? ' ' + l.x.un : '' }}</i></b><b v-else>{{ l.x.ok ? '✓' : l.x.justo ? '☂' : l.x.falhou ? '✕' : '' }}</b>
           </button>
         </div>
-        <Item v-for="it in g.extras" :key="it.k" :it="it"></Item>
+        <div v-else class="hb" :class="{ cor: !!l.e.comp.lua, ok: l.e.comp.feito }" :style="{ '--c': l.e.cor }">
+          <span class="hb-h">{{ l.e.h || '—' }}</span>
+          <span class="hb-info"><b>{{ l.e.comp.titulo }}</b><small>{{ l.e.comp.pas ? l.e.comp.sub : l.e.comp.lua ? (l.e.comp.sub || 'Lua') + ' · não conta no %' : 'compromisso' + (l.e.comp.sub ? ' · ' + l.e.comp.sub : '') }}</small></span>
+          <button v-if="l.e.comp.podeFeito" class="hb-bt" :aria-label="(l.e.comp.feito ? 'Desmarcar ' : 'Marcar ') + l.e.comp.titulo" @click="feitoComp(l.e.comp)"><b>{{ l.e.comp.feito ? '✓' : '' }}</b></button>
+        </div></template>
       </section>
       <p v-if="cartoes.length" class="hb-dica">Botão: marca ou soma · nome: Lavinia fez, força maior, falhei, editar.</p>
     </div>

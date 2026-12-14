@@ -1614,3 +1614,8 @@ html body main.tela-rotina .hb-bt { min-width: 48px; min-height: 38px; height: 3
 html body main.tela-rotina .hb-bt b { font: 600 13px ui-monospace, monospace; min-height: 0; } .hb-bt b i { font-size: 12px; }
 html body main.tela-rotina .hb.ok .hb-bt { background: var(--c); border-color: var(--c); } html body main.tela-rotina .hb.ok .hb-bt b, .hb.ok .hb-bt b i { color: #1A140E; }
 .hb-dica { font-size: 11px; }
+/* v2.18.1: Lua e Casa com degradê leve na cor de cada item */
+html body main.tela-rotina .hb.cor { background: linear-gradient(90deg, color-mix(in srgb, var(--c) 20%, transparent), color-mix(in srgb, var(--c) 4%, transparent) 75%); border-color: color-mix(in srgb, var(--c) 22%, transparent); }
+html body main.tela-rotina .hb.cor .hb-h { color: color-mix(in srgb, var(--c) 75%, #ECE6DC); }
+html body main.tela-rotina .hb.cor.ok { background: linear-gradient(90deg, color-mix(in srgb, var(--c) 34%, transparent), color-mix(in srgb, var(--c) 8%, transparent) 80%); }
+span.hb-info { display: flex; flex-direction: column; flex: 1; min-width: 0; }
