@@ -1724,3 +1724,13 @@ html body main.tela-rotina .hb.falhou .hb-bt { border-color: #E8948A; color: #E8
 .fc2-ult b { font-size: 12px; } .fc2-ult small { font-size: 10px; color: #9A9184; } .fc2-ult .fc2-misterio { background: none; border: 1px dashed rgba(236, 230, 220, .15); } .fc2-misterio b { color: #9A9184; }
 .fc2-sonho0 small { font-size: 12px; color: #B3AA9C; }
 .fc { display: flex; flex-direction: column; gap: 16px; }
+/* v2.20.1: mapa de atributos com nota e faixa de cor */
+.fc2-mapa > div { display: grid; gap: 3px; align-items: center; }
+.fc2-mapa .cab small { font: 600 9px ui-monospace, monospace; color: #9A9184; text-align: center; white-space: nowrap; overflow: hidden; } .fc2-mapa .cab small.atual { color: #FFC27A; }
+.fc2-mapa b { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: #D8CFC2; min-width: 0; overflow: hidden; } .fc2-mapa b i { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+.fc2-mapa > div > span, .fc2-mapa em { height: 24px; border-radius: 5px; display: grid; place-items: center; font: 600 11px ui-monospace, monospace; font-style: normal; }
+.fc2-mapa > div > span.atual { box-shadow: inset 0 0 0 1px rgba(242, 162, 74, .7); }
+.q-f { background: rgba(232, 105, 92, .30); color: #F4B0A8; } .q-m { background: rgba(242, 193, 74, .26); color: #F6D894; } .q-b { background: rgba(143, 194, 122, .30); color: #BFE3B0; } .q-x { background: rgba(236, 230, 220, .05); color: #6E665C; }
+.fc2-leg2 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 11px; color: #9A9184; }
+.fc2-leg2 span { padding: 2px 6px; border-radius: 4px; font: 600 10px ui-monospace, monospace; } .fc2-leg2 span:not(:first-child) { margin-left: 6px; }
+.fc2-mapa .cab small { display: flex; flex-direction: column; line-height: 1.2; } .fc2-mapa .cab small i { font-style: normal; font-size: 8px; min-height: 10px; color: #B3AA9C; }

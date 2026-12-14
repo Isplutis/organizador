@@ -105,8 +105,14 @@ export default {
       const ini0 = jogo.value?.inicio || '';
       const col = per.map((p) => { const hs = hist.value.filter((h) => h.data >= p.ini && h.data <= p.fim); const v = hs.length ? hs.reduce((a, h) => a + h.moral, 0) / hs.length / 10 : null; return { ...p, v, txt: v == null ? '–' : virg(v), alt: v == null ? 2 : Math.max(2, Math.round(v * 8)), firme: v != null && v * 10 >= MORAL.firme }; });
       const ns = per.map((p) => (p.fim < ini0 ? null : notas(p.ini > ini0 ? p.ini : ini0, p.fim)));
-      const mapa = PILARES.map(([k, n]) => ({ n, cor: AREAS[k].cor, cel: ns.map((x) => { const a = x?.[k]; return a?.t ? a.f / a.t : null; }) }));
-      return { col, mapa, n: per.length };
+      // v2.20.1: cada quadradinho mostra a nota e tem a cor da faixa (fraco, médio, firme), como o score
+      const faixaCor = (v) => (v == null ? '' : v < 4 ? 'f' : v < 7 ? 'm' : 'b');
+      const mapa = PILARES.map(([k, n]) => { const vs = ns.map((x) => { const a = x?.[k]; return a?.t ? a.f / a.t * 10 : null; }), ok = vs.filter((v) => v != null);
+        const med = ok.length ? ok.reduce((a, v) => a + v, 0) / ok.length : null;
+        return { n, cor: AREAS[k].cor, cel: vs.map((v) => ({ v, txt: v == null ? '–' : Math.round(v), f: faixaCor(v) })), med: med == null ? '–' : virg(med), fm: faixaCor(med) }; });
+      const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+      const cab = col.map((c, i) => (histAba.value === 'sem' ? { t: c.ini.slice(8, 10), m: i === 0 || c.ini.slice(5, 7) !== col[i - 1].ini.slice(5, 7) ? MES[+c.ini.slice(5, 7) - 1] : '' } : { t: c.l, m: '' })); // semanas: dia + mês só quando muda
+      return { col, mapa, n: per.length, cab };
     });
     // registro: dias de jornada e recorde de dias firmes seguidos
     const diasJornada = computed(() => (jogo.value?.inicio ? Math.round((new Date(hoje + 'T12:00') - new Date(jogo.value.inicio + 'T12:00')) / 864e5) + 1 : 0));
@@ -193,8 +199,12 @@ export default {
         <span class="tj-et">{{ histAba === 'sem' ? 'SCORE DAS ÚLTIMAS 8 SEMANAS' : 'SCORE MÉDIO POR MÊS' }}</span>
         <div class="fc2-cols"><span v-for="(c, i) in historico.col" :key="i"><small>{{ c.txt }}</small><b :style="{ height: c.alt + 'px', background: i === historico.n - 1 ? '#F2A24A' : c.v == null ? 'rgba(236,230,220,.1)' : c.firme ? '#8FC27A' : 'rgba(242,193,74,.6)' }"></b><small>{{ c.l }}</small></span></div>
         <span class="tj-et">ATRIBUTOS POR {{ histAba === 'sem' ? 'SEMANA' : 'MÊS' }}</span>
-        <div class="fc2-mapa"><div v-for="m in historico.mapa" :key="m.n" :style="{ gridTemplateColumns: '66px repeat(' + historico.n + ', minmax(0, 1fr))' }"><small>{{ m.n }}</small><i v-for="(x, i) in m.cel" :key="i" :title="x == null ? 'sem dados' : virg(x * 10)" :style="{ background: x == null ? 'rgba(236,230,220,.05)' : 'color-mix(in srgb, ' + m.cor + ' ' + Math.round(12 + x * 85) + '%, transparent)' }"></i></div></div>
-        <small class="fc2-nota-p">Quanto mais forte a cor, maior a nota do atributo {{ histAba === 'sem' ? 'naquela semana' : 'naquele mês' }}. Cinza: sem dados.</small>
+        <div class="fc2-mapa" role="table" :aria-label="'Notas dos atributos por ' + (histAba === 'sem' ? 'semana' : 'mês')">
+          <div role="row" class="cab" :style="{ gridTemplateColumns: '64px repeat(' + historico.n + ', minmax(0, 1fr)) 34px' }"><span></span><small v-for="(l, i) in historico.cab" :key="i" role="columnheader" :class="{ atual: i === historico.n - 1 }"><i>{{ l.m }}</i>{{ l.t }}</small><small role="columnheader">média</small></div>
+          <div v-for="m in historico.mapa" :key="m.n" role="row" :style="{ gridTemplateColumns: '64px repeat(' + historico.n + ', minmax(0, 1fr)) 34px' }"><b role="rowheader"><i :style="{ background: m.cor }"></i>{{ m.n }}</b><span v-for="(x, i) in m.cel" :key="i" role="cell" :class="['q-' + (x.f || 'x'), { atual: i === historico.n - 1 }]">{{ x.txt }}</span><em role="cell" :class="'q-' + (m.fm || 'x')">{{ m.med }}</em></div>
+        </div>
+        <div class="fc2-leg2"><span class="q-f">0–3</span> fraco <span class="q-m">4–6</span> médio <span class="q-b">7–10</span> firme <span class="q-x">–</span> sem dados</div>
+        <small class="fc2-nota-p">Cada número é a nota do pilar {{ histAba === 'sem' ? 'naquela semana' : 'naquele mês' }}, de 0 a 10. Uma linha que fica vermelha ou amarela por várias {{ histAba === 'sem' ? 'semanas' : 'meses' }} é o pilar que você vem deixando de lado. A coluna da direita é a média.</small>
       </div>
     </section>
 
