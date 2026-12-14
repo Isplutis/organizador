@@ -53,6 +53,7 @@ const Item = {
 };
 
 export default {
+  emits: ['grade'],
   components: { Item, Modal },
   setup() {
     const r = inject('rot');
@@ -216,20 +217,20 @@ export default {
     const ofensivas = computed(() => { const m = {}; if (sel.value !== r.hoje.value) return m; for (const x of c.value.constancia(R.somaDias(r.hoje.value, -45))) m[x.id] = x.atual; return m; });
     const cartoes = computed(() => {
       const g = new Map();
-      for (const o of ocs.value) { if (ehTopo(o) || ehPasseio(o)) continue; const k = o.a.casa ? 'casa' : o.a.id; if (!g.has(k)) g.set(k, []); g.get(k).push(o); }
+      for (const o of ocs.value) { if (ehTopo(o) || ehPasseio(o)) continue; const k = o.a.id; /* v2.18.0: tarefas da Casa uma a uma */ if (!g.has(k)) g.set(k, []); g.get(k).push(o); }
       const l = [];
       for (const [k, os] of g) {
-        const a = k === 'casa' ? { id: 'casa', nome: 'Casa', casa: true } : os[0].a, cont = CONT[a.id];
+        const a = os[0].a, cont = CONT[a.id];
         const feitos = os.filter((o) => o.st === 'f' || o.st === 'o').length, justos = os.filter((o) => o.st === 'j').length, total = os.length - justos;
-        const pend = os.find((o) => !o.marca && o.st !== 'f' && o.st !== 'x'), hora = k === 'casa' ? '' : (pend?.hora || os[0].hora);
+        const pend = os.find((o) => !o.marca && o.st !== 'f' && o.st !== 'x'), hora = pend?.hora || os[0].hora;
         const ok = a.agua ? os[0].st === 'f' : total > 0 && feitos >= total;
         let num, meta = 0, un = '';
         if (a.agua) { num = fmtNum(litros.value); meta = fmtNum(cfgDia.value.meta); un = 'L'; }
         else if (cont && cont.meta > 1) { num = nCont(cont.k); meta = cont.meta; un = cont.un || ''; }
-        else if (total > 1 || k === 'casa') { num = feitos; meta = total; un = k === 'casa' ? 'tarefas' : ''; }
+        else if (total > 1) { num = feitos; meta = total; }
         const atrasada = ehHoje.value && !!pend?.hora && mins(pend.hora) < agoraMin.value;
         const outra = os.some((o) => o.st === 'o') && a.outraPessoa;
-        const sub = [hora ? (atrasada ? 'atrasada · era ' + hora : (a.modoHora === 'as' ? 'às ' : 'até ') + hora) : '', a.jogoArea ? AREA_N[a.jogoArea] : '', outra ? a.outraPessoa + ' fez' : '',
+        const sub = [atrasada ? 'atrasada' : '', a.casa ? 'casa' + (a.chamado ? ' · vale Chamado' : '') : '', a.jogoArea ? AREA_N[a.jogoArea] : '', outra ? a.outraPessoa + ' fez' : '',
           justos && !total ? '☂ força maior' : '', ofensivas.value[a.id] > 1 ? ofensivas.value[a.id] + ' dias seguidos' : ''].filter(Boolean).join(' · ');
         l.push({ k, a, os, cor: R.corDe(a), hora, per: perDe(hora), num, meta, un, ok, sub, atrasada, falhou: !ok && os.some((o) => o.st === 'n'), justo: !!justos && !total, cont });
       }
@@ -241,12 +242,12 @@ export default {
     // lembretes e compromissos (não contam no %) ficam como linhas no período do horário deles
     const linhasExtra = computed(() => [...compsDia.value.map((x) => ({ k: x.k, comp: x, h: x.hora || '', per: perDe(x.hora) })), ...passeiosComp.value.map((x) => ({ k: x.k, comp: x, h: x.hora || '', per: perDe(x.hora) }))]);
     const grupos = computed(() => ['manha', 'tarde', 'noite', 'dia'].filter((p) => per.value === 'tudo' || per.value === p).map((p) => {
-      const cs = cartoes.value.filter((x) => x.per === p).sort((x, y) => (x.hora || '99').localeCompare(y.hora || '99') || (x.k === 'casa') - (y.k === 'casa'));
+      const cs = cartoes.value.filter((x) => x.per === p).sort((x, y) => (x.hora || '99').localeCompare(y.hora || '99') || !!x.a.casa - !!y.a.casa);
       return { p, nome: NOME_PER[p], cs, extras: linhasExtra.value.filter((x) => x.per === p).sort((x, y) => x.h.localeCompare(y.h)), feitos: cs.filter((x) => x.ok).length };
     }).filter((g) => g.cs.length || g.extras.length));
     const opc = ref(null); // cartão com as opções abertas
+    const mais = ref(false); // v2.18.0: ⋯ Mais do dia (números, prioridades, Pós, planejar, grade, novo hábito, viagem)
     async function tocar(x) {
-      if (x.k === 'casa') return (opc.value = x);
       if (x.passeio) return irPasseio();
       if (!editavel.value) return avisar(sel.value > r.hoje.value ? 'Dia futuro: não dá para marcar' : 'Bloqueado para alteração');
       if (x.a.agua) { if (sel.value !== r.hoje.value) return irAgua(); await R.beber(500); return avisar('💧 +500 ml'); }
@@ -259,38 +260,27 @@ export default {
     }
     provide('rsCtx', { forca, forcaPasseio, motivoDe, irCasa: () => { location.hash = 'casa'; }, icone, r, sel, editavel, marcar, feitoComp, irPasseio, irAgua, litros, cfgDia, duoIdioma, fmtNum });
     const MOTIVOS = R.MOTIVOS_FORCA;
-    return { PERS, per, grupos, cartoes, tocar, opc, fm, confirmarForca, MOTIVOS, icone, semHoraTudo, semHoraSemCasa, posTopo, topo, casaSem, casaTot, casaFeitas, casaAberto, alternarCasa, irCasa: () => { location.hash = 'casa'; }, planoTxt, abrirPlano, abrirRevisao, noite, resolvidas, resAberto, prog, pProg, emTeste, tituloDia, linhaTempo, agoraTxt, ehHoje, menu, vazioTxt, semHora, comHora, feitoComp, irAgua, r, sel, dias, mudarSemana, ehSemanaAtual, pDia, pSemana, pMes, editavel, aviso, ocs, cfgDia, litros, semanais, soAgua,
+    return { mais, PERS, per, grupos, cartoes, tocar, opc, fm, confirmarForca, MOTIVOS, icone, semHoraTudo, semHoraSemCasa, posTopo, topo, casaSem, casaTot, casaFeitas, casaAberto, alternarCasa, irCasa: () => { location.hash = 'casa'; }, planoTxt, abrirPlano, abrirRevisao, noite, resolvidas, resAberto, prog, pProg, emTeste, tituloDia, linhaTempo, agoraTxt, ehHoje, menu, vazioTxt, semHora, comHora, feitoComp, irAgua, r, sel, dias, mudarSemana, ehSemanaAtual, pDia, pSemana, pMes, editavel, aviso, ocs, cfgDia, litros, semanais, soAgua,
       irEstudos: () => { sessionStorage.setItem('estudosAba', 'pos'); location.hash = 'estudos'; }, duoIdioma, hm, marcar, sugerir, viagem, podeViagem, fmtData, fmtHora: R.fmtHora, fmtNum, R };
   },
   template: `
   <div class="rs">
     <div class="rs-topo">
-      <div class="nav-semana">
-        <button class="btn-mini" @click="mudarSemana(-1)" aria-label="Semana anterior">‹</button>
-        <div class="faixa-dias rs-faixa">
-          <button v-for="d in dias" :key="d.s" class="dia rs-dia" :class="{ sel: d.s===sel, fut: d.fut, hoje: d.hoje }" @click="sel=d.s" :aria-label="d.sg + ' ' + d.num">
-            <small>{{ d.sg }}</small>
-            <span class="mini-anel" :class="{ vazio: d.fut || d.vazio, teste: d.teste }" :style="{ '--p': d.p }"><b>{{ d.viagem ? '✈' : d.num }}</b></span>
-          </button>
+      <div class="rs-fx">
+        <div class="rs-fx-l">
+          <div class="anel rs-fx-anel" :style="{ '--p': pProg }"><div><b class="num">{{ prog.t ? pProg + '%' : '–' }}</b></div></div>
+          <div class="rs-fx-t"><b>{{ tituloDia }}</b><small>{{ prog.t ? prog.f + ' de ' + prog.t : 'sem atividades' }}<template v-if="!emTeste"> · semana {{ pSemana }} · mês {{ pMes }}</template></small></div>
+          <button class="rs-fx-mais" aria-label="Mais do dia: números, prioridades, Pós, planejar" @click="mais = true">⋯</button>
         </div>
-        <button class="btn-mini" @click="mudarSemana(1)" :disabled="ehSemanaAtual" aria-label="Próxima semana">›</button>
-      </div>
-
-      <div class="rs-cab">
-        <div class="anel rs-anel" :style="{ '--p': pProg }"><div><b class="num">{{ prog.t ? pProg + '%' : '–' }}</b><small>do dia</small></div></div>
-        <div class="pilha-p cresce">
-          <b class="rs-titdia">{{ tituloDia }}</b>
-          <button v-if="planoTxt" class="rs-plano" @click="abrirPlano"><span v-if="planoTxt.vazio" v-html="icone('sol', 16)"></span>{{ planoTxt.vazio ? ' Planejar o dia' : planoTxt.txt }}</button>
-          <button v-if="noite" class="rs-plano rs-noite" @click="abrirRevisao">🌙 Revisão da noite</button>
-          <span class="suave">{{ prog.t ? prog.f + ' de ' + prog.t + ' feitas' : 'sem atividades' }}</span>
-          <span class="rs-per"><span>Semana <b class="num">{{ emTeste ? '—' : pSemana }}</b></span><span>Mês <b class="num">{{ emTeste ? '—' : pMes }}</b></span><small class="suave">{{ sel >= r.hoje.value ? 'até ontem' : '' }}</small></span>
-        </div>
-        <div v-if="podeViagem" class="rs-menu">
-          <button class="btn-icone" aria-label="Mais opções" :aria-expanded="menu" @click="menu=!menu">⋯</button>
-          <div v-if="menu" class="rs-menu-lista" @click="menu=false">
-            <button v-if="viagem && podeViagem" @click="r.abrirViagem(viagem)">✈ Editar viagem</button>
-            <button v-else-if="podeViagem" @click="r.abrirViagem({ inicio: sel })">✈ Marcar viagem</button>
+        <div class="nav-semana">
+          <button class="btn-mini" @click="mudarSemana(-1)" aria-label="Semana anterior">‹</button>
+          <div class="faixa-dias rs-faixa">
+            <button v-for="d in dias" :key="d.s" class="dia rs-dia" :class="{ sel: d.s===sel, fut: d.fut, hoje: d.hoje }" @click="sel=d.s" :aria-label="d.sg + ' ' + d.num">
+              <small>{{ d.sg }}</small>
+              <span class="mini-anel" :class="{ vazio: d.fut || d.vazio, teste: d.teste }" :style="{ '--p': d.p }"><b>{{ d.viagem ? '✈' : d.num }}</b></span>
+            </button>
           </div>
+          <button class="btn-mini" @click="mudarSemana(1)" :disabled="ehSemanaAtual" aria-label="Próxima semana">›</button>
         </div>
       </div>
       <p v-if="aviso" class="dica" :class="{ alerta: !editavel && !emTeste }">{{ aviso }}</p>
@@ -301,28 +291,21 @@ export default {
       <div v-if="soAgua && editavel" class="cartao-vazio"><p>Nenhuma atividade cadastrada ainda.</p><button class="btn" @click="r.editar()">+ Criar do zero</button></div>
       <p v-if="vazioTxt" class="vazio">{{ vazioTxt }}</p>
 
-      <div v-if="posTopo || topo.length" class="rs-topo-fixo"><div class="rs-et c-lil">Não esqueça</div>
-        <div v-if="posTopo" class="linha rs-linha rs-pos-topo">
-          <button class="linha-info" @click="irEstudos"><strong>{{ posTopo.a.nome }}</strong><span class="suave">hoje ainda não · {{ posTopo.feitos }} de {{ posTopo.meta }} dias na semana</span></button>
-          <button class="btn primario" @click="irEstudos">Estudar</button>
-        </div>
-        <Item v-for="it in topo" :key="it.k" :it="it"></Item></div>
       <div v-if="cartoes.length" class="hb-chips" role="tablist" aria-label="Período do dia">
         <button v-for="[k, n] in PERS" :key="k" role="tab" :aria-selected="per === k" :class="{ on: per === k }" @click="per = k">{{ n }}</button>
       </div>
       <section v-for="g in grupos" :key="g.p" class="hb-grupo">
         <h2 class="hb-et"><span>{{ g.nome }}</span><small>{{ g.feitos }}/{{ g.cs.length }}</small></h2>
         <div v-for="x in g.cs" :key="x.k" class="hb" :class="{ ok: x.ok, falhou: x.falhou, atrasada: x.atrasada && !x.ok, justo: x.justo }" :style="{ '--c': x.cor }">
-          <button class="hb-ic" :aria-label="'Opções de ' + x.a.nome" @click="opc = x"><span v-if="x.a.casa">⌂</span><span v-else>{{ x.a.nome.charAt(0) }}</span></button>
-          <button class="hb-info" :aria-label="'Opções de ' + x.a.nome" @click="opc = x"><b>{{ x.a.nome }}</b><small>{{ x.sub || 'toque no botão para marcar' }}</small></button>
+          <button class="hb-h" :aria-label="'Opções de ' + x.a.nome" @click="opc = x">{{ x.hora || '—' }}</button>
+          <button class="hb-info" :aria-label="'Opções de ' + x.a.nome" @click="opc = x"><b>{{ x.a.nome }}</b><small v-if="x.sub">{{ x.sub }}</small></button>
           <button class="hb-bt" :aria-label="(x.meta ? 'Somar em ' : x.ok ? 'Desmarcar ' : 'Marcar ') + x.a.nome" @click="tocar(x)">
-            <b v-if="x.meta">{{ x.num }}<i>/{{ x.meta }}</i></b><b v-else>{{ x.ok ? '✓' : x.justo ? '☂' : x.falhou ? '✕' : '' }}</b>
-            <small>{{ x.meta ? x.un : x.ok ? 'feito' : x.falhou ? 'falhou' : 'marcar' }}</small>
+            <b v-if="x.meta">{{ x.num }}<i>/{{ x.meta }}{{ x.un ? ' ' + x.un : '' }}</i></b><b v-else>{{ x.ok ? '✓' : x.justo ? '☂' : x.falhou ? '✕' : '' }}</b>
           </button>
         </div>
         <Item v-for="it in g.extras" :key="it.k" :it="it"></Item>
       </section>
-      <p v-if="cartoes.length" class="hb-dica">Toque no botão para marcar ou somar · toque no nome para Lavinia fez, força maior, falhei ou editar.</p>
+      <p v-if="cartoes.length" class="hb-dica">Botão: marca ou soma · nome: Lavinia fez, força maior, falhei, editar.</p>
     </div>
 
     <div class="rs-dir">
@@ -349,6 +332,23 @@ export default {
         <div v-for="o in cartoes.find((y) => y.k === opc.k)?.os || []" :key="o.id" class="hb-op"><span class="num">{{ o.hora || (opc.k === 'casa' ? '' : 'dia') }}</span><Item :it="{ k: o.id, o, h: o.hora }"></Item></div>
       </template>
       <div class="acoes"><button v-if="!opc.a.casa && !opc.passeio && opc.a.id" class="btn" @click="r.editar(opc.a); opc = null">Editar hábito</button><span class="espaco"></span><button class="btn primario" @click="opc = null">Pronto</button></div>
+    </Modal>
+    <Modal v-if="mais" titulo="Mais do dia" @fechar="mais = false">
+      <slot name="mais"></slot>
+      <div v-if="posTopo" class="linha rs-linha rs-pos-topo">
+        <button class="linha-info" @click="irEstudos"><strong>{{ posTopo.a.nome }}</strong><span class="suave">hoje ainda não · {{ posTopo.feitos }} de {{ posTopo.meta }} dias na semana</span></button>
+        <button class="btn primario" @click="irEstudos">Estudar</button>
+      </div>
+      <Item v-for="it in topo" :key="it.k" :it="it"></Item>
+      <div class="rs-mais-bts">
+        <button v-if="planoTxt" class="btn" @click="mais = false; abrirPlano()">{{ planoTxt.vazio ? '☼ Planejar o dia' : '☼ ' + planoTxt.txt }}</button>
+        <button v-if="noite" class="btn" @click="mais = false; abrirRevisao()">🌙 Revisão da noite</button>
+        <button class="btn" @click="mais = false; $emit('grade')">Grade por hora</button>
+        <button class="btn" @click="mais = false; r.editar()">+ Novo hábito</button>
+        <button v-if="viagem && podeViagem" class="btn" @click="mais = false; r.abrirViagem(viagem)">✈ Editar viagem</button>
+        <button v-else-if="podeViagem" class="btn" @click="mais = false; r.abrirViagem({ inicio: sel })">✈ Marcar viagem</button>
+      </div>
+      <div class="acoes"><span class="espaco"></span><button class="btn primario" @click="mais = false">Pronto</button></div>
     </Modal>
     <Modal v-if="fm" titulo="Não deu por força maior" @fechar="fm = null">
       <p class="dica">{{ fm.passeio ? 'Passeio da Lua' : fm.o.a.nome }}: não conta como falha nem entra no % do dia (também não dá XP).</p>

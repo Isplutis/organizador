@@ -70,7 +70,7 @@ export default {
       <button class="btn-engr rot-aj-btn" @click="abrirAjustes(true)" aria-label="Ajustes da Rotina"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="7" cy="18" r="2"/></svg><span v-if="alerta" class="dot-aviso"></span></button>
     </div>
     <component v-if="calc" :is="comp[aba]"></component>
-    <button v-if="aba !== 'diario'" class="fab" @click="editar()" aria-label="Nova atividade">+</button>
+    <button v-if="aba !== 'diario' && aba !== 'semana'" class="fab" @click="editar()" aria-label="Nova atividade">+</button>
     <Viagem v-if="viagem" :viagem="viagem" @fechar="viagem=null"></Viagem>
   </section>`
 };

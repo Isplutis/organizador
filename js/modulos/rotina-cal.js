@@ -78,6 +78,7 @@ export const RotGrade = {
 // Dia = Lista (To-Do de sempre) ou Grade
 // ---------- Agora e números do dia (Fase 6) ----------
 export const RotAgora = {
+  props: { compacto: Boolean }, // v2.18.0: no ⋯ Mais do dia mostra só os 3 números
   setup() {
     const r = inject('rot');
     const { estado: EJ, jogo } = jogoVivo(r.calc);
@@ -104,10 +105,10 @@ export const RotAgora = {
   template: `
   <div class="ra">
     <div class="ra-nums"><div><b>{{ feitos }} de {{ bl.length }}</b><small>missões feitas</small></div><div><b :class="nums.moral == null ? '' : nums.moral >= 70 ? 'ok' : nums.moral >= 45 ? 'alerta' : 'neg'">{{ nums.moral ?? '–' }}</b><small>{{ nums.jornada ? 'moral prevista' : 'moral (jornada não começou)' }}</small></div><div><b>{{ nums.firmes }}</b><small>dias firmes seguidos</small></div></div>
-    <section v-if="agora" class="ra-agora" :class="{ atras: agora.atrasada }"><span class="tj-et">{{ agora.atrasada ? 'ATRASADA' : 'AGORA' }}</span>
+    <section v-if="agora && !compacto" class="ra-agora" :class="{ atras: agora.atrasada }"><span class="tj-et">{{ agora.atrasada ? 'ATRASADA' : 'AGORA' }}</span>
       <b>{{ agora.nome }}</b><small>{{ agora.real !== agora.nome ? agora.real + ' · ' : '' }}{{ agora.hora ? agora.hora + ' · ' : '' }}{{ agora.quando }}</small>
       <div class="ra-bts"><button class="tj-btn" @click="cumprir(agora)">✓ Cumprir</button><button v-if="agora.foco" class="tj-btn2" @click="estudar">▶ Sessão de estudo</button></div></section>
-    <section v-else-if="bl.length" class="ra-agora feito"><span class="tj-et">TURNO COMPLETO</span><b>Tudo cumprido hoje.</b></section>
+    <section v-else-if="bl.length && !compacto" class="ra-agora feito"><span class="tj-et">TURNO COMPLETO</span><b>Tudo cumprido hoje.</b></section>
   </div>`
 };
 
@@ -126,10 +127,10 @@ export const RotDia = {
     async function salvarPr() { const p = planos.value?.[r.hoje.value] || {}; const { chave, ...resto } = p; await DS.salvarPlano(r.hoje.value, { ...resto, prioridades: pr.v }); pr.aberto = false; avisar(pr.v.length === 3 ? '★ 3 prioridades escolhidas' : 'Prioridades salvas'); }
     return { modo, ir, prio, pr, abrirPr, ocs, feitasPr, salvarPr };
   },
-  template: `<div class="pilha"><RotAgora></RotAgora>
-    <button class="rc-prio" @click="abrirPr"><span>★ 3 prioridades de hoje</span><b>{{ prio.length ? feitasPr + ' de ' + prio.length + ' feitas' : 'escolher' }}</b></button>
-    <div class="seg-visao rc-modo"><button :class="{ ativo: modo === 'lista' }" @click="ir('lista')">Lista</button><button :class="{ ativo: modo === 'grade' }" @click="ir('grade')">Grade por hora</button></div>
-    <Semana v-if="modo === 'lista'"></Semana><RotGrade v-else></RotGrade>
+  template: `<div class="pilha">
+    <Semana v-if="modo === 'lista'" @grade="ir('grade')"><template #mais><RotAgora compacto></RotAgora>
+      <button class="rc-prio" @click="abrirPr"><span>★ 3 prioridades de hoje</span><b>{{ prio.length ? feitasPr + ' de ' + prio.length + ' feitas' : 'escolher' }}</b></button></template></Semana>
+    <template v-else><button class="btn-voltar" @click="ir('lista')">‹ Lista do dia</button><RotGrade></RotGrade></template>
     <Modal v-if="pr.aberto" titulo="★ 3 prioridades de hoje" @fechar="pr.aberto=false"><Prioridades :ocs="ocs" v-model="pr.v"></Prioridades>
       <div class="acoes"><span class="espaco"></span><button class="btn" @click="pr.aberto=false">Cancelar</button><button class="btn primario" @click="salvarPr">Salvar</button></div></Modal></div>`
 };

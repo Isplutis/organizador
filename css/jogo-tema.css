@@ -1594,3 +1594,23 @@ html body main.tela-rotina .rs-topo .rs-cab { background: linear-gradient(90deg,
 .m3d-gav-cab { padding-inline: 44px; }
 .m3d-gav-seta { position: absolute; top: 26px; left: 6px; z-index: 1; width: 34px; height: 44px; border: 0; background: none; color: #FFC27A; font-size: 28px; line-height: 1; cursor: pointer; }
 .m3d-gav-seta.dir { left: auto; right: 6px; } .m3d-gav-seta:disabled { opacity: .2; cursor: default; }
+
+/* ---------- Rotina › Dia enxuto (v2.18.0): faixa única no topo, linhas finas com o horário na frente ---------- */
+html body main.tela-rotina .rs-fx { display: flex; flex-direction: column; gap: 8px; padding: 10px 10px 8px 12px; border-radius: 16px; background: rgba(236, 230, 220, .04); border: 1px solid rgba(236, 230, 220, .08); }
+.rs-fx-l { display: flex; align-items: center; gap: 12px; }
+html body main.tela-rotina .rs-fx-anel { width: 52px; height: 52px; background: conic-gradient(#F2A24A calc(var(--p) * 1%), rgba(236, 230, 220, .12) 0); }
+html body main.tela-rotina .rs-fx-anel > div { width: 42px; height: 42px; background: #15171B; } .rs-fx-anel b { font: 600 12px ui-monospace, monospace !important; }
+.rs-fx-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .rs-fx-t b { font-size: 15px; } .rs-fx-t small { font-size: 12px; color: #B3AA9C; }
+.rs-fx-mais { width: 44px; height: 44px; flex: none; border-radius: 12px; border: 1px solid rgba(236, 230, 220, .14); background: rgba(236, 230, 220, .04); color: #ECE6DC; font-size: 18px; cursor: pointer; }
+.rs-mais-bts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .rs-mais-bts .btn { min-height: 44px; }
+.hb-grupo { gap: 5px; margin-top: 8px; }
+html body main.tela-rotina .hb { min-height: 48px; gap: 10px; padding: 5px 6px 5px 4px; border-radius: 14px; border-color: rgba(236, 230, 220, .07); background: rgba(236, 230, 220, .035); }
+html body main.tela-rotina .hb.ok { border-color: color-mix(in srgb, var(--c) 35%, transparent); background: color-mix(in srgb, var(--c) 9%, transparent); }
+.hb-h { width: 48px; min-height: 40px; flex: none; border: 0; background: none; padding: 0 0 0 6px; text-align: left; font: 600 12px ui-monospace, monospace; color: #9A9184; cursor: pointer; }
+.hb.ok .hb-h { color: var(--c); } .hb.atrasada:not(.ok) .hb-h { color: #E8948A; }
+html body main.tela-rotina .hb-info { padding: 2px 0; gap: 1px; } .hb-info b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .hb-info small { font-size: 11px; color: #9A9184; }
+.hb.atrasada:not(.ok) .hb-info small { color: #E8948A; }
+html body main.tela-rotina .hb-bt { min-width: 48px; min-height: 38px; height: 38px; padding: 0 8px; border-radius: 11px; border-color: rgba(236, 230, 220, .2); background: none; }
+html body main.tela-rotina .hb-bt b { font: 600 13px ui-monospace, monospace; min-height: 0; } .hb-bt b i { font-size: 12px; }
+html body main.tela-rotina .hb.ok .hb-bt { background: var(--c); border-color: var(--c); } html body main.tela-rotina .hb.ok .hb-bt b, .hb.ok .hb-bt b i { color: #1A140E; }
+.hb-dica { font-size: 11px; }

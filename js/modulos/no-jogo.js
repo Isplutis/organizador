@@ -111,7 +111,7 @@ T.lua = [
 export default {
   props: { area: { type: String, required: true } },
   data() { let a = false; try { a = localStorage.getItem('njAberto-' + this.area) === '1'; } catch { /* */ } return { aberto: a }; },
-  computed: { itens() { return T[this.area] || null; } },
+  computed: { itens() { return this.area === 'rotina' ? null : T[this.area] || null; } }, // v2.18.0: a Rotina ficou enxuta, sem este cartão
   methods: { alternar() { this.aberto = !this.aberto; try { localStorage.setItem('njAberto-' + this.area, this.aberto ? '1' : '0'); } catch { /* */ } } },
   template: `
   <section v-if="itens" class="nj" :class="{ fechado: !aberto }" aria-label="O que isso desbloqueia no jogo">
