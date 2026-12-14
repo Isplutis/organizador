@@ -1,7 +1,7 @@
 // Finanças > Hoje (parte de baixo), no visual do jogo (Fase 9): Cofre do Posto (contas), cartões, balanço, vencimentos, projeção e lançamentos.
 import { computed, inject } from '../../lib/vue.esm-browser.prod.js';
 import { avisar } from '../ui.js';
-import { pd, hojeStr } from '../servicos/rotina-servico.js';
+import { hojeStr } from '../servicos/rotina-servico.js';
 import * as F from '../servicos/fin-servico.js';
 
 export default {

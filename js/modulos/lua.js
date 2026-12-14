@@ -1,6 +1,6 @@
 // Seção da Lua (pet · "Canil da Farejadora"): Hoje | Saúde | Rotina | Vet | Perfil (SOS sem senha, perfil, documentos e marcos, PDF, passeios e refeições).
 import { AjCab, salvo } from './aj-ui.js';
-import { ref, reactive, computed, provide, watch, onMounted, onUnmounted, Teleport, nextTick } from '../../lib/vue.esm-browser.prod.js';
+import { ref, reactive, computed, provide, watch, onMounted, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo, fmtNum, lerNumero } from '../db.js';
 import { avisar, Modal, confirmar } from '../ui.js';
 import * as L from '../servicos/lua-servico.js';

@@ -17,7 +17,6 @@ import { ROTINA_2027 } from './lore.js';
 import { desafiosResolvidos, niveisMaquina } from './desafios-servico.js';
 import * as LU from '../servicos/lua-servico.js';
 import { bonusViagens } from '../servicos/viagens-servico.js';
-import { bonusFrentes, horasImersaoAno } from '../servicos/frentes-servico.js';
 import { bonusTrabalho } from '../servicos/trabalho-servico.js';
 import { bonusCompras } from '../servicos/compras-jogo.js';
 import { bonusSemana, juntarNosDias, eventoEm, eventoDaSemana, domingoDe, progressoExpedicao, desafioDaSemana, xpPorPilar, statusPrioridades, EVENTOS, DICAS_PILAR } from './semana-servico.js';
@@ -83,8 +82,8 @@ export function jogoVivo(calcExterno = null) {
   const calc = calcExterno || calcProprio(hoje);
   const habitos = vivo(async () => (await db.dHabitos.toArray()).filter((h) => !h.excluido), []);
   const recaidas = vivo(() => db.dRecaidas.toArray(), []);
-  const diarioDias = vivo(async () => (await db.diario.toCollection().primaryKeys()).filter(Boolean), []); // só as datas (o conteúdo é cifrado)
-  const eNotas = vivo(async () => (await db.eNotas.toArray()).filter((n) => !n.excluido), []), eDesafio = vivo(() => db.eDesafio.toArray(), []), xTreinos = vivo(() => db.xTreinos.toArray(), []); // Estudos: só datas e contagens
+  // v2.21.0: o caderno saiu; cada aula concluída (Pós e Cursos) faz o papel da página (XP, baú a cada 10 e fragmento do Farol)
+  const aulasC = vivo(async () => (await db.aulas.toArray()).filter((a) => a.concluida && !a.excluido && a.concluidaEm).map((a) => ({ id: a.id, data: a.concluidaEm })), []), eDesafio = vivo(() => db.eDesafio.toArray(), []); // Estudos: só datas e contagens
   // Saúde e Treino (Fase 7): só datas e marcos; o conteúdo cifrado não é lido
   const sMiss = vivo(() => db.sMissoes.toArray(), []), sCons = vivo(() => db.sConsultas.toArray(), []), sExa = vivo(() => db.sExames.toArray(), []), sPeso = vivo(() => db.sPeso.toArray(), []),
     sMed = vivo(() => db.sMedidas.toArray(), []), sFot = vivo(async () => (await db.sFotos.toArray()).map((f) => ({ id: f.id, data: f.data, mes: f.mes, excluido: f.excluido })), []), tTre = vivo(() => db.tTreinos.toArray(), []),
@@ -93,7 +92,7 @@ export function jogoVivo(calcExterno = null) {
   const datasEsp = vivo(async () => (await db.meta.get('datasEspeciais'))?.lista || [], []); // datas especiais (v2.1) // 3 prioridades do dia (Bom dia)
   const cItens = vivo(() => db.itens.toArray(), []), cMovs = vivo(() => db.movimentos.toArray(), []), compJogo = vivo(() => db.meta.get('compJogo'), null); // Compras (Fase 12)
   const wTar = vivo(() => db.wTarefas.toArray(), []), wPla = vivo(() => db.wPlanos.toArray(), []), wHor = vivo(() => db.wHoras.toArray(), []), wRev = vivo(() => db.wRevisao.toArray(), []); // Trabalho (Fase 11)
-  const lIme = vivo(() => db.lImersao.toArray(), []), aleMarcos = vivo(async () => (await db.meta.get('aleMarcos'))?.marcos || {}, {}), xPart = vivo(() => db.xPartidas.toArray(), []), ccCache = vivo(() => db.meta.get('chesscomCache'), null); // Alemão e Xadrez (Fase 10)
+  const xPart = vivo(() => db.xPartidas.toArray(), []), ccCache = vivo(() => db.meta.get('chesscomCache'), null); // Xadrez: rating do Chess.com (troféus)
   const vPai = vivo(() => db.vPaises.toArray(), []), vVia = vivo(() => db.vViagens.toArray(), []); // Viagens (Fase 8)
   const hobDes = vivo(async () => (await db.meta.get('hobDesafios'))?.lista || [], []);
   const finJogo = vivo(() => db.meta.get('finJogo'), null); // dias/meses dentro do "posso gastar" (sem valores)
@@ -102,9 +101,9 @@ export function jogoVivo(calcExterno = null) {
     const j = jogo.value;
     if (!j?.inicio || !calc.value) return null;
     try {
-      const dias = diasDoJogo(calc.value, { inicio: j.inicio, hoje, descansos: new Set(j.descansos || []), bonus: juntarBonus(bonusFinancas(lancDatas.value, finJogo.value), marcosDetox(habitos.value, recaidas.value, hoje), bonusEstudos(eNotas.value, eDesafio.value, hoje, xTreinos.value), bonusSaude({ missoes: sMiss.value, consultas: sCons.value, exames: sExa.value, pesos: sPeso.value, medidas: sMed.value, fotos: sFot.value }, hoje), bonusTreino(tTre.value, hoje), bonusViagens({ paises: vPai.value, viagens: vVia.value }, j.inicio, hoje), bonusFrentes({ imersao: lIme.value, marcos: aleMarcos.value, treinos: xTreinos.value }, j.inicio, hoje), bonusTrabalho({ tarefas: wTar.value, planos: wPla.value, horas: wHor.value, revisoes: wRev.value }, j.inicio, hoje), bonusCompras({ itens: cItens.value, movimentos: cMovs.value, compJogo: compJogo.value }, j.inicio, hoje), LU.bonusLua({ regs: luaRegs.value, planos: luaPlanos.value }, j.inicio, hoje), Object.fromEntries(diarioDias.value.filter((d) => d < hoje).map((d) => [d, [{ id: 'diario|' + d, area: 'disciplina', xp: 5, rec: 2 }]]))), radios: radios.value, chamados: chamados.value.filter((c) => !c.excluido), registros: registros.value, metas: metas.value, leituras: leituras.value,
+      const dias = diasDoJogo(calc.value, { inicio: j.inicio, hoje, descansos: new Set(j.descansos || []), bonus: juntarBonus(bonusFinancas(lancDatas.value, finJogo.value), marcosDetox(habitos.value, recaidas.value, hoje), bonusEstudos(aulasC.value, eDesafio.value, hoje), bonusSaude({ missoes: sMiss.value, consultas: sCons.value, exames: sExa.value, pesos: sPeso.value, medidas: sMed.value, fotos: sFot.value }, hoje), bonusTreino(tTre.value, hoje), bonusViagens({ paises: vPai.value, viagens: vVia.value }, j.inicio, hoje), bonusTrabalho({ tarefas: wTar.value, planos: wPla.value, horas: wHor.value, revisoes: wRev.value }, j.inicio, hoje), bonusCompras({ itens: cItens.value, movimentos: cMovs.value, compJogo: compJogo.value }, j.inicio, hoje), LU.bonusLua({ regs: luaRegs.value, planos: luaPlanos.value }, j.inicio, hoje)), radios: radios.value, chamados: chamados.value.filter((c) => !c.excluido), registros: registros.value, metas: metas.value, leituras: leituras.value,
         luaDia: (d) => LU.itensRotina(d, { regs: luaRegs.value, planos: luaPlanos.value, cfg: luaCfg.value, hoje }) });
-      const ctxSemana = { dias, aguaDias: new Set(aguaDias.value), diarioDias: new Set(diarioDias.value), listas: compJogo.value?.listas || {}, planos: diaPlanos.value,
+      const ctxSemana = { dias, aguaDias: new Set(aguaDias.value), listas: compJogo.value?.listas || {}, planos: diaPlanos.value,
         posMin: (d) => sessoesPos.value.filter((x) => x.data === d).reduce((a, x) => a + (+x.minutos || 0), 0),
         focoTrab: wHor.value.filter((h) => !h.excluido && h.origem === 'foco').reduce((m, h) => { m[h.data] = (m[h.data] || 0) + 1; return m; }, {}) };
       juntarNosDias(dias, bonusSemana(dias, ctxSemana, hoje)); ultimoCtx = ctxSemana;
@@ -125,9 +124,9 @@ export function jogoVivo(calcExterno = null) {
     const E = base.value, ini = jogo.value?.inicio; if (!E || !ini) return [];
     const L = avaliarConquistas({ E, inicio: ini, hoje, registros: registros.value, chamados: chamados.value, radios: radios.value, lancDatas: lancDatas.value.filter((l) => !l.excluido).map((l) => l.data),
       sessoesPos: sessoesPos.value, posSemanas: posSemanas.value, posConcluida: posConcluida.value, leituras: leituras.value, luaRegs: luaRegs.value, metas: metas.value, duoDias: duoDias.value, aguaDias: aguaDias.value, desafios: desafiosResolvidos(registros.value),
-      detoxRecorde: Math.max(0, ...habitos.value.map((h) => estadoHabito(h, recaidas.value, hoje).recorde)), diarioDias: diarioDias.value,
-      cadernoDatas: eNotas.value.map((n) => n.data), hobDesafios: hobDes.value, treinos: tTre.value, missoesSaude: sMiss.value, semanasPeso: semanasPeso(sPeso.value, hoje), desafioRecorde: recordeSeq(diasDesafio(eDesafio.value)),
-      viagens: vVia.value, paises: vPai.value, vocabMarcos: aleMarcos.value, horasImersao: horasImersaoAno(lIme.value, hoje.slice(0, 4)),
+      detoxRecorde: Math.max(0, ...habitos.value.map((h) => estadoHabito(h, recaidas.value, hoje).recorde)),
+      aulasDatas: aulasC.value.map((a) => a.data), hobDesafios: hobDes.value, treinos: tTre.value, missoesSaude: sMiss.value, semanasPeso: semanasPeso(sPeso.value, hoje), desafioRecorde: recordeSeq(diasDesafio(eDesafio.value)),
+      viagens: vVia.value, paises: vPai.value,
       ratingMax: Math.max(0, ...xPart.value.filter((p) => !p.excluido && p.meuRating).map((p) => +p.meuRating), ...['rapida', 'blitz', 'bullet'].map((k) => +(ccCache.value?.[k] || 0))), luaGuardiao: LU.mesesGuardiao(luaRegs.value, luaPlanos.value, hoje).map(LU.dataGuardiao) });
     const sv = salvas.value === 'carregando' ? null : salvas.value;
     const g = sv?.inicio === ini ? sv.lista || {} : {};

@@ -19,7 +19,6 @@ export default {
     const selId = ref(sessionStorage.getItem('finCartao') || '');
     const k = computed(() => cartoes.value.find((x) => x.id === selId.value) || cartoes.value[0] || null);
     const escolher = (id) => { selId.value = id; sessionStorage.setItem('finCartao', id); fatSel.value = ''; };
-    const ini = computed(() => D.inicio.value?.data || '0000');
     // lançamentos e pagamentos do cartão, agrupados por fatura
     const faturas = computed(() => {
       if (!k.value) return {};

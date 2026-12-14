@@ -1,13 +1,10 @@
-// Diário › Detox (hábitos a abandonar, tempo de tela, ano em grade) e Diário › Ocorrências (cifradas).
+// Detox: hábitos a abandonar, tempo de tela e o ano em grade (área própria desde a v2.21.0; o Diário saiu).
 import { ref, computed, reactive, onMounted } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
 import { Modal, avisar, confirmar } from '../ui.js';
 import * as X from '../servicos/detox-servico.js';
-import * as D from '../servicos/diario-servico.js';
-import * as C from '../servicos/cripto-servico.js';
 import { hojeStr, somaDias } from '../servicos/rotina-servico.js';
 import { lerDuracao, hm } from '../servicos/estudos-servico.js';
-import { Cadeado } from './diario-form.js';
 
 const hmTxt = (m) => (m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? String(m % 60).padStart(2, '0') : '') : m + ' min');
 
@@ -54,7 +51,7 @@ export const Detox = {
         <div><small>CELULAR</small><b>{{ telaHoje ? hmTxt(telaHoje.celular) : '–' }}</b><small v-if="telaHoje" :class="telaHoje.celular > META.celular ? 'neg' : 'ok'">meta {{ hmTxt(META.celular) }}{{ telaHoje.celular > META.celular ? ' · passou ' + hmTxt(telaHoje.celular - META.celular) : ' · ok' }}</small></div>
         <div><small>REDES SOCIAIS</small><b>{{ telaHoje ? hmTxt(telaHoje.redes) : '–' }}</b><small v-if="telaHoje" :class="telaHoje.redes > META.redes ? 'neg' : 'ok'">meta {{ hmTxt(META.redes) }}{{ telaHoje.redes > META.redes ? ' · passou ' + hmTxt(telaHoje.redes - META.redes) : ' · ok' }}</small></div>
       </div>
-      <small>O app não lê o celular sozinho: copie os números do "Bem-estar digital" à noite. A revisão do dia também pergunta.</small></section>
+      <small>O app não lê o celular sozinho: copie os números do "Bem-estar digital" à noite. O lembrete "Tempo de tela" avisa às 21:30 se faltar.</small></section>
     <section class="f3-card"><div class="f3-cab"><span class="tj-et">HÁBITOS A ABANDONAR</span><button class="fc-link" @click="criando = !criando">+ hábito</button></div>
       <div v-if="criando" class="acoes"><input v-model="novo" placeholder="Ex.: Celular no banheiro" style="flex:1" aria-label="Novo hábito" @keyup.enter="criar"><button class="btn primario" @click="criar">Adicionar</button></div>
       <div v-for="x in lista" :key="x.h.id" class="dx-hab">
@@ -73,54 +70,6 @@ export const Detox = {
       <label class="campo">Redes sociais<input v-model="tela.red" type="text" placeholder="ex.: 1h30min1s"></label>
       <p class="dica ajuda">Ex.: 3h40 = 220 minutos.</p>
       <div class="acoes"><span class="espaco"></span><button class="btn" @click="tela.abrir = false">Cancelar</button><button class="btn primario" @click="salvarTela">Salvar</button></div>
-    </Modal>
-  </div>`
-};
-
-export const Ocorrencias = {
-  components: { Modal, Cadeado },
-  setup() {
-    const estado = computed(() => D.estado());
-    const lista = vivo(async () => { void C.estado.aberto; return (await db.dOcorr.toArray()).filter((o) => !o.excluido && !o._bloq).sort((a, b) => (b.data + (b.hora || '')).localeCompare(a.data + (a.hora || ''))); }, []);
-    const diario = vivo(async () => { void C.estado.aberto; return D.lista(); }, []);
-    const pad = computed(() => X.padroes(lista.value, [], diario.value));
-    const ed = ref(null);
-    const novo = () => { const d = new Date(); ed.value = { data: hojeStr(), hora: String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'), tipo: X.TIPOS_OCORR[0], outro: '', intensidade: 3, oQue: '', gatilhos: [], ajudou: '' }; };
-    // gatilhos: os padrão + os que você já usou (ficam só dentro dos registros, cifrados) + os novos deste registro
-    const gatilhos = computed(() => { const s = new Set(X.GATILHOS); for (const o of lista.value) for (const g of o.gatilhos || []) s.add(g); for (const g of ed.value?.gatilhos || []) s.add(g); return [...s]; });
-    const novoGat = ref('');
-    const addGat = () => { const g = novoGat.value.trim().toLowerCase(); if (!g) return; if (!ed.value.gatilhos.includes(g)) ed.value.gatilhos.push(g); novoGat.value = ''; };
-    const alternar = (g) => { const l = ed.value.gatilhos, i = l.indexOf(g); if (i >= 0) l.splice(i, 1); else l.push(g); };
-    async function salvar() { const v = ed.value; if (v.tipo === 'outro' && !v.outro.trim()) return avisar('Diga o tipo'); await X.salvarOcorr({ ...v, tipo: v.tipo === 'outro' ? v.outro.trim() : v.tipo }); ed.value = null; avisar('Registrado'); }
-    async function excluir() { if (!await confirmar({ titulo: 'Excluir este registro?', ok: 'Excluir', perigo: true })) return; await X.excluirOcorr(ed.value.id); ed.value = null; }
-    const fmt = (s) => new Date(s + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' });
-    return { estado, lista, pad, ed, novo, alternar, salvar, excluir, fmt, TIPOS: X.TIPOS_OCORR, GATILHOS: gatilhos, novoGat, addGat };
-  },
-  template: `
-  <div class="f3">
-    <Cadeado v-if="estado === 'bloqueado'" class="cartao"></Cadeado>
-    <template v-else>
-      <button class="tj-btn f3-salvar" @click="novo">+ Registrar o que aconteceu</button>
-      <section class="f3-card"><span class="tj-et">PADRÕES DOS ÚLTIMOS 30 DIAS</span>
-        <p v-if="!pad.n" class="dica">Nenhum registro ainda. Registrar logo depois ajuda a enxergar o que dispara cada episódio.</p>
-        <template v-else><p>{{ pad.n }} ocorrência{{ pad.n > 1 ? 's' : '' }}{{ pad.sonoRuim ? ' · ' + pad.sonoRuim + ' em dias de sono ruim' : '' }}{{ pad.tarde ? ' · ' + pad.tarde + ' entre 14h e 18h' : '' }}{{ pad.noite ? ' · ' + pad.noite + ' depois das 22h' : '' }}.</p>
-          <small v-if="pad.gat">Gatilho mais comum: <b>{{ pad.gat[0] }}</b> ({{ pad.gat[1] }}×).<template v-if="pad.aj"> Depois, o mais comum: <b>{{ pad.aj[0] }}</b>.</template></small></template></section>
-      <section v-if="lista.length" class="f3-card">
-        <button v-for="o in lista" :key="o.id" class="dx-oc" @click="ed = JSON.parse(JSON.stringify({ ...o, outro: '' }))">
-          <span class="f3-cab"><b>{{ o.tipo }}</b><small>{{ fmt(o.data) }}{{ o.hora ? ' · ' + o.hora : '' }}</small></span>
-          <span v-if="o.oQue">{{ o.oQue }}</span><small v-if="o.gatilhos && o.gatilhos.length">gatilhos: {{ o.gatilhos.join(', ') }}</small><small v-if="o.ajudou" class="ok">depois: {{ o.ajudou }}</small></button></section>
-      <p class="dica ajuda">Cifrado com a senha de Finanças, como o Diário. Não entra no jogo: é só para você enxergar padrões (e, se quiser, levar na avaliação de TDAH).</p>
-    </template>
-    <Modal v-if="ed" :titulo="ed.id ? 'Editar registro' : 'O que aconteceu?'" @fechar="ed = null">
-      <label class="campo">Tipo<select v-model="ed.tipo"><option v-for="t in TIPOS" :key="t" :value="t">{{ t }}</option><option v-if="ed.id && !TIPOS.includes(ed.tipo)" :value="ed.tipo">{{ ed.tipo }}</option><option value="outro">Outro…</option></select></label>
-      <label v-if="ed.tipo === 'outro'" class="campo">Qual?<input v-model="ed.outro"></label>
-      <div class="acoes" style="gap:8px"><label class="campo" style="flex:1">Dia<input v-model="ed.data" type="date"></label><label class="campo" style="flex:1">Hora<input v-model="ed.hora" type="time"></label></div>
-      <label class="campo">Intensidade: {{ ed.intensidade }} de 5<input v-model.number="ed.intensidade" type="range" min="1" max="5"></label>
-      <label class="campo">O que aconteceu<textarea v-model="ed.oQue" rows="2"></textarea></label>
-      <div class="campo">Gatilhos<div class="di-tags dx-gat"><button v-for="g in GATILHOS" :key="g" type="button" :class="{ on: ed.gatilhos.includes(g) }" @click="alternar(g)">{{ g }}</button></div>
-        <form class="dx-gat-add" @submit.prevent="addGat"><input v-model="novoGat" placeholder="+ outro gatilho" aria-label="Novo gatilho"><button class="btn" type="submit">Pôr</button></form></div>
-      <label class="campo">O que aconteceu depois<input v-model="ed.ajudou" placeholder="Ex.: parei e saí para andar · perdi a tarde · consegui voltar"></label>
-      <div class="acoes"><button v-if="ed.id" class="btn perigo" @click="excluir">Excluir</button><span class="espaco"></span><button class="btn" @click="ed = null">Cancelar</button><button class="btn primario" @click="salvar">Salvar</button></div>
     </Modal>
   </div>`
 };

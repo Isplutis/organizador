@@ -6,9 +6,9 @@ import { Modal, avisar, confirmar } from '../ui.js';
 import * as S from '../servicos/saude-servico.js';
 import * as SN from '../servicos/sono-servico.js';
 import * as C from '../servicos/cripto-servico.js';
-import { hojeStr, somaDias } from '../servicos/rotina-servico.js';
+import { hojeStr } from '../servicos/rotina-servico.js';
 import { reduzir } from '../servicos/imagens-servico.js';
-import { Cadeado } from './diario-form.js';
+import { Cadeado } from './cadeado.js';
 
 const fd = (s) => (s ? s.split('-').reverse().join('/') : '');
 const ddmm = (s) => (s ? s.slice(8, 10) + '/' + s.slice(5, 7) : '');

@@ -124,7 +124,7 @@ function categoriaPor(texto, saida, categorias) {
 export function aplicaRegra(regras, descricao) { const p = padraoDe(descricao); return (regras || []).find((r) => r.padrao && p.includes(r.padrao)); }
 
 export function sugerir(x, ctx) {
-  const { mapa, regras, categorias, cartoes, contas, lancs, importados } = ctx;
+  const { mapa, regras, categorias, cartoes, lancs, importados } = ctx;
   const ref = mapa[x.conta] || '';
   const [t, id] = ref.split(':');
   const regra = aplicaRegra(regras, x.descricao);

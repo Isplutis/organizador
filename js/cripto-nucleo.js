@@ -14,9 +14,7 @@ export const CLAROS = {
   fFixas: ['dia', 'tipo', 'assinatura', 'periodo', 'mesAnual'],
   fImport: ['status', 'conta', 'data'],
   fPlanos: [],
-  dOcorr: ['data'],
   fInvest: [],
-  diario: ['data'],
   // Saúde (Fase 7): fotos, sintomas, exames e a parte privada da ficha ficam cifrados; a ficha SOS (id 'sos') e as consultas ficam claras
   sFotos: ['data', 'mes'],
   sSintomas: ['data'],

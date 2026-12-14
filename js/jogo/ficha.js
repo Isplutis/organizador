@@ -2,6 +2,7 @@
 // Pilares = as 6 áreas do jogo: Disciplina, Corpo (Vigor), Mente (Foco), Lar (Engenho), Laços (Laço), Finanças (Comércio).
 // Nota de um pilar na semana (0 a 10) = parte do que estava previsto naquela área que foi cumprido (Rotina + Chamados do rádio;
 // em Finanças também conta cada dia com lançamento).
+import { CATS_CONQ } from './conquistas.js';
 import { ref, computed } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo, fmtNum } from '../db.js';
 import { Modal, avisar } from '../ui.js';
@@ -10,7 +11,6 @@ import { tituloNivel, AREAS, MORAL } from './config.js';
 import { areaDe } from './fontes.js';
 import { somaDias, segundaDe } from '../servicos/rotina-servico.js';
 import { metasVivas } from '../servicos/metas-vivas.js';
-import { CATS_CONQ } from './conquistas.js';
 import { imagensVivas, ImagemPicker } from '../servicos/imagens-servico.js';
 const ARTE_CAT = { 'Constância': ['#F2A24A', 'img/jogo/vale.webp'], Jornada: ['#C9B48A', 'img/jogo/mapa-vale.webp'], 'Rádio': ['#B49BE0', 'img/jogo/vale-borrado.webp'], Mente: ['#8C9EF0', 'img/jogo/vale-borrado.webp'], Corpo: ['#6FB3C8', 'img/jogo/vale.webp'], 'Laços': ['#E2B6C4', 'img/jogo/vale.webp'], 'Finanças': ['#8FC27A', 'img/jogo/vale-borrado.webp'] };
 

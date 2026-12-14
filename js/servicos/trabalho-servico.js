@@ -43,7 +43,6 @@ export async function lancarHoras({ data = hojeStr(), tipo = 'analise', minutos,
   const m = Math.round(+minutos || 0); if (m < 1) return null;
   const id = uid(); await db.wHoras.put({ id, data, tipo, minutos: m, tarefaId, origem, nota, excluido: false, atualizadoEm: agora() }); return id;
 }
-export const excluirHoras = (id) => db.wHoras.update(id, { excluido: true, atualizadoEm: agora() });
 export function horasPorTipo(horas, de, ate) { const r = {}; for (const h of horas.filter((x) => vivo(x) && x.data >= de && x.data <= ate)) r[h.tipo] = (r[h.tipo] || 0) + h.minutos; return r; }
 export const registrarDistracao = (tipo, texto = '') => db.wDistr.put({ id: uid(), data: hojeStr(), tipo, texto, excluido: false, atualizadoEm: agora() });
 

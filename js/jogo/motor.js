@@ -1,7 +1,7 @@
 // DEPOIS DA QUEDA — motor do jogo. Puro e determinístico: o mesmo histórico gera o mesmo estado em qualquer aparelho.
 // Entrada: dias (de fontes.js) + livro (eventos exclusivos do jogo: gastos, construções, consertos, descansos).
 import { AREAS, RECURSOS, XP, NIVEL, ATRIB, REC, MORAL, faixaMoral, NEGOC, FALHA, ESTRUTURAS, CUSTO_NIVEL, custoEstrutura, CONSERTO, EFEITO,
-  POSTO_DIAS, diasPosto, desafiosPosto, POSTO_MORAL, BAU, DESCANSO_SEMANA, REGIOES, POSTOS_VALE, NOMES_POSTOS, DESAFIO_POSTO, DESAFIO } from './config.js';
+  diasPosto, desafiosPosto, POSTO_MORAL, BAU, DESCANSO_SEMANA, REGIOES, NOMES_POSTOS, DESAFIO } from './config.js';
 
 // Número 0–1 estável a partir de um texto (mesmo sorteio em qualquer aparelho)
 export function sorte(t) { let h = 2166136261; for (const c of String(t)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; }
@@ -127,7 +127,7 @@ export function simular(dias, livro = [], opcoes = {}) {
       if (rec === 'comida') r *= 1 + ef('horta');
       if (rec === 'agua') r *= 1 + ef('filtro');
       if (area === 'vigor' && evDia === 'tempestade') r *= 2; // Tempestade de cinzas
-      if (String(i.id).startsWith('caderno|')) r *= 1 + ef('arquivo');
+      if (String(i.id).startsWith('aula|')) r *= 1 + ef('arquivo');
       if (i.treino) r *= 1 + ef('campo');
       x = Math.round(x); r = Math.round(r);
       xpDia += x; E.atributos[area] += x; ganhar(rec, r); areaDia[area] = (areaDia[area] || 0) + x;

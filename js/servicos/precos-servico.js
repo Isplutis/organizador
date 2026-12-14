@@ -6,7 +6,6 @@ import { hojeStr } from './rotina-servico.js';
 export const base = (u) => u === 'g' ? { base: 'kg', fator: 1000 } : u === 'ml' ? { base: 'L', fator: 1000 } : { base: u || 'un', fator: 1 };
 export const chave = (n) => String(n || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ');
 // conteúdo da embalagem (ex.: 1 un = 170 g) → preço por kg/L
-export const UN_CONT = ['g', 'kg', 'ml', 'L'];
 export const fmtCont = (c) => (c && c.qtd > 0 ? `${String(c.qtd).replace('.', ',')} ${c.un}` : '');
 export function porKg(valorPorUn, c) { if (!c || !(c.qtd > 0) || !(valorPorUn > 0)) return null; const q = c.un === 'g' || c.un === 'ml' ? c.qtd / 1000 : c.qtd; return { v: valorPorUn / q, base: c.un === 'g' || c.un === 'kg' ? 'kg' : 'L' }; }
 export const fmtR = (n) => n == null || isNaN(n) ? '—' : 'R$ ' + Number(n).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });

@@ -1,18 +1,19 @@
 // ARQUIVO DO RÁDIO: transmissões liberadas pelos estudos — a voz da Anna em alemão (uma por região, decifrada no
-// último posto) e os fragmentos do Arquivo do Farol (um a cada 10 páginas do caderno).
+// último posto) e os fragmentos do Arquivo do Farol (um a cada 10 aulas concluídas na Pós e nos Cursos, desde o início da jornada).
 import { ref, computed } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
 import { TRANS_DE, ARQUIVO_FAROL } from '../dados/transmissoes.js';
 import { REGIOES } from './config.js';
 import { decifradas } from './desafios-servico.js';
 import { FRAG } from '../servicos/estudos-hub.js';
+import { lerJogo } from './jogo-servico.js';
 import { Falar } from '../modulos/duo-comum.js';
 
 export default {
   components: { Falar },
   setup() {
     const regs = vivo(() => db.jRegistros.toArray(), []);
-    const pags = vivo(async () => (await db.eNotas.toArray()).filter((n) => !n.excluido).length, 0);
+    const pags = vivo(async () => { const ini = (await lerJogo()).inicio || ''; return (await db.aulas.toArray()).filter((a) => a.concluida && !a.excluido && (a.concluidaEm || '') >= ini).length; }, 0); // aulas concluídas
     const aba = ref('anna'), aberta = ref(null), trad = ref({});
     const anna = computed(() => { const ok = new Set(decifradas(regs.value)); return TRANS_DE.map((t, r) => ({ ...t, r, ok: ok.has(r), regiao: REGIOES[r], prox: REGIOES[r + 1] || 'o Farol' })); });
     const nAnna = computed(() => anna.value.filter((t) => t.ok).length);
@@ -50,7 +51,7 @@ export default {
       <button v-if="bloqueadas(anna)" class="tj-arq-mais" @click="verTodas = !verTodas">{{ verTodas ? 'Recolher as bloqueadas ▴' : '🔒 Mais ' + bloqueadas(anna) + ' transmissões bloqueadas · ver ▾' }}</button>
     </template>
     <template v-else>
-      <p class="tj-txt">O Arquivista do Farol decifra um fragmento a cada {{ 10 }} páginas que você escreve no caderno de estudos. {{ pags }} página{{ pags === 1 ? '' : 's' }} até agora{{ nFarol < farol.length ? ' · faltam ' + faltam + ' para o próximo' : '' }}.</p>
+      <p class="tj-txt">O Arquivista do Farol decifra um fragmento a cada {{ 10 }} aulas que você conclui na Pós ou nos Cursos. {{ pags }} aula{{ pags === 1 ? '' : 's' }} até agora{{ nFarol < farol.length ? ' · faltam ' + faltam + ' para o próximo' : '' }}.</p>
       <div v-for="f in vis(farol)" :key="f.i" class="tj-arq-it" :class="{ ok: f.ok }">
         <button class="tj-arq-cab" :disabled="!f.ok" :aria-expanded="aberta === 'f' + f.i" @click="aberta = aberta === 'f' + f.i ? null : 'f' + f.i"><b>{{ f.ok ? f.t : '🔒 Fragmento ' + (f.i + 1) }}</b><small>Fragmento {{ f.i + 1 }} · {{ (f.i + 1) * 10 }} páginas</small></button>
         <p v-if="f.ok && aberta === 'f' + f.i" class="tj-arq-txt">"{{ f.x }}"</p>

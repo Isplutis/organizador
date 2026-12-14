@@ -1,3 +1,4 @@
+import { LORE_REGIOES_3A10 } from './lore-regioes.js';
 // Lore dos postos (DEPOIS DA QUEDA): página de diário e transmissão de rádio liberadas ao conquistar cada posto.
 // x, y: posição no mapa ilustrado (viewBox 354 × 620). trad: tradução quando a transmissão vem em alemão.
 export const VALE = [
@@ -26,7 +27,6 @@ export const RODOVIA = [
   { x: 168, y: 46, diario: 'No fim da rodovia, a estrada desce e some na água. Ao longe, prédios saindo do lago como dentes. Vamos precisar de um barco.', radio: '…a cidade ainda está lá, só que embaixo d’água…' }
 ];
 
-import { LORE_REGIOES_3A10 } from './lore-regioes.js';
 export const LORES = () => [VALE, RODOVIA, ...LORE_REGIOES_3A10]; // as 10 regiões, na ordem
 
 export const REGIOES_LORE = [

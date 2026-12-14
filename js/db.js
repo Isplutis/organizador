@@ -87,7 +87,11 @@ db.version(28).stores({ lImersao: 'id, data', lScore: 'id, data' });
 db.version(29).stores({ wTarefas: 'id, status', wPlanos: 'id', wHoras: 'id, data', wDistr: 'id, data', wRevisao: 'id' });
 // v30: contadores diários de Saúde (id = 'AAAA-MM-DD|tipo': fruta, creatina, detox), claros
 db.version(30).stores({ sDia: 'id, data' });
-// IMPORTANTE: novas versões só ACRESCENTAM tabelas/campos. Nada é apagado ao atualizar o app.
+// v2.21.0 (14/12, pedido do Bernardo): apaga as tabelas das telas removidas (Diário, Ocorrências, caderno, tarefas,
+// sessões e materiais de estudo, palavras, frases, revisões e imersão do alemão, aberturas e táticas de xadrez)
+// e as configurações delas.
+db.version(31).stores({ diario: null, dOcorr: null, eNotas: null, eTarefas: null, eFoco: null, eMat: null, lItens: null, lDiario: null, lRevDia: null, lImersao: null, xAberturas: null, xTreinos: null }).upgrade((tx) => tx.table('meta').where('chave').anyOf('gramDe', 'xadrezPadroes', 'flashAtivCriada', 'aleMarcos', 'mig-eMat-1').delete());
+// IMPORTANTE: fora a v31, novas versões só ACRESCENTAM tabelas/campos.
 }
 esquema(db); esquema(dbCru);
 db.use(middlewareCripto);

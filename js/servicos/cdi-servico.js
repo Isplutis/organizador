@@ -24,4 +24,3 @@ export async function atualizarCDI(desde) {
   } catch (e) { console.warn('CDI indisponível', e.message); return c; }
 }
 // CDI anualizado do último dia conhecido (para exibir "CDI 14,90% a.a.")
-export function cdiAnual(c) { const t = c?.ate ? c.fatores[c.ate] : null; return t != null ? (Math.pow(1 + t / 100, 252) - 1) * 100 : null; }

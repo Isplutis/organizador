@@ -97,8 +97,6 @@ export function bonusViagens({ paises = [], viagens = [] }, inicio = '', hoje = 
   for (const v of viagens.filter((x) => vivo(x) && x.malaPronta && x.inicio && x.malaPronta <= x.inicio)) add(v.malaPronta, { id: 'mala|' + v.id, area: 'disciplina', xp: 60, rec: 15 });
   return r;
 }
-export const malasProntas = (viagens, depois) => viagens.filter((v) => vivo(v) && v.malaPronta && v.inicio && v.malaPronta <= v.inicio && depois(v.malaPronta)).length;
-export const paisesNovos = (paises, depois) => paises.filter((p) => vivo(p) && p.status === 'fui' && depois(p.desde)).length;
 // capítulo do Diário do Vale para cada país novo (texto fixo por país: o mesmo em qualquer aparelho)
 const CAP = [
   (n) => `Cruzei a fronteira de ${n}. Do outro lado, ninguém tinha ouvido falar dos Ocos, e o céu parecia mais largo.`,

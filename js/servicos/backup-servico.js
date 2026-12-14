@@ -1,10 +1,9 @@
 // Backup manual: arquivo .json com todos os dados (fica no aparelho/onde você salvar). Lembrete mensal.
 import { exportar, mesclar, substituirPorRemoto } from '../sync.js';
-import { hojeStr, difDias } from './rotina-servico.js';
+import { hojeStr } from './rotina-servico.js';
 
 const LS = 'backupUlt';
 export const ultimoBackup = () => { try { return localStorage.getItem(LS) || ''; } catch { return ''; } };
-export const precisaBackup = () => { const u = ultimoBackup(); return !u || difDias(hojeStr(), u) >= 30; };
 
 export async function baixarBackup() {
   const dados = await exportar();

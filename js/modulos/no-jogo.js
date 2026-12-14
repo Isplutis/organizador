@@ -11,37 +11,31 @@ const T = {
     ['★', '#F2A24A', '3 prioridades do dia', 'Escolhidas no Bom dia ou aqui no Dia: as 3 cumpridas = +30 XP de Disciplina; 7 dias seguidos = baú.'],
     ['🧭', '#C9A27A', 'Expedição da semana', 'No Rádio: 3 etapas tiradas do que você já registra. Cada uma +60 XP; as 3 até sábado = +300 XP e baú.']
   ],
-  diario: [
-    ['📔', '#A8C97A', 'Dia com o Diário preenchido', '+5 XP e +2 Comida (o jogo só vê a data, nunca o conteúdo).'],
-    ['🧹', '#8FC27A', 'Detox', 'Cada 7 dias limpos num hábito rendem um baú. Recair não tira nada.'],
-    ['🏆', '#F2A24A', 'Troféus', '"Uma semana limpa", "Livre da tela" e "Diário de bordo".']
+  detox: [
+    ['🧹', '#8FC27A', 'Dias limpos', 'Cada 7 dias limpos num hábito rendem um baú. Recair não tira nada.'],
+    ['🏆', '#F2A24A', 'Troféus', '"Uma semana limpa" e "Livre da tela".']
   ],
   pos: [
     ['📘', '#F2A24A', 'Manuais do Instituto', '2 semanas seguidas (domingo a sábado) com 5 h de Pós destravam o último posto de cada região.'],
-    ['📓', '#B49BE0', 'Caderno da aula', 'Cada página rende Conhecimento; a cada 10, um baú e um fragmento do Arquivo do Farol.'],
-    ['🏛', '#C9A27A', 'Disciplina aprovada', 'Prova lançada e nota 60%+ liberam a Sala do Arquivo no Refúgio (mais Conhecimento por página do caderno).'],
+    ['📓', '#B49BE0', 'Aula concluída', 'Cada aula rende +10 XP e Conhecimento; a cada 10, um baú e um fragmento do Arquivo do Farol.'],
+    ['🏛', '#C9A27A', 'Disciplina aprovada', 'Prova lançada e nota 60%+ liberam a Sala do Arquivo no Refúgio (mais Conhecimento por aula concluída).'],
     ['🎓', '#F2C14A', 'Diploma', 'Concluir a Pós libera o troféu "Diploma" e tira a trava da Pós do jogo.']
   ],
   cursos: [
     ['🤖', '#8C9EF0', 'Cursos de IA e dados', 'Cada nível consertado na máquina pensante do porão libera um poder (moral prevista, alertas…).'],
-    ['📓', '#B49BE0', 'Caderno da aula', 'Toda aula com página no caderno: Conhecimento + fragmento do Arquivo do Farol.'],
-    ['⏱', '#F2A24A', 'Sessões de foco', 'Cada bloco de Pomodoro entra na semana e marca a Rotina do curso.'],
+    ['📓', '#B49BE0', 'Aula concluída', 'Igual à Pós: XP, Conhecimento e, a cada 10 aulas, um fragmento do Arquivo do Farol.'],
+    ['⏱', '#F2A24A', 'Cronômetro', 'O tempo do cronômetro do curso entra na semana e marca a Rotina do curso.'],
     ['📣', '#E0A458', 'Cursos de marketing', 'Com uma aula feita, os comerciantes trazem itens novos ao Mercador.']
   ],
   alemao: [
     ['📻', '#6FB3C8', 'Trechos em alemão', 'Em 2 postos de cada região (diferentes em cada uma; o Mapa mostra quais): decifre 4 de 5 trechos para seguir viagem.'],
     ['✉️', '#F2A24A', 'Mensagem da Anna', 'No último posto de cada região: a mensagem inteira, só em alemão, sem pistas. Junto com o mapa do Seu Tomás, abre a próxima zona.'],
     ['🔥', '#E0A458', 'Ofensiva do Duolingo', 'Missão diária do Turno e troféus de constância ("Cem transmissões").'],
-    ['🗣️', '#6FB3C8', 'Palavras dominadas', 'A cada 25 palavras dominadas: baú e +80 XP de Foco. Troféu "Poliglota do Vale" aos 300.'],
-    ['🎧', '#6FB3C8', 'Imersão', 'Cada 30 min no dia: +20 XP de Foco (até 2 h). 10 h no ano: troféu "Ouvido treinado".'],
-    ['📈', '#F2A24A', 'Score do Duolingo', 'Atualizado em Trilha, conta sozinho no Juramento "Score 30" de Metas.']
+    ['📈', '#F2A24A', 'Score do Duolingo', 'Atualizado aqui, conta sozinho no Juramento "Score 30" de Metas.']
   ],
   xadrez: [
     ['♟', '#8FC27A', 'Mapas do Seu Tomás', '3 xeque-mates no último posto de cada região entregam o mapa da próxima zona.'],
     ['🎁', '#F2A24A', 'Desafio diário', 'Todo dia (chess.com e Duolingo). Baú a cada 7 dias seguidos; troféu "Mente de estrategista" aos 30.'],
-    ['📖', '#C9A27A', 'Aberturas revisadas', 'Dia com treino de abertura: +8 XP e +3 Sucata (pilar Engenho).'],
-    ['🎯', '#8FC27A', 'Táticas', '7 dias seguidos com 10 táticas: baú.'],
-    ['🔍', '#8FC27A', 'Partida analisada', 'A lição vira página e pergunta no caderno (+10 XP e Conhecimento) e volta para revisão.'],
     ['🏆', '#F2A24A', 'Marcos de rating', '600, 700 e 800 no Chess.com: troféus "Peão do Vale", "Torre do Farol" e "Rei da Serra".']
   ],
   metas: [
@@ -119,4 +113,3 @@ export default {
     <div v-if="aberto" v-for="i in itens" :key="i[2]" class="nj-it"><span class="nj-ico" :style="{ '--c': i[1] }">{{ i[0] }}</span><span><b>{{ i[2] }}</b><small>{{ i[3] }}</small></span></div>
   </section>`
 };
-export const temNoJogo = (k) => !!T[k];

@@ -3,7 +3,6 @@
 import { computed } from '../../lib/vue.esm-browser.prod.js';
 import { avisar } from '../ui.js';
 
-export const nomeOc = (o) => o.a?.jogoNome ? `${o.a.jogoNome} · ${o.a.nome}` : (o.a?.nome || o.t?.nome || 'Atividade');
 export default {
   props: { ocs: { type: Array, default: () => [] }, modelValue: { type: Array, default: () => [] } },
   emits: ['update:modelValue'],

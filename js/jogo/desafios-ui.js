@@ -1,5 +1,5 @@
 // Telas dos desafios de conhecimento (modais): transmissão em alemão, partida com Seu Tomás, máquina pensante.
-import { ref, reactive, computed } from '../../lib/vue.esm-browser.prod.js';
+import { reactive, computed } from '../../lib/vue.esm-browser.prod.js';
 import { avisar, Modal } from '../ui.js';
 import { Chess } from '../../lib/chess.mjs';
 import Tabuleiro from '../modulos/xadrez-tabuleiro.js';
@@ -10,10 +10,10 @@ import { Falar } from '../modulos/duo-comum.js';
 // ---------- alemão ----------
 export const DesafioAlemao = {
   components: { Modal },
-  props: { regiao: Number, posto: Number, vocab: Array },
+  props: { regiao: Number, posto: Number },
   emits: ['fechar'],
   setup(props, { emit }) {
-    const qs = D.montarAlemao(props.regiao, props.posto, props.vocab || []);
+    const qs = D.montarAlemao(props.regiao, props.posto);
     const st = reactive({ i: 0, escolha: null, acertos: 0, fim: false });
     const q = computed(() => qs[st.i]);
     function escolher(k) { if (st.escolha != null) return; st.escolha = k; if (k === q.value.certa) st.acertos++; }

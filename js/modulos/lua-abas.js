@@ -284,7 +284,7 @@ export const LuaRotina = {
 export const LuaVet = {
   components: { Modal },
   setup() {
-    const { D, regs, oferecerFinancas } = inject('lua');
+    const { D, oferecerFinancas } = inject('lua');
     const sec = ref(sessionStorage.getItem('luaVetSec') || 'consultas');
     const irSec = (k) => { sec.value = k; sessionStorage.setItem('luaVetSec', k); };
     const vt = reactive({ aberto: false, id: null, nome: '', clinica: '', tel: '', endereco: '', esp: '', obs: '' });

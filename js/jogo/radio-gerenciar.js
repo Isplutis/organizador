@@ -1,6 +1,6 @@
 // Rádio › Gerenciar (v2.5): um lugar só para editar Chamados do rádio, tarefas da Casa e Reserva.
 // Mesmo padrão nas três listas: nome real em destaque, resumo embaixo, ✎ abre o editor, interruptor liga/desliga sem abrir.
-import { ref, computed, reactive, onMounted } from '../../lib/vue.esm-browser.prod.js';
+import { ref, computed, onMounted } from '../../lib/vue.esm-browser.prod.js';
 import { salvo } from '../modulos/aj-ui.js';
 import { db, vivo, agora } from '../db.js';
 import { avisar, confirmar, Modal } from '../ui.js';

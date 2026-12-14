@@ -6,13 +6,13 @@ import { ui, Confirmacao } from './ui.js';
 import { sync, iniciarSync, sincronizar } from './sync.js';
 import { ajustesUnicos } from './servicos/migracoes.js';
 import Busca from './modulos/busca.js';
-import Estoque from './modulos/estoque.js';
 import Financas from './modulos/financas.js';
 import Saude from './modulos/saude.js';
 import Config, { VERSAO } from './modulos/config.js';
 import { db } from './db.js';
 import Rotina from './modulos/rotina.js';
 import Estudos from './modulos/estudos.js';
+import { Detox } from './modulos/diario-detox.js';
 import CronFlutuante from './modulos/cron-flutuante.js';
 import Lua from './modulos/lua.js';
 import Viagens from './modulos/viagens.js';
@@ -33,7 +33,7 @@ import Mapa from './jogo/mapa.js';
 import { Triagem, Reserva } from './jogo/triagem.js';
 import { garantirChamadosNovos } from './jogo/chamados-servico.js';
 import Ficha from './jogo/ficha.js';
-import Areas, { EmBreve } from './modulos/areas.js';
+import Areas from './modulos/areas.js';
 import { periodo } from './modulos/abertura.js';
 import { garantirAgua, migracoes } from './servicos/rotina-servico.js';
 import { garantirEstudos } from './servicos/estudos-servico.js';
@@ -57,16 +57,15 @@ const MODULOS = {
   mapa:       { titulo: 'Mapa', jogo: 'A jornada até o Farol', comp: Mapa, nav: true },
   ficha:      { titulo: 'Ficha', jogo: 'Sobrevivente', comp: Ficha, nav: true },
   areas:      { titulo: 'Mochila', jogo: 'Fora do jogo', comp: Areas, nav: true },
-  rotina:     { titulo: 'Rotina', jogo: 'Escala de turnos', comp: Rotina, props: { sem: 'diario' } },
-  diario:     { titulo: 'Diário', jogo: 'Diário de bordo', comp: Rotina, props: { fixa: 'diario' } },
-  evolucao:   { titulo: 'Evolução', jogo: 'Registro do sobrevivente', comp: Estudos, props: { fixa: 'ano' } }, // curva de aprendizagem e trilhas do ano
+  rotina:     { titulo: 'Rotina', jogo: 'Escala de turnos', comp: Rotina },
+  detox:      { titulo: 'Detox', jogo: 'Sem recaídas', comp: Detox }, // v2.21.0: o Diário saiu, o Detox virou área
   cursos:     { titulo: 'Cursos', jogo: 'Biblioteca da torre', comp: Estudos, props: { fixa: 'cursos' } },
   pos:        { titulo: 'Pós', jogo: 'Academia do Farol', comp: Estudos, props: { fixa: 'pos' } },
   alemao:     { titulo: 'Alemão', jogo: 'Frequência estrangeira', comp: Estudos, props: { fixa: 'duo', duoFoco: 'alemao' } },
   xadrez:     { titulo: 'Xadrez', jogo: 'Lances do Seu Tomás', comp: Estudos, props: { fixa: 'duo', duoFoco: 'xadrez' } },
   metas:      { titulo: 'Metas', jogo: 'Juramentos', comp: Estudos, props: { fixa: 'metas' } },
   hobbies:    { titulo: 'Hobbies', jogo: 'Projetor da vila', comp: Estudos, props: { fixa: 'leit' } },
-  estudos:    { titulo: 'Evolução', jogo: 'Registro do sobrevivente', comp: Estudos }, // módulo completo (busca e endereços antigos)
+  estudos:    { titulo: 'Estudos', jogo: 'Registro do sobrevivente', comp: Estudos }, // módulo completo (busca, cronômetro e endereços antigos)
   saude:      { titulo: 'Saúde', jogo: 'Enfermaria', comp: Saude }, // Água e Sono
   treino:     { titulo: 'Treino', jogo: 'Campo de treino', comp: Treino },
   lua:        { titulo: 'Lua', jogo: 'Canil da Farejadora', comp: Lua }, // pet: passeios, saúde, rotina, vet
@@ -81,7 +80,7 @@ const MODULOS = {
   estoque:    { titulo: 'Compras', jogo: 'Posto de troca', comp: Financas, preset: ['finAba', 'compras'] },  // endereço antigo
   mais:       { titulo: 'Ajustes', jogo: 'Oficina do rádio', comp: Config }
 };
-const ALIAS = { inicio: 'refugio', estudar: 'evolucao', resumo: 'refugio' }; // Resumo removido em 06/12 (pedido dele); nada foi apagado // endereços antigos
+const ALIAS = { inicio: 'refugio', estudar: 'pos', resumo: 'refugio', evolucao: 'pos', diario: 'detox' }; // v2.21.0: Evolução e Diário removidos // Resumo removido em 06/12 (pedido dele); nada foi apagado // endereços antigos
 
 const ICONES = {
   refugio: '<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-6 1 1 2 2 3 1-1-2 0-4 0-5z"/>',
@@ -105,7 +104,7 @@ const App = {
     const navAtiva = computed(() => (MODULOS[aba.value]?.nav ? aba.value : MODULOS[aba.value]?.navDe || 'areas'));
     const pendRadio = ref(0); window.addEventListener('radio-pendentes', (e) => { pendRadio.value = e.detail || 0; });
     const atual = computed(() => MODULOS[aba.value]);
-    // áreas que usam o módulo Estudos (Evolução, Pós, Cursos, Alemão, Xadrez, Metas, Hobbies) herdam o tema de Estudos
+    // áreas que usam o módulo Estudos (Pós, Cursos, Alemão, Xadrez, Metas, Hobbies) herdam o tema de Estudos
     const classeTela = computed(() => ['tela-' + aba.value, atual.value?.comp === Estudos && aba.value !== 'estudos' ? 'tela-estudos' : '']);
     const online = ref(navigator.onLine);
     addEventListener('online', () => { online.value = true; });

@@ -18,10 +18,9 @@ export const desafiosResolvidos = (registros) => registros.filter((r) => !r.excl
 export const niveisMaquina = (registros) => registros.filter((r) => !r.excluido && r.tipo === 'maquina').map((r) => ({ nivel: r.nivel, data: r.data }));
 
 // ---------- alemão: 5 perguntas de múltipla escolha ----------
-// vocab: itens da aba Alemão [{ termo, traducao }] (entram junto com a base)
-export function montarAlemao(regiao, posto, vocab = [], dia = hojeStr()) {
+export function montarAlemao(regiao, posto, dia = hojeStr()) {
   const s = `de|${posto}|${dia}`;
-  const palavras = [...DE_PALAVRAS, ...vocab.filter((v) => v.termo && v.traducao).map((v) => [v.termo, v.traducao])];
+  const palavras = DE_PALAVRAS;
   const frases = DE_FRASES.slice(0, Math.min(DE_FRASES.length, 10 + regiao * 3)); // frases mais longas nas regiões seguintes
   const nFrases = regiao === 0 ? 2 : 3;
   const escolhidas = [...embaralhar(frases, s + 'f').slice(0, nFrases).map((x) => [...x, 'f']), ...embaralhar(palavras, s + 'p').slice(0, DESAFIO.alemao.perguntas - nFrases).map((x) => [...x, 'p'])];

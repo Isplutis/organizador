@@ -331,6 +331,8 @@ export async function migracoes() {
     await db.atividades.add({ id: 'beber-500-acordar', nome: 'Beber 500ml de Água ao acordar 🫗', tipo: 'fixo', modoHora: 'ate', agua: false, outraPessoa: '', aguaMl: 500,
       versoes: [{ desde: hojeStr(), horarios: TODOS(['06:30']) }], criadoEm: hojeStr(), desativadoEm: null, atualizadoEm: '2026-11-25T00:00:00.000Z', excluido: false });
   }
+  // v2.21.0: os flashcards do Alemão saíram; a atividade "Revisar flashcards (alemão)" é pausada (o histórico fica)
+  { const f = await db.atividades.get('flashcards'); if (f && !f.excluido && !f.desativadoEm) await db.atividades.update('flashcards', { desativadoEm: hojeStr(), atualizadoEm: agora() }); }
   if (await db.meta.get('mig-lavinia')) return;
   const a = await db.atividades.filter((x) => !x.excluido && x.nome === 'Remédios da Lua' && !x.outraPessoa).first();
   if (a) await db.atividades.update(a.id, { outraPessoa: 'Lavinia', atualizadoEm: agora() });

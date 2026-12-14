@@ -23,7 +23,6 @@ export async function somarDia(tipo, delta, data = hojeStr()) {
 }
 // ---------- peso e IMC ----------
 export async function salvarPeso(data, kg) { await db.sPeso.put({ id: data, data, kg: Math.round(kg * 10) / 10, ...toque() }); }
-export async function excluirPeso(id) { await db.sPeso.update(id, { excluido: true, atualizadoEm: agora() }); }
 export const imc = (kg, alturaCm) => (kg && alturaCm ? Math.round(kg / ((alturaCm / 100) ** 2) * 10) / 10 : null);
 export const faixaImc = (v) => (v == null ? '' : v < 18.5 ? 'abaixo do peso' : v < 25 ? 'peso adequado' : v < 30 ? 'sobrepeso' : 'obesidade');
 export async function lerCfg() { return (await db.meta.get('saudeCfg')) || { chave: 'saudeCfg', altura: null, metaCintura: null }; }

@@ -6,7 +6,6 @@ import { db, agora } from '../db.js';
 import { hojeStr, somaDias, criarCalc, lerCfgAgua, versaoEm } from './rotina-servico.js';
 import * as DS from './dia-servico.js';
 import { lerCfg as lerCfgCasa } from './casa-servico.js';
-import { ler as lerDiario, temConteudo } from './diario-servico.js';
 import { cuidadosVencidos } from './lua-servico.js';
 import { DUO_IDS } from './estudos-servico.js';
 import * as EH from './estudos-hub.js';
@@ -18,7 +17,6 @@ export const LEMBRETES = [
   { k: 'alemao', n: 'Alemão e Xadrez (22h15)', s: 'se a missão ainda estiver pendente', h: '22:00' },
   { k: 'encerrar', n: 'Encerrar o dia (Trabalho)', s: 'dias úteis · se ainda não planejou amanhã', h: '20:30' },
   { k: 'chamados', n: 'Chamados pendentes', s: 'Chamados do Rádio de hoje ainda abertos', h: '19:00' },
-  { k: 'revisoes', n: 'Revisões do caderno', s: 'quando houver perguntas vencendo', h: '19:30', off: true },
   { k: 'expedicao', n: 'Expedição da semana', s: 'sábado, se faltar alguma etapa', h: '10:00' },
   { k: 'datas', n: 'Data especial', s: 'no próprio dia', h: '08:00' },
   { k: 'pomodoro', n: 'Fim do Pomodoro', s: 'quando o app está em segundo plano', h: '' },
@@ -26,7 +24,7 @@ export const LEMBRETES = [
   { k: 'agua', n: 'Água', s: 'antes de ficar abaixo do ritmo · repete a cada 1 h enquanto estiver abaixo', h: '', min: 15, minTxt: 'antes' },
   { k: 'rotina', n: 'Atividades da Rotina com horário', s: '"às": depois do horário · "até": antes do prazo · só se não marcou', h: '', min: 10, minTxt: 'depois/antes' },
   { k: 'dormir', n: 'Hora de dormir', s: 'antes do horário de dormir (o mesmo da Água)', h: '', min: 30, minTxt: 'antes' },
-  { k: 'diario', n: 'Diário do dia', s: 'se ainda não escreveu', h: '21:00' },
+  { k: 'tela', n: 'Tempo de tela', s: 'se ainda não registrou o do dia no Detox', h: '21:30' }, // v2.21.0: no lugar do Diário
   { k: 'chuva', n: 'Chuva no dia', s: 'de manhã, se a previsão der chuva (pela localização do celular)', h: '07:00' }, // v2.10.0
   { k: 'lua', n: 'Cuidados da Lua', s: 'vacina, vermífugo e afins no dia em que vencem', h: '09:00' }
 ];
@@ -98,8 +96,8 @@ const DIAUTIL = (d) => ![0, 6].includes(new Date(d + 'T12:00').getDay());
 export async function planejar(cfg) {
   cfg ||= await lerCfg();
   const hoje = hojeStr(), dias = [hoje, somaDias(hoje, 1)], agoraMs = Date.now(), I = cfg.itens, r = [];
-  const [viagens, desafios, notas, planos, tarefasW, datas, marc] = await Promise.all([
-    db.viagens.toArray(), db.eDesafio.toArray(), db.eNotas.toArray(), db.wPlanos.toArray(), db.wTarefas.count(),
+  const [viagens, desafios, telaHoje, planos, tarefasW, datas, marc] = await Promise.all([
+    db.viagens.toArray(), db.eDesafio.toArray(), db.dTela.get(hoje), db.wPlanos.toArray(), db.wTarefas.count(),
     db.meta.get('datasEspeciais'), db.marcacoes.where('data').equals(hoje).toArray()]);
   const feitosDesafio = EH.diasDesafio(desafios), jogo = LS('notifJogo') || {};
   const emViagem = (d) => viagens.some((v) => !v.excluido && v.inicio <= d && d <= v.fim);
@@ -111,7 +109,6 @@ export async function planejar(cfg) {
     if (!eHoje || !marc.some((m) => DUO_IDS.includes(m.atividadeId) && m.valor === 'f')) add('alemao', d, 'Alemão e Xadrez', 'A missão das 22h15 ainda está pendente.', 'rotina');
     if (tarefasW && DIAUTIL(d) && !planoDe(planos, proximoDiaUtil(d))) add('encerrar', d, 'Encerrar o dia', 'Escolha as 3 missões de amanhã na Oficina antes de dormir.', 'trabalho');
     if (eHoje && jogo.data === hoje && jogo.radioPend > 0) add('chamados', d, 'Chamados no rádio', jogo.radioPend === 1 ? '1 Chamado de hoje ainda está aberto.' : jogo.radioPend + ' Chamados de hoje ainda estão abertos.', 'radio');
-    const nRev = EH.devidas(notas, d).length; if (nRev) add('revisoes', d, 'Revisões do caderno', nRev === 1 ? '1 pergunta para revisar hoje.' : nRev + ' perguntas para revisar hoje.', 'evolucao');
     if (new Date(d + 'T12:00').getDay() === 6 && !(jogo.expDom === somaDias(d, -6) && jogo.expFalta === 0)) add('expedicao', d, 'Expedição da semana', 'Último dia útil da expedição: confira as etapas que faltam no Rádio.', 'radio');
     for (const x of datas?.lista || []) if (!x.excluido && x.md === d.slice(5)) add('datas', d, 'Data especial', 'Hoje: ' + x.nome + '.', 'refugio');
     { const ch = horasDeChuva(ultimaPrevisao(), d, '07:00'); if (ch.length) add('chuva', d, '🌧️ Chuva hoje', `A partir das ${ch[0].t.slice(11, 13)}h (até ${Math.max(...ch.map((x) => x.pct))}%). Leve guarda-chuva e veja os passeios da Lua.`, 'clima'); }
@@ -147,8 +144,8 @@ export async function planejar(cfg) {
     }
     // Hora de dormir
     if (I.dormir?.on) addEm('dormir', d, fimA - (I.dormir.min ?? 30), 'Hora de dormir', `Dormir às ${cfgA.dorme || '22:00'}. Hora de desacelerar e largar as telas.`, 'saude');
-    // Diário do dia
-    if (I.diario?.on && (!eHoje || !temConteudo(await lerDiario(d)))) add('diario', d, 'Diário do dia', 'Ainda dá tempo de escrever o Diário de hoje.', 'diario');
+    // Tempo de tela (Detox): só se o do dia ainda não foi registrado
+    if (!eHoje || !telaHoje || telaHoje.excluido) add('tela', d, 'Tempo de tela', 'Copie o tempo de tela de hoje do Bem-estar digital para o Detox.', 'detox');
     // Cuidados da Lua vencendo no dia (ou já vencidos, hoje)
     if (I.lua?.on) {
       const L = cuidadosVencidos(luaPlanos, somaDias(d, 1)).filter((x) => eHoje || x.proxima === d);

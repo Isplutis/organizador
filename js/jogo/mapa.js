@@ -5,7 +5,7 @@ import { ultimaPrevisao, naHora, tempo } from '../servicos/clima-servico.js';
 import { hojeStr } from '../servicos/rotina-servico.js';
 import { somLigado } from './sons.js';
 import { jogoVivo } from './jogo-servico.js';
-import { diasPosto, desafiosPosto, NOMES_POSTOS, POSTOS_VALE, POSTO_DIAS, POSTO_MORAL, DESAFIO_POSTO, DESAFIO, REGIOES, MORAL } from './config.js';
+import { diasPosto, desafiosPosto, NOMES_POSTOS, POSTO_MORAL, DESAFIO, REGIOES, MORAL } from './config.js';
 import { REGIOES_LORE, LORES as LORES_F } from '../dados/lore-postos.js';
 const LORES = LORES_F(); // as 10 regiões têm mapa
 

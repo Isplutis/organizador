@@ -2,7 +2,7 @@
 import { computed } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
 import { avisar, confirmar } from '../ui.js';
-import { ESTRUTURAS, ESTRUTURA_INFO, CUSTO_NIVEL, custoEstrutura, AREAS } from './config.js';
+import { ESTRUTURAS, ESTRUTURA_INFO, custoEstrutura, AREAS } from './config.js';
 import * as J from './jogo-servico.js';
 
 const RN = Object.fromEntries(Object.values(AREAS).map((a) => [a.recurso, a.rnome]));

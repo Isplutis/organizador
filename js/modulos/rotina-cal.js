@@ -1,6 +1,6 @@
 // Rotina em calendário (Fase 4): Grade do dia (blocos por hora, estilo Teams), Semana e Mês (Histórico + humor + Constância).
 import { ref, reactive, computed, inject, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
-import { db, vivo } from '../db.js';
+import { vivo } from '../db.js';
 import { avisar, Modal } from '../ui.js';
 import * as DS from '../servicos/dia-servico.js';
 import Prioridades from './prioridades.js';
@@ -8,15 +8,11 @@ import * as R from '../servicos/rotina-servico.js';
 import { areaDe } from '../jogo/fontes.js';
 import { AREAS } from '../jogo/config.js';
 import Semana from './rotina-semana.js';
-import Historico from './rotina-historico.js';
-import Falhas from './rotina-falhas.js';
 import { jogoVivo } from '../jogo/jogo-servico.js';
 import { MORAL, ID_PASSEIO } from '../jogo/config.js';
 
 const H0 = 5, PX = 64; // grade começa às 05:00; 64 px por hora (mais espaço para blocos lado a lado)
-const SIG = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const hm = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
-const pct = (c, d) => { const x = c.dia(d, d === c.hoje); return x && x.t ? Math.round(x.f / x.t * 100) : null; };
 const fmtD = (d) => { const t = new Date(d + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }); return t[0].toUpperCase() + t.slice(1); };
 
 function blocosDoDia(c, d) {
@@ -99,7 +95,7 @@ export const RotAgora = {
       return { moral: h?.moral ?? null, firmes, jornada: !!jogo.value?.inicio };
     });
     async function cumprir(b) { if (b.o.a.id === ID_PASSEIO) { sessionStorage.setItem('luaAba', 'hoje'); location.hash = '#lua'; return; } await R.marcar(r.hoje.value, b.o.a.id, b.o.horaOrig ?? b.o.hora, 'f'); avisar('✓ ' + b.real); }
-    const estudar = () => { location.hash = '#evolucao'; };
+    const estudar = () => { location.hash = '#pos'; };
     return { bl, feitos, agora, nums, cumprir, estudar };
   },
   template: `
@@ -136,58 +132,3 @@ export const RotDia = {
 };
 
 // ---------- Semana ----------
-export const RotSemana7 = {
-  setup() {
-    const r = inject('rot');
-    const seg = ref(R.inicioSemana(r.hoje.value));
-    const dias = computed(() => Array.from({ length: 7 }, (_, i) => R.somaDias(seg.value, i)));
-    const cols = computed(() => { const c = r.calc.value; if (!c) return [];
-      return dias.value.map((d) => ({ d, sig: SIG[new Date(d + 'T12:00').getDay()], n: +d.slice(8, 10), p: d <= r.hoje.value ? pct(c, d) : null, hoje: d === r.hoje.value,
-        bl: blocosDoDia(c, d).filter((b) => b.hora).map((b) => ({ top: (hm(b.hora) / 60 - H0) * 16, h: Math.max(5, b.dur / 60 * 16 - 1), cor: b.cor, ok: b.feito })) })); });
-    const abrir = (d) => { sessionStorage.setItem('rotinaDia', d); try { localStorage.setItem('rotinaModoDia', 'grade'); } catch { /* ok */ } r.irAba('semana'); };
-    const titulo = computed(() => { const a = dias.value[0], b = dias.value[6]; return +a.slice(8, 10) + ' a ' + new Date(b + 'T12:00').toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' }); });
-    return { seg, cols, abrir, titulo, mudar: (n) => { seg.value = R.somaDias(seg.value, 7 * n); }, alt: (24 - H0) * 16 };
-  },
-  template: `
-  <div class="rc">
-    <div class="rc-nav"><button class="btn-mini" @click="mudar(-1)" aria-label="Semana anterior">‹</button><b>{{ titulo }}</b><button class="btn-mini" @click="mudar(1)" aria-label="Próxima semana">›</button></div>
-    <div class="rc-sem7">
-      <button v-for="c in cols" :key="c.d" class="rc-col" :class="{ hoje: c.hoje }" @click="abrir(c.d)" :aria-label="'Abrir ' + c.sig + ' ' + c.n">
-        <b>{{ c.sig.slice(0, 1) }}<br>{{ c.n }}</b>
-        <span class="rc-col-g" :style="{ height: alt + 'px' }"><i v-for="(x, i) in c.bl" :key="i" :class="{ ok: x.ok }" :style="{ top: x.top + 'px', height: x.h + 'px', background: x.cor }"></i></span>
-        <small :class="c.p == null ? '' : c.p >= 80 ? 'ok' : c.p >= 60 ? 'alerta' : 'neg'">{{ c.p == null ? '' : c.p + '%' }}</small>
-      </button>
-    </div>
-    <p class="dica ajuda">Toque num dia para abrir a grade dele. A porcentagem é quanto da rotina foi cumprido.</p>
-  </div>`
-};
-
-// ---------- Mês: Histórico (mapa do mês/ano) + humor do Diário + Constância ----------
-export const RotMes = {
-  components: { Historico, Falhas },
-  setup() {
-    const r = inject('rot');
-    const verConst = ref(false);
-    // humor do Diário (cifrado: só aparece com Finanças/Diário aberto)
-    const humor = vivo(async () => { try { return Object.fromEntries((await db.diario.toArray()).filter((x) => !x.excluido && !x._bloq && x.humor).map((x) => [x.data, x.humor])); } catch { return {}; } }, {});
-    // Constância: as 3 atividades mais fracas dos últimos 30 dias, com o dia da semana em que mais falha
-    const fracas = computed(() => { const c = r.calc.value; if (!c) return []; const m = {};
-      for (let i = 1; i <= 30; i++) { const d = R.somaDias(r.hoje.value, -i);
-        for (const o of c.ocorrencias(d)) { if (o.a.agua || o.a.casa) continue; const st = c.status(o, d); if (st === 'j') continue; const x = (m[o.a.id] ||= { nome: o.a.nome, t: 0, f: 0, falhaDia: Array(7).fill(0) }); x.t++; if (c.feito(st)) x.f++; else x.falhaDia[new Date(d + 'T12:00').getDay()]++; } }
-      return Object.values(m).filter((x) => x.t >= 4).map((x) => { const mx = Math.max(...x.falhaDia); return { ...x, p: Math.round(x.f / x.t * 100), dia: mx > 1 ? SIG[x.falhaDia.indexOf(mx)].toLowerCase() : '' }; }).sort((a, b) => a.p - b.p).slice(0, 3); });
-    const media = computed(() => { const v = Object.entries(humor.value).filter(([d]) => d.slice(0, 7) === r.hoje.value.slice(0, 7)).map(([, h]) => h); return v.length ? (v.reduce((a, x) => a + x, 0) / v.length).toFixed(1).replace('.', ',') : null; });
-    return { verConst, fracas, media, humor };
-  },
-  template: `
-  <div class="pilha">
-    <template v-if="verConst"><button class="btn-voltar" @click="verConst = false">‹ Mês</button><Falhas></Falhas></template>
-    <template v-else>
-      <Historico :humor="humor"></Historico>
-      <section v-if="media" class="f3-card"><span class="tj-et">HUMOR DO MÊS</span><small>Média do Diário: {{ media }} de 5. As carinhas aparecem nos dias do calendário.</small></section>
-      <section class="f3-card"><div class="f3-cab"><span class="tj-et">CONSTÂNCIA · 30 DIAS</span><button class="fc-link" @click="verConst = true">Ver todas</button></div>
-        <p v-if="!fracas.length" class="dica">Ainda não há dias suficientes para comparar.</p>
-        <div v-for="x in fracas" :key="x.nome" class="f3-linha"><span><b>{{ x.nome }}</b><small>{{ x.f }} de {{ x.t }} dias{{ x.dia ? ' · falha mais às ' + x.dia + 's' : '' }}</small></span><b :class="x.p >= 80 ? 'ok' : x.p >= 60 ? 'alerta' : 'neg'">{{ x.p }}%</b></div>
-      </section>
-    </template>
-  </div>`
-};

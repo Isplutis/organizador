@@ -1,6 +1,6 @@
 // Imagens personalizadas (troféus e metas). A foto é reduzida (lado maior 900 px, WebP/JPEG ~100 KB) e guardada
 // no aparelho e no Google Drive com o resto dos dados. Link: guarda só o endereço (a imagem carrega da internet).
-import { ref, computed } from '../../lib/vue.esm-browser.prod.js';
+import { ref } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo, agora } from '../db.js';
 import { Modal, avisar } from '../ui.js';
 

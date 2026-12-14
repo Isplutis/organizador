@@ -56,7 +56,6 @@ export async function garantirEstudos() {
 // Desde 07/12 a missão é a da Rotina 2027 ("Alemão e Xadrez", 22h15, id r27-duo); a antiga "duolingo" fica desativada.
 // Quem lê a ofensiva/dias feitos aceita as duas (o histórico antigo continua contando).
 export const DUO_IDS = ['duolingo', 'r27-duo'];
-export const ehDuo = (id) => DUO_IDS.includes(id);
 export async function marcarDuo(dia, feito) {
   const r = await db.atividades.get('r27-duo');
   const ativa = r && !r.excluido && r.criadoEm <= dia && (!r.desativadoEm || dia < r.desativadoEm);

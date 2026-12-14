@@ -1,11 +1,7 @@
 // Estudos › Metas: metas pessoais automáticas (dados do app) ou manuais, com prazo anual, trimestral, mensal ou livre.
-import { reactive, ref, computed, watch } from '../../lib/vue.esm-browser.prod.js';
-import { db, vivo, lerNumero, fmtNum } from '../db.js';
+import { reactive, ref, computed } from '../../lib/vue.esm-browser.prod.js';
+import { lerNumero, fmtNum } from '../db.js';
 import { avisar, confirmar, Modal } from '../ui.js';
-import { criarCalc, hojeStr, lerCfgAgua } from '../servicos/rotina-servico.js';
-import * as DS from '../servicos/dia-servico.js';
-import { casaVivo } from '../servicos/casa-servico.js';
-import { diasDeEstudo } from '../servicos/estudos-servico.js';
 import * as F from '../servicos/fin-servico.js';
 import * as P from '../servicos/pessoal-servico.js';
 import { metasVivas } from '../servicos/metas-vivas.js';

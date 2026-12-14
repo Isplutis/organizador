@@ -81,7 +81,6 @@ export default {
     const atalho = (a) => { Object.assign(pc, { foco: a[0], pausa: a[1], longa: a[2] }); H.salvarPomoCfg(pc); };
     const fc = reactive({ tarefaId: '', tipo: 'analise' });
     const pomo = ref(H.lerPomo()), tick = ref(0);
-    const doTrabalho = computed(() => pomo.value?.alvo?.tipo === 'trabalho');
     const timer = setInterval(async () => { tick.value++; if (pomo.value && !pomo.value.pausado) { const { p, mudou } = await H.avancarPomo(pomo.value); if (mudou) { pomo.value = p; try { navigator.vibrate?.(200); } catch {} avisar(p.fase === 'pausa' ? 'Pausa! Levante e beba água.' : p.fase === 'fim' ? 'Blocos concluídos' : 'De volta ao foco'); } } }, 1000);
     onUnmounted(() => clearInterval(timer));
     onMounted(async () => { if (pomo.value) { const { p } = await H.avancarPomo(pomo.value); pomo.value = p; } });
@@ -128,7 +127,7 @@ export default {
 
     return { hoje, aba, irAba, plano, mis, valeXp, atrasadas, fazendo, caixa, horasHoje, totHoje, detox, planoAmanha, definidoTxt, alternarFeita, cx, salvarCx, virarTarefa, virarRapido, descartar,
       ed, nova, editar, salvarEd, excluirEd, mover, rp, abrirRp, salvarRp, filtro, colunas, enc, candidatas, abrirEnc, marcarEnc, addNova, salvarEnc,
-      pc, passo, atalho, fc, pomo, doTrabalho, comecarFoco, relogio, alternarPomo, pularPausa, encerrarFoco, ds, salvarDistr, distrSem, totDistr,
+      pc, passo, atalho, fc, pomo, comecarFoco, relogio, alternarPomo, pularPausa, encerrarFoco, ds, salvarDistr, distrSem, totDistr,
       semanaDias, porTipoSem, mxSem, hr, abrirHr, salvarHr, revAtual, rv, abrirRv, salvarRv, ehFimSemana, metasProf, irMetas,
       P: W.PRIORIDADES, TIPOS: W.TIPOS, STATUS: W.STATUS, DISTRACOES: W.DISTRACOES, ATALHOS: H.POMO_ATALHOS, fd, hm, DS };
   },
@@ -194,14 +193,13 @@ export default {
 
     <!-- FOCO -->
     <template v-else-if="aba==='foco'">
-      <section v-if="relogio && doTrabalho" class="fz-hero of of-timer">
+      <section v-if="relogio" class="fz-hero of of-timer">
         <span class="tj-et">{{ relogio.fase === 'foco' ? 'BLOCO DE FOCO' : relogio.fase === 'fim' ? 'BLOCOS CONCLUÍDOS' : 'PAUSA' }} · {{ relogio.ciclo }} DE {{ relogio.ciclos }}</span>
         <svg viewBox="0 0 120 120" class="of-anel" role="img" :aria-label="'Faltam ' + relogio.txt"><circle cx="60" cy="60" r="52" stroke="rgba(236,230,220,.1)" stroke-width="9" fill="none"/><circle cx="60" cy="60" r="52" :stroke="relogio.fase === 'foco' ? '#C9A27A' : '#8FC27A'" stroke-width="9" fill="none" stroke-dasharray="327" :stroke-dashoffset="relogio.off" transform="rotate(-90 60 60)" stroke-linecap="round"/><text x="60" y="67" text-anchor="middle" fill="#ECE6DC" font-size="24" font-weight="700">{{ relogio.txt }}</text></svg>
         <small class="fz-mut">{{ relogio.nome }}</small>
         <div class="of-bts"><button class="btn" @click="alternarPomo">{{ relogio.pausado ? '▶ Continuar' : '⏸ Pausar' }}</button><button v-if="relogio.fase === 'foco'" class="btn" @click="ds.aberto = true">📱 Distraí</button><button v-else-if="relogio.fase === 'pausa'" class="btn" @click="pularPausa">Pular pausa</button></div>
         <button class="fz-link" @click="encerrarFoco">encerrar e registrar</button>
       </section>
-      <p v-else-if="pomo" class="fz-alerta">Há uma sessão de estudo rodando (Evolução › Sessão). Encerre-a para começar um bloco de trabalho.</p>
       <section v-else class="fz-card">
         <span class="tj-et of">NOVO BLOCO DE FOCO</span>
         <label class="campo">Em quê <select v-model="fc.tarefaId"><option value="">Sem tarefa (só o tipo)</option><option v-for="t in candidatas" :key="t.id" :value="t.id">{{ t.titulo }}</option></select></label>
@@ -214,7 +212,7 @@ export default {
           <div v-for="[k, n, d, mn, mx] in [['foco','foco (min)',5,5,120],['pausa','pausa (min)',1,1,30],['longa','pausa longa (min)',5,5,60],['ciclos','ciclos',1,1,8]]" :key="k" class="of-step"><small>{{ n }}</small><div><button :aria-label="'Menos ' + n" @click="passo(k, -d, mn, mx)">−</button><b>{{ pc[k] }}</b><button :aria-label="'Mais ' + n" @click="passo(k, d, mn, mx)">+</button></div></div>
         </div>
         <div class="fz-sub"><button v-for="a in ATALHOS" :key="a[0]" class="chip" :class="{ ativo: pc.foco === a[0] && pc.pausa === a[1] }" @click="atalho(a)">{{ a[0] }}/{{ a[1] }}</button></div>
-        <small class="fz-mut">O mesmo ajuste vale na Sessão de estudo (Evolução). Mudanças valem para o próximo bloco.</small>
+        <small class="fz-mut">Mudanças valem para o próximo bloco.</small>
       </section>
       <section class="fz-card">
         <div class="fz-tl"><span class="tj-et of">DISTRAÇÕES · 7 DIAS</span><b class="fz-num">{{ totDistr }}</b></div>

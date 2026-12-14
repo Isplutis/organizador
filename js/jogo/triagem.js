@@ -8,17 +8,6 @@ import { ref, computed, reactive, watch } from '../../lib/vue.esm-browser.prod.j
 import { db, vivo, agora } from '../db.js';
 import { avisar, confirmar, Modal } from '../ui.js';
 import { hojeStr } from '../servicos/rotina-servico.js';
-import { comodoDe } from '../servicos/casa-servico.js';
-// nome e lore no jogo por cômodo (o nome real aparece embaixo)
-const LORE_CASA = {
-  banheiro: ['Água limpa na torre', 'Água parada atrai doença. Banheiro limpo é enfermaria a menos.'],
-  cozinha: ['Cozinha do Refúgio', 'Onde a comida é guardada, nada pode apodrecer. Os Ocos sentem o cheiro.'],
-  sala: ['Salão da torre', 'É ali que vocês se reúnem à noite. Precisa parecer lar, não abrigo.'],
-  quarto: ['Alojamento', 'Mochila arrumada é fuga rápida. Armário em ordem, cabeça em ordem.'],
-  lavanderia: ['Varal do Refúgio', 'Roupa limpa protege a pele do frio e da cinza.'],
-  pet: ['Canto da Farejadora', 'A Lua cuida de vocês nas rondas. Aqui é a vez de vocês cuidarem dela.'],
-  geral: ['Manutenção do Refúgio', 'Um refúgio sem manutenção vira ruína em um inverno.']
-};
 
 const DIA3 = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const idChamado = (t) => 'casa-' + t.id;

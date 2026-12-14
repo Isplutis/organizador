@@ -19,8 +19,7 @@ export const FONTES = {
   duoScore: { nome: 'Score do Duolingo (atual)', unidade: 'score', atual: true },
   ccPartidas: { nome: 'Partidas jogadas no Chess.com', unidade: 'partidas' },
   ccVitorias: { nome: 'Vitórias no Chess.com', unidade: 'vitórias' },
-  deUnidades: { nome: 'Unidades de alemão concluídas (aba Alemão)', unidade: 'unidades' },
-  dePalavras: { nome: 'Palavras/frases de alemão cadastradas', unidade: 'itens' }
+  deUnidades: { nome: 'Unidades de alemão concluídas (aba Alemão)', unidade: 'unidades' }
 };
 
 // Prazos das metas no jogo DEPOIS DA QUEDA (pela duração da meta)
@@ -78,7 +77,6 @@ export function calcularMetas(metas, ctx) {
       else if (m.fonte === 'ccRating') { const v = ctx.ccRating?.(m.ref || 'rapida'); if (v == null) semDados = true; else atual = v; }
       else if (m.fonte === 'ccPartidas' || m.fonte === 'ccVitorias') atual = (ctx.ccPartidas || []).filter((p) => p.data >= m.inicio && p.data <= m.fim && (m.fonte === 'ccPartidas' || p.resultado === 'v')).length;
       else if (m.fonte === 'deUnidades') atual = (ctx.deUnidades || []).filter((d) => d >= m.inicio && d <= m.fim).length;
-      else if (m.fonte === 'dePalavras') atual = (ctx.dePalavras || []).filter((d) => d >= m.inicio && d <= m.fim).length;
       else if (m.fonte === 'caixinha') { if (!ctx.caixinhas) bloqueado = true; else atual = ctx.caixinhas[m.caixinhaId]?.saldo || 0; }
     }
     const pct = m.alvo > 0 ? Math.min(100, Math.round(atual / m.alvo * 100)) : 0;

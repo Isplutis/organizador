@@ -1,6 +1,4 @@
 /* DEPOIS DA QUEDA — widget Turno de hoje (tudo dentro de .tj) */
-.ini2 .w2.turno { padding: 0; gap: 0; background: rgba(11, 13, 16, .86); border-color: rgba(242, 162, 74, .22); }
-.ini2 .w2.turno.t-P { aspect-ratio: auto; grid-column: span 2; }
 .tj { display: flex; flex-direction: column; color: #ECE6DC; }
 .tj-hero { background: linear-gradient(180deg, rgba(11, 13, 16, .15) 0%, rgba(11, 13, 16, .55) 55%, rgba(11, 13, 16, .96) 100%), url(../img/jogo/vale.webp) center 70% / cover; min-height: 190px; display: flex; align-items: flex-end; }
 .tj-hero-in { width: 100%; padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 8px; }
@@ -48,12 +46,6 @@
 .tj-radio, .tj-lazer { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; border-top: 1px solid rgba(236, 230, 220, .08); }
 .tj-rd-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; }
 .tj-link { min-height: 44px; padding: 0 4px; border: 0; background: none; color: #F2A24A; font-weight: 600; font-size: 13px; cursor: pointer; align-self: flex-start; }
-.tj-ch { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border-radius: 14px; background: rgba(236, 230, 220, .04); border: 1px solid rgba(236, 230, 220, .08); }
-.tj-ch.feito { opacity: .6; }
-.tj-ch.feito b { text-decoration: line-through; }
-.tj-ch.adiado { opacity: .45; }
-.tj-ck { flex: none; width: 44px; height: 44px; margin: -4px 0; border-radius: 12px; border: 2px solid rgba(242, 162, 74, .7); background: transparent; color: #14100A; font-weight: 800; font-size: 18px; cursor: pointer; }
-.tj-ch.feito .tj-ck { background: #F2A24A; border-color: #F2A24A; }
 .tj-ch-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .tj-ch-t b { font-size: 15px; }
 .tj-ch-t span { font-size: 12px; color: #B3AA9C; }
@@ -100,10 +92,6 @@
 .dz-exp { font-size: 13px; opacity: .8; margin: 6px 0; }
 .dz-res { font-size: 20px; font-weight: 800; margin: 6px 0; }
 .dz-msg { min-height: 22px; text-align: center; font-weight: 700; color: #F2A24A; }
-/* atalhos para as telas do jogo */
-.tj-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.tj-nav button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 56px; padding: 10px 12px; border-radius: 14px; border: 1px solid rgba(242, 162, 74, .35); background: rgba(242, 162, 74, .08); color: #ECE6DC; text-align: left; cursor: pointer; }
-.tj-nav b { font-size: 15px; } .tj-nav small { font-size: 12px; color: #B3AA9C; }
 /* telas cheias (Refúgio, Mercador) */
 .tl-over { position: fixed; inset: 0; z-index: 60; overflow-y: auto; overscroll-behavior: contain; color: #ECE6DC;
   background: linear-gradient(180deg, rgba(11, 13, 16, .55) 0, rgba(11, 13, 16, .95) 320px, #0B0D10 520px), url(../img/jogo/vale.webp) center top / 100% auto no-repeat, #0B0D10; }

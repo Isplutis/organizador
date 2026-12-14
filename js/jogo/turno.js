@@ -40,7 +40,7 @@ import { areaDe } from './fontes.js';
 import * as EH from '../servicos/estudos-hub.js';
 import { loreSugerida } from './lore.js';
 import { ESTRUTURAS } from './config.js';
-import { VALE, RODOVIA, REGIOES_LORE, LORES } from '../dados/lore-postos.js';
+import { REGIOES_LORE, LORES } from '../dados/lore-postos.js';
 
 const FAIXA = { firme: ['Firme', '#8FC27A'], abalada: ['Abalada', '#F2C14A'], critica: ['Crítica', '#E8695C'] };
 const LUA = { animada: 'A Lua está animada', tranquila: 'A Lua cochila perto do fogo', preocupada: 'A Lua está inquieta', abatida: 'A Lua está abatida' };
@@ -184,7 +184,6 @@ export default {
     }
     const vigiar = ref(false); setTimeout(() => { vigiar.value = true; }, 4000); // depois que o Início carregou
     // ---------- desafios de conhecimento ----------
-    const vocab = vivo(async () => (await db.lItens.toArray()).filter((x) => !x.excluido && (x.idioma || 'de') === 'de'), []);
     const dz = ref(null); // 'alemao' | 'tome' | 'maquina'
     const desafiosPosto = computed(() => {
       const e = E.value; if (!e || e.postoInfo.chegou) return [];
@@ -192,7 +191,7 @@ export default {
         const feito = !e.postoInfo.faltam.includes(sub);
         const tentou = sub !== 'pos' && DZ.tentouHoje(registros.value, e.posto, sub, hoje);
         const nome = DESAFIO[sub].nome;
-        const info = sub === 'pos' ? `${DESAFIO.pos.semanas} semanas seguidas com ${DESAFIO.pos.minutosSemana / 60} h de Pós (o cronômetro da aba Evolução conta)` : sub === 'tome' ? `${DESAFIO.tome.puzzles} puzzles de xeque-mate` : sub === 'decifrar' ? `ler a mensagem inteira em alemão e acertar ${DESAFIO.decifrar.acertos} de ${DESAFIO.decifrar.perguntas} perguntas sobre ela` : `decifrar ${DESAFIO.alemao.acertos} de ${DESAFIO.alemao.perguntas} trechos`;
+        const info = sub === 'pos' ? `${DESAFIO.pos.semanas} semanas seguidas com ${DESAFIO.pos.minutosSemana / 60} h de Pós (o cronômetro da Pós conta)` : sub === 'tome' ? `${DESAFIO.tome.puzzles} puzzles de xeque-mate` : sub === 'decifrar' ? `ler a mensagem inteira em alemão e acertar ${DESAFIO.decifrar.acertos} de ${DESAFIO.decifrar.perguntas} perguntas sobre ela` : `decifrar ${DESAFIO.alemao.acertos} de ${DESAFIO.alemao.perguntas} trechos`;
         return { sub, nome, feito, tentou, info };
       });
     });
@@ -254,7 +253,7 @@ export default {
       if (ok === false) return avisar('Esse dia não pode mais ser editado');
       avisar(prox === 'f' ? '✓ ' + m.nome : prox === 'o' ? '✓ ' + outra + ' fez · ' + m.nome : prox === 'n' ? '✕ ' + m.nome + ' · não fiz' : prox === 'j' ? '☂ ' + m.nome + ' · força maior (não conta como falha). Motivo: na Rotina' : '↺ ' + m.nome + ' desmarcada');
     }
-    const focar = () => { sessionStorage.setItem('estudosAba', 'pos'); emit('ir', 'estudos'); };
+    const focar = () => emit('ir', 'pos');
     // ---------- a base ----------
     const base = computed(() => Object.entries(E.value?.estruturas || {}).filter(([, x]) => x.nivel).map(([k, x]) => ({ k, nome: ESTRUTURAS[k]?.nome || k, nivel: x.nivel, dano: !!x.danificada })));
     // ---------- Diário do Vale ----------
@@ -295,10 +294,10 @@ export default {
     const irTrab = () => { sessionStorage.setItem('trabAba', 'hoje'); emit('ir', 'trabalho'); };
     const irLua = () => { sessionStorage.setItem('luaAba', 'saude'); emit('ir', 'lua'); };
     const irPlanejar = () => { sessionStorage.setItem('finAba', 'planejar'); emit('ir', 'financas'); };
-    // Estudos (Fase 5): desafio diário de xadrez e revisões do caderno lembrados no Turno
-    const eDes = vivo(() => db.eDesafio.toArray(), []), eNot = vivo(() => db.eNotas.toArray(), []);
-    const estudoPend = computed(() => { const hj = hoje; return { desafio: !EH.diasDesafio(eDes.value).has(hj), rev: EH.devidas(eNot.value, hj).length }; });
-    const irEstudo = (k) => { if (k === 'rev') sessionStorage.setItem('evoAbrir', 'revisao'); emit('ir', k === 'rev' ? 'evolucao' : 'xadrez'); };
+    // Estudos: desafio diário de xadrez lembrado no Turno
+    const eDes = vivo(() => db.eDesafio.toArray(), []);
+    const estudoPend = computed(() => ({ desafio: !EH.diasDesafio(eDes.value).has(hoje) }));
+    const irEstudo = () => emit('ir', 'xadrez');
     const casaInfo = vivo(async () => ({ triagem: !!(await db.meta.get('casaTriagem')), tarefas: (await db.casaTarefas.toArray()).filter((t) => !t.excluido).length, reserva: (await db.casaTarefas.toArray()).filter((t) => !t.excluido && t.reserva).length }), { triagem: true, tarefas: 0, reserva: 0 });
     // ---------- Rádio: pendentes (selo na barra de baixo) ----------
     watch(() => radioHoje.value.filter((x) => !x.feito && !x.adiado).length, (n) => window.dispatchEvent(new CustomEvent('radio-pendentes', { detail: n })), { immediate: true });
@@ -361,7 +360,7 @@ export default {
           resumo: 'Nível ' + (E.value?.nivel?.nivel ?? '–') + ' · ' + (p?.chegou ? 'no Farol' : 'Rumo a: ' + p?.nome + ' ' + p?.progresso + '/' + p?.dias) + ' · Máquina ' + maq.value.n + '/5' }
       ].filter((c) => !(orgS.value.off || []).includes('m:' + c.k)).sort((a, b) => ordemMais.value.indexOf(a.k) - ordemMais.value.indexOf(b.k));
     });
-    return { semanaCh, CARTOES, MAIS, ordemMais, ACOES, org, ordemCartoes, cartoesOn, acoesSel, acoesOn, moverCartao, alternarCartao, alternarAcao, acao, radioPend, maisDoDia, orgOff: computed(() => orgS.value.off || []), ontem, mostrarOntem, fecharOntem, agoraMin, duoOf, ehDuoM, ciclo, irNotif, radioAba, irRadio, editarNoGerenciar, radioTotal, radioFeitos, som, alternarSom, datasEsp, nd, addData, removerData, especialHoje, relatorios, semana, ensaio: hoje < '2027-01-01', urgTrab, irTrab, casaChamados, missoesSaude, estante, mapaViajante, chamadosLua, irLua, estudoPend, irEstudo, lembrarPlano, nomeProx, irPlanejar, casaInfo, agora, turnoHoje, feitosHoje, nMissoes: computed(() => missoes.value.filter((m) => !m.justo).length), cumprir, focar, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, vocab, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
+    return { semanaCh, CARTOES, MAIS, ordemMais, ACOES, org, ordemCartoes, cartoesOn, acoesSel, acoesOn, moverCartao, alternarCartao, alternarAcao, acao, radioPend, maisDoDia, orgOff: computed(() => orgS.value.off || []), ontem, mostrarOntem, fecharOntem, agoraMin, duoOf, ehDuoM, ciclo, irNotif, radioAba, irRadio, editarNoGerenciar, radioTotal, radioFeitos, som, alternarSom, datasEsp, nd, addData, removerData, especialHoje, relatorios, semana, ensaio: hoje < '2027-01-01', urgTrab, irTrab, casaChamados, missoesSaude, estante, mapaViajante, chamadosLua, irLua, estudoPend, irEstudo, lembrarPlano, nomeProx, irPlanejar, casaInfo, agora, turnoHoje, feitosHoje, nMissoes: computed(() => missoes.value.filter((m) => !m.justo).length), cumprir, focar, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
       E, jogo, diaN, faixaSem, faixaHoje, lavinia, LUA, recursos, posto, ultimo, descansoHoje, descansoValeu, dash, comecar, descansar, gerenciando, rgDeAj, sairGerenciar, cfg, abrirCfg, fecharCfg, cfgDeAj, salvarCfg, voltarApresentacao, MORAL, fmtData };
   },
   template: `
@@ -496,9 +495,8 @@ export default {
         </div>
             </div>
             <div v-else-if="k === 'estudo'" class="rf-slide">
-        <section v-if="secao === 'refugio' && (estudoPend.desafio || estudoPend.rev)" class="tj-turno es5-turno"><div class="tj-nv-l"><h3>Também no estudo</h3></div>
+        <section v-if="secao === 'refugio' && estudoPend.desafio" class="tj-turno es5-turno"><div class="tj-nv-l"><h3>Também no estudo</h3></div>
           <button v-if="estudoPend.desafio" class="tj-ms" @click="irEstudo('xadrez')"><span class="tj-ck2"></span><span class="tj-ms-t"><b>Desafio diário de xadrez</b><small>chess.com e Duolingo · até meia-noite</small></span></button>
-          <button v-if="estudoPend.rev" class="tj-ms" @click="irEstudo('rev')"><span class="tj-ck2"></span><span class="tj-ms-t"><b>Revisar {{ estudoPend.rev }} pergunta{{ estudoPend.rev > 1 ? 's' : '' }} do caderno</b><small>Arquivo do Farol · repetição espaçada</small></span></button>
         </section>
             </div>
             </template>
@@ -631,11 +629,11 @@ export default {
       <label class="campo">Nome <input v-model="hob.titulo" list="tj-hob" placeholder="Escolha da sua lista ou digite"></label>
       <datalist id="tj-hob"><option v-for="t in opcoesHob" :key="t" :value="t"></option></datalist>
       <label v-if="hob.tipo !== 'livro'" class="tj-lavi"><input type="checkbox" v-model="hob.comLavinia"> com a Lavinia</label>
-      <p class="dica">Entra em Evolução › Hobbies como concluído e dá o bônus no jogo ({{ hob.tipo === 'livro' ? 'Páginas à luz de vela: baú garantido' : hob.tipo === 'serie' ? 'baú garantido' : 'Sessão do projetor' }}).</p>
+      <p class="dica">Entra em Hobbies como concluído e dá o bônus no jogo ({{ hob.tipo === 'livro' ? 'Páginas à luz de vela: baú garantido' : hob.tipo === 'serie' ? 'baú garantido' : 'Sessão do projetor' }}).</p>
       <div class="acoes"><span class="espaco"></span><button class="btn" @click="hob = null">Cancelar</button><button class="btn primario" @click="salvarHob">Salvar</button></div>
     </Modal>
     <Rotina2027 v-if="r27" @fechar="r27 = false"/>
-    <DesafioAlemao v-if="dz === 'alemao'" :regiao="posto.regiao" :posto="E.posto" :vocab="vocab" @fechar="dz = null"/>
+    <DesafioAlemao v-if="dz === 'alemao'" :regiao="posto.regiao" :posto="E.posto" @fechar="dz = null"/>
     <DesafioTome v-if="dz === 'tome'" :regiao="posto.regiao" :posto="E.posto" @fechar="dz = null"/>
     <DesafioDecifrar v-if="dz === 'decifrar'" :regiao="posto.regiao" :posto="E.posto" @fechar="dz = null"/>
     <DesafioMaquina v-if="dz === 'maquina'" :nivel="maq.n + 1" @fechar="dz = null"/>

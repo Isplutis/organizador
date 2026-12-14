@@ -2,7 +2,7 @@
 import { icone } from '../icones.js';
 import { ref, reactive, computed, watch } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo, agora as agoraISO } from '../db.js';
-import { avisar, confirmar, Modal } from '../ui.js';
+import { avisar, Modal } from '../ui.js';
 import * as LP from '../servicos/limpeza-servico.js';
 import * as B from '../servicos/backup-servico.js';
 import { hojeStr } from '../servicos/rotina-servico.js';
@@ -13,7 +13,7 @@ import { somLigado, ligarSom } from '../jogo/sons.js';
 import { inscrito as notifInscrito } from '../servicos/notif-servico.js';
 import { sync, conectar, resolverPrimeira, desconectar, sincronizar, carregarLogin, ID_FIXO } from '../sync.js';
 
-export const VERSAO = '2.20.2';
+export const VERSAO = '2.21.0';
 
 export default {
   components: { Modal, Notificacoes, AjCab },
@@ -104,7 +104,7 @@ export default {
     const alternarLp = (k) => { lp.grupos = lp.grupos.includes(k) ? lp.grupos.filter((x) => x !== k) : [...lp.grupos, k]; };
     function pedirLimpeza() {
       if (!lp.corte || !lp.grupos.length) return avisar('Escolha a data e pelo menos uma aba');
-      if (lp.grupos.some((k) => LP.GRUPOS.find((g) => g.k === k).cifra) && !finAberta.value) return avisar('Desbloqueie Finanças (abra a aba e digite a senha) para apagar Finanças ou o Diário');
+      if (lp.grupos.some((k) => LP.GRUPOS.find((g) => g.k === k).cifra) && !finAberta.value) return avisar('Desbloqueie Finanças (abra a aba e digite a senha) para apagar Finanças');
       lp.txt = ''; lp.conf = true;
     }
     async function executarLimpeza() {

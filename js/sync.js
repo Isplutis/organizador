@@ -18,9 +18,9 @@ const escopoAtual = () => ESCOPO;
 try { ['cal.ativo', 'cal.ultimo', 'cal.cache', 'cal.enviados', 'agendaModo'].forEach((k) => localStorage.removeItem(k)); } catch { /* sem armazenamento */ }
 const TABELAS = ['sDia', 'categorias', 'itens', 'lista', 'atividades', 'marcacoes', 'agua', 'viagens',
   'cursos', 'disciplinas', 'unidades', 'secoes', 'aulas', 'sessoes', 'duoRating',
-  'fContas', 'fCartoes', 'fCategorias', 'fLanc', 'fCaixinhas', 'fFixas', 'oDesejos', 'oPrecos', 'oPedidos', 'precosMercado', 'pMetas', 'pLeituras', 'aCompromissos', 'fImport', 'sSono', 'sCochilos', 'lUnidades', 'lItens', 'lDiario', 'lRevDia', 'xAberturas', 'xPartidas', 'xTreinos', 'luaReg', 'diario', 'casaTarefas', 'casaNotas', 'cmCompras', 'luaPlanos', 'luaVets', 'jLivro', 'jImagens', 'fPlanos', 'fInvest', 'dHabitos', 'dRecaidas', 'dTela', 'dOcorr', 'jChamados', 'jRegistros', 'eTarefas', 'eNotas', 'eMat', 'eDesafio', 'eFoco', 'sPeso', 'sMedidas', 'sFotos', 'sFicha', 'sConsultas', 'sSintomas', 'sExames', 'sMissoes', 'tTreinos', 'tFichas', 'vPaises', 'vViagens', 'lImersao', 'lScore', 'wTarefas', 'wPlanos', 'wHoras', 'wDistr', 'wRevisao']; // vence o mais recente
+  'fContas', 'fCartoes', 'fCategorias', 'fLanc', 'fCaixinhas', 'fFixas', 'oDesejos', 'oPrecos', 'oPedidos', 'precosMercado', 'pMetas', 'pLeituras', 'aCompromissos', 'fImport', 'sSono', 'sCochilos', 'lUnidades', 'xPartidas', 'luaReg', 'casaTarefas', 'casaNotas', 'cmCompras', 'luaPlanos', 'luaVets', 'jLivro', 'jImagens', 'fPlanos', 'fInvest', 'dHabitos', 'dRecaidas', 'dTela', 'jChamados', 'jRegistros', 'eDesafio', 'sPeso', 'sMedidas', 'sFotos', 'sFicha', 'sConsultas', 'sSintomas', 'sExames', 'sMissoes', 'tTreinos', 'tFichas', 'vPaises', 'vViagens', 'lScore', 'wTarefas', 'wPlanos', 'wHoras', 'wDistr', 'wRevisao']; // vence o mais recente
 // configurações que sincronizam (as demais, como 'mig-…', são do aparelho)
-const sincMeta = (k) => k === 'futCfg' || k === 'hobDesafios' || k === 'diaCfg' || k === 'areasOcultas' || k === 'jConquistas' || k === 'finJogo' || k === 'finPlanos' || k === 'fichaSonho' || k === 'casaCfg' || k === 'cmLocais' || k === 'casaDupIgnoradas' || k === 'casaSemente' || k.startsWith('diaPlano-') || k.startsWith('revisao-') || k === 'luaPerfil' || k === 'luaCfg' || k === 'cripto' || k === 'agua' || k === 'duoBase' || k === 'inicioContagem' || k === 'finInicio' || k === 'onlineCfg' || k === 'pluggyCfg' || k === 'sonoMeta' || k === 'idiomasCfg' || k === 'gramDe' || k === 'flashAtivCriada' || k === 'inicioCartoes' || k === 'inicioWidgets' || k === 'finCorte' || k === 'recomecoPerguntado' || k === 'jogo' || k === 'jogoMercador' || k.startsWith('radio-') || k === 'xadrezPadroes' || k === 'chesscomCache' || k.startsWith('estudoMeta-');
+const sincMeta = (k) => k === 'futCfg' || k === 'hobDesafios' || k === 'diaCfg' || k === 'areasOcultas' || k === 'jConquistas' || k === 'finJogo' || k === 'finPlanos' || k === 'fichaSonho' || k === 'casaCfg' || k === 'cmLocais' || k === 'casaDupIgnoradas' || k === 'casaSemente' || k.startsWith('diaPlano-') || k.startsWith('revisao-') || k === 'luaPerfil' || k === 'luaCfg' || k === 'cripto' || k === 'agua' || k === 'duoBase' || k === 'inicioContagem' || k === 'finInicio' || k === 'onlineCfg' || k === 'pluggyCfg' || k === 'sonoMeta' || k === 'idiomasCfg' || k === 'inicioCartoes' || k === 'inicioWidgets' || k === 'finCorte' || k === 'recomecoPerguntado' || k === 'jogo' || k === 'jogoMercador' || k.startsWith('radio-') || k === 'chesscomCache' || k.startsWith('estudoMeta-');
 
 const ls = {
   get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
@@ -232,11 +232,4 @@ export function iniciarSync() {
 }
 export const carregarLogin = () => carregarGIS();
 // Token para outros serviços Google (Calendar). interativo = pode abrir a janela do Google (exige toque do usuário).
-export async function tokenGoogle({ interativo = false } = {}) {
-  const t = tokenSalvo();
-  if (t || !interativo) return t;
-  await carregarGIS();
-  return pedirToken();
-}
-export const tokenExpirou = () => { ls.set('sync.token', null); if (sync.conectado) sync.estado = 'reconectar'; };
 export const ID_FIXO = !!CLIENT_ID_PADRAO;

@@ -97,7 +97,6 @@ export const CHAMADOS_NOVOS = [
 
 // Desafios de conhecimento por posto (índice dentro da região, 0–9)
 // último posto de cada região: mapa do Seu Tomás + Pós em dia + transmissão da Anna (alemão) decifrada
-export const DESAFIO_POSTO = { 3: ['alemao'], 6: ['alemao'], 9: ['tome', 'pos', 'decifrar'] };
 export const DESAFIO = {
   alemao: { nome: 'Transmissão em alemão', perguntas: 5, acertos: 4 },
   tome: { nome: 'Partida com Seu Tomás', puzzles: 3 },
@@ -111,7 +110,7 @@ export const TOME_REGIAO = (r) => (r < 3 ? ['m1', 'm1', 'm1'] : r < 6 ? ['m1', '
 // ---------- Refúgio: lore e descrição dos efeitos ----------
 export const ESTRUTURA_INFO = {
   campo: { lore: 'Um terreno limpo atrás da torre, com troncos para levantar e cordas para pular. A milícia treina aqui.', efeito: (n) => `+${[0, 10, 20, 30][n]}% de XP e Água por treino` },
-  arquivo: { lore: 'Prateleiras com os manuais do Instituto que você já domina. Só abre para quem passou na prova.', efeito: (n) => `+${[0, 50, 100, 150][n]}% de Conhecimento por página do caderno` },
+  arquivo: { lore: 'Prateleiras com os manuais do Instituto que você já domina. Só abre para quem passou na prova.', efeito: (n) => `+${[0, 50, 100, 150][n]}% de Conhecimento por aula concluída` },
   horta: { lore: 'Terra boa ao pé da torre. O que nasce aqui não precisa ser saqueado.', efeito: (n) => `+${[0, 10, 20, 30][n]}% de Comida` },
   filtro: { lore: 'Areia, carvão e paciência: água limpa todo dia.', efeito: (n) => `+${[0, 10, 20, 30][n]}% de Água` },
   gerador: { lore: 'Um motor velho que ainda gira. Energia é tempo livre.', efeito: (n) => `+${n} dia(s) de descanso extra por mês` },

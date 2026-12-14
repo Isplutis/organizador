@@ -25,7 +25,6 @@ export default {
   setup(props, { emit }) {
     // ----- senha (criptografia) -----
     const liberado = computed(() => C.estado.carregado && C.estado.ativo && C.estado.aberto);
-    const posAtivar = ref(false); // mostra a tela de "pronto" logo depois de ativar
     // ----- dados -----
     const D = {
       contas: vivo(() => db.fContas.toArray(), []), cartoes: vivo(() => db.fCartoes.toArray(), []),

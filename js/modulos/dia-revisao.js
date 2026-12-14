@@ -1,4 +1,4 @@
-// Revisão da noite: 1) hoje (resumo + pendências) · 2) diário · 3) amanhã (plano previsto + hora de dormir).
+// Revisão da noite: 1) hoje (resumo + pendências) · 2) tempo de tela · 3) amanhã (plano previsto + hora de dormir). O Diário saiu na v2.21.0.
 // Abre sozinha na primeira abertura após o horário configurado (padrão 21h) e pelo botão do To-Do.
 import { ref, reactive, computed, watch, onMounted, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
@@ -6,19 +6,17 @@ import { avisar, Modal } from '../ui.js';
 import * as DS from '../servicos/dia-servico.js';
 import { casaVivo } from '../servicos/casa-servico.js';
 import * as R from '../servicos/rotina-servico.js';
-import * as D from '../servicos/diario-servico.js';
 import * as C from '../servicos/cripto-servico.js';
 import { diasDeEstudo, lerDuracao, hm } from '../servicos/estudos-servico.js';
-import { lerMeta as lerMetaSono, fmtDur, minutosEntre } from '../servicos/sono-servico.js';
+import { lerMeta as lerMetaSono, fmtDur } from '../servicos/sono-servico.js';
 import { salvarCompromisso } from '../servicos/extras-servico.js';
 import { fmtR } from '../servicos/fin-servico.js';
 import PlanoCampos from './plano-campos.js';
 import { salvarTela, META_TELA } from '../servicos/detox-servico.js';
 import Passos from './passos.js';
-import DiarioForm, { Cadeado } from './diario-form.js';
 
 export default {
-  components: { Modal, PlanoCampos, DiarioForm, Cadeado, Passos },
+  components: { Modal, PlanoCampos, Passos },
   setup() {
     const cfg = vivo(() => DS.lerCfg(), null), planos = vivo(() => DS.lerPlanos(), {});
     const atividades = vivo(() => db.atividades.toArray(), []), marcacoes = vivo(() => db.marcacoes.toArray(), []), agua = vivo(() => db.agua.toArray(), []);
@@ -27,10 +25,9 @@ export default {
     const inicioCont = vivo(() => db.meta.get('inicioContagem'), null);
     const luaHoje = vivo(() => db.luaReg.where('data').equals(R.hojeStr()).toArray(), []);
     const lancs = vivo(() => db.fLanc.where('data').equals(R.hojeStr()).toArray(), []);
-    const sono = vivo(() => db.sSono.toArray(), []), metaSono = vivo(() => lerMetaSono(), 480);
+    const metaSono = vivo(() => lerMetaSono(), 480);
     const casaDados = casaVivo();
     const aberto = ref(false), passo = ref(1), dia = ref(R.hojeStr());
-    const e = reactive(D.vazio(dia.value));
     const f = reactive({ acordei: '', tipo: 'normal', pular: [], horas: {}, extras: [], nome: '', hora: '' });
     const tl = reactive({ cel: '', red: '' }); // tempo de tela de hoje (Detox), em minutos
     const amanha = computed(() => DS.amanha(dia.value));
@@ -51,27 +48,21 @@ export default {
       await DS.salvarPlano(dia.value, { ...p, dispensado: false, pular: [...new Set([...(p.pular || []), o.a.id])] });
       avisar(o.a.nome + ' → amanhã');
     }
-    // sono da última noite (para o diário)
-    const sonoTxt = computed(() => { const n = sono.value.filter((s) => !s.excluido && s.levantou && s.data === dia.value)[0]; return n ? fmtDur(minutosEntre(n.deitou, n.levantou)) + ' dormidas' : ''; });
-    const estadoDi = computed(() => D.estado());
     const deitar = computed(() => (f.acordei ? DS.hhmm((DS.min(f.acordei) - (metaSono.value || 480) + 1440) % 1440) : ''));
 
     async function abrir() {
       dia.value = R.hojeStr(); passo.value = 1;
-      Object.assign(e, D.vazio(dia.value)); if (D.estado() !== 'bloqueado') Object.assign(e, await D.ler(dia.value));
       const p = planos.value[amanha.value], c = cfg.value || DS.CFG_PADRAO;
       Object.assign(f, { acordei: p?.acordei || c.acordar, tipo: p?.tipo || DS.tipoPadrao(c, amanha.value), pular: [...(p?.pular || [])], horas: { ...(p?.horas || {}) }, extras: [], nome: '', hora: '' });
       Object.assign(tl, { cel: '', red: '' }); try { const t = await db.dTela.get(dia.value); if (t) Object.assign(tl, { cel: t.celular ? hm(t.celular) : '', red: t.redes ? hm(t.redes) : '' }); } catch { /* ok */ }
       aberto.value = true;
     }
-    const etapas = computed(() => ['hoje', ...(estadoDi.value === 'bloqueado' ? ['cadeado'] : ['humor', 'escalas', 'textos1', 'textos2']), 'tela', 'acordar', 'tipo', 'extras']);
+    const etapas = computed(() => ['hoje', 'tela', 'acordar', 'tipo', 'extras']);
     const etapa = computed(() => etapas.value[passo.value - 1]);
-    async function irPara(n) {
-      if (D.estado() !== 'bloqueado' && !D.temConteudo(e)) Object.assign(e, await D.ler(dia.value)); // abriu o cadeado agora
+    function irPara(n) {
       passo.value = Math.max(1, Math.min(n, etapas.value.length));
     }
     async function concluir() {
-      if (D.estado() !== 'bloqueado' && D.temConteudo(e)) await D.salvar(e);
       if (tl.cel !== '' || tl.red !== '') { const c = tl.cel === '' ? 0 : lerDuracao(tl.cel), r = tl.red === '' ? 0 : lerDuracao(tl.red); if (isNaN(c) || isNaN(r)) avisar('Tempo de tela não salvo: use 220, 3h40 ou 1h30min1s'); else await salvarTela(dia.value, Math.round(c), Math.round(r)); }
       if (f.nome.trim()) f.extras.push({ nome: f.nome.trim(), hora: f.hora });
       const p = planos.value[amanha.value];
@@ -93,7 +84,7 @@ export default {
     let t = null; const ev = () => abrir(), evc = (e) => conferir(!!e?.detail?.abertura);
     onMounted(() => { t = setInterval(() => conferir(), 30000); setTimeout(() => conferir(), 2000); window.addEventListener('abrir-revisao', ev); window.addEventListener('conferir-questionario', evc); });
     onUnmounted(() => { clearInterval(t); window.removeEventListener('abrir-revisao', ev); window.removeEventListener('conferir-questionario', evc); });
-    return { tl, META_TELA, etapas, etapa, cfg, aberto, passo, dia, amanha, e, f, resumo, pendentes, marcarP, paraAmanha, sonoTxt, estadoDi, deitar, metaSono, irPara, concluir, depois, fmtR, fmtDur, hm };
+    return { tl, META_TELA, etapas, etapa, cfg, aberto, passo, dia, amanha, f, resumo, pendentes, marcarP, paraAmanha, deitar, metaSono, irPara, concluir, depois, fmtR, fmtDur, hm };
   },
   template: `
   <Passos v-if="aberto && cfg" titulo="🌙 Revisão da noite" :total="etapas.length" :passo="passo" @update:passo="irPara" fechar="Depois" concluir="Boa noite ✓" @fechar="depois" @concluir="concluir">
@@ -116,11 +107,9 @@ export default {
       </div>
       <p v-if="pendentes.length" class="pz-info">→ passa para amanhã e não conta no % de hoje.</p>
     </template>
-    <template v-else-if="etapa==='cadeado'"><h3 class="pz-perg">Diário</h3><Cadeado></Cadeado><p class="pz-info">Ou toque em Pular para ir ao plano de amanhã.</p></template>
     <template v-else-if="etapa==='tela'"><h3 class="pz-perg">Tempo de tela de hoje</h3>
       <p class="pz-info">Abra o "Bem-estar digital" do celular e copie os números (ex.: 3h40, 1h30min1s, 1:30 ou 220 minutos). Pode pular.</p>
       <div class="acoes" style="gap:10px"><label class="campo" style="flex:1">Celular<input v-model="tl.cel" type="text" :placeholder="'meta ' + hm(META_TELA.celular)"></label><label class="campo" style="flex:1">Redes sociais<input v-model="tl.red" type="text" :placeholder="'meta ' + hm(META_TELA.redes)"></label></div></template>
-    <DiarioForm v-else-if="['humor','escalas','textos1','textos2'].includes(etapa)" :e="e" :sono-txt="sonoTxt" :parte="etapa"></DiarioForm>
     <template v-else>
       <PlanoCampos :f="f" :dia="amanha" :cfg="cfg" :parte="etapa" :pergunta="etapa==='acordar' ? 'A que horas pretende acordar amanhã?' : ''"></PlanoCampos>
       <div v-if="etapa==='acordar' && deitar" class="rv-dormir">🛏 Para dormir {{ fmtDur(metaSono) }}, deite às <b>{{ deitar }}</b></div>

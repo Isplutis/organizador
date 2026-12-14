@@ -9,10 +9,9 @@ import { feitasPor, vencimento } from './casa-servico.js';
 
 export const GRUPOS = [
   { k: 'rotina', n: 'Rotina', d: 'marcações das atividades, atividades fora da rotina (não repetidas), viagens, Bom dia e Revisão da noite. A ofensiva atual do Duolingo é mantida.' },
-  { k: 'diario', n: 'Diário', d: 'entradas do diário (cifradas: Finanças precisa estar desbloqueada).', cifra: true },
   { k: 'casa', n: 'Casa', d: 'tarefas marcadas como feitas. O próximo prazo de cada tarefa é mantido.' },
   { k: 'saude', n: 'Saúde', d: 'registros de água, noites de sono e cochilos.' },
-  { k: 'evolucao', n: 'Evolução', d: 'sessões de estudo, rating e diário do Duolingo, revisões do alemão, partidas e treinos de xadrez.' },
+  { k: 'evolucao', n: 'Estudos', d: 'sessões de estudo da Pós e dos Cursos, rating do Duolingo e partidas do Chess.com.' },
   { k: 'lua', n: 'Lua', d: 'passeios e refeições. Vacinas, remédios, banhos e consultas ficam.' },
   { k: 'compras', n: 'Compras', d: 'preços anotados, itens já comprados, compras finalizadas e o consumo médio dos itens.' },
   { k: 'financas', n: 'Finanças', d: 'lançamentos e movimentações do banco. Os saldos das contas e caixinhas continuam iguais; faturas de cartão que vencem depois da data ficam.', cifra: true }
@@ -36,11 +35,10 @@ export async function contar(corte) {
     + await db.aCompromissos.filter((c) => !c.excluido && !c.repete && antes(c)).count()
     + await db.viagens.filter((v) => !v.excluido && (v.fim || '') < corte).count()
     + await db.meta.filter((m) => /^(diaPlano|revisao)-/.test(m.chave) && !m.apagado && dataDoMeta(m.chave) < ate).count();
-  n.diario = await dbCru.diario.filter((x) => antes(x) && !x.excluido).count();
   n.casa = await db.marcacoes.filter((m) => antes(m) && m.valor != null && ehCasa(m)).count();
   n.saude = await db.agua.filter((x) => antes(x) && !x.excluido).count() + await db.sSono.filter((x) => antes(x) && !x.excluido).count() + await db.sCochilos.filter((x) => antes(x) && !x.excluido).count();
   n.evolucao = 0;
-  for (const t of ['sessoes', 'duoRating', 'lDiario', 'lRevDia', 'xPartidas', 'xTreinos']) n.evolucao += await db.table(t).filter((x) => antes(x) && !x.excluido).count();
+  for (const t of ['sessoes', 'duoRating', 'xPartidas']) n.evolucao += await db.table(t).filter((x) => antes(x) && !x.excluido).count();
   n.lua = await db.luaReg.filter((r) => antes(r) && !r.excluido && (r.tipo === 'passeio' || r.tipo === 'refeicao')).count();
   n.compras = await db.precosMercado.filter((x) => antes(x) && !x.excluido).count() + await db.lista.filter((l) => l.status === 'comprado' && !l.excluido).count()
     + await db.cmCompras.filter((c) => !c.excluido && c.status !== 'aberta' && antes(c)).count();
@@ -50,7 +48,7 @@ export async function contar(corte) {
 
 export async function limpar(corte, grupos) {
   const t = agora(), antes = (x) => (x.data || '') < corte, G = new Set(grupos), feito = {};
-  if ((G.has('financas') || G.has('diario')) && !F.desbloqueadoRecente()) throw new Error('Desbloqueie Finanças (senha) antes de apagar Finanças ou o Diário.');
+  if (G.has('financas') && !F.desbloqueadoRecente()) throw new Error('Desbloqueie Finanças (senha) antes de apagar Finanças.');
   if (G.has('rotina')) {
     // a ofensiva do Duolingo é guardada antes de apagar os dias marcados
     const marcDuo = await db.marcacoes.where('atividadeId').anyOf('duolingo', 'r27-duo').toArray(), hoje = hojeStr();
@@ -66,7 +64,6 @@ export async function limpar(corte, grupos) {
     feito.rotina += await db.viagens.filter((v) => !v.excluido && (v.fim || '') < corte).modify({ excluido: true, atualizadoEm: t });
     for (const m of await db.meta.filter((m) => /^(diaPlano|revisao)-/.test(m.chave) && !m.apagado && dataDoMeta(m.chave) < ate).toArray()) { await db.meta.put({ chave: m.chave, apagado: true, dispensado: true, feita: true, atualizadoEm: t }); feito.rotina++; }
   }
-  if (G.has('diario')) feito.diario = await db.diario.filter((x) => antes(x) && !x.excluido).modify({ excluido: true, atualizadoEm: t });
   if (G.has('casa')) {
     // guarda o próximo prazo das tarefas por intervalo (ele vem da última vez feita, que vai ser apagada)
     const feitas = feitasPor(await db.marcacoes.toArray());
@@ -78,7 +75,7 @@ export async function limpar(corte, grupos) {
     feito.casa = await db.marcacoes.filter((m) => antes(m) && m.valor != null && ehCasa(m)).modify({ valor: null, atualizadoEm: t });
   }
   if (G.has('saude')) { feito.saude = 0; for (const tb of [db.agua, db.sSono, db.sCochilos]) feito.saude += await tb.filter((x) => antes(x) && !x.excluido).modify({ excluido: true, atualizadoEm: t }); }
-  if (G.has('evolucao')) { feito.evolucao = 0; for (const tb of ['sessoes', 'duoRating', 'lDiario', 'lRevDia', 'xPartidas', 'xTreinos']) feito.evolucao += await db.table(tb).filter((x) => antes(x) && !x.excluido).modify({ excluido: true, atualizadoEm: t }); }
+  if (G.has('evolucao')) { feito.evolucao = 0; for (const tb of ['sessoes', 'duoRating', 'xPartidas']) feito.evolucao += await db.table(tb).filter((x) => antes(x) && !x.excluido).modify({ excluido: true, atualizadoEm: t }); }
   if (G.has('lua')) feito.lua = await db.luaReg.filter((r) => antes(r) && !r.excluido && (r.tipo === 'passeio' || r.tipo === 'refeicao')).modify({ excluido: true, atualizadoEm: t });
   if (G.has('compras')) {
     feito.compras = await db.precosMercado.filter((x) => antes(x) && !x.excluido).modify({ excluido: true, atualizadoEm: t });

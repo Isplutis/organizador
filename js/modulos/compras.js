@@ -57,7 +57,7 @@ export default {
     const ocultosLocal = computed(() => (soLocal.value && locais.value.atual ? linhas.value.filter((l) => !doLocal(l)).length : 0));
     const casa = (l) => { const q = norm(busca.value.trim()); return !q || norm(`${l.nome} ${l.marcaV} ${l.subNome || ''}`).includes(q); };
     const corredores = computed(() => {
-      const porId = Object.fromEntries(cats.value.map((c) => [c.id, c])), itPor = Object.fromEntries(itensEst.value.map((i) => [i.id, i]));
+      const porId = Object.fromEntries(cats.value.map((c) => [c.id, c]));
       const g = {};
       for (const l of linhas.value.filter(casa).filter(doLocal)) {
         const c = porId[l.catId] && !porId[l.catId].paiId ? porId[l.catId] : null;

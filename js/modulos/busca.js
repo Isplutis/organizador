@@ -2,13 +2,11 @@
 import { ref, computed, onMounted, nextTick } from '../../lib/vue.esm-browser.prod.js';
 import { db } from '../db.js';
 import { desbloqueadoRecente, fmtR } from '../servicos/fin-servico.js';
-import { capturaRapida } from '../servicos/idiomas-servico.js';
-import { avisar } from '../ui.js';
 
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 // seção de cada grupo (cor e ícone da aba)
-const SECAO = (nome) => /^Finan/.test(nome) ? 'financas' : /^Rádio/.test(nome) ? 'radio' : /^Trabalho/.test(nome) ? 'trabalho' : /^Lua/.test(nome) ? 'lua' : /^Saúde/.test(nome) ? 'saude' : /^Rotina/.test(nome) ? 'rotina' : /^(Evolução|Alemão|Metas)/.test(nome) ? 'estudos' : 'compras';
-const SEC = { radio: { n: 'Rádio', ic: '📻', cor: '#F2A24A' }, trabalho: { n: 'Trabalho', ic: '🛠️', cor: '#6FB3C8' }, lua: { n: 'Lua', ic: '🐾', cor: '#E2B6C4' }, saude: { n: 'Saúde', ic: '❤️', cor: '#7FC98F' }, rotina: { n: 'Rotina', ic: '📋', cor: '#7FB3FF' }, estudos: { n: 'Evolução', ic: '🎓', cor: '#A78BFA' }, financas: { n: 'Finanças', ic: '💳', cor: '#E3BF6A' }, compras: { n: 'Compras', ic: '🛒', cor: '#FFA94D' } };
+const SECAO = (nome) => /^Finan/.test(nome) ? 'financas' : /^Rádio/.test(nome) ? 'radio' : /^Trabalho/.test(nome) ? 'trabalho' : /^Lua/.test(nome) ? 'lua' : /^Saúde/.test(nome) ? 'saude' : /^Rotina/.test(nome) ? 'rotina' : /^(Estudos|Hobbies|Alemão|Metas)/.test(nome) ? 'estudos' : 'compras';
+const SEC = { radio: { n: 'Rádio', ic: '📻', cor: '#F2A24A' }, trabalho: { n: 'Trabalho', ic: '🛠️', cor: '#6FB3C8' }, lua: { n: 'Lua', ic: '🐾', cor: '#E2B6C4' }, saude: { n: 'Saúde', ic: '❤️', cor: '#7FC98F' }, rotina: { n: 'Rotina', ic: '📋', cor: '#7FB3FF' }, estudos: { n: 'Estudos', ic: '🎓', cor: '#A78BFA' }, financas: { n: 'Finanças', ic: '💳', cor: '#E3BF6A' }, compras: { n: 'Compras', ic: '🛒', cor: '#FFA94D' } };
 const LS_REC = 'buscasRecentes';
 const fd = (s) => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : '';
 
@@ -25,9 +23,8 @@ export default {
       const [leit, metas, itens, lista, desejos, pedidos, atividades, disciplinas, cursos, lanc, cats] = await Promise.all([db.pLeituras.toArray(), db.pMetas.toArray(),
         db.itens.toArray(), db.lista.toArray(), db.oDesejos.toArray(), db.oPedidos.toArray(), db.atividades.toArray(),
         db.disciplinas.toArray(), db.cursos.toArray(), fin ? db.fLanc.toArray() : [], fin ? db.fCategorias.toArray() : []]);
-      const lItens = await db.lItens.toArray();
       const [chamados, casaT, trab, luaP, missoes] = await Promise.all([db.jChamados.toArray(), db.casaTarefas.toArray(), db.wTarefas.toArray(), db.luaPlanos.toArray(), db.sMissoes.toArray()]);
-      dados.value = { leit, metas, itens, lista, desejos, pedidos, atividades, disciplinas, cursos, lanc, cats, lItens, chamados, casaT, trab, luaP, missoes };
+      dados.value = { leit, metas, itens, lista, desejos, pedidos, atividades, disciplinas, cursos, lanc, cats, chamados, casaT, trab, luaP, missoes };
     });
     // termos: palavras + ano (2026) + valor (>200, <50)
     const filtro = computed(() => {
@@ -63,9 +60,8 @@ export default {
       add('Lua', semValor && !f.ano ? d.luaP.filter((x) => !x.excluido && x.ativo !== false && casa(x.nome)).map((x) => ({ k: 'lu' + x.id, t: x.nome, s: x.proxima ? 'próxima ' + fd(x.proxima) : 'cuidado da Lua', ir: () => ir('lua', {}) })) : []);
       add('Saúde › Missões', semValor && !f.ano ? d.missoes.filter((x) => !x.excluido && casa(x.nome)).map((x) => ({ k: 'sm' + x.id, t: x.nome, s: x.concluidaEm ? 'concluída' : 'missão de saúde', ir: () => ir('saude', {}) })) : []);
       add('Rotina', semValor && !f.ano ? d.atividades.filter((a) => !a.excluido && casa(a.nome + ' ' + (a.jogoNome || ''))).map((a) => ({ k: 'a' + a.id, t: a.nome, s: a.desativadoEm ? 'pausada' : 'atividade', ir: () => ir('rotina', { rotinaAjustes: '1' }) })) : []);
-      add('Evolução', semValor && !f.ano ? [...d.cursos.filter((c) => casa(c.nome)).map((c) => ({ k: 'c' + c.id, t: c.nome, s: 'curso' })), ...d.disciplinas.filter((x) => casa(x.nome)).map((x) => ({ k: 'x' + x.id, t: x.nome, s: 'disciplina ' + (x.ordem || '') }))].map((r) => ({ ...r, ir: () => ir('estudos', { estudosAba: 'pos' }) })) : []);
-      add('Evolução › Hobbies', semValor ? d.leit.filter((l) => !l.excluido && casa(l.titulo + ' ' + (l.detalhe || '')) && okData(l.fim || l.criadoEm)).map((l) => ({ k: 'r' + l.id, t: l.titulo, s: (l.detalhe ? l.detalhe + ' · ' : '') + ({ quero: 'quero', andamento: 'em andamento', concluido: 'concluído', abandonado: 'abandonado' })[l.status], ir: () => ir('estudos', { estudosAba: 'leit', leitStatus: l.status, leitTipo: '' }) })) : []);
-      add('Alemão', semValor && !f.ano ? d.lItens.filter((i) => !i.excluido && casa([i.termo, i.traducao, i.plural, i.errado, i.certo].join(' '))).map((i) => ({ k: 'de' + i.id, t: (i.artigo ? i.artigo + ' ' : '') + (i.termo || i.certo), s: i.traducao || i.errado || '', ir: () => ir('estudos', { estudosAba: 'duo', duoAba: 'alemao', alemaoSub: 'palavras' }) })) : []);
+      add('Estudos', semValor && !f.ano ? [...d.cursos.filter((c) => casa(c.nome)).map((c) => ({ k: 'c' + c.id, t: c.nome, s: 'curso' })), ...d.disciplinas.filter((x) => casa(x.nome)).map((x) => ({ k: 'x' + x.id, t: x.nome, s: 'disciplina ' + (x.ordem || '') }))].map((r) => ({ ...r, ir: () => ir('estudos', { estudosAba: 'pos' }) })) : []);
+      add('Hobbies', semValor ? d.leit.filter((l) => !l.excluido && casa(l.titulo + ' ' + (l.detalhe || '')) && okData(l.fim || l.criadoEm)).map((l) => ({ k: 'r' + l.id, t: l.titulo, s: (l.detalhe ? l.detalhe + ' · ' : '') + ({ quero: 'quero', andamento: 'em andamento', concluido: 'concluído', abandonado: 'abandonado' })[l.status], ir: () => ir('estudos', { estudosAba: 'leit', leitStatus: l.status, leitTipo: '' }) })) : []);
       add('Metas', semValor ? d.metas.filter((m) => !m.excluido && casa(m.nome) && okData(m.inicio)).map((m) => ({ k: 'm' + m.id, t: m.nome, s: m.inicio.slice(0, 4), ir: () => ir('estudos', { estudosAba: 'metas' }) })) : []);
       if (fin) {
         const ls = d.lanc.filter((l) => !l.excluido && okData(l.data) && okValor(l.valorBRL ?? l.valor) && casa((l.descricao || '') + ' ' + (catPor[l.categoriaId]?.nome || '') + ' ' + (catPor[catPor[l.categoriaId]?.paiId]?.nome || '')))
@@ -87,8 +83,7 @@ export default {
       out.push([cur, m]); return out;
     };
     function ir(modulo, sessao) { guardarRecente(); for (const [k, v] of Object.entries(sessao)) sessionStorage.setItem(k, v); emit('ir', modulo); emit('fechar'); }
-    async function anotarAlemao() { await capturaRapida({ termo: q.value.trim(), traducao: '' }); avisar('Anotado no alemão. Complete depois em Alemão › Palavras.'); }
-    return { secF, recentes, limparRecentes, secoesRes, visiveis, partes, SEC, q, campo, resultados, fin, anotarAlemao, carregando: computed(() => !dados.value) };
+    return { secF, recentes, limparRecentes, secoesRes, visiveis, partes, SEC, q, campo, resultados, fin, carregando: computed(() => !dados.value) };
   },
   template: `
   <div class="busca-fundo" @click.self="$emit('fechar')">
@@ -96,7 +91,6 @@ export default {
       <div class="busca-topo"><input ref="campo" v-model="q" type="search" placeholder="Buscar em tudo… (ex.: ração 2026, mercado >200)" aria-label="Buscar"><button class="btn" @click="$emit('fechar')">Fechar</button></div>
       <p v-if="!fin" class="dica">Finanças fica fora da busca: abra Finanças com a senha para incluir.</p>
       <p v-if="q.trim() && !resultados.length && !carregando" class="vazio">Nada encontrado.</p>
-      <button v-if="q.trim() && !carregando && !/[<>]/.test(q)" class="btn largo" @click="anotarAlemao">⚡ Anotar “{{ q.trim() }}” no alemão</button>
       <template v-if="!q.trim()">
         <div v-if="recentes.length" class="bu-rec"><div class="bu-rec-cab"><small>Buscas recentes</small><button class="btn-link" @click="limparRecentes">limpar</button></div><div class="bu-chips"><button v-for="r in recentes" :key="r" @click="q = r">🕘 {{ r }}</button></div></div>
         <p class="dica ajuda">Dicas: um ano (2026) filtra por data; &gt;200 ou &lt;50 filtra por valor (Finanças e pedidos).</p>

@@ -71,4 +71,3 @@ export function bonusTreino(treinos, hoje = hojeStr()) {
   for (const [s, v] of Object.entries(porSem)) if (v.min >= META_SEMANA_MIN) add(somaDias(s, 7), { id: 'treino150|' + s, area: 'vigor', xp: 20, rec: 5, moral: 5 });
   return r;
 }
-export const treinosNoAno = (treinos, ano) => treinos.filter((t) => !t.excluido && t.data.startsWith(ano)).length;
