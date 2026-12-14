@@ -35,12 +35,14 @@ export default {
       if (+hoje.slice(8, 10) <= 7) { const mes = new Date(hoje.slice(0, 7) + '-15T12:00'); mes.setMonth(mes.getMonth() - 1); const m = mes.toISOString().slice(0, 7); if (m + '-01' >= j.inicio.slice(0, 7) + '-01' && j.inicio >= INICIO_REAL) { const rt = retroDoMes(e, m); if (rt) r.push({ id: 'retro|' + m, tipo: 'retro', ...rt }); } }
       return r;
     });
-    const pend = computed(() => { const v = vistosM.value; if (v === undefined || !v) return []; const s = new Set(v.ids || []); return lista.value.filter((m) => !s.has(m.id)); });
+    // posto já visto não volta se o jogo recalcular a data da chegada (o id leva a data)
+    const pend = computed(() => { const v = vistosM.value; if (v === undefined || !v) return []; const s = new Set(v.ids || []), ids = [...s]; return lista.value.filter((m) => !s.has(m.id) && !(m.tipo === 'posto' && ids.some((x) => x.startsWith(m.id.split('|').slice(0, 2).join('|') + '|')))); });
     // primeira vez (ou outro aparelho sem a meta): marca tudo o que já existe como visto, sem mostrar
     watch([vistosM, lista], async ([v, l]) => { if (v === null && l.length) await db.meta.put({ chave: 'momentosVistos', ids: l.filter((m) => m.tipo !== 'inicio').map((m) => m.id), atualizadoEm: agora() }); });
     const atual = computed(() => pend.value[0] || null);
     const passo = ref(1);
-    watch(atual, (m) => { passo.value = 1; if (!m) return; try { navigator.vibrate?.([60, 40, 60]); } catch { /* ok */ }
+    const tocados = new Set(); // o som toca uma vez por momento (a lista é recalculada a cada mudança)
+    watch(atual, (m) => { passo.value = 1; if (!m || tocados.has(m.id)) return; tocados.add(m.id); try { navigator.vibrate?.([60, 40, 60]); } catch { /* ok */ }
       tocar(...({ inicio: ['radio', 'fogueira'], posto: ['bau'], regiao: ['vento', 'radio'], nevoa: ['vento'], resgate: ['radio'], nivel: ['bau'], final: ['fogueira', 'radio'], trava: ['bau'], retro: ['radio'] }[m.tipo] || [])); });
     async function fechar() {
       const m = atual.value; if (!m) return;
