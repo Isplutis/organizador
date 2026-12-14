@@ -206,7 +206,7 @@ export default {
     const fmtData = (x) => R.pd(x).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 
     // ----- cartões por hábito (v2.15.0): um cartão por atividade, com contador; filtro por período -----
-    const PERS = [['tudo', 'Tudo'], ['manha', 'Manhã'], ['tarde', 'Tarde'], ['noite', 'Noite'], ['dia', 'Sem horário']];
+    const PERS = [['tudo', 'Tudo'], ['dia', 'Sem horário'], ['manha', 'Manhã'], ['tarde', 'Tarde'], ['noite', 'Noite']];
     const per = ref(sessionStorage.getItem('rsPer') || 'tudo'); watch(per, (v) => sessionStorage.setItem('rsPer', v));
     const perDe = (h) => (!h ? 'dia' : h < '12:00' ? 'manha' : h < '18:00' ? 'tarde' : 'noite');
     const NOME_PER = { manha: 'Manhã', tarde: 'Tarde', noite: 'Noite', dia: 'Ao longo do dia · sem horário' };
@@ -241,7 +241,7 @@ export default {
     });
     // lembretes e compromissos (não contam no %) ficam como linhas no período do horário deles
     const linhasExtra = computed(() => [...compsDia.value.map((x) => ({ k: x.k, comp: x, h: x.hora || '', per: perDe(x.hora) })), ...passeiosComp.value.map((x) => ({ k: x.k, comp: x, h: x.hora || '', per: perDe(x.hora) }))]);
-    const grupos = computed(() => ['manha', 'tarde', 'noite', 'dia'].filter((p) => per.value === 'tudo' || per.value === p).map((p) => {
+    const grupos = computed(() => ['dia', 'manha', 'tarde', 'noite'].filter((p) => per.value === 'tudo' || per.value === p).map((p) => {
       const cs = cartoes.value.filter((x) => x.per === p).sort((x, y) => (x.hora || '99').localeCompare(y.hora || '99') || !!x.a.casa - !!y.a.casa);
       const ex = linhasExtra.value.filter((x) => x.per === p).map((e) => ({ ...e, cor: R.corDe({ id: e.k }) }));
       const linhas = [...cs.map((x) => ({ k: x.k, x, h: x.hora || '99' })), ...ex.map((e) => ({ k: e.k, e, h: e.h || '99' }))].sort((a, b) => a.h.localeCompare(b.h));
