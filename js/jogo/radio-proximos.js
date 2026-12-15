@@ -15,14 +15,14 @@ export default {
     return { grupos, dm };
   },
   template: `
-  <section class="tj-radio rdx">
-    <p v-if="!grupos.length" class="dica">Nada nos próximos 30 dias.</p>
+  <section class="tj-radio rd-hoje">
+    <p v-if="!grupos.length" class="tj-txt">Nada nos próximos 30 dias.</p>
     <template v-for="g in grupos" :key="g.n">
-      <span class="rd-g">{{ g.n.toUpperCase() }}</span>
-      <button v-for="x in g.l" :key="x.k" class="rdx-l" :style="{ '--c': x.cor }" @click="$emit('ir', x.ir)">
-        <i aria-hidden="true">{{ x.ic }}</i><span><b><em class="rdx-tag">{{ x.tag }}</em>{{ x.t }}</b><small>{{ x.s }}</small></span><em class="num">{{ dm(x.d) }}</em>
+      <div class="rd2-dia">{{ g.n }}</div>
+      <button v-for="x in g.l" :key="x.k" class="rd2-ch" :style="{ '--c': x.cor }" @click="$emit('ir', x.ir)">
+        <span class="rd2-t"><b><span class="rd2-tag">{{ x.tag }}</span>{{ x.t }}</b><small>{{ x.s }}</small></span><span class="rd2-data">{{ dm(x.d) }}</span>
       </button>
     </template>
-    <p class="dica">Diárias e semanais ficam na Rotina; aqui entra o que tem prazo: Casa, Lua, Trabalho, Finanças (com o cofre aberto), Saúde e compromissos.</p>
+    <p class="rd2-nota">Diárias e semanais ficam na Rotina; aqui entra o que tem prazo: Casa, Lua, Trabalho, Finanças (com o cofre aberto), Saúde e compromissos.</p>
   </section>`
 };

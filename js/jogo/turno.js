@@ -425,7 +425,7 @@ export default {
               <span v-if="E.nevoa"><i class="led v"></i><span><b>A Névoa avançou.</b> 3 dias seguidos com moral {{ MORAL.resgateMin }}+ recuperam o posto.</span></span>
               <span><i class="led a"></i><span>Chamados de hoje: <b>{{ radioFeitos }}/{{ radioTotal }}</b></span></span>
             </div>
-            <div class="rdp-teclas" role="tablist" aria-label="Sintonia"><button v-for="[k, n, f] in [['hoje', 'Hoje', '96.4'], ['prox', 'Próximos', '101.8'], ['arquivo', 'Arquivo', '106.2']]" :key="k" role="tab" :aria-selected="radioAba === k" :class="{ on: radioAba === k }" @click="irRadio(k)"><small>FM {{ f }}</small><b>{{ n }}</b></button></div>
+            <div class="rdp-teclas" role="tablist" aria-label="Sintonia"><button v-for="[k, n, f] in [['hoje', 'Hoje', '96.4'], ['prox', 'Próximos', '101.8'], ['arquivo', 'Arquivo', '106.2'], ['casa', 'Casa ›', '88.0']]" :key="k" role="tab" :aria-selected="radioAba === k" :class="{ on: radioAba === k }" @click="k === 'casa' ? $emit('ir', 'casa') : irRadio(k)"><small>FM {{ f }}</small><b>{{ n }}</b></button></div>
           </section>
         </template>
         <div v-if="E.nevoa && secao !== 'radio'" class="tj-nevoa"><b>A Névoa avançou.</b> Faça 3 dias seguidos com moral {{ MORAL.resgateMin }} ou mais para reacender o rádio e recuperar o posto.</div>
@@ -529,21 +529,19 @@ export default {
         <template v-if="secao === 'radio'">
         <section v-if="radioAba === 'hoje'" class="tj-radio rd-hoje">
           <div v-if="oc.cerco" class="oc-alerta urg"><span><b>Defender a torre · Ocos em Cerco</b><small>Cumpra todos os Chamados de hoje ({{ oc.defesa.feitos }}/{{ oc.defesa.total }}) e feche o dia com moral 70+. Se falhar, uma estrutura cai.</small></span></div>
-          <div class="rf-oc rd-oc" :style="{ '--oc': oc.cor }">
-            <div class="rf-oc-cab"><span class="rf-et2">OCOS · {{ oc.nome.toUpperCase() }}</span><span class="rf-et2">{{ oc.v }} / 100</span></div>
-            <div class="rf-oc-bar" role="meter" aria-label="Ameaça dos Ocos" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="oc.v"><i :style="{ width: (100 - oc.v) + '%' }"></i><span style="left:25%"></span><span style="left:50%"></span><span style="left:75%"></span></div>
-            <small>Chamado cumprido −10 · perdido +15</small>
-          </div>
+          <div class="rd2-card rd2-amea" :style="{ '--oc': oc.cor }"><div class="rd2-amea-l"><span>Ocos</span>
+            <span class="rd2-barra" role="meter" aria-label="Ameaça dos Ocos" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="oc.v"><i :style="{ width: oc.v + '%' }"></i></span><b>{{ oc.v }} · {{ oc.nome }}</b></div>
+            <small>Chamado cumprido −10 · perdido +15</small></div>
           <p v-if="!radioTotal" class="tj-txt">Silêncio no rádio hoje. Nada pendente.</p>
-          <template v-for="g in [['ATRASADO', hojeLista.filter((x) => x.atr)], ['HOJE', hojeLista.filter((x) => !x.atr)]]" :key="g[0]">
-            <template v-if="g[1].length"><span class="rd-g">{{ g[0] }} · {{ g[1].filter((x) => x.feito).length }}/{{ g[1].length }}</span>
-              <div v-for="x in g[1]" :key="x.k" class="rd-l rd-ch" :class="{ feito: x.feito }" :style="{ '--c': x.cor }">
-                <span class="rd-t"><b><em class="rdx-tag">{{ x.tag }}</em>{{ x.t }}</b><small>{{ x.feito ? 'cumprido' : x.s }}</small></span>
-                <button v-if="x.ck" class="rd-ck" :aria-label="(x.feito ? 'Desmarcar ' : 'Cumprir ') + x.t" @click="x.acao()">{{ x.feito ? '✓' : '' }}</button>
-                <button v-else class="rd-ir" :aria-label="'Resolver ' + x.t" @click="x.acao()">Resolver ›</button>
+          <template v-for="g in [['Atrasado', hojeLista.filter((x) => x.atr)], ['Hoje', hojeLista.filter((x) => !x.atr)]]" :key="g[0]">
+            <template v-if="g[1].length"><div class="rd2-dia">{{ g[0] }} · {{ g[1].filter((x) => x.feito).length }}/{{ g[1].length }}</div>
+              <div v-for="x in g[1]" :key="x.k" class="rd2-ch" :class="{ ok: x.feito }" :style="{ '--c': x.cor }">
+                <span class="rd2-t"><b><span class="rd2-tag">{{ x.tag }}</span>{{ x.t }}</b><small>{{ x.feito ? 'cumprido' : x.s }}</small></span>
+                <button v-if="x.ck" class="rd2-ck" :aria-label="(x.feito ? 'Desmarcar ' : 'Cumprir ') + x.t" @click="x.acao()">{{ x.feito ? '✓' : '' }}</button>
+                <button v-else class="rd2-ck ir" :aria-label="'Resolver ' + x.t" @click="x.acao()">›</button>
               </div></template>
           </template>
-          <button class="rd-linha rd-pri" @click="$emit('ir', 'casa')"><span aria-hidden="true">🔧</span><span><b>Casa ›</b> · manutenções e Lavinia fora</span></button>
+          <p class="rd2-nota">Só aparece o que é de verdade: Casa, Lua, Finanças, Trabalho e Saúde com prazo. Lazer (colorir, ler e filme) continua sorteado pelo rádio.</p>
           <button v-if="semana" class="rd-linha rd-pri" @click="$emit('ir', 'rotina')"><span aria-hidden="true">★</span><span><b>3 prioridades de hoje</b> · {{ semana.prioridades.total ? (semana.prioridades.total === 3 ? 'as 3: +30 XP de Disciplina' : 'escolha 3 para valer o bônus') : 'sem atividades na Rotina hoje' }}</span><b>{{ semana.prioridades.feitas }}/{{ semana.prioridades.total }}</b></button>
         </section>
         <RadioProximos v-if="radioAba === 'prox'" @ir="$emit('ir', $event)"></RadioProximos>

@@ -1676,8 +1676,18 @@ main.tela-rotina > section { padding-bottom: 84px; }
 .rdx-l { display: flex; align-items: center; gap: 10px; text-align: left; width: 100%; padding: 10px 14px; border-radius: 14px; background: var(--cartao); border: 1px solid var(--borda); color: inherit; cursor: pointer; } .rdx-l i { font-style: normal; font-size: 18px; width: 26px; text-align: center; }
 .rdx-l span { flex: 1; display: flex; flex-direction: column; min-width: 0; } .rdx-l small { color: var(--suave); font-size: 12px; } .rdx-l em { font-style: normal; color: var(--suave); font-size: 12px; } .rdx-l.atr small { color: #F3A39A; }
 @media (prefers-reduced-motion: reduce) { .cs2-sw::after { transition: none; } }
-/* v2.31.1 Rádio › Hoje: Chamados com a origem */
-.rd-oc { margin-bottom: 4px; }
-.tj-radio .rd-ch { border-left: 3px solid var(--c, #F2A24A); padding-left: 10px; } .rd-ch .rd-t { flex: 1; min-width: 0; } button.rd-ir { background: none; border: 0; cursor: pointer; padding: 6px 0; }
-.rdx-tag { font: 700 10px/1 ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--c, #F2A24A); margin-right: 6px; font-style: normal; }
-.tj-radio .rdx-l { border-left: 3px solid var(--c, var(--borda)); }
+/* v2.31.2 Rádio no desenho do protótipo aprovado (cartões com a cor da origem) */
+.rdp-teclas { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } .rdp-teclas button small { white-space: nowrap; letter-spacing: .02em !important; }
+.rd2-card { background: var(--cartao); border: 1px solid var(--borda); border-radius: 14px; padding: 12px 14px; }
+.rd2-amea-l { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--suave); } .rd2-amea-l b { color: var(--oc); font-size: 13px; white-space: nowrap; }
+.rd2-barra { flex: 1; height: 8px; border-radius: 99px; background: #2A2E2C; overflow: hidden; } .rd2-barra i { display: block; height: 100%; background: linear-gradient(90deg, #7FCB9B, #E0C35B, #E8695C); }
+.rd2-amea small, .rd2-nota { color: var(--suave); font-size: 12px; } .rd2-nota { margin: 10px 0 0; }
+.rd2-dia { font-size: 12px; font-weight: 700; color: var(--suave); letter-spacing: .05em; text-transform: uppercase; margin: 14px 0 6px; }
+.rd2-ch { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; color: inherit; font: inherit; background: var(--cartao); border: 1px solid var(--borda); border-left: 4px solid var(--c, #F2A24A); border-radius: 14px; padding: 11px 12px; margin-bottom: 8px; }
+button.rd2-ch { cursor: pointer; }
+.rd2-t { flex: 1; min-width: 0; } .rd2-t b { display: block; } .rd2-t small { color: var(--suave); font-size: 12px; }
+.rd2-tag { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: #2A2E2C; color: var(--suave); margin-right: 6px; vertical-align: 1px; }
+.rd2-ck { width: 36px; height: 36px; flex: none; border-radius: 10px; border: 2px solid #F2A24A; background: none; font-weight: 800; color: #F2A24A; cursor: pointer; }
+.rd2-ck.ir { border-color: var(--borda); font-size: 18px; }
+.rd2-ch.ok { opacity: .5; } .rd2-ch.ok .rd2-ck { background: #F2A24A; color: #14100A; }
+.rd2-data { font: 600 12px ui-monospace, monospace; color: var(--suave); }

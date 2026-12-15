@@ -193,6 +193,12 @@ export async function ajustesUnicos() {
       const rh = await db.meta.get('radio-' + hoje); if (rh) { const ids = (rh.ids || []).filter((x) => ['sug-colorir', 'sug-ler'].includes(x)); await db.meta.put({ ...rh, ids, atualizadoEm: agora() }); } // sem delete: o sync recriaria
       await db.meta.put({ chave: 'casa1512', valor: true, atualizadoEm: agora() });
     }
+    // 21) v2.31.2: Chamado de lazer "Filme sem celular" (escolhido em 15/12), sorteado junto com Colorir e Ler
+    if (!(await db.meta.get('filme1512'))) {
+      const { CHAMADOS_NOVOS } = await import('../jogo/config.js'), c = CHAMADOS_NOVOS.find((x) => x.id === 'sug-filme');
+      if (!(await db.jChamados.get(c.id))) await db.jChamados.put({ ...c, ativo: true, excluido: false, atualizadoEm: agora() });
+      await db.meta.put({ chave: 'filme1512', valor: true, atualizadoEm: agora() });
+    }
     // 14/12 (v2.22.0): recompensas reais combinadas com o Bernardo; ids fixos, então cada uma entra uma vez só
     // (apagar uma no Mercador vale para sempre: fica marcada como excluída e não volta)
     { const m = (await db.meta.get('jogoMercador')) || { chave: 'jogoMercador', reais: [] }, ids = new Set((m.reais || []).map((r) => r.id));
