@@ -38,7 +38,7 @@ export default {
       <span class="tj-et">SALDOS · CONFERIR COM O BANCO</span>
       <div v-for="c in contas" :key="c.id" class="f4-fat">
         <span class="f4-t"><b>{{ c.nome }}</b><small>{{ c.conferidoEm ? 'conferido em ' + ddmm(c.conferidoEm) : 'nunca conferido' }}{{ c.usd ? ' · inclui US$ convertido' : '' }}{{ c.totalCx ? ' · caixinhas ' + R(c.totalCx) : '' }}</small></span>
-        <span class="f4-v">{{ R(c.totalBRL) }}</span><button class="btn-mini" @click="abrir(c)">conferir</button>
+        <span class="f4-v">{{ R(c.totalBRL) }}</span><button class="f4-conf" :aria-label="'Conferir ' + c.nome" @click="abrir(c)">conferir</button>
       </div>
       <small class="dica">Digite o saldo que aparece no app do banco. Se não bater, o app acerta a diferença (sem virar receita ou despesa). Domingo é dia de conferir: +15 XP.</small>
     </section>
