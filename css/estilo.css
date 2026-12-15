@@ -1676,3 +1676,8 @@ main.tela-rotina > section { padding-bottom: 84px; }
 .rdx-l { display: flex; align-items: center; gap: 10px; text-align: left; width: 100%; padding: 10px 14px; border-radius: 14px; background: var(--cartao); border: 1px solid var(--borda); color: inherit; cursor: pointer; } .rdx-l i { font-style: normal; font-size: 18px; width: 26px; text-align: center; }
 .rdx-l span { flex: 1; display: flex; flex-direction: column; min-width: 0; } .rdx-l small { color: var(--suave); font-size: 12px; } .rdx-l em { font-style: normal; color: var(--suave); font-size: 12px; } .rdx-l.atr small { color: #F3A39A; }
 @media (prefers-reduced-motion: reduce) { .cs2-sw::after { transition: none; } }
+/* v2.31.1 Rádio › Hoje: Chamados com a origem */
+.rd-oc { margin-bottom: 4px; }
+.tj-radio .rd-ch { border-left: 3px solid var(--c, #F2A24A); padding-left: 10px; } .rd-ch .rd-t { flex: 1; min-width: 0; } button.rd-ir { background: none; border: 0; cursor: pointer; padding: 6px 0; }
+.rdx-tag { font: 700 10px/1 ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--c, #F2A24A); margin-right: 6px; font-style: normal; }
+.tj-radio .rdx-l { border-left: 3px solid var(--c, var(--borda)); }

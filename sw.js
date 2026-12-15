@@ -80,7 +80,7 @@ const ARQUIVOS = [
   './img/abertura/r10-entardecer.webp', './img/abertura/r10-noite.webp', './img/abertura/r10-pc-amanhecer.webp', './img/abertura/r10-pc-dia.webp',
   './img/abertura/r10-pc-entardecer.webp', './img/abertura/r10-pc-noite.webp', './js/dados/lore-regioes.js', './css/inicio.css', './css/tema.css', './css/rotina.css',
   './css/evolucao.css', './js/icones.js', './js/jogo/config.js', './js/jogo/fontes.js', './js/jogo/motor.js', './js/jogo/jogo-servico.js', './js/jogo/turno.js',
-  './js/jogo/radio.js', './js/jogo/radio-proximos.js', './js/jogo/chamados-servico.js', './js/jogo/chamados-lista.js', './js/jogo/radio-gerenciar.js', './js/modulos/notificacoes.js',
+  './js/jogo/radio.js', './js/jogo/radio-proximos.js', './js/jogo/radio-prazos.js', './js/jogo/chamados-servico.js', './js/jogo/chamados-lista.js', './js/jogo/radio-gerenciar.js', './js/modulos/notificacoes.js',
   './js/modulos/duo-ofensiva.js', './js/modulos/duo-hoje.js', './js/servicos/notif-servico.js', './js/jogo/lore.js',
   './js/jogo/rotina-2027-ui.js', './js/jogo/desafios-servico.js', './js/jogo/desafios-ui.js', './js/jogo/refugio.js', './js/jogo/taverna.js', './js/jogo/taverneiro.js', './js/dados/taverneiro.js', './js/dados/desafios.js',
   './js/dados/tome.js', './js/servicos/estudos-hub.js', './js/dados/transmissoes.js', './js/jogo/arquivo.js', './js/modulos/no-jogo.js', './js/modulos/saude-fase7.js',
