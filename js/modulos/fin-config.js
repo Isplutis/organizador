@@ -129,9 +129,6 @@ export default {
       <section class="ap-sec"><h3>Cadastros</h3><div class="ap-card">
         <button v-for="x in secoes" :key="x.k" class="ap-l" @click="irSec(x.k)"><span class="ap-ic" aria-hidden="true">{{ x.ic }}</span><span class="ap-t"><b>{{ x.n }}</b><small>{{ x.info }}</small><small v-if="x.alerta" class="ap-al">● {{ x.alerta }}</small></span><span class="ap-ch">›</span></button>
       </div></section>
-      <section class="ap-sec"><h3>Telas de acompanhamento</h3><div class="ap-card">
-        <button v-for="x in [['cartoes', '💳', 'Faturas dos cartões', 'compras e faturas por cartão'], ['cat', '🏷️', 'Gastos por categoria', 'o mês por categoria e subcategoria'], ['metas', '🐷', 'Caixinhas', 'guardar para objetivos'], ['assin', '🔁', 'Assinaturas', 'serviços recorrentes'], ['banco', '🔗', 'Banco: revisar lançamentos', 'o que veio do banco espera sua confirmação']]" :key="x[0]" class="ap-l" @click="$emit('aba', x[0])"><span class="ap-ic" aria-hidden="true">{{ x[1] }}</span><span class="ap-t"><b>{{ x[2] }}</b><small>{{ x[3] }}</small></span><span class="ap-ch">›</span></button>
-      </div></section>
     </template>
 
     <section v-else-if="sec==='contas'" class="lv-pag">

@@ -17,13 +17,14 @@ import { FinHoje, FinPlanejar, FinAnalises, FinInvest } from './fin-fase3.js';
 import Estoque from './estoque.js';
 import FinContas from './fin-contas.js';
 import Gasto from './fin-gasto.js';
+import FinFixas from './fin-fixas.js';
 import * as C from '../servicos/cripto-servico.js';
 
 const AMP = `<svg viewBox="0 0 86 120" aria-hidden="true"><rect x="10" y="2" width="66" height="6" rx="3" fill="#D4AF37"/><rect x="10" y="112" width="66" height="6" rx="3" fill="#D4AF37"/><path d="M16 10h54c0 22-18 32-24 50 6 18 24 28 24 50H16c0-22 18-32 24-50-6-18-24-28-24-50z" fill="none" stroke="#D4AF37" stroke-width="3"/><path d="M24 26h38c-3 10-12 16-19 28-7-12-16-18-19-28z" fill="#A78BFA"/><path d="M22 108c2-14 13-20 21-26 8 6 19 12 21 26z" fill="#E8CF7A"/></svg>`;
 
 export default {
   emits: ['ir'],
-  components: { Resumo, Lancamentos, Categorias, Metas, Lancar, Config, Assinaturas, Banco, Cartoes, Senha, FinHoje, FinPlanejar, FinAnalises, FinInvest, Estoque, FinContas, Gasto },
+  components: { Resumo, Lancamentos, Categorias, Metas, Lancar, Config, Assinaturas, Banco, Cartoes, Senha, FinHoje, FinPlanejar, FinAnalises, FinInvest, Estoque, FinContas, Gasto, FinFixas },
   setup(props, { emit }) {
     // ----- senha (criptografia) -----
     const liberado = computed(() => C.estado.carregado && C.estado.ativo && C.estado.aberto);
@@ -42,7 +43,7 @@ export default {
     watch(liberado, (v) => { if (v) F.garantirFinancas().catch(() => {}); }, { immediate: true });
     const visao = ref('tudo'); // visão única desde 06/12 (pessoal + empresa juntos; a empresa só aparece em impostos e contabilidade)
     const mes = ref(F.mesDe(hojeStr()));
-    const aba = ref(({ resumo: 'hoje' })[sessionStorage.getItem('finAba')] || sessionStorage.getItem('finAba') || 'hoje');
+    const aba = ref(({ resumo: 'hoje', cat: 'analises', assin: 'fixas' })[sessionStorage.getItem('finAba')] || sessionStorage.getItem('finAba') || 'hoje');
     const irAba = (k) => { aba.value = k; sessionStorage.setItem('finAba', k); };
     const mudarVisao = (k) => { visao.value = k; sessionStorage.setItem('finVisao', k); };
     const cdiV = vivo(() => CDI.lerCDI(), null);
@@ -68,14 +69,18 @@ export default {
     // Compras dentro de Finanças: lista e despensa funcionam sem a senha; o limite de Mercado aparece quando Finanças está aberta
     // v2.29.0 (protótipo aprovado em 15/12): Hoje · Lançamentos · Metas · Contas · ⋯ (o resto mora no ⋯)
     const ABAS = [['hoje', 'Hoje'], ['lanc', 'Lançamentos'], ['metas', 'Metas'], ['contas', 'Contas'], ['mais', '⋯']];
-    const MAIS = { planejar: 'Planejar', analises: 'Análises', cartoes: 'Faturas', banco: 'Banco', compras: 'Compras', invest: 'Investimentos', cat: 'Categorias', assin: 'Assinaturas' };
+    // v2.30.0: ⋯ em grade (Categorias entrou em Análises; Assinaturas e fixas viraram "Contas do mês")
+    const MAIS = { planejar: 'Planejar o mês', cartoes: 'Faturas', fixas: 'Contas do mês', analises: 'Análises', banco: 'Banco', compras: 'Compras', invest: 'Investimentos' };
+    const GRADE = [['Todo mês', [['planejar', '🧭', 'renda, contas do mês e limites'], ['cartoes', '💳', 'cartões, limite e parcelas'], ['fixas', '📆', 'fixas e assinaturas juntas'], ['analises', '📊', 'categorias, 6 meses, o que mudou']]],
+      ['Quando precisar', [['banco', '🏦', 'importados para conferir'], ['compras', '🛒', 'lista e despensa'], ['invest', '📈', 'reserva e longo prazo'], ['ajustes', '⚙️', 'contas, cartões, categorias, senha']]]];
+    const abrirMais = (k) => (k === 'ajustes' ? (config.value = true) : irAba(k));
     const gasto = ref(false);
     // 06/12: Faturas, Categorias, Caixinhas, Assinaturas e Banco moram em Ajustes de Finanças (abrem com '‹ Ajustes')
 
     const abrirDosAjustes = (k) => { config.value = false; aba.value = k; sessionStorage.setItem('finAba', k); window.scrollTo(0, 0); };
-    const comMes = computed(() => ['lanc', 'cat', 'analises'].includes(aba.value));
+    const comMes = computed(() => ['lanc', 'analises'].includes(aba.value));
     const mercado = computed(() => { if (!liberado.value) return null; const f = F.mesDe(hojeStr()) === mes.value ? fin.value : null; const c = f?.categoriasV.find((x) => /mercado|supermercado/i.test(x.nome) && x.orcamento > 0); return c ? { usado: c.total, limite: c.orcamento, sobra: c.orcamento - c.total } : null; });
-    return { deAj, sairConfig, MAIS, gasto, abrirDosAjustes, ABAS, comMes, mercado, fmtR: F.fmtR, alertaAj, pendBanco, inicioTxt, AMP, liberado, visao, mudarVisao, aba, irAba, fin, mes, mudarMes, nomeMes: F.nomeMes, form, abrirLanc, config, avisar };
+    return { deAj, sairConfig, MAIS, GRADE, abrirMais, gasto, abrirDosAjustes, ABAS, comMes, mercado, fmtR: F.fmtR, alertaAj, pendBanco, inicioTxt, AMP, liberado, visao, mudarVisao, aba, irAba, fin, mes, mudarMes, nomeMes: F.nomeMes, form, abrirLanc, config, avisar };
   },
   template: `
   <section v-if="!liberado && aba === 'compras'" class="pilha fin livro">
@@ -101,19 +106,19 @@ export default {
     <div v-if="comMes" class="lv-folha-cab"><button class="lv-seta" @click="mudarMes(-1)" aria-label="Mês anterior">‹</button><div class="lv-mes"><b>{{ nomeMes(mes) }}</b><small>folha {{ +mes.slice(5, 7) }} · {{ ({ pf: 'livro pessoal', pj: 'livro da empresa', tudo: 'livro consolidado' })[visao] }}</small></div><button class="lv-seta" @click="mudarMes(1)" aria-label="Próximo mês">›</button></div>
     <FinHoje v-if="aba==='hoje'"></FinHoje>
     <FinPlanejar v-else-if="aba==='planejar'"></FinPlanejar>
-    <FinAnalises v-else-if="aba==='analises'"></FinAnalises>
+    <template v-else-if="aba==='analises'"><Categorias></Categorias><FinAnalises></FinAnalises></template>
+    <FinFixas v-else-if="aba==='fixas'"></FinFixas>
     <FinInvest v-else-if="aba==='invest'"></FinInvest>
     <template v-else-if="aba==='compras'">
       <section v-if="mercado" class="f3-card f3-merc"><span class="tj-et">LIMITE DE MERCADO</span><small>{{ fmtR(mercado.usado, 0) }} de {{ fmtR(mercado.limite, 0) }} este mês · {{ mercado.sobra >= 0 ? 'sobram ' + fmtR(mercado.sobra, 0) : 'passou ' + fmtR(-mercado.sobra, 0) }}</small></section>
       <Estoque @ir="$emit('ir', $event)"></Estoque>
     </template>
     <Lancamentos v-else-if="aba==='lanc'"></Lancamentos>
-    <Assinaturas v-else-if="aba==='assin'"></Assinaturas>
     <Banco v-else-if="aba==='banco'"></Banco>
     <Cartoes v-else-if="aba==='cartoes'"></Cartoes>
-    <Categorias v-else-if="aba==='cat'"></Categorias>
     <FinContas v-else-if="aba==='contas'"></FinContas>
-    <div v-else-if="aba==='mais'" class="f4-mais"><button v-for="(n, k) in MAIS" :key="k" class="f3-card" @click="irAba(k)"><b>{{ n }}</b><b v-if="k==='banco' && pendBanco" class="lv-badge">{{ pendBanco }}</b></button></div>
+    <div v-else-if="aba==='mais'"><template v-for="[g, itens] in GRADE" :key="g"><div class="f4-rot"><span>{{ g }}</span></div>
+      <div class="f4-mais"><button v-for="[k, ic, sub] in itens" :key="k" class="f3-card f5-it" @click="abrirMais(k)"><i aria-hidden="true">{{ ic }}</i><b>{{ k === 'ajustes' ? 'Ajustes' : MAIS[k] }}</b><small>{{ sub }}</small><b v-if="k==='banco' && pendBanco" class="lv-badge f5-badge">{{ pendBanco }}</b></button></div></template></div>
     <Metas v-else></Metas>
     <button v-if="!['compras', 'mais'].includes(aba)" class="fab f4-fab" @click="gasto = true" aria-label="Novo gasto">+ Gasto</button>
     <Gasto v-if="gasto" @fechar="gasto=false" @completo="gasto=false; abrirLanc($event)"></Gasto>

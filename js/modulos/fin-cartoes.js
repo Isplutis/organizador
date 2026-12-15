@@ -132,7 +132,9 @@ export default {
     const editar = (l) => abrirLanc({ editar: l });
     const descCat = (l) => { const c = fin.value.catPor[l.categoriaId]; const t = fin.value.topo(l.categoriaId); return c ? (c.paiId && t ? t.nome + ' › ' + c.nome : c.nome) : 'Sem categoria'; };
     const fn = (v) => (v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    return { lerNumero, valR, ordR, ordK, ordenar, confirmadasHoje, desfazerHoje, ignoradas, restaurarIgnoradas, revisar, revPorFat, revAtual, revSel, optFat, optCat, marcarTodos, ocupado, confirmarSel, ignorarSel, irRev, addCompra, moverL, irFat, cartoes, k, escolher, fat, atual, aberta, mover, status, porCat, proximas, hist, mxHist, alertas, pagar, editar, descCat, rotFat, dc, fn, fmtR: F.fmtR };
+    // v2.30.0: cartão na cor do banco (design do jogo)
+    const corCartao = (n) => (/nubank|croma/i.test(n) ? { '--c1': '#5B0C8A', '--c2': '#8A05BE' } : /mercado/i.test(n) ? { '--c1': '#006A9E', '--c2': '#00A6FF' } : /c6/i.test(n) ? { '--c1': '#1E1E1E', '--c2': '#3A3A3A' } : { '--c1': '#5A4310', '--c2': '#A8812A' });
+    return { corCartao, lerNumero, valR, ordR, ordK, ordenar, confirmadasHoje, desfazerHoje, ignoradas, restaurarIgnoradas, revisar, revPorFat, revAtual, revSel, optFat, optCat, marcarTodos, ocupado, confirmarSel, ignorarSel, irRev, addCompra, moverL, irFat, cartoes, k, escolher, fat, atual, aberta, mover, status, porCat, proximas, hist, mxHist, alertas, pagar, editar, descCat, rotFat, dc, fn, fmtR: F.fmtR };
   },
   template: `
   <div class="lv-kt">
@@ -144,12 +146,11 @@ export default {
       <button v-if="revisar.length" class="lv-kt-rev-ban" @click="irRev">🏦 <b>{{ revisar.length }}</b> compra(s) do banco para confirmar em {{ Object.keys(revPorFat).length }} fatura(s) · revisar ›</button>
       <div class="lv-kt-cols">
       <div class="lv-col">
-        <section class="lv-pag">
-          <div class="lv-tit-l"><h3 class="lv-tit">💳 {{ k.nome }}</h3><small class="suave">{{ k.configurado ? 'fecha dia ' + k.fechamento + ' · vence dia ' + k.vencimento : 'datas não configuradas' }}</small></div>
-          <div class="lv-l"><span>Limite</span><i></i><b class="num">{{ k.limite ? fmtR(k.limite, 0) : '—' }}</b></div>
-          <div class="lv-l"><span>Usado (com parcelas futuras)</span><i></i><b class="num">{{ fmtR(k.usado) }}</b></div>
-          <div class="lv-l lv-total"><span>Disponível</span><i></i><b class="num">{{ k.livre != null ? fmtR(k.livre) : '—' }}</b></div>
-          <span v-if="k.limite" class="lv-barra lv-kt-lim"><i :class="{ alto: k.pct >= 80, medio: k.pct >= 60 && k.pct < 80 }" :style="{ width: Math.min(100, k.pct) + '%' }"></i></span>
+        <section class="f5-cart" :style="corCartao(k.nome)">
+          <small>{{ k.nome.toUpperCase() }} · {{ k.configurado ? 'fecha dia ' + k.fechamento + ' · vence dia ' + k.vencimento : 'datas não configuradas (Ajustes › Cartões)' }}</small>
+          <b class="f5-v">{{ fmtR(k.faturaAberta || 0) }}</b><small>fatura aberta{{ k.anteriorPendente > 0 ? ' · anterior em aberto ' + fmtR(k.anteriorPendente) : '' }}</small>
+          <span v-if="k.limite" class="f5-bar"><i :style="{ width: Math.min(100, k.pct) + '%' }"></i></span>
+          <div class="f5-l"><span>{{ k.limite ? 'limite usado ' + k.pct + '% (com parcelas futuras)' : 'sem limite cadastrado' }}</span><span v-if="k.livre != null">livre {{ fmtR(k.livre, 0) }}</span></div>
         </section>
         <div v-if="alertas.length" class="lv-alertas"><div v-for="(a, i) in alertas" :key="i" class="lv-al" :class="a.n"><span class="lv-al-t"><span>{{ a.n==='alto' ? '⚠' : a.n==='medio' ? '!' : 'ℹ' }}</span>{{ a.t }}</span></div></div>
         <section class="lv-pag">

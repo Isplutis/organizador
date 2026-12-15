@@ -1619,3 +1619,44 @@ main.tela-rotina > section { padding-bottom: 84px; }
 .fg-tecl button { background: var(--fundo); border: 1px solid var(--borda); border-radius: 12px; height: 52px; font: 600 20px var(--f-num); color: var(--texto); }
 .fg-tecl button:disabled { visibility: hidden; }
 .fin .f3 { padding-bottom: 72px; }
+/* v2.30.0: Finanças no design do jogo — o visual antigo de "livro" (títulos sublinhados, pontilhados, papel) vira cartões do jogo */
+.fin.livro .lv-pag { padding: 14px 16px; border-radius: 18px; background: var(--cartao); border: 1px solid var(--borda); }
+.fin.livro .lv-pag::before { display: none; }
+.fin.livro .lv-tit { border: 0; padding: 0; margin: 0 0 6px; font: 700 12px var(--f-texto); letter-spacing: .08em; text-transform: uppercase; color: var(--acento); }
+.fin.livro .lv-tit-l { border: 0; margin-bottom: 6px; }
+.fin.livro .lv-l { border-bottom: 1px solid rgba(255,255,255,.06); }
+.fin.livro .lv-l > i { border-bottom: 0; }
+.fin.livro .lv-l:last-child { border-bottom: 0; }
+.fin.livro .lv-total { border-top: 1px solid var(--borda) !important; }
+.fin.livro .lv-total b { color: var(--acento) !important; }
+.fin.livro .lv-marc { border-bottom: 0; gap: 6px; padding: 4px 0; }
+.fin.livro .lv-marc button { border: 1px solid var(--borda); border-radius: 12px; background: var(--cartao); color: var(--suave); padding: 9px 14px; min-height: 40px; }
+.fin.livro .lv-marc button.on { background: rgba(242,162,74,.16) !important; color: var(--acento) !important; border-color: var(--acento); transform: none; }
+.fin.livro .lv-marc button.on::after { display: none; }
+.fin.livro .lv-btn-p, .fin.livro .lv-tipos button { border-radius: 99px; background: var(--cartao); border-color: var(--borda); color: var(--texto); padding: 6px 12px; }
+.fin.livro .lv-tipos button.on { background: rgba(242,162,74,.16) !important; color: var(--acento) !important; border-color: var(--acento) !important; }
+.fin.livro .lv-seta { background: var(--cartao); border-color: var(--borda); color: var(--acento); }
+.fin.livro .lv-mes b { color: var(--acento); }
+.fin.livro .lv-tab tbody tr:hover td, .fin.livro .lv-ctab tr.lv-cat.on td { background: rgba(255,255,255,.04); }
+/* cofre (tela trancada) */
+.f5-cofre { text-align: center; }
+.f5-porta { width: 128px; height: 128px; margin: 8px auto 14px; border-radius: 50%; border: 6px solid #6B5A2B; background: radial-gradient(circle, #2C2A22 0 38%, #1E1C16 39% 100%); position: relative; box-shadow: inset 0 0 0 10px #1A1812, 0 10px 30px rgba(0,0,0,.5); }
+.f5-porta::before { content: ''; position: absolute; inset: 34px; border-radius: 50%; border: 4px solid var(--acento); }
+.f5-porta i { position: absolute; left: 50%; top: 50%; width: 68px; height: 6px; margin: -3px 0 0 -34px; background: var(--acento); border-radius: 3px; transform: rotate(var(--r, 0deg)); transition: transform .8s ease; }
+.f5-porta i + i { --r: 90deg; } .f5-porta.abrindo i { --r: 180deg; } .f5-porta.abrindo i + i { --r: 270deg; }
+@media (prefers-reduced-motion: reduce) { .f5-porta i { transition: none; } }
+.f5-dig { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 4px auto 14px; background: none; border: 1px solid rgba(242,162,74,.4); border-radius: 16px; padding: 14px 24px; color: var(--acento); font-weight: 700; min-height: 48px; }
+.f5-dig span { font-size: 34px; }
+/* menu ⋯ em grade */
+.f5-it { position: relative; align-items: flex-start !important; text-align: left; min-height: 96px; gap: 2px !important; }
+.f5-it i { font-style: normal; font-size: 22px; } .f5-it small { color: var(--suave); font-size: 12px; font-weight: 400; }
+.f5-badge { position: absolute; top: 10px; right: 10px; }
+/* Faturas: cartão na cor do banco */
+.f5-cart { display: flex; flex-direction: column; gap: 4px; padding: 16px; border-radius: 18px; color: #fff; background: linear-gradient(135deg, var(--c1), var(--c2)); }
+.f5-cart small { opacity: .85; font-size: 12px; } .f5-v { font: 700 26px var(--f-num); }
+.f5-bar { display: block; height: 8px; border-radius: 99px; background: rgba(255,255,255,.25); overflow: hidden; margin-top: 6px; } .f5-bar i { display: block; height: 100%; background: #fff; border-radius: 99px; }
+.f5-l { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; opacity: .9; }
+/* filtro em segmentos */
+.f5-seg { display: flex; gap: 6px; } .f5-seg button { flex: 1; background: var(--cartao); border: 1px solid var(--borda); border-radius: 12px; padding: 9px; font-size: 13px; color: var(--suave); min-height: 40px; }
+.f5-seg button.on { color: var(--acento); border-color: var(--acento); background: rgba(242,162,74,.12); }
+.f4-v .ok { color: var(--positivo); }

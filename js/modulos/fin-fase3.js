@@ -104,12 +104,16 @@ export const FinPlanejar = {
       await P.salvarPlano({ mes: alvo.value, visao: visao.value, renda: f.renda, limites: f.lim });
       avisar('Plano de ' + F.nomeMes(alvo.value) + ' salvo');
     }
-    return { alvo, mesAtual, prox, temPlano, sug, f, somaLim, livre, diasAlvo, salvar, R, nomeMes: F.nomeMes, faltam: F.diasNoMes(mesAtual) - dia };
+    // v2.30.0: 1 toque aplica a sugestão (renda média e limites sugeridos) e salva; os limites mostram só as 5 categorias mais usadas
+    async function usarSugestao() { f.renda = sug.value.renda; f.lim = Object.fromEntries(sug.value.cats.map((c) => [c.id, c.sugerido || c.atual || 0])); await salvar(); }
+    const todas = ref(false), top5 = computed(() => [...sug.value.cats].sort((a, b) => (b.media || 0) - (a.media || 0)).slice(0, 5));
+    return { alvo, mesAtual, prox, temPlano, sug, f, somaLim, livre, diasAlvo, salvar, usarSugestao, todas, top5, R, nomeMes: F.nomeMes, faltam: F.diasNoMes(mesAtual) - dia };
   },
   template: `
   <div class="f3">
     <div class="abas-seg f3-alvo"><button :class="{ ativo: alvo === mesAtual }" @click="alvo = mesAtual">{{ nomeMes(mesAtual) }}{{ temPlano(mesAtual) ? ' ✓' : '' }}</button><button :class="{ ativo: alvo === prox }" @click="alvo = prox">{{ nomeMes(prox) }}{{ temPlano(prox) ? ' ✓' : '' }}</button></div>
     <section v-if="alvo === prox && !temPlano(prox)" class="f3-card f3-aviso"><span class="tj-et">FALTAM {{ faltam }} DIAS PARA {{ nomeMes(prox).toUpperCase() }}</span><small>Planeje antes de o mês começar. A partir do dia 25, o Refúgio lembra até o plano estar pronto.</small></section>
+    <button class="tj-btn f3-salvar" @click="usarSugestao">Usar a sugestão e salvar</button>
     <section class="f3-card">
       <div class="f3-passo"><span>1</span><div><b>Renda prevista</b><small>média das entradas dos últimos 3 meses: {{ R(sug.renda) }}</small></div><input v-model.number="f.renda" type="number" inputmode="decimal" min="0" step="10" aria-label="Renda prevista"></div>
       <div class="f3-passo"><span>2</span><div><b>Contas fixas</b><small>as fixas de despesa cadastradas para o mês</small></div><b class="neg">− {{ R(sug.fixas) }}</b></div>
@@ -117,8 +121,9 @@ export const FinPlanejar = {
       <div class="f3-passo"><span>4</span><div><b>Livre para o dia a dia</b><small>sem categoria com limite</small></div><b :class="livre >= 0 ? 'ok' : 'neg'">{{ R(livre) }}<small> · {{ R(Math.max(0, livre) / diasAlvo) }}/dia</small></b></div>
     </section>
     <section class="f3-card"><span class="tj-et">LIMITES POR CATEGORIA</span>
-      <div v-for="c in sug.cats" :key="c.id" class="f3-cat"><span><b>{{ c.nome }}</b><small>{{ c.media ? 'média 3 meses: ' + R(c.media) : 'sem gastos recentes' }}</small></span><input v-model.number="f.lim[c.id]" type="number" inputmode="decimal" min="0" step="10" :aria-label="'Limite de ' + c.nome"></div>
-      <small class="dica">0 = sem limite. Os limites valem para todos os meses até você mudar.</small>
+      <div v-for="c in (todas ? sug.cats : top5)" :key="c.id" class="f3-cat"><span><b>{{ c.nome }}</b><small>{{ c.media ? 'média 3 meses: ' + R(c.media) : 'sem gastos recentes' }}</small></span><input v-model.number="f.lim[c.id]" type="number" inputmode="decimal" min="0" step="10" :aria-label="'Limite de ' + c.nome"></div>
+      <button v-if="sug.cats.length > 5" class="fc-link" @click="todas = !todas">{{ todas ? 'mostrar só as 5 mais usadas' : 'mostrar todas (' + sug.cats.length + ')' }}</button>
+      <small class="dica">0 = sem limite. Aviso em 80% e 100%. Os limites valem para todos os meses até você mudar. Mês dentro do plano = baú.</small>
     </section>
     <button class="tj-btn f3-salvar" @click="salvar">Salvar o plano de {{ nomeMes(alvo) }}</button>
   </div>`

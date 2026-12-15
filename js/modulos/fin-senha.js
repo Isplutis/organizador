@@ -46,9 +46,9 @@ export default {
     return { e, ver, senha, erro, ocupado, entrar, digital, rec, recuperar, cr, podeSenha, backup, gerar, confere, copiar, concluir, temPinAntigo, baixarRec: C.baixarRecuperacao, temDigital: C.temDigital };
   },
   template: `
-  <section class="pin-tela senha-tela">
-    <span class="pin-amp" v-html="amp"></span>
-    <h2 class="pin-titulo">Finanças</h2>
+  <section class="pin-tela senha-tela f5-cofre">
+    <div class="f5-porta" :class="{ abrindo: ocupado }" aria-hidden="true"><i></i><i></i></div>
+    <h2 class="pin-titulo">{{ e.ativo ? 'Cofre trancado' : 'Cofre do Posto' }}</h2>
 
     <!-- PRIMEIRA VEZ: criar a senha -->
     <template v-if="!e.ativo">
@@ -80,11 +80,11 @@ export default {
 
     <!-- JÁ CONFIGURADA: desbloquear -->
     <template v-else-if="!rec.aberto">
-      <p class="suave">Digite a senha de Finanças</p>
+      <p class="suave">Abre 1 vez por dia e fica aberto até a meia-noite.</p>
+      <button v-if="e.digitalAqui" class="f5-dig" @click="digital"><span aria-hidden="true">👆</span>Abrir com a digital</button>
       <label class="campo largo-c"><span class="campo-voz"><input :type="ver ? 'text' : 'password'" v-model="senha" autocomplete="current-password" aria-label="Senha" @keyup.enter="entrar" autofocus><button class="btn-voz" @click="ver=!ver" :aria-label="ver ? 'Esconder' : 'Mostrar'">{{ ver ? '🙈' : '👁' }}</button></span></label>
       <p v-if="erro" class="alerta">{{ erro }}</p>
-      <button class="btn primario largo" :disabled="!senha || ocupado" @click="entrar">{{ ocupado ? 'Abrindo…' : 'Entrar' }}</button>
-      <button v-if="e.digitalAqui" class="btn largo" @click="digital">☝ Usar a digital</button>
+      <button class="btn primario largo" :disabled="!senha || ocupado" @click="entrar">{{ ocupado ? 'Abrindo…' : 'Abrir com a senha' }}</button>
       <button class="btn-link" @click="rec.aberto=true; erro=''">Esqueci a senha</button>
     </template>
     <template v-else>
