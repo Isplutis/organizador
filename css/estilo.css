@@ -1523,3 +1523,4 @@ main.tela-rotina > section { padding-bottom: 84px; }
 .lv-rever { color: var(--alerta); }
 .campo textarea { border-radius: 10px; border: 1px solid var(--borda); background: var(--fundo); padding: 10px; color: var(--texto); font: inherit; font-size: 15px; resize: vertical; }
 .lv-reg b { font: 600 15px var(--f-texto); } .lv-reg .linha-info { flex: 1; }
+.hb-lav b { color: #E8A0B4; }

@@ -67,7 +67,7 @@ export async function sincPasseiosRotina(dia) {
 export async function aplicar(plano, dados) {
   const data = dados.data || hojeStr();
   const prox = plano.intervaloDias > 0 ? somaDias(data, plano.intervaloDias) : null;
-  const id = await salvarReg({ tipo: 'aplicacao', planoId: plano.id, cat: plano.cat, nome: plano.nome, data, vetId: dados.vetId || null, lote: dados.lote || '', valor: dados.valor || 0, obs: dados.obs || '', proxAntes: plano.proxima || null });
+  const id = await salvarReg({ tipo: 'aplicacao', planoId: plano.id, cat: plano.cat, nome: plano.nome, data, vetId: dados.vetId || null, lote: dados.lote || '', valor: dados.valor || 0, obs: dados.obs || '', proxAntes: plano.proxima || null, ...(dados.quem ? { quem: dados.quem } : {}) });
   await db.luaPlanos.update(plano.id, { proxima: prox, ativo: prox ? plano.ativo !== false : false, atualizadoEm: agora() });
   return id;
 }
@@ -126,18 +126,18 @@ export function itensRotina(dia, { regs, planos, cfg, hoje = hojeStr() }) {
     }
   }
   // aplicações feitas no dia continuam visíveis como resolvidas
-  for (const a of R.filter((r) => r.tipo === 'aplicacao' && r.data === dia)) out.push({ k: `lua-a-${a.id}`, hora: '', titulo: `${CATS[a.cat]?.ic || '🐾'} ${a.nome} da Lua`, sub: 'feito', feito: true, podeFeito: true, lua: { acao: 'desfazer', reg: a } });
+  for (const a of R.filter((r) => r.tipo === 'aplicacao' && r.data === dia)) out.push({ k: `lua-a-${a.id}`, hora: '', titulo: `${CATS[a.cat]?.ic || '🐾'} ${a.nome} da Lua`, sub: a.quem ? a.quem + ' fez' : 'feito', feito: true, podeFeito: true, lua: { acao: 'desfazer', reg: a } });
   (cfg.refeicoes.horarios || []).forEach((h, i) => {
     const feito = R.find((r) => r.tipo === 'refeicao' && r.data === dia && r.slot === i);
-    out.push({ k: `lua-r-${dia}-${i}`, hora: h, titulo: `🥣 Refeição da Lua`, sub: cfg.refeicoes.racao || 'alimentação', feito: !!feito, podeFeito: true, lua: { acao: 'refeicao', slot: i, hora: h, reg: feito } });
+    out.push({ k: `lua-r-${dia}-${i}`, hora: h, titulo: `🥣 Refeição da Lua`, sub: (cfg.refeicoes.racao || 'alimentação') + (feito?.quem ? ' · ' + feito.quem + ' deu' : ''), feito: !!feito, podeFeito: true, lua: { acao: 'refeicao', slot: i, hora: h, reg: feito } });
   });
   return out;
 }
 export async function marcarRotina(item, dia, feito, quem = null) {
   const L = item.lua;
   if (L.acao === 'dose') { if (feito) await salvarReg({ tipo: 'dose', planoId: L.plano.id, data: dia, hora: L.hora, ...(quem ? { quem } : {}) }); else if (L.reg) await excluirReg(L.reg.id); }
-  else if (L.acao === 'refeicao') { if (feito) await salvarReg({ tipo: 'refeicao', data: dia, slot: L.slot, hora: L.hora }); else if (L.reg) await excluirReg(L.reg.id); }
-  else if (L.acao === 'plano' && feito) await aplicar(L.plano, { data: dia });
+  else if (L.acao === 'refeicao') { if (feito) await salvarReg({ tipo: 'refeicao', data: dia, slot: L.slot, hora: L.hora, ...(quem ? { quem } : {}) }); else if (L.reg) await excluirReg(L.reg.id); }
+  else if (L.acao === 'plano' && feito) await aplicar(L.plano, { data: dia, quem });
   else if (L.acao === 'desfazer' && !feito) await desfazerAplicacao(L.reg);
 }
 

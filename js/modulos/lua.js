@@ -225,7 +225,7 @@ const Hoje = {
     <section class="lua-pag lua-o2">
       <div class="lua-tit-l"><h3 class="lua-tit">Missões da Farejadora · hoje</h3><small class="suave">{{ missoesFeitas }} de {{ itensHoje.length }}</small></div>
       <p v-if="!itensHoje.length" class="suave pequeno">Nada para hoje. Configure refeições no Perfil e remédios em Saúde.</p>
-      <div v-for="x in itensHoje" :key="x.k" class="lfz-miss" :class="{ ok: x.feito, agora: x.k === proxK }"><span class="lfz-h num">{{ x.hora || '—' }}</span><span class="lfz-t"><b>{{ x.titulo }}</b><small>{{ x.sub }}</small></span><button class="lua-chk-b" :class="{ on: x.feito }" :aria-label="(x.feito ? 'Desmarcar ' : 'Marcar ') + x.titulo" @click="marcarItem(x)">{{ x.feito ? '✓' : '' }}</button></div>
+      <div v-for="x in itensHoje" :key="x.k" class="lfz-miss" :class="{ ok: x.feito, agora: x.k === proxK }"><span class="lfz-h num">{{ x.hora || '—' }}</span><span class="lfz-t"><b>{{ x.titulo }}</b><small>{{ x.sub }}</small></span><button class="lua-chk-b" :class="{ on: x.feito }" :aria-label="(x.feito ? 'Desmarcar ' : 'Marcar ') + x.titulo" @click="marcarItem(x)">{{ x.feito ? '✓' : '' }}</button><button v-if="!x.feito && x.lua?.acao !== 'desfazer'" class="lua-chk-b" :aria-label="'Lavinia fez: ' + x.titulo" @click="marcarItem(x, 'Lavinia')">L</button></div>
       <p class="dica ajuda">Valem como missões de Laço e também aparecem na Rotina (não contam no %).</p>
     </section>
     <section v-if="chamados.length || racao.length || D.alertas.length" class="lua-pag lfz-ch">
@@ -261,7 +261,7 @@ export default {
     const saldos = vivo(() => mapaSaldos(), {}), itensEst = vivo(() => db.itens.toArray(), []);
     const racao = computed(() => itensEst.value.filter((i) => !i.excluido && /ra[cç][aã]o/i.test(i.nome || '')).map((i) => ({ ...i, saldo: saldos.value[i.id] || 0 })).filter((i) => i.saldo <= 0 || i.saldo < (i.qtdReposicaoPadrao || 1) * 0.5));
     const itensHoje = computed(() => L.itensRotina(hojeStr(), { regs: regs.value, planos: planos.value, cfg: cfg.value }).sort((a, b) => (a.hora || '00:00').localeCompare(b.hora || '00:00')));
-    async function marcarItem(x) { let quem = null; if (!x.feito) { const ok = await podeDose(x); if (!ok) return; if (ok === 'alt') quem = 'Lavinia'; } await L.marcarRotina(x, hojeStr(), !x.feito, quem); }
+    async function marcarItem(x, quem = null) { if (!x.feito && !quem) { const ok = await podeDose(x); if (!ok) return; if (ok === 'alt') quem = 'Lavinia'; } await L.marcarRotina(x, hojeStr(), !x.feito, quem); }
     // passeio: registrar (do cronômetro ou depois)
     const ps = reactive({ aberto: false, crono: false, data: hojeStr(), inicio: '', min: '', xixi: true, coco: false, quem: 'Eu', obs: '' });
     let voltarRotina = false;

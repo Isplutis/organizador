@@ -27,6 +27,7 @@ const Item = {
   <div v-else-if="it.comp" class="linha rs-linha lembrete-comp cresce" :class="{ ok: it.comp.feito, 'lembrete-lua': it.comp.lua }">
     <span class="linha-info"><strong>{{ it.comp.titulo }}</strong><small class="suave">{{ it.comp.pas ? it.comp.sub : it.comp.lua ? (it.comp.sub || 'Lua') + ' · não conta no %' : 'compromisso' + (it.comp.sub ? ' · ' + it.comp.sub : '') }}</small></span>
     <button v-if="it.comp.podeFeito" class="btn-st f" :class="{ on: it.comp.feito }" @click="feitoComp(it.comp)" aria-label="Feito">✓</button>
+    <button v-if="it.comp.podeFeito && it.comp.lua && !it.comp.feito && it.comp.lua.acao !== 'desfazer'" class="btn-st o" @click="lavFez(it.comp)" :aria-label="'Lavinia fez: ' + it.comp.titulo">L</button>
   </div>
   <div v-else class="linha rs-linha cresce" :class="{ ok: it.o.st==='f' || it.o.st==='o', falhou: it.o.st==='n', justo: it.o.st==='j', 'casa-it': it.o.a.casa }">
     <button class="linha-info" @click="it.o.a.casa ? irCasa() : r.editar(it.o.a)" :aria-label="'Editar ' + it.o.a.nome">
@@ -179,6 +180,8 @@ export default {
       const criadas = r.atividades.value.filter((a) => !a.agua && !a.excluido).map((a) => a.criadoEm).sort()[0];
       return criadas && sel.value < criadas ? 'Antes de você criar as atividades: nada para marcar neste dia.' : sel.value > r.hoje.value ? 'Nenhuma atividade prevista para este dia.' : 'Nenhuma atividade neste dia.';
     });
+    // itens da Lua: "Lavinia fez" conclui sem as perguntas (15/12)
+    async function lavFez(x) { if (!R.podeEditar(sel.value)) return avisar('Só hoje e ontem podem ser alterados'); await LU.marcarRotina(x, sel.value, true, 'Lavinia'); avisar('✓ Lavinia fez · ' + x.titulo); }
     async function fizSemanal(w) { if (await podeConcluir(w.a.id, '', sel.value)) await R.semanalFeito(sel.value, w.a.id); }
     async function marcar(o, v) {
       if (!editavel.value) return avisar('Bloqueado para alteração');
@@ -268,10 +271,10 @@ export default {
       if (ult) return marcar(ult, 'f'); // tudo feito: o toque desfaz o último
       opc.value = x;
     }
-    provide('rsCtx', { forca, forcaPasseio, motivoDe, irCasa: () => { location.hash = 'casa'; }, icone, r, sel, editavel, marcar, feitoComp, irPasseio, irAgua, litros, cfgDia, duoIdioma, fmtNum });
+    provide('rsCtx', { lavFez, forca, forcaPasseio, motivoDe, irCasa: () => { location.hash = 'casa'; }, icone, r, sel, editavel, marcar, feitoComp, irPasseio, irAgua, litros, cfgDia, duoIdioma, fmtNum });
     const MOTIVOS = R.MOTIVOS_FORCA;
     return { feitas, verFeitas, mais, PERS, per, grupos, cartoes, tocar, opc, fm, confirmarForca, MOTIVOS, icone, semHoraTudo, semHoraSemCasa, posTopo, topo, casaSem, casaTot, casaFeitas, casaAberto, alternarCasa, irCasa: () => { location.hash = 'casa'; }, planoTxt, abrirPlano, abrirRevisao, noite, resolvidas, resAberto, prog, pProg, emTeste, tituloDia, linhaTempo, agoraTxt, ehHoje, menu, vazioTxt, semHora, comHora, feitoComp, irAgua, r, sel, dias, mudarSemana, ehSemanaAtual, pDia, pSemana, pMes, editavel, aviso, ocs, cfgDia, litros, semanais, soAgua,
-      irEstudos: () => { sessionStorage.setItem('estudosAba', 'pos'); location.hash = 'estudos'; }, duoIdioma, hm, marcar, fizSemanal, sugerir, viagem, podeViagem, fmtData, fmtHora: R.fmtHora, fmtNum, R };
+      irEstudos: () => { sessionStorage.setItem('estudosAba', 'pos'); location.hash = 'estudos'; }, duoIdioma, hm, marcar, fizSemanal, lavFez, sugerir, viagem, podeViagem, fmtData, fmtHora: R.fmtHora, fmtNum, R };
   },
   template: `
   <div class="rs">
@@ -316,6 +319,7 @@ export default {
         <div v-else class="hb" :class="{ cor: !!l.e.comp.lua, ok: l.e.comp.feito }" :style="{ '--c': l.e.cor }">
           <span class="hb-h">{{ l.e.h || '—' }}</span>
           <span class="hb-info"><b>{{ l.e.comp.titulo }}</b><small>{{ l.e.comp.pas ? l.e.comp.sub : l.e.comp.lua ? (l.e.comp.sub || 'Lua') + ' · não conta no %' : 'compromisso' + (l.e.comp.sub ? ' · ' + l.e.comp.sub : '') }}</small></span>
+          <button v-if="l.e.comp.podeFeito && l.e.comp.lua && !l.e.comp.feito && l.e.comp.lua.acao !== 'desfazer'" class="hb-bt hb-lav" :aria-label="'Lavinia fez: ' + l.e.comp.titulo" @click="lavFez(l.e.comp)"><b>L</b></button>
           <button v-if="l.e.comp.podeFeito" class="hb-bt" :aria-label="(l.e.comp.feito ? 'Desmarcar ' : 'Marcar ') + l.e.comp.titulo" @click="feitoComp(l.e.comp)"><b>{{ l.e.comp.feito ? '✓' : '' }}</b></button>
         </div></template>
       </section>
@@ -332,6 +336,7 @@ export default {
         <div v-else class="hb" :class="{ cor: !!l.e.comp.lua, ok: l.e.comp.feito }" :style="{ '--c': l.e.cor }">
           <span class="hb-h">{{ l.e.h || '—' }}</span>
           <span class="hb-info"><b>{{ l.e.comp.titulo }}</b><small>{{ l.e.comp.pas ? l.e.comp.sub : l.e.comp.lua ? (l.e.comp.sub || 'Lua') + ' · não conta no %' : 'compromisso' + (l.e.comp.sub ? ' · ' + l.e.comp.sub : '') }}</small></span>
+          <button v-if="l.e.comp.podeFeito && l.e.comp.lua && !l.e.comp.feito && l.e.comp.lua.acao !== 'desfazer'" class="hb-bt hb-lav" :aria-label="'Lavinia fez: ' + l.e.comp.titulo" @click="lavFez(l.e.comp)"><b>L</b></button>
           <button v-if="l.e.comp.podeFeito" class="hb-bt" :aria-label="(l.e.comp.feito ? 'Desmarcar ' : 'Marcar ') + l.e.comp.titulo" @click="feitoComp(l.e.comp)"><b>{{ l.e.comp.feito ? '✓' : '' }}</b></button>
         </div></template>
         </template>
