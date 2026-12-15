@@ -143,6 +143,16 @@ export async function ajustesUnicos() {
       if (!(await db.atividades.get('r27-ronda'))) await db.atividades.put({ id: 'r27-ronda', nome: 'Ronda da casa (5 min)', tipo: 'fixo', modoHora: 'as', agua: false, outraPessoa: '', aguaMl: 0,
         versoes: [{ desde: DESDE, horarios: de([U, ['09:05', '18:35']], [[0, 6], []]) }], criadoEm: DESDE, desativadoEm: null, atualizadoEm: agora(), excluido: false,
         jogoNome: 'Ronda da torre', jogoLore: 'Porta fechada, nada largado no chão. Um Refúgio em ordem não chama atenção.', jogoArea: 'engenho', noite: '' }); }
+    // 17) v2.25.0 (15/12): recomeço pedido pelo Bernardo para testar os últimos dias do ensaio 100% focado. Uma vez só (campo recomeco1512, sincroniza).
+    //     Jornada (nível, recursos, postos, Ocos, troféus) e % da Rotina contam a partir de 15/12; Taverna volta a zero. Nenhum registro do app é apagado.
+    //     Em 01/01/2027 a jornada zera de novo (item 9).
+    { const j = await db.meta.get('jogo');
+      if (j?.inicio && !j.recomeco1512) {
+        await db.meta.put({ ...j, inicio: '2026-12-15', descansos: (j.descansos || []).filter((d) => d >= '2026-12-15'), recomeco1512: true, atualizadoEm: agora() });
+        await db.meta.put({ chave: 'inicioContagem', data: '2026-12-15', atualizadoEm: agora() });
+        await db.meta.put({ chave: 'taverna', conversas: {}, vistos: [], atualizadoEm: agora() });
+        try { localStorage.removeItem('mapa3dVisto'); } catch { /* ok */ }
+      } }
     // 14/12 (v2.22.0): recompensas reais combinadas com o Bernardo; ids fixos, então cada uma entra uma vez só
     // (apagar uma no Mercador vale para sempre: fica marcada como excluída e não volta)
     { const m = (await db.meta.get('jogoMercador')) || { chave: 'jogoMercador', reais: [] }, ids = new Set((m.reais || []).map((r) => r.id));
