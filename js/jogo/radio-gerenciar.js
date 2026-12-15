@@ -19,7 +19,7 @@ export default {
   props: { chamados: { type: Array, default: () => [] }, aleatorias: { type: Number, default: 0 } },
   emits: ['ir', 'migrar'],
   setup(props) {
-    const aba = ref(sessionStorage.getItem('rgAba') || 'chamados');
+    const aba = ref('chamados'); // v2.31.0: só Chamados (Casa tem tela própria)
     const irAba = (k) => { aba.value = k; sessionStorage.setItem('rgAba', k); };
     const busca = ref(sessionStorage.getItem('rgBusca') || ''); sessionStorage.removeItem('rgBusca');
     const casa = vivo(async () => (await db.casaTarefas.toArray()).filter((t) => !t.excluido), []);
@@ -87,11 +87,7 @@ export default {
   },
   template: `
   <section class="rg ap">
-    <div class="ap-abas" role="tablist">
-      <button role="tab" :aria-selected="aba==='chamados'" :class="{ on: aba==='chamados' }" @click="irAba('chamados')">Chamados · {{ conta.chamados }}</button>
-      <button role="tab" :aria-selected="aba==='casa'" :class="{ on: aba==='casa' }" @click="irAba('casa')">Casa · {{ conta.casa }}</button>
-      <button role="tab" :aria-selected="aba==='reserva'" :class="{ on: aba==='reserva' }" @click="irAba('reserva')">Reserva · {{ conta.reserva }}</button>
-    </div>
+    <p class="ap-nota">Tarefas da casa agora ficam em <b>Casa</b> (Mochila), com quem faz e próxima data.</p>
     <input v-model="busca" class="ap-busca" type="search" placeholder="Buscar Chamado ou tarefa" aria-label="Buscar Chamado ou tarefa">
     <p class="ap-nota" v-if="aba==='chamados'">O rádio sorteia de 1 a 3 destes por dia, priorizando o que está atrasado.</p>
     <p class="ap-nota" v-else-if="aba==='casa'">Tarefas da Casa que estão na Rotina. Desligar manda para a Reserva (sem cobrar nada).</p>

@@ -78,7 +78,7 @@ const MODULOS = {
   futebol:    { titulo: 'Futebol', jogo: 'Rádio esportivo do Vale', comp: Futebol }, // v2.9.0: jogos ao vivo (ESPN), tabelas
   viagens:    { titulo: 'Viagens', jogo: 'Rumo ao mar', comp: Viagens }, // globo, roteiro, mala, orçamento, SOS
   lavinia:    { titulo: 'Lavinia', jogo: 'Só para você', comp: Lavinia }, // v2.24.0
-  casa:       { titulo: 'Casa', jogo: 'Tarefas do lar', comp: Casa }, // vira Chamados na Fase 2
+  casa:       { titulo: 'Casa', jogo: 'Manutenção do Refúgio', comp: Casa }, // v2.31.0
   financas:   { titulo: 'Finanças', jogo: 'Posto de troca', comp: Financas },
   compras:    { titulo: 'Compras', jogo: 'Posto de troca', comp: Financas, preset: ['finAba', 'compras'] }, // Compras mora em Finanças (Fase 3)
   estoque:    { titulo: 'Compras', jogo: 'Posto de troca', comp: Financas, preset: ['finAba', 'compras'] },  // endereço antigo

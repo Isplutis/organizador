@@ -79,7 +79,7 @@ const INTERVALOS = {
   semestral: [['Doar roupas', '👕'], ['Tirar remédios vencidos', '💊'], ['Doar brinquedos', '🧸'], ['Devolver emprestados', '📦'], ['Organizar documentos', '📁'], ['Limpar lustres', '💡']]
 };
 export async function garantirCasa() {
-  if (await db.meta.get('casaSemente')) return;
+  if (await db.meta.get('casaSemente') || await db.meta.get('casa1512')) return; // v2.31.0: a semente antiga não volta
   const hoje = hojeStr(), lista = [];
   let o = 0;
   for (const [dow, nomes] of Object.entries(SEMANA)) nomes.forEach((n, i) => lista.push({ id: `cs-s${dow}-${i}`, nome: n, ic: ICDIA[dow], freq: 'semanal', dias: [+dow], ordem: o++ }));
@@ -93,10 +93,35 @@ export async function garantirCasa() {
   await db.meta.put({ chave: 'casaSemente', valor: true, atualizadoEm: SEMENTE });
 }
 
+// v2.31.0 (Casa = Manutenção do Refúgio): quem faz é 'eu' | 'lavinia' | 'nos'. Com "Lavinia fora" ligado, as tarefas marcadas
+// como `fora` entram na Rotina e as manutenções dela passam para quem estiver em `quemFora`. Desligado, tudo volta.
+export const QUEM = { eu: 'Você', lavinia: 'Lavinia', nos: 'Nós dois' };
+export const foraLigado = (cfg) => !!cfg?.fora?.on;
+export const quemEfetivo = (t, cfg) => (foraLigado(cfg) && t.quemFora ? t.quemFora : t.quem || 'eu');
+export function paraRotina(tarefas, cfg) {
+  const ligado = foraLigado(cfg), uteis = cfg?.fora?.modo !== 'todos';
+  return tarefas.filter((t) => !t.excluido && (!t.fora || ligado)).map((t) => {
+    const minha = quemEfetivo(t, cfg) !== 'lavinia';
+    let dias = t.dias || [];
+    if (t.fora && uteis && (t.freq === 'diaria' || t.freq === 'semanal')) { dias = (dias.length ? dias : [1, 2, 3, 4, 5]).filter((d) => d >= 1 && d <= 5); if (!dias.length) return null; }
+    return { ...t, dias, rotina: minha && t.rotina !== false, noRadio: minha && !!t.noRadio };
+  }).filter(Boolean);
+}
 // dados da Casa para o cálculo da Rotina (usar dentro de setup)
 export function casaVivo() {
   const t = vivo(() => db.casaTarefas.toArray(), []), c = vivo(() => lerCfg(), { pessoas: [] });
-  return computed(() => ({ tarefas: t.value.filter((x) => !x.excluido), pessoas: c.value.pessoas || [] }));
+  return computed(() => ({ tarefas: paraRotina(t.value, c.value), pessoas: c.value.pessoas || [] }));
+}
+// próximas manutenções (para a Casa e o Rádio › Próximos)
+export function proximas(tarefas, cfg, marcacoes, hoje = hojeStr()) {
+  const feitas = feitasPor(marcacoes);
+  return tarefas.filter((t) => !t.excluido && !t.pausadaEm && (!t.fora || foraLigado(cfg))).map((t) => {
+    const f = feitas[t.id] || [], ult = f.length ? f[f.length - 1].data : null;
+    let prox = null;
+    if (ehFixa(t)) { const ds = t.freq === 'diaria' ? (t.dias?.length ? t.dias : [0, 1, 2, 3, 4, 5, 6]) : t.dias || []; for (let i = 0; i < 8 && !prox; i++) { const s = somaDias(hoje, i); if (ds.includes(new Date(s + 'T12:00').getDay()) && !f.some((x) => x.data === s)) prox = s; } }
+    else prox = vencimento(t, f, somaDias(hoje, 1));
+    return { t, quem: quemEfetivo(t, cfg), ult, prox, atrasada: prox && prox < hoje };
+  }).sort((a, b) => (a.prox || '9').localeCompare(b.prox || '9'));
 }
 
 // Cômodos: agrupam a tela Hoje. Tarefas sem cômodo definido são classificadas pelo nome.

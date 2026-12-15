@@ -1660,3 +1660,19 @@ main.tela-rotina > section { padding-bottom: 84px; }
 .f5-seg { display: flex; gap: 6px; } .f5-seg button { flex: 1; background: var(--cartao); border: 1px solid var(--borda); border-radius: 12px; padding: 9px; font-size: 13px; color: var(--suave); min-height: 40px; }
 .f5-seg button.on { color: var(--acento); border-color: var(--acento); background: rgba(242,162,74,.12); }
 .f4-v .ok { color: var(--positivo); }
+
+/* v2.31.0 Casa (Manutenção do Refúgio) e Rádio › Próximos */
+.cs2-l { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--borda); } .cs2-l:first-child { border-top: 0; }
+.cs2-t { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 0; color: inherit; text-align: left; cursor: pointer; }
+.cs2-t i { font-style: normal; font-size: 20px; width: 28px; text-align: center; } .cs2-t span { display: flex; flex-direction: column; min-width: 0; }
+.cs2-t small { color: var(--suave); font-size: 12.5px; } .cs2-q { font-style: normal; color: #9CD3E4; } .cs2-q.lavinia { color: #E2B6C4; } .cs2-q.nos { color: #C9A27A; }
+.cs2-p { font: 700 12px ui-monospace, monospace; color: var(--suave); white-space: nowrap; } .cs2-p.hj { color: #F2A24A; } .cs2-p.atr { color: #F3A39A; }
+.cs2-tog { display: flex; align-items: center; gap: 12px; } .cs2-tog > span { flex: 1; display: flex; flex-direction: column; } .cs2-tog small { color: var(--suave); font-size: 12.5px; }
+.cs2-sw { width: 48px; height: 28px; border-radius: 14px; border: 1px solid var(--borda); background: var(--cartao); position: relative; cursor: pointer; flex: none; }
+.cs2-sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--suave); transition: left .15s; }
+.cs2-sw.on { background: rgba(242,162,74,.25); border-color: #F2A24A; } .cs2-sw.on::after { left: 23px; background: #F2A24A; }
+.cs2-lf { padding: 8px 0; border-top: 1px solid var(--borda); } .cs2-ed { margin-left: auto; color: var(--suave); font-size: 12px; }
+.rdx { display: flex; flex-direction: column; gap: 6px; } .rdx .tj-et { margin-top: 8px; }
+.rdx-l { display: flex; align-items: center; gap: 10px; text-align: left; width: 100%; padding: 10px 14px; border-radius: 14px; background: var(--cartao); border: 1px solid var(--borda); color: inherit; cursor: pointer; } .rdx-l i { font-style: normal; font-size: 18px; width: 26px; text-align: center; }
+.rdx-l span { flex: 1; display: flex; flex-direction: column; min-width: 0; } .rdx-l small { color: var(--suave); font-size: 12px; } .rdx-l em { font-style: normal; color: var(--suave); font-size: 12px; } .rdx-l.atr small { color: #F3A39A; }
+@media (prefers-reduced-motion: reduce) { .cs2-sw::after { transition: none; } }

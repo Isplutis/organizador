@@ -3,7 +3,7 @@
 import { db, agora } from '../db.js';
 import { ROTINA_2027 } from '../jogo/lore.js';
 import { usarMetasCombinadas } from './pessoal-servico.js';
-import { versaoEm } from './rotina-servico.js';
+import { versaoEm, hojeStr, somaDias } from './rotina-servico.js';
 
 const ENSAIO = '2026-12-07';
 export const INICIO_2027 = '2027-01-01'; // a jornada de verdade (o que vem antes é ensaio) // Rotina 2027 em ensaio desde esta data (antes valia só a partir de 01/01/2027)
@@ -162,6 +162,37 @@ export async function ajustesUnicos() {
     //     Semanal não aleatória: entra no % da Rotina pela semana fechada e fica fora do jogo (sem XP), como pedido.
     if (!(await db.atividades.get('r27-massagem'))) await db.atividades.put({ id: 'r27-massagem', nome: 'Massagem na Lavinia', tipo: 'semanal', modoHora: 'ate', agua: false, outraPessoa: '', aguaMl: 0,
       versoes: [{ desde: '2026-12-15', vezes: 4, aleatoria: false }], criadoEm: '2026-12-15', desativadoEm: null, atualizadoEm: agora(), excluido: false, noite: '' });
+    // 20) v2.31.0 (15/12): Casa vira "Manutenção do Refúgio" e o Rádio só sorteia lazer. Uma vez (meta casa1512).
+    //     Tarefas antigas da Casa ficam pausadas (histórico guardado); entram as 5 manutenções e a lista "Lavinia fora" (desligada).
+    if (!(await db.meta.get('casa1512'))) {
+      await (await import('./casa-servico.js')).garantirCasa(); // banco novo: a semente vem antes, para ser pausada aqui
+      const hoje = hojeStr(), em = (n) => somaDias(hoje, n);
+      for (const t of await db.casaTarefas.toArray()) if (!t.excluido && !t.pausadaEm && !/^(mt|fora)-/.test(t.id)) await db.casaTarefas.update(t.id, { pausadaEm: hoje, atualizadoEm: agora() });
+      const base = { pessoas: [], rotina: true, hora: '', desde: hoje, excluido: false, cada: 0, dias: [] };
+      const novas = [
+        { id: 'mt-geladeira', nome: 'Limpar a geladeira', ic: '🧊', freq: 'mensal', inicio: em(19), quem: 'lavinia', quemFora: 'eu' },
+        { id: 'mt-aspiradores', nome: 'Limpar os aspiradores', ic: '🌀', freq: 'cada', cada: 15, inicio: em(7), quem: 'eu' },
+        { id: 'mt-filtro-maquina', nome: 'Limpar o filtro da máquina de lavar', ic: '🫧', freq: 'mensal', inicio: em(3), quem: 'eu' },
+        { id: 'mt-escritorio', nome: 'Organizar o escritório', ic: '🗂️', freq: 'semanal', dias: [6], quem: 'eu' },
+        { id: 'mt-guarda-roupa', nome: 'Organizar o guarda-roupa', ic: '👕', freq: 'bimestral', inicio: em(26), quem: 'nos' },
+        { id: 'fora-louca', nome: 'Lavar a louça', ic: '🍽️', freq: 'diaria', hora: '21:00', fora: true, quem: 'eu' },
+        { id: 'fora-roupa', nome: 'Lavar e estender roupa', ic: '🧺', freq: 'semanal', dias: [2, 5], fora: true, quem: 'eu' },
+        { id: 'fora-varrer', nome: 'Varrer e aspirar', ic: '🧹', freq: 'semanal', dias: [1, 4], fora: true, quem: 'eu' },
+        { id: 'fora-banheiro', nome: 'Limpar o banheiro', ic: '🚽', freq: 'semanal', dias: [6], fora: true, quem: 'eu' },
+        { id: 'fora-cama', nome: 'Trocar a roupa de cama', ic: '🛏️', freq: 'cada', cada: 15, inicio: em(15), fora: true, quem: 'eu' },
+        { id: 'fora-cozinhar', nome: 'Cozinhar e fazer marmitas', ic: '🍳', freq: 'semanal', dias: [0, 3], fora: true, quem: 'eu' }];
+      for (const t of novas) if (!(await db.casaTarefas.get(t.id))) await db.casaTarefas.put({ ...base, ...t, noRadio: t.quem !== 'lavinia' && !t.fora, ordem: novas.indexOf(t), atualizadoEm: agora() });
+      const cfg = (await db.meta.get('casaCfg')) || { chave: 'casaCfg', pessoas: [] };
+      await db.meta.put({ ...cfg, chave: 'casaCfg', fora: cfg.fora || { on: false, modo: 'uteis' }, atualizadoEm: agora() });
+      await db.meta.put({ chave: 'casaTriagem', valor: true, atualizadoEm: agora() }); // a triagem saiu
+      // Rádio: só o lazer (Colorir e Ler) continua sorteado
+      for (const c of await db.jChamados.toArray()) if (!c.excluido && c.ativo !== false && !['sug-colorir', 'sug-ler'].includes(c.id)) await db.jChamados.update(c.id, { ativo: false, atualizadoEm: agora() });
+      const { CHAMADOS_NOVOS } = await import('../jogo/config.js');
+      for (const c of CHAMADOS_NOVOS.filter((x) => ['sug-colorir', 'sug-ler'].includes(x.id))) { const e = await db.jChamados.get(c.id); if (!e || e.excluido || e.ativo === false) await db.jChamados.put({ ...c, ...(e || {}), ativo: true, excluido: false, atualizadoEm: agora() }); }
+      await db.meta.put({ chave: 'mig-chamadosNovos-1', valor: true, atualizadoEm: agora() }); // não recria a lista antiga
+      const rh = await db.meta.get('radio-' + hoje); if (rh) { const ids = (rh.ids || []).filter((x) => ['sug-colorir', 'sug-ler'].includes(x)); await db.meta.put({ ...rh, ids, atualizadoEm: agora() }); } // sem delete: o sync recriaria
+      await db.meta.put({ chave: 'casa1512', valor: true, atualizadoEm: agora() });
+    }
     // 14/12 (v2.22.0): recompensas reais combinadas com o Bernardo; ids fixos, então cada uma entra uma vez só
     // (apagar uma no Mercador vale para sempre: fica marcada como excluída e não volta)
     { const m = (await db.meta.get('jogoMercador')) || { chave: 'jogoMercador', reais: [] }, ids = new Set((m.reais || []).map((r) => r.id));

@@ -32,7 +32,7 @@ const I = {
 export const AREAS_APP = [
   ['rotina', 'Rotina', '#7FCB9B', '', 'd'], ['trabalho', 'Trabalho', '#C9A27A', '', 'd'], ['lua', 'Lua', '#E2B6C4', '', 'd'], ['lavinia', 'Lavinia', '#E8A0B4', '', 'd'], ['saude', 'Saúde', '#E58A80', '', 'd'],
   ['financas', 'Finanças', '#E6B85A', '', 'd'], ['pos', 'Pós', '#8C9EF0', '', 'd'], ['alemao', 'Alemão', '#E0C35B', '', 'd'], ['xadrez', 'Xadrez', '#C9C2B3', '', 'd'],
-  ['casa', 'Casa', '#F5C542', 'fazer a triagem', 's'], ['metas', 'Metas', '#B49BE0', '', 's'], ['treino', 'Treino', '#6FB3C8', '', 's'], ['detox', 'Detox', '#A8C97A', '', 's'],
+  ['casa', 'Casa', '#F5C542', 'manutenção', 's'], ['metas', 'Metas', '#B49BE0', '', 's'], ['treino', 'Treino', '#6FB3C8', '', 's'], ['detox', 'Detox', '#A8C97A', '', 's'],
   ['cursos', 'Cursos', '#7FA8E0', '', 'v'], ['hobbies', 'Hobbies', '#E0A458', '', 'v'], ['viagens', 'Viagens', '#5BC0BE', '', 'v'], ['futebol', 'Futebol', '#7FCB9B', '', 'v'],
   ['clima', 'Clima', '#8FC7E8', '', 'v'], ['lore', 'Lore', '#C9B48A', '', 'v'], ['mais', 'Ajustes', '#A9A193', '', 'v']
 ];
@@ -43,11 +43,10 @@ export default {
   components: { AjCab },
   setup(props, { emit }) {
     const pref = vivo(() => db.meta.get('areasOcultas'), null);
-    const triagem = vivo(async () => !!(await db.meta.get('casaTriagem')), false); // depois da triagem, a Casa sai da Mochila (histórico: Rádio › Reserva)
     const ocultas = computed(() => new Set(pref.value?.lista || []));
     const deAj = sessionStorage.getItem('arOrg') === '1'; const org = ref(deAj); sessionStorage.removeItem('arOrg'); // aberto por Ajustes
     const fechar = () => { org.value = false; if (deAj) emit('ir', 'mais'); };
-    const lista = computed(() => AREAS_APP.filter(([k]) => !(k === 'casa' && triagem.value)).filter(([k]) => org.value || !ocultas.value.has(k)).map(([k, n, c, av, g]) => ({ k, n, c, av, g, oculta: ocultas.value.has(k), ic: I[k] })));
+    const lista = computed(() => AREAS_APP.filter(([k]) => org.value || !ocultas.value.has(k)).map(([k, n, c, av, g]) => ({ k, n, c, av, g, oculta: ocultas.value.has(k), ic: I[k] })));
     const grupos = computed(() => GRUPOS.map(([g, n]) => ({ g, n, itens: lista.value.filter((a) => a.g === g) })).filter((x) => x.itens.length));
     async function alternar(a) {
       if (a.k === 'mais') return avisar('Ajustes não pode ser escondido');
@@ -73,7 +72,7 @@ export default {
     <template v-for="gr in grupos" :key="gr.g"><h3 class="ar-grupo">{{ gr.n }}</h3>
     <div class="ar-grade">
       <button v-for="a in gr.itens" :key="a.k" class="ar-it" :class="{ off: org && a.oculta }" :style="{ '--c': a.c }"
-        :aria-label="org ? (a.oculta ? 'Mostrar ' : 'Esconder ') + a.n : a.n" @click="org ? alternar(a) : $emit('ir', a.k === 'casa' ? 'triagem' : a.k)">
+        :aria-label="org ? (a.oculta ? 'Mostrar ' : 'Esconder ') + a.n : a.n" @click="org ? alternar(a) : $emit('ir', a.k)">
         <span class="ar-ic"><svg viewBox="0 0 24 24" aria-hidden="true" v-html="a.ic"></svg><i v-if="org" class="ar-olho">{{ a.oculta ? '+' : '–' }}</i></span>
         <b>{{ a.n }}</b><small v-if="a.av">{{ a.av }}</small>
       </button>
