@@ -1507,10 +1507,11 @@ main.tela-rotina > section { padding-bottom: 84px; }
 .chk-acoes .btn:disabled { opacity: .4; }
 .lv-hoje { border-color: #4A2E38; background: linear-gradient(180deg, #2A1A20, var(--superficie)); }
 .lv-grande { font: 600 24px var(--f-titulo); margin: 2px 0; }
+.lv-cron { font: 600 40px var(--f-num); font-variant-numeric: tabular-nums; }
 .lv-barra { height: 8px; border-radius: 99px; background: #2A2E2C; overflow: hidden; margin: 8px 0 12px; }
 .lv-barra i { display: block; height: 100%; background: linear-gradient(90deg, #E8A0B4, var(--acento)); }
 .lv-bt { background: #E8A0B4; color: #2A1A20; }
-.lv-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.lv-nums { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .lv-nums div { background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); padding: 10px 6px; text-align: center; }
 .lv-nums b { display: block; font: 600 20px var(--f-num); }
 .lv-nums small { color: var(--suave); font-size: 11px; }

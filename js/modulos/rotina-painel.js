@@ -100,7 +100,8 @@ export const Painel = {
       const regs = lvReg.value.filter((x) => !x.excluido && no(x.data, mes.value));
       const diasAteHoje = Math.min(atual.value.n, mes.value === hoje.value.slice(0, 7) ? +hoje.value.slice(8) : atual.value.n);
       return { mins, difMin: minsAnt ? mins - minsAnt : null, media: diasT ? Math.round(mins / diasT) : 0, longos: Object.values(porDia).filter((v) => v > 9 * 60).length,
-        celTrab: dias, uteis: uteis(mes.value), noites, diasAteHoje, tarefas: regs.filter((x) => x.tipo === 'tarefa').length, juntos: regs.filter((x) => x.tipo === 'juntos').reduce((a, x) => a + (x.min || 0), 0) };
+        celTrab: dias, uteis: uteis(mes.value), noites, diasAteHoje, tarefas: regs.filter((x) => x.tipo === 'tarefa').length, juntos: regs.filter((x) => x.tipo === 'juntos').reduce((a, x) => a + (x.min || 0), 0),
+        massagens: regs.filter((x) => x.tipo === 'massagem').length, massagemMin: regs.filter((x) => x.tipo === 'massagem').reduce((a, x) => a + (x.min || 0), 0) };
     });
     return { mes, mover, titulo, hoje, atual, ant, dif, rotulo, faltam, habitos, coach, sel, vazios, detalhe, abrirDia, seqDias, melhorDia, ofensivaHab, outras, nomeMes, antMes, corPct, hm, DOW, irDia: () => r.irAba('semana') };
   },
@@ -147,6 +148,7 @@ export const Painel = {
       <div class="mp2-area"><span class="ic">📵</span><span class="t"><b>Dias sem celular no trabalho</b><small>Lavinia</small></span><span class="v">{{ outras.celTrab }}/{{ outras.uteis }}</span></div>
       <div class="mp2-area"><span class="ic">💞</span><span class="t"><b>Noites sem celular com ela</b><small>Lavinia</small></span><span class="v">{{ outras.noites }}/{{ outras.diasAteHoje }}</span></div>
       <div class="mp2-area"><span class="ic">🧽</span><span class="t"><b>Tarefas extras da casa</b><small>Lavinia{{ outras.juntos ? ' · tempo juntos: ' + hm(outras.juntos) : '' }}</small></span><span class="v">{{ outras.tarefas }}</span></div>
+      <div class="mp2-area"><span class="ic">💆</span><span class="t"><b>Massagens</b><small>Lavinia{{ outras.massagemMin ? ' · ' + hm(outras.massagemMin) + ' no total' : '' }}</small></span><span class="v">{{ outras.massagens }}</span></div>
     </section>
   </div>`
 };

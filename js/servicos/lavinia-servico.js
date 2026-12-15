@@ -3,7 +3,7 @@
 // - "Fiz uma tarefa da casa" com os últimos passos; bônus "Casa em ordem" no fechamento do dia
 // - tempo juntos (1 toque) e conversas/combinados: fora do jogo
 import { db, uid, agora } from '../db.js';
-import { hojeStr, somaDias, inicioSemana, pd } from './rotina-servico.js';
+import { hojeStr, somaDias, inicioSemana, pd, semanalFeito, semanalDesfazer } from './rotina-servico.js';
 
 // Tarefas extras da casa e o último passo de cada uma (lista aprovada em 15/12)
 export const TAREFAS = {
@@ -56,6 +56,28 @@ export async function salvarConversa({ id, assunto, combinado, rever }) {
 export async function conversaRevisada(id) { await db.lvReg.update(id, { revisado: hojeStr(), atualizadoEm: agora() }); }
 export async function excluirConversa(id) { await db.lvReg.update(id, { excluido: true, atualizadoEm: agora() }); }
 
+// ---------- Massagem (v2.28.0): r27-massagem, 4x por semana em qualquer dia, sem mínimo, fora do jogo ----------
+// Cronômetro pela hora de início (localStorage): continua certo com a tela bloqueada ou o app fechado.
+export const ID_MASSAGEM = 'r27-massagem';
+const CRON_M = 'lvMassagem', ZERO = { inicio: null, acumulado: 0 };
+export function lerCronM() { try { return JSON.parse(localStorage.getItem(CRON_M)) || { ...ZERO }; } catch { return { ...ZERO }; } }
+const gravarCronM = (c) => { try { localStorage.setItem(CRON_M, JSON.stringify(c)); } catch { /* sem armazenamento */ } };
+export const decorridoM = (c, t = Date.now()) => (c.acumulado || 0) + (c.inicio ? t - c.inicio : 0);
+export function iniciarM() { const c = lerCronM(); if (!c.inicio) gravarCronM({ ...c, inicio: Date.now() }); return lerCronM(); }
+export function pausarM() { const c = lerCronM(); if (c.inicio) gravarCronM({ inicio: null, acumulado: decorridoM(c) }); return lerCronM(); }
+export function descartarM() { gravarCronM({ ...ZERO }); return lerCronM(); }
+// grava os minutos (mínimo 1) e marca a Rotina; o cronômetro só zera depois de gravar
+export async function encerrarM() {
+  const min = Math.max(1, Math.round(decorridoM(lerCronM()) / 60000)), data = hojeStr();
+  await db.lvReg.add({ id: uid(), tipo: 'massagem', data, hora: hhmm(), min, atualizadoEm: agora(), excluido: false });
+  await semanalFeito(data, ID_MASSAGEM);
+  descartarM(); return min;
+}
+export async function desfazerMassagem(r) {
+  await db.lvReg.update(r.id, { excluido: true, atualizadoEm: agora() });
+  await semanalDesfazer(r.data, ID_MASSAGEM); // só hoje ou ontem (podeEditar)
+}
+
 // ---------- Bônus no jogo (dias fechados) ----------
 export const bonusCasa = (n) => (n <= 0 ? 0 : 20 + 10 * (Math.min(n, 3) - 1));
 export function bonusLavinia({ regs = [], marcacoes = [] }, inicio = '', hoje = hojeStr()) {
@@ -79,6 +101,8 @@ export function semana({ regs = [], marcacoes = [] }, hoje = hojeStr()) {
     celTrab: ok('r27-abrir', (m) => m.hora >= '12:00'), uteis,
     noites: ok('r27-fogueira', () => true), dias,
     tarefas: vivos.filter((x) => x.tipo === 'tarefa').length,
-    juntosMin: vivos.filter((x) => x.tipo === 'juntos').reduce((a, x) => a + (x.min || 0), 0)
+    juntosMin: vivos.filter((x) => x.tipo === 'juntos').reduce((a, x) => a + (x.min || 0), 0),
+    massagens: vivos.filter((x) => x.tipo === 'massagem').length,
+    massagemMin: vivos.filter((x) => x.tipo === 'massagem').reduce((a, x) => a + (x.min || 0), 0)
   };
 }

@@ -158,6 +158,10 @@ export async function ajustesUnicos() {
     //     Ficam: cadastros (atividades, cursos, aulas da Pós e o tempo de estudo da Pós, remédios e vacinas da Lua, contas, itens e saldo do estoque),
     //     registros médicos (consultas, exames, sintomas, peso e medidas) e ratings importados (Duolingo, Chess.com).
     await apagarHistorico1512();
+    // 19) v2.28.0 (15/12): massagem na Lavinia, 4x por semana em qualquer dia, cronometrada na aba Lavinia.
+    //     Semanal não aleatória: entra no % da Rotina pela semana fechada e fica fora do jogo (sem XP), como pedido.
+    if (!(await db.atividades.get('r27-massagem'))) await db.atividades.put({ id: 'r27-massagem', nome: 'Massagem na Lavinia', tipo: 'semanal', modoHora: 'ate', agua: false, outraPessoa: '', aguaMl: 0,
+      versoes: [{ desde: '2026-12-15', vezes: 4, aleatoria: false }], criadoEm: '2026-12-15', desativadoEm: null, atualizadoEm: agora(), excluido: false, noite: '' });
     // 14/12 (v2.22.0): recompensas reais combinadas com o Bernardo; ids fixos, então cada uma entra uma vez só
     // (apagar uma no Mercador vale para sempre: fica marcada como excluída e não volta)
     { const m = (await db.meta.get('jogoMercador')) || { chave: 'jogoMercador', reais: [] }, ids = new Set((m.reais || []).map((r) => r.id));
