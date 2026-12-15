@@ -153,10 +153,49 @@ export async function ajustesUnicos() {
         await db.meta.put({ chave: 'taverna', conversas: {}, vistos: [], atualizadoEm: agora() });
         try { localStorage.removeItem('mapa3dVisto'); } catch { /* ok */ }
       } }
+    // 18) v2.25.1 (15/12): "começar 100% do zero" — apaga o HISTÓRICO gravado até CORTE (o que for gravado depois fica, inclusive vindo de outro aparelho).
+    //     Apagar = marcar excluido (ou valor nulo nas marcações), como o resto do app: assim a exclusão sincroniza e não volta do Drive.
+    //     Ficam: cadastros (atividades, cursos, aulas da Pós e o tempo de estudo da Pós, remédios e vacinas da Lua, contas, itens e saldo do estoque),
+    //     registros médicos (consultas, exames, sintomas, peso e medidas) e ratings importados (Duolingo, Chess.com).
+    await apagarHistorico1512();
     // 14/12 (v2.22.0): recompensas reais combinadas com o Bernardo; ids fixos, então cada uma entra uma vez só
     // (apagar uma no Mercador vale para sempre: fica marcada como excluída e não volta)
     { const m = (await db.meta.get('jogoMercador')) || { chave: 'jogoMercador', reais: [] }, ids = new Set((m.reais || []).map((r) => r.id));
       const novas = REAIS_PADRAO.filter(([id]) => !ids.has(id)).map(([id, nome, preco]) => ({ id, nome, valor: 0, preco, excluido: false }));
       if (novas.length) await db.meta.put({ ...m, chave: 'jogoMercador', reais: [...(m.reais || []), ...novas], atualizadoEm: agora() }); }
   } catch (e) { console.error('ajustesUnicos', e); }
+}
+
+// Item 18 de ajustesUnicos. Uma parte por vez, com marca no aparelho; Finanças espera a senha se estiver bloqueada.
+async function apagarHistorico1512() {
+  // corte = momento da primeira execução (guardado no meta "jogo", que sincroniza): o que for gravado depois nunca é apagado
+  const j = await db.meta.get('jogo');
+  if (!j) return;
+  const CORTE_1512 = j.apagado1512Em || agora();
+  if (!j.apagado1512Em) await db.meta.put({ ...j, apagado1512Em: CORTE_1512, atualizadoEm: agora() });
+  const { criptoAtivo, temChave } = await import('../cripto-nucleo.js');
+  const feito = (k) => { try { return localStorage.getItem('apagado1512-' + k) === '1'; } catch { return false; } };
+  const marcar = (k) => { try { localStorage.setItem('apagado1512-' + k, '1'); } catch { /* ok */ } };
+  const antigo = (r) => !r.excluido && (r.atualizadoEm || '') < CORTE_1512;
+  const excluir = async (t, filtro = () => true) => { for (const r of await db.table(t).toArray()) if (antigo(r) && filtro(r)) await db.table(t).put({ ...r, excluido: true, atualizadoEm: agora() }); };
+  const partes = {
+    rotina: async () => {
+      for (const m of await db.marcacoes.toArray()) if (m.valor && (m.atualizadoEm || '') < CORTE_1512) await db.marcacoes.put({ ...m, valor: null, atualizadoEm: agora() });
+      await excluir('agua');
+    },
+    jogo: async () => { for (const t of ['jRegistros', 'jLivro', 'eDesafio']) await excluir(t); },
+    vida: async () => {
+      for (const t of ['sDia', 'sSono', 'sCochilos', 'tTreinos', 'wHoras', 'wDistr', 'wRevisao', 'wPlanos', 'dRecaidas', 'dTela', 'lvReg', 'cmCompras']) await excluir(t);
+      await excluir('luaReg', (r) => ['passeio', 'dose', 'refeicao', 'escovacao'].includes(r.tipo));
+      await excluir('sessoes', (r) => r.cursoId !== 'pos-puc'); // o tempo de estudo da Pós fica
+      const hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+      for (const h of await db.dHabitos.toArray()) if (antigo(h)) await db.dHabitos.put({ ...h, inicio: hoje, atualizadoEm: agora() }); // contagem "sem recair" recomeça
+    },
+    financas: async () => { for (const t of ['fLanc', 'fImport']) await excluir(t); }
+  };
+  for (const [k, fn] of Object.entries(partes)) {
+    if (feito(k)) continue;
+    if (k === 'financas' && criptoAtivo() && !temChave()) continue; // bloqueada: tenta de novo depois de digitar a senha
+    try { await fn(); marcar(k); } catch (e) { console.error('apagarHistorico1512', k, e); }
+  }
 }
