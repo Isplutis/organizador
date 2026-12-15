@@ -24,7 +24,7 @@ export default {
   template: `
   <div class="caixa pilha">
     <b>🔐 Segurança</b>
-    <small class="suave">Finanças fica cifrada no aparelho, no Drive e no backup. Bloqueia sozinha depois de 15 min fora do app.</small>
+    <small class="suave">Finanças fica cifrada no aparelho, no Drive e no backup. Depois de aberta, fica aberta neste aparelho até a meia-noite; "Bloquear agora" fecha na hora.</small>
     <button class="btn" @click="bloquear">Bloquear agora</button>
     <button class="btn" @click="ts.aberto = true">Trocar senha</button>
     <button class="btn" @click="nr.aberto = true">Gerar nova chave de recuperação</button>

@@ -1592,3 +1592,30 @@ main.tela-rotina > section { padding-bottom: 84px; }
 .mp2-area .t { flex: 1; } .mp2-area .t small { display: block; color: var(--suave); font-size: 12px; }
 .mp2-area .v { font: 600 15px var(--f-num); text-align: right; } .mp2-area .v small { display: block; font-size: 11px; }
 .mp2-dia.hoje { color: var(--texto); }
+/* v2.29.0: Finanças · Hoje, Contas, + Gasto */
+.f4-bar { position: relative; display: block; height: 10px; border-radius: 99px; background: rgba(236,230,220,.1); overflow: visible; margin: 12px 0 6px; }
+.f4-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #7FCBA4, var(--acento)); }
+.f4-bar b { position: absolute; top: -3px; width: 2px; height: 16px; background: var(--texto); }
+.f4-bar.fino { height: 7px; margin: 6px 0 4px; }
+.f4-leg { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--suave); }
+.f4-leg .ok { color: var(--positivo); } .f4-leg .alerta { color: var(--zerado); }
+.f4-rot { display: flex; justify-content: space-between; align-items: center; margin: 14px 2px 6px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--suave); }
+.f4-rot small { text-transform: none; letter-spacing: 0; font-weight: 500; }
+.f4-fat { display: flex; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px solid var(--borda); }
+.f4-fat:first-of-type { border-top: 0; }
+.f4-ic { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font-weight: 800; font-size: 12px; background: rgba(212,175,55,.14); color: var(--acento); flex: none; }
+.f4-t { flex: 1; min-width: 0; } .f4-t small { display: block; color: var(--suave); font-size: 12px; }
+.f4-v { font: 600 15px var(--f-num); text-align: right; } .f4-v small { display: block; font: 600 11px var(--f-texto); color: var(--suave); }
+.f4-v .passou { color: var(--perigo); } .f4-v .alerta { color: var(--zerado); }
+.f4-meta { padding: 8px 0; border-top: 1px solid var(--borda); } .f4-meta:first-of-type { border-top: 0; }
+.f4-meta > div { display: flex; justify-content: space-between; } .f4-meta span { font-family: var(--f-num); color: var(--suave); font-size: 13px; } .f4-meta small { color: var(--suave); font-size: 12px; }
+.f4-saldo { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; text-align: left; }
+.f4-saldo b { display: block; font: 600 20px var(--f-num); } .f4-saldo small { color: var(--suave); font-size: 12px; }
+.f4-dif { background: rgba(212,175,55,.1); border: 1px solid rgba(212,175,55,.35); border-radius: 10px; padding: 10px; font-size: 14px; }
+.f4-mais { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .f4-mais button { text-align: left; min-height: 64px; display: flex; justify-content: space-between; align-items: center; }
+.f4-fab { width: auto; padding: 0 20px; border-radius: 16px; font-weight: 800; }
+.fg-visor { font: 700 36px var(--f-num); text-align: center; padding: 6px 0; }
+.fg-tecl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 4px 0 10px; }
+.fg-tecl button { background: var(--fundo); border: 1px solid var(--borda); border-radius: 12px; height: 52px; font: 600 20px var(--f-num); color: var(--texto); }
+.fg-tecl button:disabled { visibility: hidden; }
+.fin .f3 { padding-bottom: 72px; }

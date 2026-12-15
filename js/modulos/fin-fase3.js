@@ -5,7 +5,6 @@ import { Modal, avisar, confirmar } from '../ui.js';
 import { hojeStr } from '../servicos/rotina-servico.js';
 import * as F from '../servicos/fin-servico.js';
 import * as P from '../servicos/fin-plano.js';
-import Resumo from './fin-resumo.js';
 
 const R = (n) => F.fmtR(n, 0);
 const ddmm = (s) => s.slice(8, 10) + '/' + s.slice(5, 7);
@@ -21,16 +20,13 @@ function usarPlano() {
 }
 
 export const FinHoje = {
-  components: { Resumo },
   setup() {
     const { finDe, visao, D, hoje, mesAtual, plano, finAtual, rendaPadrao } = usarPlano();
     const { irAba } = inject('fin');
     const invest = vivo(async () => (await db.fInvest.toArray()).filter((i) => !i.excluido), []);
     const pendBanco = vivo(() => db.fImport.where('status').equals('pendente').count().catch(() => 0), 0);
     const h = computed(() => P.calcHoje(finAtual.value, plano.value, hoje, rendaPadrao.value));
-    const lim = computed(() => P.limites(finAtual.value));
     const finAnt = computed(() => finDe(F.addMes(mesAtual, -1)));
-    const sd = computed(() => P.saude({ fin: finAtual.value, finAnt: finAnt.value, invest: invest.value, lancs: D.lancs.value, hoje }));
     const prox = computed(() => { const ate = new Date(hoje + 'T12:00'); ate.setDate(ate.getDate() + 7); const lim7 = ate.toISOString().slice(0, 10);
       return finAtual.value.fixas.filter((f) => !f.pago && !f.naFatura && f.venc >= hoje && f.venc <= lim7).map((f) => ({ n: f.nome, d: ddmm(f.venc), v: f.moeda === 'USD' ? f.valor * finAtual.value.cot : f.valor, rec: f.tipo === 'rec' })); });
     // o jogo só fica sabendo se cada dia ficou dentro do "posso gastar" (sem valores)
@@ -39,39 +35,51 @@ export const FinHoje = {
     const sdAnt = computed(() => { const mA = F.addMes(mesAtual, -1); try { return P.saude({ fin: finAnt.value, finAnt: finDe(F.addMes(mesAtual, -2)), invest: invest.value, lancs: D.lancs.value, hoje: mA + '-' + String(F.diasNoMes(mA)).padStart(2, '0') }).total; } catch { return null; } });
     watch([finAnt, planoAnt, sdAnt], () => { P.registrarMes(finAnt.value, planoAnt.value, sdAnt.value).catch(() => {}); }, { immediate: true });
     const anel = (v, max = 100) => (v / max * 264).toFixed(0) + ' 264';
-    const tudo = computed(() => { const f = finAtual.value; if (!f) return null; const fat = (f.cartoes || []).reduce((a, k) => a + (k.faturaAberta || 0) + Math.max(0, k.anteriorPendente || 0), 0); return { saldo: f.saldoTotal || 0, fatura: fat, contas: (f.contas || []).length }; });
-    return { tudo, pendBanco, h, lim, sd, prox, R, irAba, plano, anel, nomeMes: F.nomeMes, mesAtual };
+    // v2.29.0 (protótipo aprovado em 15/12): Hoje = posso gastar + mês, banco para conferir, faturas, metas e saldos
+    const mesBar = computed(() => { const x = h.value; if (!x || x.semRenda) return null; const lim = Math.max(1, x.renda - x.fixas), gasto = x.ateOntem + x.deHoje, dias = F.diasNoMes(mesAtual);
+      return { gasto, lim, pct: Math.min(100, gasto / lim * 100), ritmo: +hoje.slice(8, 10) / dias * 100 }; });
+    const faturas = computed(() => (finAtual.value?.cartoes || []).filter((k) => !k.excluido).map((k) => {
+      const pend = Math.max(0, k.anteriorPendente || 0), v = pend > 0 ? pend : k.faturaAberta || 0, venc = pend > 0 ? k.vencAnterior : k.vencAberta;
+      const dias = venc ? Math.round((new Date(venc + 'T12:00') - new Date(hoje + 'T12:00')) / 864e5) : null;
+      return { id: k.id, nome: k.nome, v, venc, livre: k.pct != null ? 100 - k.pct : null, st: pend > 0 ? (dias != null && dias <= 3 ? 'pagar' : 'fechada') : 'aberta', dias };
+    }).filter((x) => x.v > 0 || x.venc));
+    const metas = computed(() => (finAtual.value?.metas || []).filter((x) => !x.excluido && x.meta > 0).slice(0, 2));
+    const saldo = computed(() => { const cs = (finAtual.value?.contas || []).filter((c) => !c.excluido); const conf = cs.map((c) => c.conferidoEm || '').filter(Boolean).sort();
+      return { total: finAtual.value?.saldoTotal || 0, n: cs.length, desde: conf.length === cs.length && conf.length ? conf[0] : null }; });
+    const domingo = new Date(hoje + 'T12:00').getDay() === 0;
+    return { pendBanco, h, prox, R, irAba, plano, nomeMes: F.nomeMes, mesAtual, mesBar, faturas, metas, saldo, domingo, ddmm };
   },
   template: `
   <div class="f3">
-    <button v-if="pendBanco" class="tj-triagem" @click="irAba('banco')"><span class="tj-et">BANCO CONECTADO</span><b>{{ pendBanco }} lançamento{{ pendBanco > 1 ? 's' : '' }} esperando sua confirmação</b><small>Nada do banco entra em Finanças sem você revisar.</small></button>
     <section v-if="h && !h.semRenda" class="f3-card f3-posso" :class="{ neg: h.resta < 0 }">
-      <span class="tj-et">QUANTO POSSO GASTAR HOJE</span>
+      <span class="tj-et">POSSO GASTAR HOJE</span>
       <b class="f3-grande">{{ R(Math.max(0, h.resta)) }}</b>
-      <p v-if="h.deHoje > 0">Hoje você já gastou {{ R(h.deHoje) }} de {{ R(h.porDia) }}.{{ h.resta < 0 ? ' Passou ' + R(-h.resta) + ': amanhã o valor diário cai um pouco.' : '' }}</p>
-      <p>Sobram {{ R(h.livre) }} livres até o fim do mês ({{ h.faltam }} dia{{ h.faltam > 1 ? 's' : '' }}, contando hoje).<template v-if="h.ontem != null"> Ontem: {{ R(h.ontem) }}{{ h.ritmoOntem != null ? (h.ontem <= h.ritmoOntem ? ', dentro do ritmo.' : ', acima do ritmo.') : '.' }}</template></p>
-      <small>Renda {{ plano ? 'do plano' : 'média (sem plano)' }} {{ R(h.renda) }} − fixas {{ R(h.fixas) }} − dia a dia {{ R(h.ateOntem) }}, ÷ dias que faltam. Caixinhas não entram.</small>
+      <p>{{ h.deHoje > 0 ? 'Já gastei ' + R(h.deHoje) + ' hoje' : 'Nada gasto hoje ainda' }}{{ h.resta < 0 ? ' · passou ' + R(-h.resta) + ', amanhã cai um pouco' : ' · o que sobrar soma amanhã' }}</p>
+      <div v-if="mesBar" class="f4-bar"><i :style="{ width: mesBar.pct + '%' }"></i><b :style="{ left: mesBar.ritmo + '%' }"></b></div>
+      <div v-if="mesBar" class="f4-leg"><span>{{ R(mesBar.gasto) }} de {{ R(mesBar.lim) }} no mês</span><span :class="mesBar.pct <= mesBar.ritmo ? 'ok' : 'alerta'">{{ mesBar.pct <= mesBar.ritmo ? 'abaixo do ritmo' : 'acima do ritmo' }}</span></div>
     </section>
-    <section v-else-if="h" class="f3-card"><span class="tj-et">QUANTO POSSO GASTAR HOJE</span><p>Para calcular, preciso saber a renda do mês.</p><button class="tj-btn" @click="irAba('planejar')">Planejar {{ nomeMes(mesAtual) }}</button></section>
-    <section v-if="tudo" class="f3-card"><span class="tj-et">TUDO JUNTO · PESSOAL + EMPRESA</span>
-      <div class="ra-nums f3-tudo"><div><b>{{ R(tudo.saldo) }}</b><small>saldo em {{ tudo.contas }} conta{{ tudo.contas === 1 ? '' : 's' }} (com caixinhas)</small></div><div><b :class="tudo.fatura > 0 ? 'alerta' : 'ok'">{{ R(tudo.fatura) }}</b><small>faturas em aberto</small></div></div>
-      <small>A empresa entra junto: ela só aparece nos impostos e na contabilidade, nos lançamentos e nas fixas.</small></section>
+    <section v-else-if="h" class="f3-card"><span class="tj-et">POSSO GASTAR HOJE</span><p>Para calcular, preciso saber a renda do mês.</p><button class="tj-btn" @click="irAba('planejar')">Planejar {{ nomeMes(mesAtual) }}</button></section>
+
+    <button v-if="pendBanco" class="tj-triagem" @click="irAba('banco')"><span class="tj-et">PARA CONFERIR · BANCO</span><b>{{ pendBanco }} lançamento{{ pendBanco > 1 ? 's' : '' }} esperando a categoria</b><small>1 toque confirma a sugestão; o app aprende para as próximas.</small></button>
+
+    <div v-if="faturas.length" class="f4-rot"><span>Faturas</span><button class="fc-link" @click="irAba('cartoes')">ver todas ›</button></div>
+    <section v-if="faturas.length" class="f3-card">
+      <div v-for="k in faturas" :key="k.id" class="f4-fat"><span class="f4-ic">{{ k.nome.slice(0, 2).toUpperCase() }}</span>
+        <span class="f4-t"><b>{{ k.nome }}</b><small>{{ k.venc ? (k.dias === 0 ? 'vence hoje' : k.dias === 1 ? 'vence amanhã' : k.dias < 0 ? 'venceu ' + ddmm(k.venc) : 'vence ' + ddmm(k.venc)) : 'sem datas: configure em Faturas' }}{{ k.livre != null ? ' · limite ' + k.livre + '% livre' : '' }}</small></span>
+        <span class="f4-v">{{ R(k.v) }}<small :class="k.st === 'pagar' ? 'passou' : k.st === 'fechada' ? 'alerta' : ''">{{ k.st === 'pagar' ? 'pagar' : k.st }}</small></span></div>
+    </section>
+
+    <div class="f4-rot"><span>Metas</span><button class="fc-link" @click="irAba('metas')">ver ›</button></div>
     <section class="f3-card">
-      <div class="f3-cab"><span class="tj-et">LIMITES DO MÊS</span><small v-if="lim.filter((x) => x.nivel !== 'ok').length">{{ lim.filter((x) => x.nivel !== 'ok').length }} alerta(s)</small></div>
-      <p v-if="!lim.length" class="dica">Nenhum limite definido. <button class="fc-link" @click="irAba('planejar')">Definir em Planejar</button></p>
-      <div v-for="x in lim" :key="x.id" class="f3-lim"><div><b>{{ x.nome }}</b><span :class="x.nivel">{{ R(x.usado) }} de {{ R(x.limite) }}{{ x.nivel === 'passou' ? ' · passou!' : x.nivel === 'alerta' ? ' · ' + x.pct + '%' : '' }}</span></div><span class="tj-bar"><i :class="x.nivel" :style="{ width: Math.min(100, x.pct) + '%' }"></i></span></div>
+      <p v-if="!metas.length" class="dica">Crie uma meta (caixinha com valor-alvo) em Metas: casamento, reserva, viagem…</p>
+      <div v-for="x in metas" :key="x.id" class="f4-meta"><div><b>{{ x.nome }}</b><span>{{ x.pct }}%</span></div><span class="f4-bar fino"><i :style="{ width: x.pct + '%' }"></i></span><small>{{ R(x.saldo) }} de {{ R(x.meta) }}{{ x.mesesFalta ? ' · ~' + x.mesesFalta + ' meses no ritmo atual' : '' }}</small></div>
     </section>
-    <section class="f3-card">
-      <div class="f3-sd"><div class="fc-anel"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" stroke="rgba(236,230,220,.12)" stroke-width="9" fill="none"/><circle cx="50" cy="50" r="42" :stroke="sd.total >= 60 ? '#8FC27A' : sd.total >= 40 ? '#F2C14A' : '#E8695C'" stroke-width="9" fill="none" stroke-linecap="round" :stroke-dasharray="anel(sd.total)" transform="rotate(-90 50 50)"/></svg><b>{{ sd.total }}</b></div>
-        <div class="fc-sc-t"><span class="tj-et">SAÚDE FINANCEIRA</span><b>{{ sd.faixa }}</b><small>Ponto fraco: {{ sd.fraco[0].toLowerCase() }} ({{ sd.fraco[2] }})</small></div></div>
-      <div v-for="p in sd.partes" :key="p[0]" class="f3-pil"><span>{{ p[0] }}</span><span class="tj-bar"><i :class="p[1] >= 15 ? 'ok' : p[1] >= 10 ? 'alerta' : 'passou'" :style="{ width: p[1] * 5 + '%' }"></i></span><b>{{ p[1] }}/20</b></div>
-      <small class="dica">Cada parte vale 20: dentro dos limites, quanto guardou no mês passado (20% = nota cheia), reserva de emergência (6 meses de gastos), contas e cartão em dia, dias com lançamento.</small>
-    </section>
+
+    <div class="f4-rot"><span>Saldos</span><small>{{ saldo.desde ? 'conferidos desde ' + ddmm(saldo.desde) : 'ainda não conferidos' }}</small></div>
+    <button class="f3-card f4-saldo" @click="irAba('contas')"><span><b>{{ R(saldo.total) }}</b><small>em {{ saldo.n }} conta{{ saldo.n === 1 ? '' : 's' }}{{ domingo ? ' · hoje é dia de conferir (+15 XP)' : ' · domingo é dia de conferir (+15 XP)' }}</small></span><span class="fc-link">conferir ›</span></button>
+
     <section v-if="prox.length" class="f3-card"><span class="tj-et">PRÓXIMOS 7 DIAS</span>
       <div v-for="(x, i) in prox" :key="i" class="f3-linha"><span>{{ x.n }} · {{ x.d }}</span><b :style="{ color: x.rec ? '#8FC27A' : '' }">{{ x.rec ? '+' : '' }}{{ R(x.v) }}</b></div></section>
-    <section class="f3-card f3-jogo"><span class="tj-et">NO JOGO</span><small>Cada dia dentro do "posso gastar" rende Combustível (pilar Finanças). Fechar o mês dentro do plano abre um baú.</small></section>
-    <h3 class="f3-tit">Cofre, cartões e vencimentos</h3>
-    <Resumo></Resumo>
   </div>`
 };
 

@@ -130,10 +130,15 @@ export async function registrarJogo(fin, plano, hoje, rendaPadrao) {
 }
 // mês anterior fechado dentro do plano (todas as categorias com limite abaixo de 100% e gasto total ≤ renda − fixas)
 export async function registrarMes(finAnt, plano, saudeMes = null) {
-  if (!finAnt || !plano?.renda) return;
-  const ok = limites(finAnt).every((x) => x.pct <= 100) && finAnt.despesas <= plano.renda;
+  if (!finAnt) return;
   const m = (await db.meta.get('finJogo')) || { chave: 'finJogo', dias: {}, meses: {} };
   let mudou = false;
+  // v2.29.0: mês fechado com depósito em todas as metas (caixinhas com valor-alvo) = baú (o jogo só recebe sim/não)
+  const alvo = (finAnt.metas || []).filter((x) => !x.excluido && x.meta > 0);
+  if (alvo.length) { const dep = new Set(finAnt.lancsMes.filter((l) => l.tipo === 'transf' && l.para?.caixinhaId).map((l) => l.para.caixinhaId)), okM = alvo.every((x) => dep.has(x.id));
+    m.metasMes ||= {}; if (!!m.metasMes[finAnt.mes] !== okM) { m.metasMes[finAnt.mes] = okM; mudou = true; } }
+  if (!plano?.renda) { if (mudou) await db.meta.put({ ...m, chave: 'finJogo', atualizadoEm: agora() }); return; }
+  const ok = limites(finAnt).every((x) => x.pct <= 100) && finAnt.despesas <= plano.renda;
   if (m.meses[finAnt.mes] !== ok) { m.meses[finAnt.mes] = ok; mudou = true; }
   // Fase 6: saúde financeira 70+ no mês fechado = bônus de moral no 1º dia do mês seguinte (o jogo só recebe sim/não)
   if (saudeMes) { m.saude70 ||= {}; const s70 = saudeMes >= 70; if (!!m.saude70[finAnt.mes] !== s70) { m.saude70[finAnt.mes] = s70; mudou = true; } }

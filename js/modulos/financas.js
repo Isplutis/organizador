@@ -15,13 +15,15 @@ import Cartoes from './fin-cartoes.js';
 import Senha from './fin-senha.js';
 import { FinHoje, FinPlanejar, FinAnalises, FinInvest } from './fin-fase3.js';
 import Estoque from './estoque.js';
+import FinContas from './fin-contas.js';
+import Gasto from './fin-gasto.js';
 import * as C from '../servicos/cripto-servico.js';
 
 const AMP = `<svg viewBox="0 0 86 120" aria-hidden="true"><rect x="10" y="2" width="66" height="6" rx="3" fill="#D4AF37"/><rect x="10" y="112" width="66" height="6" rx="3" fill="#D4AF37"/><path d="M16 10h54c0 22-18 32-24 50 6 18 24 28 24 50H16c0-22 18-32 24-50-6-18-24-28-24-50z" fill="none" stroke="#D4AF37" stroke-width="3"/><path d="M24 26h38c-3 10-12 16-19 28-7-12-16-18-19-28z" fill="#A78BFA"/><path d="M22 108c2-14 13-20 21-26 8 6 19 12 21 26z" fill="#E8CF7A"/></svg>`;
 
 export default {
   emits: ['ir'],
-  components: { Resumo, Lancamentos, Categorias, Metas, Lancar, Config, Assinaturas, Banco, Cartoes, Senha, FinHoje, FinPlanejar, FinAnalises, FinInvest, Estoque },
+  components: { Resumo, Lancamentos, Categorias, Metas, Lancar, Config, Assinaturas, Banco, Cartoes, Senha, FinHoje, FinPlanejar, FinAnalises, FinInvest, Estoque, FinContas, Gasto },
   setup(props, { emit }) {
     // ----- senha (criptografia) -----
     const liberado = computed(() => C.estado.carregado && C.estado.ativo && C.estado.aberto);
@@ -64,14 +66,16 @@ export default {
     const mudarMes = (n) => { mes.value = F.addMes(mes.value, n); };
     const inicioTxt = computed(() => { const d = D.inicio.value?.data; return d && hojeStr() < d ? d.split('-').reverse().join('/') : ''; });
     // Compras dentro de Finanças: lista e despensa funcionam sem a senha; o limite de Mercado aparece quando Finanças está aberta
-    const ABAS = [['hoje', 'Hoje'], ['lanc', 'Lançamentos'], ['planejar', 'Planejar'], ['analises', 'Análises'], ['invest', 'Investimentos'], ['compras', 'Compras']];
+    // v2.29.0 (protótipo aprovado em 15/12): Hoje · Lançamentos · Metas · Contas · ⋯ (o resto mora no ⋯)
+    const ABAS = [['hoje', 'Hoje'], ['lanc', 'Lançamentos'], ['metas', 'Metas'], ['contas', 'Contas'], ['mais', '⋯']];
+    const MAIS = { planejar: 'Planejar', analises: 'Análises', cartoes: 'Faturas', banco: 'Banco', compras: 'Compras', invest: 'Investimentos', cat: 'Categorias', assin: 'Assinaturas' };
+    const gasto = ref(false);
     // 06/12: Faturas, Categorias, Caixinhas, Assinaturas e Banco moram em Ajustes de Finanças (abrem com '‹ Ajustes')
-    const NOS_AJUSTES = { cartoes: 'Faturas dos cartões', cat: 'Gastos por categoria', metas: 'Caixinhas', assin: 'Assinaturas', banco: 'Banco: revisar lançamentos' };
+
     const abrirDosAjustes = (k) => { config.value = false; aba.value = k; sessionStorage.setItem('finAba', k); window.scrollTo(0, 0); };
-    const voltarAjustes = () => { aba.value = 'hoje'; sessionStorage.setItem('finAba', 'hoje'); config.value = true; };
     const comMes = computed(() => ['lanc', 'cat', 'analises'].includes(aba.value));
     const mercado = computed(() => { if (!liberado.value) return null; const f = F.mesDe(hojeStr()) === mes.value ? fin.value : null; const c = f?.categoriasV.find((x) => /mercado|supermercado/i.test(x.nome) && x.orcamento > 0); return c ? { usado: c.total, limite: c.orcamento, sobra: c.orcamento - c.total } : null; });
-    return { deAj, sairConfig, NOS_AJUSTES, abrirDosAjustes, voltarAjustes, ABAS, comMes, mercado, fmtR: F.fmtR, alertaAj, pendBanco, inicioTxt, AMP, liberado, visao, mudarVisao, aba, irAba, fin, mes, mudarMes, nomeMes: F.nomeMes, form, abrirLanc, config, avisar };
+    return { deAj, sairConfig, MAIS, gasto, abrirDosAjustes, ABAS, comMes, mercado, fmtR: F.fmtR, alertaAj, pendBanco, inicioTxt, AMP, liberado, visao, mudarVisao, aba, irAba, fin, mes, mudarMes, nomeMes: F.nomeMes, form, abrirLanc, config, avisar };
   },
   template: `
   <section v-if="!liberado && aba === 'compras'" class="pilha fin livro">
@@ -86,13 +90,13 @@ export default {
 
   <section v-else class="pilha fin livro">
     <div class="lv-topo">
-      <span class="tj-et lv-tudo">TUDO JUNTO · PESSOAL + EMPRESA</span>
+      <span></span>
       <span class="topo-acoes"><button class="btn-engr lv-aj-btn" @click="config=true" aria-label="Ajustes de Finanças"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="7" cy="18" r="2"/></svg><i v-if="alertaAj || pendBanco" class="dot-aviso"></i></button></span>
     </div>
     <p v-if="inicioTxt" class="aviso-inicio">Os registros começam em {{ inicioTxt }}. Lançamentos com data anterior não aparecem (altere em Ajustes › Geral).</p>
-    <div v-if="NOS_AJUSTES[aba]" class="f3-voltaj"><button class="btn-voltar" @click="voltarAjustes">‹ Ajustes de Finanças</button><b>{{ NOS_AJUSTES[aba] }}</b></div>
+    <div v-if="MAIS[aba]" class="f3-voltaj"><button class="btn-voltar" @click="irAba('mais')">‹ Mais</button><b>{{ MAIS[aba] }}</b></div>
     <nav v-else class="lv-marc" aria-label="Seções de Finanças">
-      <button v-for="[k, n] in ABAS" :key="k" :class="{ on: aba===k }" @click="irAba(k)">{{ n }}<b v-if="k==='banco' && pendBanco" class="lv-badge">{{ pendBanco }}</b></button>
+      <button v-for="[k, n] in ABAS" :key="k" :class="{ on: aba===k }" :aria-label="k === 'mais' ? 'Mais seções' : null" @click="irAba(k)">{{ n }}<b v-if="k==='mais' && pendBanco" class="lv-badge">{{ pendBanco }}</b></button>
     </nav>
     <div v-if="comMes" class="lv-folha-cab"><button class="lv-seta" @click="mudarMes(-1)" aria-label="Mês anterior">‹</button><div class="lv-mes"><b>{{ nomeMes(mes) }}</b><small>folha {{ +mes.slice(5, 7) }} · {{ ({ pf: 'livro pessoal', pj: 'livro da empresa', tudo: 'livro consolidado' })[visao] }}</small></div><button class="lv-seta" @click="mudarMes(1)" aria-label="Próximo mês">›</button></div>
     <FinHoje v-if="aba==='hoje'"></FinHoje>
@@ -108,8 +112,11 @@ export default {
     <Banco v-else-if="aba==='banco'"></Banco>
     <Cartoes v-else-if="aba==='cartoes'"></Cartoes>
     <Categorias v-else-if="aba==='cat'"></Categorias>
+    <FinContas v-else-if="aba==='contas'"></FinContas>
+    <div v-else-if="aba==='mais'" class="f4-mais"><button v-for="(n, k) in MAIS" :key="k" class="f3-card" @click="irAba(k)"><b>{{ n }}</b><b v-if="k==='banco' && pendBanco" class="lv-badge">{{ pendBanco }}</b></button></div>
     <Metas v-else></Metas>
-    <button v-if="aba !== 'compras'" class="fab" @click="abrirLanc()" aria-label="Novo lançamento">+</button>
+    <button v-if="!['compras', 'mais'].includes(aba)" class="fab f4-fab" @click="gasto = true" aria-label="Novo gasto">+ Gasto</button>
+    <Gasto v-if="gasto" @fechar="gasto=false" @completo="gasto=false; abrirLanc($event)"></Gasto>
     <Lancar v-if="form" :inicial="form" @fechar="form=null"></Lancar>
   </section>`
 };

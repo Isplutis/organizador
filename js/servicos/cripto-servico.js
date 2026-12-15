@@ -1,9 +1,9 @@
-// Senha de Finanças, chave de recuperação, digital (passkey com PRF), bloqueio após 15 min e migração.
+// Senha de Finanças, chave de recuperação, digital (passkey com PRF), desbloqueio que vale o dia (v2.29.0) e migração.
 import { reactive } from '../../lib/vue.esm-browser.prod.js';
 import { db, dbCru, agora } from '../db.js';
 import { CLAROS, META_CIFRADA, definirAtivo, definirChave, limparChave, temChave, b64, deB64, versao } from '../cripto-nucleo.js';
 
-const ITER = 400000, ITER_REC = 150000, MIN_FORA = 15;
+const ITER = 400000, ITER_REC = 150000;
 const te = new TextEncoder();
 export const estado = reactive({ ativo: false, aberto: false, carregado: false, digitalAqui: false });
 const sincEstado = () => { estado.aberto = temChave(); };
@@ -31,7 +31,9 @@ async function gravarCfg(c) { await dbCru.meta.put({ ...c, chave: 'cripto', atua
 // ---------- início e estado ----------
 export async function iniciarCripto() {
   const c = await lerCfg();
-  estado.ativo = !!c; definirAtivo(!!c); estado.carregado = true; estado.digitalAqui = !!lerDigital(); sincEstado();
+  estado.ativo = !!c; definirAtivo(!!c); estado.carregado = true; estado.digitalAqui = !!lerDigital();
+  if (c && !temChave()) { const dek = await lerSessao(); if (dek) definirChave(dek); }
+  sincEstado();
 }
 export const finAberta = () => estado.aberto || !estado.ativo;
 
@@ -49,7 +51,7 @@ export async function configurar(senha) {
 // depois que o usuário confirma que guardou a chave de recuperação
 export async function ativar({ cfg, dek }) {
   cfg = JSON.parse(JSON.stringify(cfg)); dek = new Uint8Array(dek);
-  await gravarCfg(cfg); definirChave(dek); definirAtivo(true); estado.ativo = true; sincEstado();
+  await gravarCfg(cfg); definirChave(dek); definirAtivo(true); estado.ativo = true; sincEstado(); await guardarSessao(dek);
   const n = await varredura();
   try { localStorage.removeItem('finPin'); sessionStorage.removeItem('finDesbloq'); } catch { /* */ }
   return n;
@@ -70,7 +72,7 @@ export async function varredura() {
 export async function desbloquear(senha) {
   const c = await lerCfg(); if (!c) throw new Error('Criptografia não configurada');
   let dek; try { dek = await desenvolver(await kekSenha(senha, deB64(c.salt), c.iter), c.senha); } catch { throw new Error('Senha incorreta'); }
-  definirChave(dek); sincEstado(); await varredura(); return true;
+  definirChave(dek); sincEstado(); await guardarSessao(dek); await varredura(); return true;
 }
 export async function desbloquearComRecuperacao(rec, novaSenha) {
   const c = await lerCfg(); if (!c) throw new Error('Criptografia não configurada');
@@ -78,9 +80,9 @@ export async function desbloquearComRecuperacao(rec, novaSenha) {
   let dek; try { dek = await desenvolver(await kekSenha(normRec(rec), deB64(c.rec.salt), c.rec.iter), c.rec); } catch { throw new Error('Chave de recuperação incorreta'); }
   const salt = crypto.getRandomValues(new Uint8Array(16));
   await gravarCfg({ ...c, salt: b64(salt), iter: ITER, senha: await envolver(await kekSenha(novaSenha, salt, ITER), dek) });
-  definirChave(dek); sincEstado(); await varredura(); return true;
+  definirChave(dek); sincEstado(); await guardarSessao(dek); await varredura(); return true;
 }
-export function bloquear() { limparChave(); sincEstado(); }
+export function bloquear() { limparChave(); sincEstado(); apagarSessao(); }
 export async function trocarSenha(atual, nova) {
   const c = await lerCfg(); if (!forcaSenha(nova).ok) throw new Error('A nova senha não atende às regras');
   let dek; try { dek = await desenvolver(await kekSenha(atual, deB64(c.salt), c.iter), c.senha); } catch { throw new Error('Senha atual incorreta'); }
@@ -100,11 +102,26 @@ export function baixarRecuperacao(rec) {
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
 }
 
-// ---------- bloqueio automático: 15 min fora do app ----------
-let saiuEm = 0;
-if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => {
-  if (document.hidden) saiuEm = Date.now();
-  else if (saiuEm && Date.now() - saiuEm > MIN_FORA * 60000 && temChave()) bloquear();
+// ---------- desbloqueio que vale o dia (pedido de 15/12: opção A, digital 1 vez por dia) ----------
+// A chave fica guardada neste aparelho até a meia-noite, envolvida por uma chave AES não exportável (IndexedDB próprio, fora da sincronização).
+// shortcut: quem tiver o celular desbloqueado vê Finanças até a meia-noite (escolha do Bernardo); "Bloquear agora" apaga na hora.
+const diaLocal = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+function idbSessao(fn) {
+  return new Promise((res) => { try { const rq = indexedDB.open('finSessao', 1); rq.onupgradeneeded = () => rq.result.createObjectStore('s');
+    rq.onsuccess = () => { const tx = rq.result.transaction('s', 'readwrite'), st = tx.objectStore('s'), r = fn(st); tx.oncomplete = () => res(r?.result); tx.onerror = () => res(null); }; rq.onerror = () => res(null); } catch { res(null); } });
+}
+async function guardarSessao(dek) {
+  try { const k = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    const e = await envolver(k, dek); await idbSessao((st) => st.put({ k, e, dia: diaLocal() }, 'atual')); } catch { /* sem sessão: pede de novo na próxima abertura */ }
+}
+async function lerSessao() {
+  const v = await idbSessao((st) => st.get('atual'));
+  if (!v || v.dia !== diaLocal()) { if (v) apagarSessao(); return null; }
+  try { return await desenvolver(v.k, v.e); } catch { apagarSessao(); return null; }
+}
+function apagarSessao() { idbSessao((st) => st.delete('atual')); }
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', async () => {
+  if (!document.hidden && temChave() && !(await idbSessao((st) => st.get('atual')))?.dia?.startsWith(diaLocal())) bloquear(); // virou o dia
 });
 
 // ---------- digital (passkey com extensão PRF; a chave fica só neste aparelho) ----------
@@ -142,7 +159,7 @@ export async function desbloquearDigital() {
   const d = lerDigital(); if (!d) throw new Error('Digital não ativada neste aparelho');
   const prf = await prfDe(deB64(d.id), deB64(d.salt));
   let dek; try { dek = await desenvolver(await kekPRF(prf), d); } catch { throw new Error('Não foi possível abrir com a digital. Use a senha.'); }
-  definirChave(dek); sincEstado(); await varredura();
+  definirChave(dek); sincEstado(); await guardarSessao(dek); await varredura();
 }
 export function desativarDigital() { try { localStorage.removeItem(LS_DIG); } catch { /* */ } estado.digitalAqui = false; }
 // a chave em uso (para envolver com a digital) — lida da memória via um registro de teste

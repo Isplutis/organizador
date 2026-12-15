@@ -1,5 +1,5 @@
 // Tela de Finanças bloqueada: criação da senha (migração do PIN), desbloqueio, digital e recuperação.
-import { ref, reactive, computed, markRaw } from '../../lib/vue.esm-browser.prod.js';
+import { ref, reactive, computed, markRaw, onMounted } from '../../lib/vue.esm-browser.prod.js';
 import { avisar } from '../ui.js';
 import * as C from '../servicos/cripto-servico.js';
 import { baixarBackup } from '../servicos/backup-servico.js';
@@ -20,6 +20,8 @@ export default {
     const senha = ref(''), erro = ref(''), ocupado = ref(false);
     async function entrar() { if (!senha.value) return; ocupado.value = true; erro.value = ''; try { await C.desbloquear(senha.value); senha.value = ''; } catch (x) { erro.value = x.message; } ocupado.value = false; }
     async function digital() { erro.value = ''; try { await C.desbloquearDigital(); } catch (x) { erro.value = x.name === 'NotAllowedError' ? 'Digital cancelada.' : x.message; } }
+    // v2.29.0: com a digital ativada, ela é pedida sozinha ao abrir (1 vez por dia; depois fica aberta até a meia-noite)
+    onMounted(() => { if (C.estado.ativo && C.temDigital()) digital(); });
     // ---------- recuperação ----------
     const rec = reactive({ aberto: false, chave: '', nova: '', conf: '' });
     async function recuperar() {

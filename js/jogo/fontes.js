@@ -63,6 +63,10 @@ export function bonusFinancas(lancs, finJogo = null) {
     if (!ok) continue; const y = +m.slice(0, 4), mm = +m.slice(5, 7), prox = mm === 12 ? `${y + 1}-01-01` : `${y}-${String(mm + 1).padStart(2, '0')}-01`;
     (r[prox] ||= []).push({ id: 'finsaude|' + m, area: 'comercio', xp: 20, rec: 5, moral: 5 });
   }
+  // v2.29.0: saldos conferidos num domingo = +15 XP; mês com depósito em todas as metas = baú no último dia
+  for (const [d, ok] of Object.entries(finJogo?.conferido || {})) if (ok) (r[d] ||= []).push({ id: 'finconf|' + d, area: 'comercio', xp: 15, rec: 4 });
+  for (const [m, ok] of Object.entries(finJogo?.metasMes || {})) { if (!ok) continue; const ult = m + '-' + String(new Date(+m.slice(0, 4), +m.slice(5, 7), 0).getDate()).padStart(2, '0');
+    (r[ult] ||= []).push({ id: 'finmetas|' + m, area: 'comercio', xp: 40, rec: 10, bau: true }); }
   // 07/12: fatura do cartão paga em dia = +XP de Comércio no dia do pagamento
   for (const [ch, d] of Object.entries(finJogo?.faturas || {})) if (d) (r[d] ||= []).push({ id: 'finfat|' + ch, area: 'comercio', xp: 40, rec: 10 });
   return r;
