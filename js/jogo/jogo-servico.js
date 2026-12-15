@@ -19,6 +19,7 @@ import * as LU from '../servicos/lua-servico.js';
 import { bonusViagens } from '../servicos/viagens-servico.js';
 import { bonusTrabalho } from '../servicos/trabalho-servico.js';
 import { bonusCompras } from '../servicos/compras-jogo.js';
+import { bonusLavinia } from '../servicos/lavinia-servico.js';
 import { bonusSemana, juntarNosDias, eventoEm, eventoDaSemana, domingoDe, progressoExpedicao, desafioDaSemana, xpPorPilar, statusPrioridades, EVENTOS, DICAS_PILAR } from './semana-servico.js';
 
 // meta 'jogo': { inicio: 'AAAA-MM-DD', descansos: [datas] }
@@ -95,13 +96,14 @@ export function jogoVivo(calcExterno = null) {
   const xPart = vivo(() => db.xPartidas.toArray(), []), ccCache = vivo(() => db.meta.get('chesscomCache'), null); // Xadrez: rating do Chess.com (troféus)
   const vPai = vivo(() => db.vPaises.toArray(), []), vVia = vivo(() => db.vViagens.toArray(), []); // Viagens (Fase 8)
   const hobDes = vivo(async () => (await db.meta.get('hobDesafios'))?.lista || [], []);
-  const finJogo = vivo(() => db.meta.get('finJogo'), null); // dias/meses dentro do "posso gastar" (sem valores)
+  const finJogo = vivo(() => db.meta.get('finJogo'), null);
+  const lvReg = vivo(() => db.lvReg.toArray(), []), lvMarc = vivo(() => db.marcacoes.filter((m) => m.atividadeId === 'r27-abrir').toArray(), []); // Lavinia (v2.24.0) // dias/meses dentro do "posso gastar" (sem valores)
   let ultimoCtx = null;
   const base = computed(() => {
     const j = jogo.value;
     if (!j?.inicio || !calc.value) return null;
     try {
-      const dias = diasDoJogo(calc.value, { inicio: j.inicio, hoje, descansos: new Set(j.descansos || []), bonus: juntarBonus(bonusFinancas(lancDatas.value, finJogo.value), marcosDetox(habitos.value, recaidas.value, hoje), bonusEstudos(aulasC.value, eDesafio.value, hoje), bonusSaude({ missoes: sMiss.value, consultas: sCons.value, exames: sExa.value, pesos: sPeso.value, medidas: sMed.value, fotos: sFot.value }, hoje), bonusTreino(tTre.value, hoje), bonusViagens({ paises: vPai.value, viagens: vVia.value }, j.inicio, hoje), bonusTrabalho({ tarefas: wTar.value, planos: wPla.value, horas: wHor.value, revisoes: wRev.value }, j.inicio, hoje), bonusCompras({ itens: cItens.value, movimentos: cMovs.value, compJogo: compJogo.value }, j.inicio, hoje), LU.bonusLua({ regs: luaRegs.value, planos: luaPlanos.value }, j.inicio, hoje)), radios: radios.value, chamados: chamados.value.filter((c) => !c.excluido), registros: registros.value, metas: metas.value, leituras: leituras.value,
+      const dias = diasDoJogo(calc.value, { inicio: j.inicio, hoje, descansos: new Set(j.descansos || []), bonus: juntarBonus(bonusFinancas(lancDatas.value, finJogo.value), marcosDetox(habitos.value, recaidas.value, hoje), bonusEstudos(aulasC.value, eDesafio.value, hoje), bonusSaude({ missoes: sMiss.value, consultas: sCons.value, exames: sExa.value, pesos: sPeso.value, medidas: sMed.value, fotos: sFot.value }, hoje), bonusTreino(tTre.value, hoje), bonusViagens({ paises: vPai.value, viagens: vVia.value }, j.inicio, hoje), bonusTrabalho({ tarefas: wTar.value, planos: wPla.value, horas: wHor.value, revisoes: wRev.value }, j.inicio, hoje), bonusCompras({ itens: cItens.value, movimentos: cMovs.value, compJogo: compJogo.value }, j.inicio, hoje), LU.bonusLua({ regs: luaRegs.value, planos: luaPlanos.value }, j.inicio, hoje), bonusLavinia({ regs: lvReg.value, marcacoes: lvMarc.value }, j.inicio, hoje)), radios: radios.value, chamados: chamados.value.filter((c) => !c.excluido), registros: registros.value, metas: metas.value, leituras: leituras.value,
         luaDia: (d) => LU.itensRotina(d, { regs: luaRegs.value, planos: luaPlanos.value, cfg: luaCfg.value, hoje }) });
       const ctxSemana = { dias, aguaDias: new Set(aguaDias.value), listas: compJogo.value?.listas || {}, planos: diaPlanos.value,
         posMin: (d) => sessoesPos.value.filter((x) => x.data === d).reduce((a, x) => a + (+x.minutos || 0), 0),

@@ -10,6 +10,7 @@ import { AREAS } from '../jogo/config.js';
 import Semana from './rotina-semana.js';
 import { jogoVivo } from '../jogo/jogo-servico.js';
 import { MORAL, ID_PASSEIO } from '../jogo/config.js';
+import { podeConcluir } from './checar-rotina.js';
 
 const H0 = 5, PX = 64; // grade começa às 05:00; 64 px por hora (mais espaço para blocos lado a lado)
 const hm = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
@@ -50,6 +51,7 @@ export const RotGrade = {
     const horas = Array.from({ length: 24 - H0 }, (_, i) => H0 + i);
     async function tocar(b) {
       if (!R.podeEditar(dia.value)) return avisar('Esse dia não pode mais ser editado');
+      if (!b.feito && !(await podeConcluir(b.o.a.id, b.o.horaOrig ?? b.o.hora, dia.value))) return;
       await R.marcar(dia.value, b.o.a.id, b.o.horaOrig ?? b.o.hora, b.feito ? null : 'f');
       avisar(b.feito ? '↺ ' + b.real : '✓ ' + b.real);
     }
@@ -94,7 +96,7 @@ export const RotAgora = {
       let firmes = 0; for (let i = H.length - 1; i >= 0; i--) { const x = H[i]; if (x.data >= r.hoje.value || x.descanso || x.viagem) continue; if (x.moral != null && x.moral >= MORAL.firme) firmes++; else break; }
       return { moral: h?.moral ?? null, firmes, jornada: !!jogo.value?.inicio };
     });
-    async function cumprir(b) { if (b.o.a.id === ID_PASSEIO) { sessionStorage.setItem('luaAba', 'hoje'); location.hash = '#lua'; return; } await R.marcar(r.hoje.value, b.o.a.id, b.o.horaOrig ?? b.o.hora, 'f'); avisar('✓ ' + b.real); }
+    async function cumprir(b) { if (b.o.a.id === ID_PASSEIO) { sessionStorage.setItem('luaAba', 'hoje'); location.hash = '#lua'; return; } if (!(await podeConcluir(b.o.a.id, b.o.horaOrig ?? b.o.hora, r.hoje.value))) return; await R.marcar(r.hoje.value, b.o.a.id, b.o.horaOrig ?? b.o.hora, 'f'); avisar('✓ ' + b.real); }
     const estudar = () => { location.hash = '#pos'; };
     return { bl, feitos, agora, nums, cumprir, estudar };
   },

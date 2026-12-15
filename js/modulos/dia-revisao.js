@@ -1,6 +1,7 @@
 // Revisão da noite: 1) hoje (resumo + pendências) · 2) tempo de tela · 3) amanhã (plano previsto + hora de dormir). O Diário saiu na v2.21.0.
 // Abre sozinha na primeira abertura após o horário configurado (padrão 21h) e pelo botão do To-Do.
 import { ref, reactive, computed, watch, onMounted, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
+import { podeConcluir } from './checar-rotina.js';
 import { db, vivo } from '../db.js';
 import { avisar, Modal } from '../ui.js';
 import * as DS from '../servicos/dia-servico.js';
@@ -41,7 +42,7 @@ export default {
       return { p: d.t ? Math.round(d.f / d.t * 100) : null, f: d.f, t: d.t, litros, meta, passeios: pas.length, minLua: pas.reduce((a, p) => a + (p.min || 0), 0), refeicoes: vivos.filter((r) => r.tipo === 'refeicao').length, gastos };
     });
     const pendentes = computed(() => (calc.value ? calc.value.ocorrencias(dia.value).filter((o) => !o.a.agua && calc.value.status(o, dia.value) === 'p') : []));
-    async function marcarP(o, v) { await R.marcar(dia.value, o.a.id, o.horaOrig ?? o.hora, v); }
+    async function marcarP(o, v) { if (v === 'f' && !(await podeConcluir(o.a.id, o.horaOrig ?? o.hora, dia.value))) return; await R.marcar(dia.value, o.a.id, o.horaOrig ?? o.hora, v); }
     async function paraAmanha(o) {
       await salvarCompromisso({ tipo: 'comp', titulo: o.a.nome, data: amanha.value, hora: o.hora || '' });
       const p = planos.value[dia.value] || {};

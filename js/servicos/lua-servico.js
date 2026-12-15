@@ -118,7 +118,7 @@ export function itensRotina(dia, { regs, planos, cfg, hoje = hojeStr() }) {
       if ((p.inicio && dia < p.inicio) || (p.fim && dia > p.fim)) continue;
       for (const h of p.horarios || []) {
         const feito = R.find((r) => r.tipo === 'dose' && r.planoId === p.id && r.data === dia && r.hora === h);
-        out.push({ k: `lua-d-${p.id}-${dia}-${h}`, hora: h, titulo: `💊 ${p.nome}${p.dose ? ' · ' + p.dose : ''}`, sub: 'remédio da Lua', feito: !!feito, podeFeito: true, lua: { acao: 'dose', plano: p, hora: h, reg: feito } });
+        out.push({ k: `lua-d-${p.id}-${dia}-${h}`, hora: h, titulo: `💊 ${p.nome}${p.dose ? ' · ' + p.dose : ''}`, sub: feito?.quem ? 'remédio da Lua · ' + feito.quem + ' deu' : 'remédio da Lua', feito: !!feito, podeFeito: true, lua: { acao: 'dose', plano: p, hora: h, reg: feito } });
       }
     } else if (p.proxima && (p.proxima === dia || (dia === hoje && p.proxima < hoje))) {
       const atras = p.proxima < dia ? ` · atrasado desde ${p.proxima.slice(8, 10)}/${p.proxima.slice(5, 7)}` : '';
@@ -133,9 +133,9 @@ export function itensRotina(dia, { regs, planos, cfg, hoje = hojeStr() }) {
   });
   return out;
 }
-export async function marcarRotina(item, dia, feito) {
+export async function marcarRotina(item, dia, feito, quem = null) {
   const L = item.lua;
-  if (L.acao === 'dose') { if (feito) await salvarReg({ tipo: 'dose', planoId: L.plano.id, data: dia, hora: L.hora }); else if (L.reg) await excluirReg(L.reg.id); }
+  if (L.acao === 'dose') { if (feito) await salvarReg({ tipo: 'dose', planoId: L.plano.id, data: dia, hora: L.hora, ...(quem ? { quem } : {}) }); else if (L.reg) await excluirReg(L.reg.id); }
   else if (L.acao === 'refeicao') { if (feito) await salvarReg({ tipo: 'refeicao', data: dia, slot: L.slot, hora: L.hora }); else if (L.reg) await excluirReg(L.reg.id); }
   else if (L.acao === 'plano' && feito) await aplicar(L.plano, { data: dia });
   else if (L.acao === 'desfazer' && !feito) await desfazerAplicacao(L.reg);

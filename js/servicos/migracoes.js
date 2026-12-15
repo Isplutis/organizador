@@ -118,6 +118,31 @@ export async function ajustesUnicos() {
       await juntar('r27-lixo', ['r27-separarlixo'], 'Lixo', 'Lixo da ronda');
       // "500 ml ao acordar" entra no contador de Água
       for (const id of ['r27-agua', 'beber-500-acordar']) { const ag = await db.atividades.get(id); if (ag && !ag.excluido && !ag.desativadoEm) await db.atividades.update(id, { desativadoEm: DESDE, atualizadoEm: agora() }); } }
+    // 16) v2.24.0 (15/12): rotina refeita com o Bernardo, valendo a partir de 16/12 (o histórico antigo fica). Uma vez por atividade (campo aj1512).
+    { const DESDE = '2026-12-16', U = [1, 2, 3, 4, 5], T = [0, 1, 2, 3, 4, 5, 6];
+      const de = (...pares) => { const h = {}; for (const [dias, hs] of pares) for (const d of dias) h[d] = [...hs]; return h; };
+      const horas = async (id, horarios) => {
+        const a = await db.atividades.get(id);
+        if (!a || a.excluido || a.desativadoEm || a.aj1512) return;
+        const hs = typeof horarios === 'function' ? horarios(versaoEm(a.versoes, DESDE)?.horarios || {}) : horarios;
+        await db.atividades.update(id, { versoes: [...a.versoes.filter((v) => v.desde < DESDE), { desde: DESDE, horarios: hs }], aj1512: true, atualizadoEm: agora() });
+      };
+      await horas('r27-acordar', de([[1, 2, 3, 4, 5, 6], ['06:00']], [[0], ['07:00']]));
+      await horas('r27-pos', de([U, ['07:05', '08:20']], [[6], ['10:00']]));
+      // Refeições: o café da manhã (o 1º horário antes das 10h) passa para 08:00 (sábado 08:45, depois do futebol); os outros ficam
+      await horas('r27-cafe', (h) => Object.fromEntries(T.map((d) => [d, [...new Set([d === 6 ? '08:45' : '08:00', ...(h[d] || []).filter((x) => x >= '10:00')])].sort()])));
+      await horas('r27-duo', de([T, ['13:00']])); // sai das 22:15: a noite com a Lavinia fica sem celular
+      await horas('r27-xadrez', de([[6], ['13:30']]));
+      await horas('r27-fogueira', de([[0, 1, 2, 4, 5, 6], ['20:00']], [[3], ['21:45']])); // quarta: futebol às 20:00
+      await horas('r27-futebol', de([[3], ['20:00']], [[6], ['07:00']]));
+      for (const id of ['r27-noite', 'r27-lixo']) { const a = await db.atividades.get(id); if (a && !a.excluido && !a.desativadoEm) await db.atividades.update(id, { desativadoEm: DESDE, aj1512: true, atualizadoEm: agora() }); }
+      // lixo: 3 vezes por semana, em qualquer dia; ronda da casa: 2 por dia útil, 1 no fim de semana
+      if (!(await db.atividades.get('r27-lixo3'))) await db.atividades.put({ id: 'r27-lixo3', nome: 'Levar o lixo', tipo: 'semanal', modoHora: 'ate', agua: false, outraPessoa: '', aguaMl: 0,
+        versoes: [{ desde: DESDE, vezes: 3, aleatoria: false }], criadoEm: DESDE, desativadoEm: null, atualizadoEm: agora(), excluido: false,
+        jogoNome: 'Lixo da ronda', jogoLore: 'O cheiro atrai os Ocos. Três vezes por semana, longe da torre.', jogoArea: 'engenho', noite: '' });
+      if (!(await db.atividades.get('r27-ronda'))) await db.atividades.put({ id: 'r27-ronda', nome: 'Ronda da casa (5 min)', tipo: 'fixo', modoHora: 'as', agua: false, outraPessoa: '', aguaMl: 0,
+        versoes: [{ desde: DESDE, horarios: de([U, ['09:05', '18:35']], [[0, 6], []]) }], criadoEm: DESDE, desativadoEm: null, atualizadoEm: agora(), excluido: false,
+        jogoNome: 'Ronda da torre', jogoLore: 'Porta fechada, nada largado no chão. Um Refúgio em ordem não chama atenção.', jogoArea: 'engenho', noite: '' }); }
     // 14/12 (v2.22.0): recompensas reais combinadas com o Bernardo; ids fixos, então cada uma entra uma vez só
     // (apagar uma no Mercador vale para sempre: fica marcada como excluída e não volta)
     { const m = (await db.meta.get('jogoMercador')) || { chave: 'jogoMercador', reais: [] }, ids = new Set((m.reais || []).map((r) => r.id));

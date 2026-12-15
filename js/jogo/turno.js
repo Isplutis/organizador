@@ -28,6 +28,7 @@ const MetasVigia = { setup() { metasVivas(); return {}; }, template: '<span hidd
 import { DESAFIO } from './config.js';
 import * as DS from '../servicos/dia-servico.js';
 import { db, vivo } from '../db.js';
+import { podeConcluir } from '../modulos/checar-rotina.js';
 import { marcar, somaDias, beber as beberAgua, lerCfgAgua, versaoEm } from '../servicos/rotina-servico.js';
 import { ATIV_PASSEIO, cuidadosVencidos, CATS as LUA_CATS } from '../servicos/lua-servico.js';
 import { capituloPais } from '../servicos/viagens-servico.js';
@@ -235,6 +236,7 @@ export default {
     });
     async function cumprir(m) {
       if (m.passeio) { sessionStorage.setItem('luaAba', 'hoje'); return emit('ir', 'lua'); }
+      if (!m.feito && !(await podeConcluir(m.o.a.id, m.o.horaOrig ?? m.o.hora, hoje))) return;
       await marcar(hoje, m.o.a.id, m.o.horaOrig ?? m.o.hora, m.feito ? null : 'f');
       avisar(m.feito ? '↺ ' + m.nome + ' desmarcada' : '✓ ' + m.nome);
     }
@@ -245,6 +247,7 @@ export default {
       const outra = m.outraPessoa;
       const prox = m.justo ? null : m.falhou ? 'j' : m.outro ? 'n' : m.feito ? (outra ? 'o' : 'n') : 'f';
       const quem = prox === 'o' && m.o.t?.pessoas?.length === 1 ? m.o.t.pessoas[0] : null;
+      if (prox === 'f' && !(await podeConcluir(m.o.a.id, m.o.horaOrig ?? m.o.hora, hoje))) return;
       const ok = await marcar(hoje, m.o.a.id, m.o.horaOrig ?? m.o.hora, prox, quem);
       if (ok === false) return avisar('Esse dia não pode mais ser editado');
       avisar(prox === 'f' ? '✓ ' + m.nome : prox === 'o' ? '✓ ' + outra + ' fez · ' + m.nome : prox === 'n' ? '✕ ' + m.nome + ' · não fiz' : prox === 'j' ? '☂ ' + m.nome + ' · força maior (não conta como falha). Motivo: na Rotina' : '↺ ' + m.nome + ' desmarcada');

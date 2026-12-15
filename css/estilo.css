@@ -1498,3 +1498,28 @@ main.tela-rotina > section { padding-bottom: 84px; }
 .dica-vista:not(.dica-aberta) > * { display: none !important; }
 .dica-vista:not(.dica-aberta)::before { content: 'ⓘ dica'; font-size: 11px; line-height: 1.6; color: var(--suave); opacity: .7; cursor: pointer; }
 .dica-vista.dica-aberta { cursor: pointer; }
+/* v2.24.0: checagem antes de concluir e área Lavinia */
+.chk-q { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--fundo); border: 1px solid var(--borda); border-radius: 12px; padding: 12px; margin-top: 8px; min-height: 48px; }
+.chk-q i { width: 26px; height: 26px; flex: none; border-radius: 7px; border: 2px solid #E8A0B4; display: grid; place-items: center; font-style: normal; font-weight: 700; }
+.chk-q.on i { background: #E8A0B4; color: #2A1A20; }
+.chk-acoes { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.chk-acoes .btn { width: 100%; min-height: 48px; }
+.chk-acoes .btn:disabled { opacity: .4; }
+.lv-hoje { border-color: #4A2E38; background: linear-gradient(180deg, #2A1A20, var(--superficie)); }
+.lv-grande { font: 600 24px var(--f-titulo); margin: 2px 0; }
+.lv-barra { height: 8px; border-radius: 99px; background: #2A2E2C; overflow: hidden; margin: 8px 0 12px; }
+.lv-barra i { display: block; height: 100%; background: linear-gradient(90deg, #E8A0B4, var(--acento)); }
+.lv-bt { background: #E8A0B4; color: #2A1A20; }
+.lv-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.lv-nums div { background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); padding: 10px 6px; text-align: center; }
+.lv-nums b { display: block; font: 600 20px var(--f-num); }
+.lv-nums small { color: var(--suave); font-size: 11px; }
+.lv-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.lv-chips button { background: var(--superficie); border: 1px solid var(--borda); border-radius: 99px; padding: 9px 13px; min-height: 40px; }
+.lv-chips button.on { border-color: #E8A0B4; color: #E8A0B4; }
+.lv-reg { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 0; border-top: 1px solid var(--borda); }
+.lv-reg:first-child { border-top: 0; }
+.lv-reg small { color: var(--suave); }
+.lv-rever { color: var(--alerta); }
+.campo textarea { border-radius: 10px; border: 1px solid var(--borda); background: var(--fundo); padding: 10px; color: var(--texto); font: inherit; font-size: 15px; resize: vertical; }
+.lv-reg b { font: 600 15px var(--f-texto); } .lv-reg .linha-info { flex: 1; }

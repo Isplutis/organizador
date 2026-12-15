@@ -2,7 +2,7 @@
 import { createApp, ref, computed, watch } from '../lib/vue.esm-browser.prod.js';
 import { instalarDicas } from './dica-grafico.js';
 import { instalarDicasSomem } from './dicas.js';
-import { ui, Confirmacao } from './ui.js';
+import { ui, Confirmacao, Checagem } from './ui.js';
 import { sync, iniciarSync, sincronizar } from './sync.js';
 import { ajustesUnicos } from './servicos/migracoes.js';
 import Busca from './modulos/busca.js';
@@ -35,6 +35,7 @@ import { garantirChamadosNovos } from './jogo/chamados-servico.js';
 import Ficha from './jogo/ficha.js';
 import Taverna from './jogo/taverna.js';
 import Areas from './modulos/areas.js';
+import Lavinia from './modulos/lavinia.js';
 import { periodo } from './modulos/abertura.js';
 import { garantirAgua, migracoes } from './servicos/rotina-servico.js';
 import { garantirEstudos } from './servicos/estudos-servico.js';
@@ -76,6 +77,7 @@ const MODULOS = {
   clima:      { titulo: 'Clima', jogo: 'Céu do Vale', comp: Clima }, // v2.10.0: previsão pelo GPS (Open-Meteo)
   futebol:    { titulo: 'Futebol', jogo: 'Rádio esportivo do Vale', comp: Futebol }, // v2.9.0: jogos ao vivo (ESPN), tabelas
   viagens:    { titulo: 'Viagens', jogo: 'Rumo ao mar', comp: Viagens }, // globo, roteiro, mala, orçamento, SOS
+  lavinia:    { titulo: 'Lavinia', jogo: 'Só para você', comp: Lavinia }, // v2.24.0
   casa:       { titulo: 'Casa', jogo: 'Tarefas do lar', comp: Casa }, // vira Chamados na Fase 2
   financas:   { titulo: 'Finanças', jogo: 'Posto de troca', comp: Financas },
   compras:    { titulo: 'Compras', jogo: 'Posto de troca', comp: Financas, preset: ['finAba', 'compras'] }, // Compras mora em Finanças (Fase 3)
@@ -94,7 +96,7 @@ const ICONES = {
 };
 
 const App = {
-  components: { Splash, Momentos, NoJogo, Busca, Confirmacao, CronFlutuante, LuaFlutuante, DiaPlano, DiaRevisao, CasaDuplicadas, AvisosTopo },
+  components: { Splash, Momentos, NoJogo, Busca, Confirmacao, Checagem, CronFlutuante, LuaFlutuante, DiaPlano, DiaRevisao, CasaDuplicadas, AvisosTopo },
   setup() {
     const rota = (k) => ALIAS[k] || k;
     const inicial = rota(location.hash.slice(1));
@@ -168,6 +170,7 @@ const App = {
     <Busca v-if="buscaAberta" @fechar="buscaAberta=false" @ir="irBusca"></Busca>
     <div v-if="ui.toast" class="toast" role="status">{{ ui.toast }}</div>
     <Confirmacao></Confirmacao>
+    <Checagem></Checagem>
   </div>`
 };
 

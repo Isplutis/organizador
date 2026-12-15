@@ -9,6 +9,7 @@ import * as DS from '../servicos/dia-servico.js';
 import { avisar, Modal } from '../ui.js';
 import * as R from '../servicos/rotina-servico.js';
 import { duoIdioma, hm } from '../servicos/estudos-servico.js';
+import { podeConcluir, podeDose } from './checar-rotina.js';
 
 const SIGLAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
@@ -142,7 +143,7 @@ export default {
     const abrirPlano = () => window.dispatchEvent(new CustomEvent('abrir-plano-dia'));
     const abrirRevisao = () => window.dispatchEvent(new CustomEvent('abrir-revisao'));
     const noite = computed(() => sel.value === r.hoje.value && new Date().getHours() >= 18);
-    async function feitoComp(x) { if (x.lua) { if (!R.podeEditar(sel.value)) return avisar('Só hoje e ontem podem ser alterados'); await LU.marcarRotina(x, sel.value, !x.feito); return; } if (x.comp && x.podeFeito) await A.marcarFeito(x.comp, sel.value, !x.feito); }
+    async function feitoComp(x) { if (x.lua) { if (!R.podeEditar(sel.value)) return avisar('Só hoje e ontem podem ser alterados'); let quem = null; if (!x.feito) { const ok = await podeDose(x); if (!ok) return; if (ok === 'alt') quem = 'Lavinia'; } await LU.marcarRotina(x, sel.value, !x.feito, quem); return; } if (x.comp && x.podeFeito) await A.marcarFeito(x.comp, sel.value, !x.feito); }
     const irAgua = () => { sessionStorage.setItem('saudeAba', 'agua'); location.hash = 'saude'; };
     const cfgDia = computed(() => c.value.cfgEm(sel.value));
     const litros = computed(() => c.value.litros(sel.value));
@@ -178,8 +179,10 @@ export default {
       const criadas = r.atividades.value.filter((a) => !a.agua && !a.excluido).map((a) => a.criadoEm).sort()[0];
       return criadas && sel.value < criadas ? 'Antes de você criar as atividades: nada para marcar neste dia.' : sel.value > r.hoje.value ? 'Nenhuma atividade prevista para este dia.' : 'Nenhuma atividade neste dia.';
     });
+    async function fizSemanal(w) { if (await podeConcluir(w.a.id, '', sel.value)) await R.semanalFeito(sel.value, w.a.id); }
     async function marcar(o, v) {
       if (!editavel.value) return avisar('Bloqueado para alteração');
+      if (v === 'f' && o.marca !== 'f' && !(await podeConcluir(o.a.id, o.horaOrig ?? o.hora, sel.value))) return;
       await R.marcar(sel.value, o.a.id, o.horaOrig ?? o.hora, o.marca === v ? null : v, v === 'o' && o.t?.pessoas?.length === 1 ? o.t.pessoas[0] : null);
     }
     // Força maior (v2.5.11): não feita por algo fora do seu controle; não conta no % nem como falha
@@ -268,7 +271,7 @@ export default {
     provide('rsCtx', { forca, forcaPasseio, motivoDe, irCasa: () => { location.hash = 'casa'; }, icone, r, sel, editavel, marcar, feitoComp, irPasseio, irAgua, litros, cfgDia, duoIdioma, fmtNum });
     const MOTIVOS = R.MOTIVOS_FORCA;
     return { feitas, verFeitas, mais, PERS, per, grupos, cartoes, tocar, opc, fm, confirmarForca, MOTIVOS, icone, semHoraTudo, semHoraSemCasa, posTopo, topo, casaSem, casaTot, casaFeitas, casaAberto, alternarCasa, irCasa: () => { location.hash = 'casa'; }, planoTxt, abrirPlano, abrirRevisao, noite, resolvidas, resAberto, prog, pProg, emTeste, tituloDia, linhaTempo, agoraTxt, ehHoje, menu, vazioTxt, semHora, comHora, feitoComp, irAgua, r, sel, dias, mudarSemana, ehSemanaAtual, pDia, pSemana, pMes, editavel, aviso, ocs, cfgDia, litros, semanais, soAgua,
-      irEstudos: () => { sessionStorage.setItem('estudosAba', 'pos'); location.hash = 'estudos'; }, duoIdioma, hm, marcar, sugerir, viagem, podeViagem, fmtData, fmtHora: R.fmtHora, fmtNum, R };
+      irEstudos: () => { sessionStorage.setItem('estudosAba', 'pos'); location.hash = 'estudos'; }, duoIdioma, hm, marcar, fizSemanal, sugerir, viagem, podeViagem, fmtData, fmtHora: R.fmtHora, fmtNum, R };
   },
   template: `
   <div class="rs">
@@ -348,7 +351,7 @@ export default {
           <button v-if="w.a.estudo" class="btn" @click="irEstudos">Estudar</button>
           <template v-else-if="editavel">
             <button v-if="w.noDia" class="btn" @click="R.semanalDesfazer(sel, w.a.id)">Desfazer</button>
-            <button class="btn primario rs-fiz" @click="R.semanalFeito(sel, w.a.id)">+ Fiz</button>
+            <button class="btn primario rs-fiz" @click="fizSemanal(w)">+ Fiz</button>
           </template>
         </div>
       </template>

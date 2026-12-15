@@ -24,12 +24,13 @@ const I = {
   lore: '<path d="M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4z"/><path d="M9 8h6M9 12h6"/>',
   trabalho: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>',
   detox: '<path d="M5 19c0-9 6-14 15-14 0 9-5 15-14 15"/><path d="M5 19l8-8"/>',
+  lavinia: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M9.5 11.5l1.8 1.8 3.4-3.4"/>',
   casa: '<path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/>',
   mais: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>'
 };
 // [rota, nome, cor, aviso, grupo]  grupo: d = todo dia, s = toda semana, v = às vezes (v2.21.0)
 export const AREAS_APP = [
-  ['rotina', 'Rotina', '#7FCB9B', '', 'd'], ['trabalho', 'Trabalho', '#C9A27A', '', 'd'], ['lua', 'Lua', '#E2B6C4', '', 'd'], ['saude', 'Saúde', '#E58A80', '', 'd'],
+  ['rotina', 'Rotina', '#7FCB9B', '', 'd'], ['trabalho', 'Trabalho', '#C9A27A', '', 'd'], ['lua', 'Lua', '#E2B6C4', '', 'd'], ['lavinia', 'Lavinia', '#E8A0B4', '', 'd'], ['saude', 'Saúde', '#E58A80', '', 'd'],
   ['financas', 'Finanças', '#E6B85A', '', 'd'], ['pos', 'Pós', '#8C9EF0', '', 'd'], ['alemao', 'Alemão', '#E0C35B', '', 'd'], ['xadrez', 'Xadrez', '#C9C2B3', '', 'd'],
   ['casa', 'Casa', '#F5C542', 'fazer a triagem', 's'], ['metas', 'Metas', '#B49BE0', '', 's'], ['treino', 'Treino', '#6FB3C8', '', 's'], ['detox', 'Detox', '#A8C97A', '', 's'],
   ['cursos', 'Cursos', '#7FA8E0', '', 'v'], ['hobbies', 'Hobbies', '#E0A458', '', 'v'], ['viagens', 'Viagens', '#5BC0BE', '', 'v'], ['futebol', 'Futebol', '#7FCB9B', '', 'v'],

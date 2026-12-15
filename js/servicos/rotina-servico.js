@@ -31,7 +31,7 @@ const ativaEm = (a, s) => !a.excluido && a.criadoEm <= s && (!a.desativadoEm || 
 export const PASTEIS = ['#FFD3A0', '#F7DDB0', '#A9D8F2', '#F6C7A6', '#CDE7A6', '#BCD0F4', '#B6E7C6', '#D5C4F2', '#F3C7A0', '#CBBEF4', '#A7E1DF', '#E3CBF2', '#A3D9C2', '#F5C3D2', '#F2D0DD', '#EAD5BE', '#D9CEF6', '#F0D4B8', '#E8C5EA'];
 const COR_ID = { 'r27-acordar': '#FFD3A0', 'r27-cama': '#F7DDB0', 'r27-cafe': '#F6C7A6', 'r27-fruta': '#CDE7A6', 'r27-creatina': '#BCD0F4', 'r27-detox': '#B6E7C6', 'r27-pos': '#D5C4F2',
   'r27-abrir': '#F3C7A0', 'r27-foco': '#CBBEF4', 'r27-patrulha': '#A7E1DF', 'r27-noite': '#E3CBF2', 'r27-futebol': '#A3D9C2', 'r27-fogueira': '#F5C3D2', 'lua-passeio': '#F2D0DD',
-  'r27-lixo': '#E0CDB6', 'r27-duo': '#D9CEF6', 'r27-luzes': '#F0D4B8', 'r27-ler': '#E8C5EA', 'r27-mapa': '#EBCBA4', 'r27-xadrez': '#DCD3F0' };
+  'r27-lixo': '#E0CDB6', 'r27-duo': '#D9CEF6', 'r27-luzes': '#F0D4B8', 'r27-ler': '#E8C5EA', 'r27-mapa': '#EBCBA4', 'r27-xadrez': '#DCD3F0', 'r27-lixo3': '#E0CDB6', 'r27-ronda': '#EAD5BE' };
 export const corDe = (a) => a.cor || COR_ID[a.id] || (a.agua ? '#A9D8F2' : PASTEIS[[...String(a.id)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % PASTEIS.length]);
 export const fmtHora = (a, h) => (h ? (a.modoHora === 'as' ? 'às ' : 'até ') + h : 'sem horário');
 
