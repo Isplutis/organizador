@@ -1,10 +1,9 @@
-// Rotina › Mês (painel) e Rotina › Semanas (v2.15.0): anéis, linha do progresso diário, grade do mês com a cor de cada hábito,
-// Rotina › Mês: anéis, linha do progresso, grade do mês (com o sono), progresso por hábito, top hábitos e ofensivas.
+// Rotina › Mês (v2.27.0, protótipo aprovado em 15/12): nota do mês vs mês anterior, "O que fazer agora", calendário colorido pelo %,
+// ofensivas e recordes, hábitos vs mês anterior e outras áreas (horas trabalhadas e Lavinia).
 import { ref, computed, inject } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
 import * as R from '../servicos/rotina-servico.js';
 
-const SEMCOR = ['#7FB8D8', '#8FC7A0', '#B49BE0', '#E0C35B', '#E58A80'];
 const feito = (st) => st === 'f' || st === 'o';
 const pctDe = (f, t) => (t ? Math.round(f / t * 100) : null);
 // agrupa as ocorrências de um dia por hábito (as tarefas da Casa viram um só) → { id: { a, f, t } } (força maior e futuro fora)
@@ -18,108 +17,136 @@ function porHabito(c, s) {
   return g;
 }
 
-const Anel = {
-  props: { p: Number, cor: String, n: String },
-  template: `<div class="rp-anel"><svg viewBox="0 0 66 66" aria-hidden="true"><circle cx="33" cy="33" r="29" fill="none" stroke="rgba(236,230,220,.10)" stroke-width="6"/>
-    <circle cx="33" cy="33" r="29" fill="none" :stroke="cor" stroke-width="6" stroke-linecap="round" :stroke-dasharray="((p || 0) * 1.822).toFixed(1) + ' 183'" transform="rotate(-90 33 33)"/></svg>
-    <b>{{ p == null ? '–' : p + '%' }}</b><small>{{ n }}</small></div>`
-};
-const Barras = {
-  props: { lista: Array, larg: { type: Number, default: 120 } },
-  template: `<div class="rp-barras"><div v-for="x in lista" :key="x.n" class="rp-barra"><span :style="{ width: larg + 'px' }">{{ x.n }}</span><i><i :style="{ width: Math.min(100, x.pct) + '%', background: x.cor }"></i></i><b :style="{ color: x.cor }">{{ x.txt }}</b></div></div>`
-};
+const DOW = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+export const corPct = (p) => (p == null ? null : p >= 90 ? '#3FD0A0' : p >= 75 ? '#8FD9A8' : p >= 60 ? '#E0C35B' : p >= 40 ? '#F2A24A' : '#E8695C');
+const FIRME = 80, SEQ = 75;
+const hm = (m) => Math.floor(m / 60) + 'h' + (m % 60 ? String(Math.round(m % 60)).padStart(2, '0') : '');
 
 export const Painel = {
-  components: { Anel, Barras },
   setup() {
     const r = inject('rot'), c = computed(() => r.calc.value), hoje = computed(() => r.hoje.value);
     const mes = ref(hoje.value.slice(0, 7));
-    const ini = computed(() => mes.value + '-01'), nDias = computed(() => new Date(+mes.value.slice(0, 4), +mes.value.slice(5, 7), 0).getDate());
-    const fim = computed(() => mes.value + '-' + String(nDias.value).padStart(2, '0'));
-    const mover = (n) => { const d = new Date(+mes.value.slice(0, 4), +mes.value.slice(5, 7) - 1 + n, 1); const m = R.ds(d).slice(0, 7); if (m <= hoje.value.slice(0, 7)) mes.value = m; };
-    const titulo = computed(() => R.pd(ini.value).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }).toUpperCase());
+    const limites = (m) => { const n = new Date(+m.slice(0, 4), +m.slice(5, 7), 0).getDate(); return { ini: m + '-01', fim: m + '-' + String(n).padStart(2, '0'), n }; };
+    const antMes = computed(() => R.ds(new Date(+mes.value.slice(0, 4), +mes.value.slice(5, 7) - 2, 1)).slice(0, 7));
+    const mover = (n) => { const m = R.ds(new Date(+mes.value.slice(0, 4), +mes.value.slice(5, 7) - 1 + n, 1)).slice(0, 7); if (m <= hoje.value.slice(0, 7)) { mes.value = m; sel.value = null; } };
+    const titulo = computed(() => { const t = R.pd(mes.value + '-01').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }); return t[0].toUpperCase() + t.slice(1); });
     const ontem = computed(() => R.somaDias(hoje.value, -1));
     const ate = (f) => (f > ontem.value ? ontem.value : f);
-    const per = (a, b) => (b < a ? null : c.value.periodo(a, b));
+    const nomeMes = (m) => R.pd(m + '-01').toLocaleDateString('pt-BR', { month: 'long' });
 
-    const dados = computed(() => {
-      const dias = [], hab = {};
-      for (let d = 1; d <= nDias.value; d++) {
-        const s = mes.value + '-' + String(d).padStart(2, '0'), fut = s > hoje.value, viagem = !!c.value.viagemEm(s), antes = c.value.antesDoInicio(s);
-        const g = fut || viagem ? {} : porHabito(c.value, s);
-        for (const [id, x] of Object.entries(g)) { const h = (hab[id] ||= { a: x.a, f: 0, t: 0, dias: {} }); h.f += x.f; h.t += x.t; h.dias[d] = x.f / x.t; }
-        const f = Object.values(g).reduce((n, x) => n + x.f, 0), t = Object.values(g).reduce((n, x) => n + x.t, 0);
-        dias.push({ d, s, fut, viagem, antes, pct: fut || viagem || !t ? null : Math.round(f / t * 100), sem: Math.min(4, Math.floor((d - 1) / 7)), dow: 'DSTQQSS'[R.pd(s).getDay()], hoje: s === hoje.value });
+    // dias e hábitos de um mês (dias fechados contam; hoje aparece no calendário mas não entra nas médias)
+    function calcMes(m) {
+      const { ini, fim, n } = limites(m), dias = [], hab = {};
+      for (let d = 1; d <= n; d++) {
+        const s = m + '-' + String(d).padStart(2, '0'), fut = s > hoje.value, viagem = !!c.value.viagemEm(s), antes = c.value.antesDoInicio(s);
+        const g = fut || viagem || antes ? {} : porHabito(c.value, s);
+        if (s < hoje.value) for (const [id, x] of Object.entries(g)) { const h = (hab[id] ||= { a: x.a, f: 0, t: 0 }); h.f += x.f; h.t += x.t; }
+        const f = Object.values(g).reduce((a, x) => a + x.f, 0), t = Object.values(g).reduce((a, x) => a + x.t, 0);
+        dias.push({ d, s, dow: R.pd(s).getDay(), hoje: s === hoje.value, pct: !t ? null : Math.round(f / t * 100), f, t, g });
       }
-      const lista = Object.entries(hab).map(([id, h]) => ({ id, ...h, cor: R.corDe(h.a), pct: pctDe(h.f, h.t) })).sort((x, y) => (x.a.ordem ?? 9999) - (y.a.ordem ?? 9999) || x.a.nome.localeCompare(y.a.nome, 'pt-BR'));
-      return { dias, lista };
+      const lista = Object.entries(hab).filter(([, h]) => h.t).map(([id, h]) => ({ id, ...h, pct: pctDe(h.f, h.t) }));
+      const nota = ate(fim) < ini ? null : c.value.periodo(ini, ate(fim));
+      return { dias, lista, nota, firmes: dias.filter((x) => !x.hoje && x.pct != null && x.pct >= FIRME).length, fechados: dias.filter((x) => !x.hoje && x.pct != null).length, n };
+    }
+    const atual = computed(() => calcMes(mes.value)), ant = computed(() => calcMes(antMes.value));
+    const dif = computed(() => (atual.value.nota == null || ant.value.nota == null ? null : atual.value.nota - ant.value.nota));
+    const rotulo = computed(() => { const p = atual.value.nota; return p == null ? 'Sem dias fechados ainda' : p >= FIRME ? 'Mês firme' : p >= 65 ? 'Mês no caminho' : 'Mês abalado'; });
+    const faltam = computed(() => (mes.value === hoje.value.slice(0, 7) ? atual.value.n - +hoje.value.slice(8) + 1 : 0));
+
+    // hábitos vs mês anterior
+    const habitos = computed(() => { const A = Object.fromEntries(ant.value.lista.map((h) => [h.id, h.pct]));
+      return atual.value.lista.map((h) => ({ ...h, ant: A[h.id] ?? null, dif: A[h.id] == null ? null : h.pct - A[h.id] })).sort((a, b) => (a.a.ordem ?? 9999) - (b.a.ordem ?? 9999) || a.a.nome.localeCompare(b.a.nome, 'pt-BR')); });
+
+    // "O que fazer agora": hábito mais fraco, pior dia da semana, maior evolução (ou ponto forte)
+    const coach = computed(() => {
+      const out = [], L = habitos.value.filter((h) => h.t >= 3);
+      const fraco = [...L].sort((a, b) => a.pct - b.pct)[0];
+      if (fraco && fraco.pct < 90) out.push({ ic: '🎯', cor: '#E8695C', t: `${fraco.a.nome}: ${fraco.pct}%`, txt: `É o hábito mais fraco do mês (${fraco.f} de ${fraco.t}). Comece o dia por ele ou ligue a algo que você já faz sempre.`, dia: true });
+      const porDow = Array.from({ length: 7 }, () => []); for (const x of atual.value.dias) if (!x.hoje && x.pct != null) porDow[x.dow].push(x.pct);
+      const med = porDow.map((l) => (l.length ? Math.round(l.reduce((a, v) => a + v, 0) / l.length) : null)), validos = med.filter((v) => v != null);
+      if (validos.length >= 3) { const p = med.indexOf(Math.min(...validos)), outros = med.filter((v, i) => v != null && i !== p), mo = Math.round(outros.reduce((a, v) => a + v, 0) / outros.length);
+        if (mo - med[p] >= 5) out.push({ ic: '📅', cor: '#F2B84B', t: `${DOW[p]} é o seu pior dia: ${med[p]}%`, txt: `Nos outros dias a média é ${mo}%. Planeje ${DOW[p].toLowerCase()} com menos itens ou mais cedo.` }); }
+      const sobe = L.filter((h) => h.dif != null && h.dif > 0).sort((a, b) => b.dif - a.dif)[0];
+      if (sobe) out.push({ ic: '📈', cor: '#3FD0A0', t: `${sobe.a.nome} subiu ${sobe.dif} pts`, txt: `A melhor evolução em relação a ${nomeMes(antMes.value)}. Continue assim.` });
+      else { const forte = [...L].sort((a, b) => b.pct - a.pct)[0]; if (forte && forte.pct >= 75) out.push({ ic: '💪', cor: '#3FD0A0', t: `Ponto forte: ${forte.a.nome} (${forte.pct}%)`, txt: 'O hábito mais firme do mês. Use o embalo dele para puxar os mais fracos.' }); }
+      return out;
     });
-    // previstos do mês inteiro (inclui dias que ainda vão chegar), para "faltam"
-    const previstos = computed(() => { let t = 0; for (const d of dados.value.dias) if (!d.viagem) t += c.value.ocorrencias(d.s).length; return t; });
-    const feitosMes = computed(() => dados.value.lista.reduce((n, h) => n + h.f, 0));
-    const hojePct = computed(() => { const g = porHabito(c.value, hoje.value); const f = Object.values(g).reduce((n, x) => n + x.f, 0), t = Object.values(g).reduce((n, x) => n + x.t, 0); return pctDe(f, t); });
-    const aneis = computed(() => [
-      { n: 'RITMO 7 DIAS', p: per(R.somaDias(hoje.value, -7), ontem.value), cor: '#8FC7E8' },
-      { n: 'HOJE', p: hojePct.value, cor: '#F2A24A' },
-      { n: 'SEMANA', p: per(R.inicioSemana(hoje.value), ontem.value), cor: '#B49BE0' },
-      { n: 'MÊS', p: per(ini.value, ate(fim.value)), cor: '#7FCB9B' }
-    ]);
-    const restantes = computed(() => Math.max(0, R.difDias(fim.value, hoje.value)));
-    // linha do progresso diário
-    const linha = computed(() => {
-      const W = 332, H = 120, n = nDias.value, sx = (d) => 8 + (d - 1) * (W - 16) / (n - 1), sy = (p) => H - 14 - p / 100 * (H - 26);
-      const pts = dados.value.dias.filter((d) => d.pct != null).map((d) => [sx(d.d), sy(d.pct)]);
-      const dd = pts.length ? 'M' + pts.map(([x, y]) => x.toFixed(1) + ' ' + y.toFixed(1)).join(' L') : '';
-      return { W, H, dd, area: pts.length > 1 ? dd + ` L${pts[pts.length - 1][0].toFixed(1)} ${H - 14} L${pts[0][0].toFixed(1)} ${H - 14}Z` : '', pts,
-        grade: [25, 50, 75, 100].map(sy), rotulos: [1, 6, 11, 16, 21, 26, n].map((d) => ({ d, x: sx(d) })), media: (() => { const v = dados.value.dias.filter((d) => d.pct != null && !d.hoje); return v.length ? Math.round(v.reduce((a, d) => a + d.pct, 0) / v.length) : null; })() };
+
+    // calendário (semana começando na segunda)
+    const sel = ref(null);
+    const vazios = computed(() => (atual.value.dias[0].dow + 6) % 7);
+    const detalhe = computed(() => { const x = atual.value.dias.find((d) => d.d === sel.value); if (!x || x.pct == null) return null;
+      return { ...x, falhas: Object.values(x.g).filter((h) => h.f < h.t).map((h) => h.a.nome) }; });
+    const abrirDia = (s) => { sessionStorage.setItem('rotinaDia', s); r.irAba('semana'); };
+
+    // ofensivas e recordes
+    const seqDias = computed(() => { // dias seguidos com 75%+ até ontem, e o recorde desde o início da contagem
+      const ini = c.value.inicioDados(); let atualN = 0, run = 0, rec = 0, aberto = true;
+      for (let s = ontem.value; s >= ini; s = R.somaDias(s, -1)) { const d = c.value.dia(s); if (d.viagem || d.antes || !d.t) continue; const ok = d.f / d.t * 100 >= SEQ; if (aberto) { if (ok) atualN++; else aberto = false; } run = ok ? run + 1 : 0; rec = Math.max(rec, run); }
+      return { atual: atualN, rec: Math.max(rec, atualN) }; });
+    const melhorDia = computed(() => [...atual.value.dias].filter((x) => !x.hoje && x.pct != null).sort((a, b) => b.pct - a.pct)[0] || null);
+    const ofensivaHab = computed(() => c.value.constancia(R.somaDias(hoje.value, -90)).filter((x) => x.atual > 0).sort((a, b) => b.atual - a.atual)[0] || null);
+
+    // outras áreas: horas trabalhadas e Lavinia
+    const wHoras = vivo(() => db.wHoras.toArray(), []), lvReg = vivo(() => db.lvReg.toArray(), []);
+    const marcs = vivo(() => db.marcacoes.filter((m) => m.atividadeId === 'r27-abrir' || m.atividadeId === 'r27-fogueira').toArray(), []);
+    const outras = computed(() => {
+      const no = (d, m) => d && d.startsWith(m), uteis = (m) => { const { n } = limites(m); let k = 0; for (let d = 1; d <= n; d++) { const s = m + '-' + String(d).padStart(2, '0'); if (s <= hoje.value && ![0, 6].includes(R.pd(s).getDay())) k++; } return k; };
+      const minDe = (m) => wHoras.value.filter((h) => !h.excluido && no(h.data, m)).reduce((a, h) => a + h.minutos, 0);
+      const porDia = {}; for (const h of wHoras.value) if (!h.excluido && no(h.data, mes.value)) porDia[h.data] = (porDia[h.data] || 0) + h.minutos;
+      const diasT = Object.keys(porDia).length, mins = minDe(mes.value), minsAnt = minDe(antMes.value);
+      const dias = new Set(marcs.value.filter((m) => m.valor === 'f' && no(m.data, mes.value) && m.atividadeId === 'r27-abrir' && m.hora >= '12:00').map((m) => m.data)).size;
+      const noites = new Set(marcs.value.filter((m) => m.valor === 'f' && no(m.data, mes.value) && m.atividadeId === 'r27-fogueira').map((m) => m.data)).size;
+      const regs = lvReg.value.filter((x) => !x.excluido && no(x.data, mes.value));
+      const diasAteHoje = Math.min(atual.value.n, mes.value === hoje.value.slice(0, 7) ? +hoje.value.slice(8) : atual.value.n);
+      return { mins, difMin: minsAnt ? mins - minsAnt : null, media: diasT ? Math.round(mins / diasT) : 0, longos: Object.values(porDia).filter((v) => v > 9 * 60).length,
+        celTrab: dias, uteis: uteis(mes.value), noites, diasAteHoje, tarefas: regs.filter((x) => x.tipo === 'tarefa').length, juntos: regs.filter((x) => x.tipo === 'juntos').reduce((a, x) => a + (x.min || 0), 0) };
     });
-    // sono (Saúde): só leitura
-    const sono = vivo(() => db.sSono.toArray(), []);
-    const sonoH = computed(() => { const m = {}; for (const n of sono.value) if (!n.excluido && n.levantou && n.data?.startsWith(mes.value)) { const h = (new Date(n.levantou) - new Date(n.deitou)) / 36e5; if (h > 0 && h < 16) m[+n.data.slice(8)] = Math.round(((m[+n.data.slice(8)] || 0) + h) * 2) / 2; } return m; });
-    const semanas = computed(() => [[1, 7], [8, 14], [15, 21], [22, 28], [29, nDias.value]].filter(([a, b]) => a <= b).map(([a, b], i) => ({ n: i < 4 ? 'SEM ' + (i + 1) : '+', span: b - a + 1, cor: SEMCOR[i] })));
-    const celula = (h, d) => { const v = h.dias[d.d]; if (v == null) return { background: 'rgba(236,230,220,.06)' }; if (v >= 1) return { background: h.cor }; if (v > 0) return { background: h.cor, opacity: .45 }; return { background: 'rgba(232,105,92,.28)' }; };
-    const progresso = computed(() => dados.value.lista.filter((h) => h.t).map((h) => ({ n: h.a.nome, cor: h.cor, pct: h.pct, txt: h.f + '/' + h.t })));
-    const top = computed(() => [...progresso.value].sort((a, b) => b.pct - a.pct).slice(0, 6).map((x) => ({ ...x, txt: x.pct + '%' })));
-    const ofensivas = computed(() => {
-      const cs = c.value.constancia(R.somaDias(hoje.value, -60)).filter((x) => x.atual > 0).sort((a, b) => b.atual - a.atual).slice(0, 6), max = Math.max(1, ...cs.map((x) => x.atual));
-      return cs.map((x) => ({ n: x.nome, cor: R.corDe(r.atividades.value.find((a) => a.id === x.id) || { id: x.id }), pct: x.atual / max * 100, txt: String(x.atual) }));
-    });
-    return { mes, mover, titulo, dados, aneis, feitosMes, previstos, restantes, linha, sonoH, semanas, celula, progresso, top, ofensivas, hoje };
+    return { mes, mover, titulo, hoje, atual, ant, dif, rotulo, faltam, habitos, coach, sel, vazios, detalhe, abrirDia, seqDias, melhorDia, ofensivaHab, outras, nomeMes, antMes, corPct, hm, DOW, irDia: () => r.irAba('semana') };
   },
   template: `
-  <div class="rp">
+  <div class="mp2">
     <div class="rp-nav"><button class="btn-mini" aria-label="Mês anterior" @click="mover(-1)">‹</button><b>{{ titulo }}</b><button class="btn-mini" aria-label="Próximo mês" :disabled="mes >= hoje.slice(0, 7)" @click="mover(1)">›</button></div>
-    <div class="rp-aneis"><Anel v-for="x in aneis" :key="x.n" :p="x.p" :cor="x.cor" :n="x.n"></Anel></div>
-    <div class="rp-nums">
-      <div><b style="color:#7FCB9B">{{ feitosMes }}</b><small>feitos</small></div>
-      <div><b style="color:#E8695C">{{ Math.max(0, previstos - feitosMes) }}</b><small>faltam</small></div>
-      <div><b>{{ restantes }}</b><small>dias restantes</small></div>
-    </div>
-    <section class="rp-caixa"><h3 class="rp-et"><span>PROGRESSO DIÁRIO</span><small>{{ linha.media != null ? 'média ' + linha.media + '%' : '' }}</small></h3>
-      <svg :viewBox="'0 0 ' + linha.W + ' ' + linha.H" class="rp-linha" role="img" :aria-label="'Progresso diário de ' + titulo.toLowerCase()">
-        <line v-for="y in linha.grade" :key="y" x1="8" :x2="linha.W - 8" :y1="y" :y2="y" stroke="rgba(236,230,220,.07)"/>
-        <path v-if="linha.area" :d="linha.area" fill="rgba(127,203,155,.18)"/><path v-if="linha.dd" :d="linha.dd" fill="none" stroke="#7FCB9B" stroke-width="2" stroke-linejoin="round"/>
-        <circle v-for="(p, i) in linha.pts" :key="i" :cx="p[0]" :cy="p[1]" r="2" fill="#7FCB9B"/>
-        <text v-for="t in linha.rotulos" :key="t.d" :x="t.x" :y="linha.H - 2" text-anchor="middle" font-size="8" fill="#9A9184">{{ t.d }}</text>
-      </svg>
+    <section class="mp2-hero">
+      <div class="mp2-nota" :style="{ '--p': atual.nota || 0, '--c': corPct(atual.nota) || '#3A3F3C' }"><b>{{ atual.nota == null ? '–' : atual.nota + '%' }}</b></div>
+      <div><h2>{{ rotulo }}</h2><span v-if="dif != null" class="mp2-dif" :class="dif >= 0 ? 'up' : 'down'">{{ dif >= 0 ? '▲ +' : '▼ ' }}{{ dif }} pts vs {{ nomeMes(antMes) }}</span>
+        <small>{{ atual.fechados }} dias fechados · {{ atual.firmes }} dias firmes (80%+){{ faltam ? ' · faltam ' + faltam + ' dias' : '' }}</small></div>
     </section>
-    <section class="rp-caixa"><h3 class="rp-et"><span>GRADE DO MÊS</span><small>arraste para o lado</small></h3>
-      <div v-if="dados.lista.length" class="rp-grade">
-        <div class="rp-nomes"><span v-for="h in dados.lista" :key="h.id"><i :style="{ background: h.cor }"></i>{{ h.a.nome }}</span><span class="rp-son" style="margin-top:6px">Sono (h)</span></div>
-        <div class="rp-rola"><div class="rp-tab" :style="{ '--n': dados.dias.length }">
-          <div class="rp-lin"><span v-for="s in semanas" :key="s.n" class="rp-sem" :style="{ gridColumn: 'span ' + s.span, color: s.cor, background: s.cor + '33' }">{{ s.n }}</span></div>
-          <div class="rp-lin"><span v-for="d in dados.dias" :key="d.d" class="rp-dia" :class="{ hoje: d.hoje }"><small>{{ d.dow }}</small>{{ d.d }}</span></div>
-          <div v-for="h in dados.lista" :key="h.id" class="rp-lin"><i v-for="d in dados.dias" :key="d.d" class="rp-c" :style="celula(h, d)"></i></div>
-          <div class="rp-lin rp-sep"><span v-for="d in dados.dias" :key="d.d" class="rp-c rp-sono" :style="{ color: sonoH[d.d] >= 7 ? '#8FC7E8' : '#E0A458' }">{{ sonoH[d.d] ? String(sonoH[d.d]).replace('.', ',') : '·' }}</span></div>
-        </div></div>
-      </div>
-      <p v-else class="dica">Nada para mostrar neste mês ainda.</p>
-      <p class="rp-leg"><span><i style="background:#CDE7A6"></i> feito (cor do hábito)</span><span><i style="background:#CDE7A6;opacity:.45"></i> em parte</span><span><i style="background:rgba(232,105,92,.4)"></i> não feito</span><span>sono em horas (Saúde)</span></p>
+
+    <template v-if="coach.length"><h3 class="mp2-et">O que fazer agora</h3>
+      <div v-for="x in coach" :key="x.t" class="mp2-coach" :style="{ '--c': x.cor }"><i>{{ x.ic }}</i><div><b>{{ x.t }}</b><span>{{ x.txt }}</span><button v-if="x.dia" class="mp2-lk" @click="irDia">ver no Dia ›</button></div></div></template>
+
+    <h3 class="mp2-et"><span>Calendário</span><small>{{ atual.nota != null ? 'média ' + atual.nota + '%' : '' }}</small></h3>
+    <section class="mp2-caixa">
+      <div class="mp2-cal"><span v-for="d in ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom']" :key="d" class="mp2-h">{{ d }}</span><span v-for="i in vazios" :key="'v' + i"></span>
+        <button v-for="x in atual.dias" :key="x.d" class="mp2-dia" :class="{ vazio: x.pct == null, hoje: x.hoje, sel: sel === x.d }" :style="x.pct != null ? { '--c': x.hoje ? '#3A3F3C' : corPct(x.pct) } : null" :disabled="x.pct == null" :aria-label="x.d + (x.pct != null ? ': ' + x.pct + '%' : '')" @click="sel = sel === x.d ? null : x.d">{{ x.d }}<small v-if="x.pct != null">{{ x.pct }}%</small></button></div>
+      <div class="mp2-leg">menos <i style="background:#E8695C"></i><i style="background:#F2A24A"></i><i style="background:#E0C35B"></i><i style="background:#8FD9A8"></i><i style="background:#3FD0A0"></i> mais</div>
+      <div v-if="detalhe" class="mp2-det"><b>{{ DOW[detalhe.dow] }}, {{ detalhe.d }} · {{ detalhe.pct }}%{{ detalhe.hoje ? ' (em andamento)' : '' }}</b>
+        <div class="mp2-l"><span>Feitas</span><b>{{ detalhe.f }} de {{ detalhe.t }}</b></div>
+        <div v-if="detalhe.falhas.length" class="mp2-l"><span>{{ detalhe.hoje ? 'Faltam' : 'Ficou para trás' }}</span><b>{{ detalhe.falhas.join(', ') }}</b></div>
+        <button class="mp2-lk" @click="abrirDia(detalhe.s)">abrir o dia ›</button></div>
+      <p v-else class="dica">Toque num dia para ver o que ficou para trás.</p>
     </section>
-    <section v-if="progresso.length" class="rp-caixa"><h3 class="rp-et"><span>PROGRESSO POR HÁBITO</span><small>feitos / previstos</small></h3><Barras :lista="progresso"></Barras></section>
-    <div class="rp-duas">
-      <section v-if="top.length" class="rp-caixa"><h3 class="rp-et"><span>TOP HÁBITOS</span></h3><Barras :lista="top" :larg="70"></Barras></section>
-      <section v-if="ofensivas.length" class="rp-caixa"><h3 class="rp-et"><span>OFENSIVA</span><small>dias</small></h3><Barras :lista="ofensivas" :larg="70"></Barras></section>
+
+    <h3 class="mp2-et">Ofensivas e recordes</h3>
+    <div class="mp2-rec">
+      <div class="fogo"><b>🔥 {{ seqDias.atual }}</b><small>dias seguidos com 75%+ (recorde: {{ seqDias.rec }})</small></div>
+      <div><b>{{ melhorDia ? melhorDia.pct + '%' : '–' }}</b><small>{{ melhorDia ? 'melhor dia · ' + String(melhorDia.d).padStart(2, '0') + '/' + mes.slice(5) : 'melhor dia' }}</small></div>
+      <div class="fogo"><b>🔥 {{ ofensivaHab ? ofensivaHab.atual : 0 }}</b><small>{{ ofensivaHab ? ofensivaHab.nome + ' sem falhar' : 'maior ofensiva de hábito' }}</small></div>
+      <div><b>{{ atual.firmes }}</b><small>dias firmes no mês{{ ant.fechados ? ' (' + nomeMes(antMes) + ': ' + ant.firmes + ')' : '' }}</small></div>
     </div>
+
+    <template v-if="habitos.length"><h3 class="mp2-et"><span>Hábitos vs {{ nomeMes(antMes) }}</span><small>mês · dif.</small></h3>
+    <section class="mp2-caixa">
+      <div v-for="h in habitos" :key="h.id" class="mp2-hab"><span>{{ h.a.nome }}</span><b>{{ h.pct }}%</b><em :class="h.dif == null ? '' : h.dif > 0 ? 'up' : h.dif < 0 ? 'down' : ''">{{ h.dif == null ? 'novo' : (h.dif > 0 ? '▲ ' : h.dif < 0 ? '▼ ' : '') + Math.abs(h.dif) }}</em><i class="mp2-bar"><i :style="{ width: h.pct + '%', background: corPct(h.pct) }"></i></i></div>
+    </section></template>
+
+    <h3 class="mp2-et">Outras áreas no mês</h3>
+    <section class="mp2-caixa">
+      <div class="mp2-area"><span class="ic">💼</span><span class="t"><b>Horas trabalhadas</b><small>{{ outras.mins ? 'média ' + hm(outras.media) + ' por dia trabalhado' + (outras.longos ? ' · ' + outras.longos + (outras.longos > 1 ? ' dias' : ' dia') + ' acima de 9 h' : '') : 'registradas pelos check-ins do Trabalho' }}</small></span><span class="v">{{ hm(outras.mins) }}<small v-if="outras.difMin != null" :class="outras.difMin >= 0 ? 'up' : 'down'">{{ outras.difMin >= 0 ? '▲ ' : '▼ ' }}{{ hm(Math.abs(outras.difMin)) }}</small></span></div>
+      <div class="mp2-area"><span class="ic">📵</span><span class="t"><b>Dias sem celular no trabalho</b><small>Lavinia</small></span><span class="v">{{ outras.celTrab }}/{{ outras.uteis }}</span></div>
+      <div class="mp2-area"><span class="ic">💞</span><span class="t"><b>Noites sem celular com ela</b><small>Lavinia</small></span><span class="v">{{ outras.noites }}/{{ outras.diasAteHoje }}</span></div>
+      <div class="mp2-area"><span class="ic">🧽</span><span class="t"><b>Tarefas extras da casa</b><small>Lavinia{{ outras.juntos ? ' · tempo juntos: ' + hm(outras.juntos) : '' }}</small></span><span class="v">{{ outras.tarefas }}</span></div>
+    </section>
   </div>`
 };
