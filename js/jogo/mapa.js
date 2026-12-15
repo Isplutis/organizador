@@ -22,7 +22,8 @@ export default {
     const postos = computed(() => LORES[regMapa.value].map((v, i) => ({ i, nome: NOMES_POSTOS[regMapa.value][i], x: v.x / 354 * 100, y: v.y / 620 * 100, st: i < atual.value ? 'feito' : i === atual.value ? 'atual' : 'bloq' })));
     const estrada = computed(() => 'M' + LORES[regMapa.value].map((v) => v.x + ' ' + v.y).join(' L'));
     const sel = ref(null);
-    watch(atual, (a) => { if (sel.value == null) sel.value = Math.min(a, 9); }, { immediate: true });
+    // o estado chega do banco de forma assíncrona: enquanto não chega, atual vale 0; a gaveta segue o posto atual até o usuário escolher outro
+    watch(atual, (a, b) => { if (sel.value == null || sel.value === Math.min(b ?? 0, 9)) sel.value = Math.min(a, 9); }, { immediate: true });
     const info = computed(() => {
       const i = sel.value ?? 0, p = postos.value[i], v = LORES[regMapa.value][i], aberto = p.st !== 'bloq';
       const extras = desafiosPosto(regMapa.value, i).map((s) => DESAFIO[s]?.nome).filter(Boolean);
