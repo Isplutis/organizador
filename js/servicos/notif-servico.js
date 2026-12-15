@@ -16,6 +16,7 @@ export const LEMBRETES = [
   { k: 'xadrez', n: 'Desafio diário de xadrez', s: 'todo dia · chess.com e Duolingo · some se já fez', h: '21:00' },
   { k: 'alemao', n: 'Alemão e Xadrez (22h15)', s: 'se a missão ainda estiver pendente', h: '22:00' },
   { k: 'encerrar', n: 'Encerrar o dia (Trabalho)', s: 'dias úteis · se ainda não planejou amanhã', h: '20:30' },
+  { k: 'checkin', n: 'Check-in do almoço (Trabalho)', s: 'dias úteis · o que você fez de manhã · some se já registrou', h: '13:05' }, // v2.26.0
   { k: 'chamados', n: 'Chamados pendentes', s: 'Chamados do Rádio de hoje ainda abertos', h: '19:00' },
   { k: 'ocos', n: 'Defender a torre', s: 'Ocos em Cerco e a defesa de hoje ainda aberta', h: '19:00' }, // v2.23.0
   { k: 'expedicao', n: 'Expedição da semana', s: 'sábado, se faltar alguma etapa', h: '10:00' },
@@ -97,9 +98,9 @@ const DIAUTIL = (d) => ![0, 6].includes(new Date(d + 'T12:00').getDay());
 export async function planejar(cfg) {
   cfg ||= await lerCfg();
   const hoje = hojeStr(), dias = [hoje, somaDias(hoje, 1)], agoraMs = Date.now(), I = cfg.itens, r = [];
-  const [viagens, desafios, telaHoje, planos, tarefasW, datas, marc] = await Promise.all([
+  const [viagens, desafios, telaHoje, planos, tarefasW, datas, marc, horasHoje] = await Promise.all([
     db.viagens.toArray(), db.eDesafio.toArray(), db.dTela.get(hoje), db.wPlanos.toArray(), db.wTarefas.count(),
-    db.meta.get('datasEspeciais'), db.marcacoes.where('data').equals(hoje).toArray()]);
+    db.meta.get('datasEspeciais'), db.marcacoes.where('data').equals(hoje).toArray(), db.wHoras.where('data').equals(hoje).toArray()]);
   const feitosDesafio = EH.diasDesafio(desafios), jogo = LS('notifJogo') || {};
   const emViagem = (d) => viagens.some((v) => !v.excluido && v.inicio <= d && d <= v.fim);
   const add = (k, d, titulo, corpo, url) => { if (!I[k]?.on || !I[k].h) return; const q = quando(d, I[k].h); if (q > agoraMs) r.push({ id: k + '|' + d, quando: q, titulo, corpo, url }); };
@@ -108,6 +109,7 @@ export async function planejar(cfg) {
     const eHoje = d === hoje;
     if (!feitosDesafio.has(d)) add('xadrez', d, 'Desafio diário de xadrez', 'chess.com e Duolingo: o desafio de hoje ainda está aberto.', 'xadrez');
     if (!eHoje || !marc.some((m) => DUO_IDS.includes(m.atividadeId) && m.valor === 'f')) add('alemao', d, 'Alemão e Xadrez', 'A missão das 22h15 ainda está pendente.', 'rotina');
+    if (DIAUTIL(d) && !(d === hoje && horasHoje.some((h) => !h.excluido && h.origem === 'checkin-manha'))) add('checkin', d, 'Check-in do almoço', 'O que você fez de manhã? 1 minuto no Trabalho.', 'trabalho');
     if (tarefasW && DIAUTIL(d) && !planoDe(planos, proximoDiaUtil(d))) add('encerrar', d, 'Encerrar o dia', 'Escolha as 3 missões de amanhã na Oficina antes de dormir.', 'trabalho');
     if (eHoje && jogo.data === hoje && jogo.radioPend > 0) add('chamados', d, 'Chamados no rádio', jogo.radioPend === 1 ? '1 Chamado de hoje ainda está aberto.' : jogo.radioPend + ' Chamados de hoje ainda estão abertos.', 'radio');
     if (eHoje && jogo.data === hoje && jogo.cerco && jogo.radioPend > 0) add('ocos', d, 'Os Ocos cercam a torre', 'Cumpra os Chamados de hoje e feche o dia firme para defender a torre.', 'refugio');

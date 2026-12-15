@@ -93,6 +93,8 @@ db.version(30).stores({ sDia: 'id, data' });
 db.version(31).stores({ diario: null, dOcorr: null, eNotas: null, eTarefas: null, eFoco: null, eMat: null, lItens: null, lDiario: null, lRevDia: null, lImersao: null, xAberturas: null, xTreinos: null }).upgrade((tx) => tx.table('meta').where('chave').anyOf('gramDe', 'xadrezPadroes', 'flashAtivCriada', 'aleMarcos', 'mig-eMat-1').delete());
 // v32 (v2.24.0): área Lavinia — tarefas extras da casa, tempo juntos e conversas/combinados (claros)
 db.version(32).stores({ lvReg: 'id, data, tipo' });
+// v33 (v2.26.0): agenda do Trabalho (blocos na grade de horário, estilo Teams)
+db.version(33).stores({ wAgenda: 'id, data' });
 // IMPORTANTE: fora a v31, novas versões só ACRESCENTAM tabelas/campos.
 }
 esquema(db); esquema(dbCru);
