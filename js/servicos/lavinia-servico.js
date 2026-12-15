@@ -34,8 +34,8 @@ export function perguntasDe(atividadeId, hora, data) {
     default: return null;
   }
 }
-// Remédio da Lua das 20:00 (lembrete da Lua, não é atividade da Rotina)
-export const perguntasDose = (hora) => (hora === '20:00' ? { titulo: 'Remédio da Lua (noite)', perguntas: ['Colocou o ômega 3?'] } : null);
+// Refeição da noite da Lua (lembrete da Lua, não é atividade da Rotina): o ômega 3 vai na comida
+export const perguntasLua = (item) => (item?.lua?.acao === 'refeicao' && (item.lua.hora || '') >= '17:00' ? { titulo: 'Refeição da Lua (noite)', perguntas: ['Colocou o ômega 3?'] } : null);
 
 // ---------- Gravação (tabela lvReg: tipo 'tarefa' | 'juntos' | 'conversa') ----------
 const hhmm = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
