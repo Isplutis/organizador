@@ -1,7 +1,7 @@
 // Converte os registros do app (via criarCalc da Rotina) em "dias do jogo".
 // Puro: não acessa o banco — recebe o calc já montado.
 import { ID_PASSEIO, LAZER } from './config.js';
-import { PRAZOS, prazoDe, areaDaMeta } from '../servicos/pessoal-servico.js';
+import { premioDe, areaDaMeta } from '../servicos/pessoal-servico.js';
 
 const somaDias = (s, n) => { const d = new Date(s + 'T12:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 
@@ -101,16 +101,11 @@ export function itensDoJogo({ radios = {}, chamados = [], registros = [], metas 
     (r[l.fim] ||= []).push({ id: 'hob|' + l.id, area: l.tipo === 'livro' ? 'foco' : l.comLavinia ? 'laco' : 'disciplina', feito: true, bonus: true, xp: L.xp, rec: L.rec, bau: !!L.bau });
     if (l.tipo === 'livro') (r[l.fim] ||= []).push({ id: 'hobl|' + l.id, area: 'laco', feito: true, bonus: true, xp: 0, rec: 15 }); // Fase 6: livro terminado também rende Laço
   }
-  // metas concluídas: Encomenda / Contrato / Juramento (XP pelo prazo + baú garantido)
+  // metas concluídas: XP pelo prazo + baú garantido; parte de meta dividida (mês/tri/semestre): XP menor e sem baú (v2.33.0)
   for (const m of metas) {
     if (m.excluido || !m.concluidaEm) continue;
-    const P = PRAZOS[prazoDe(m)];
-    (r[m.concluidaEm] ||= []).push({ id: 'meta|' + m.id, area: areaDaMeta(m), feito: true, bonus: true, xp: P.xp, rec: P.rec, bau: true });
-  }
-  for (const m of metas) { // marcos de 25/50/75% (Contratos e Juramentos): 10% do prêmio cada
-    if (m.excluido || !m.marcos) continue;
-    const P = PRAZOS[prazoDe(m)];
-    for (const [p, d] of Object.entries(m.marcos)) (r[d] ||= []).push({ id: 'metam|' + m.id + '|' + p, area: areaDaMeta(m), feito: true, bonus: true, xp: Math.round(P.xp * 0.1), rec: Math.round(P.rec * 0.1) });
+    const P = premioDe(m);
+    (r[m.concluidaEm] ||= []).push({ id: 'meta|' + m.id, area: areaDaMeta(m), feito: true, bonus: true, xp: P.xp, rec: P.rec, bau: !m.paiId });
   }
   return r;
 }

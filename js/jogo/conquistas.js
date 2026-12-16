@@ -69,7 +69,7 @@ export const CONQUISTAS = [
   ['chamar-os-seus', 'Laços', 'Chamar os seus', '20 Chamados de Laço', 'Do outro lado da serra, sempre alguém atende.', 200, 20, (x) => x.chamados.filter((r) => x.chamadoPorId[r.chamadoId]?.area === 'laco').length],
   ['peao-vale', 'Mente', 'Peão do Vale', 'rating 600 no Chess.com', 'Seu Tomás parou de rir dos seus lances.', 300, 600, (x) => x.rating],
   ['torre-farol', 'Mente', 'Torre do Farol', 'rating 700 no Chess.com', 'Agora é você quem prepara as armadilhas.', 600, 700, (x) => x.rating],
-  ['rei-serra', 'Mente', 'Rei da Serra', 'rating 800 no Chess.com', 'O Juramento do tabuleiro está cumprido.', 1000, 800, (x) => x.rating],
+  ['rei-serra', 'Mente', 'Rei da Serra', 'rating 800 no Chess.com', 'Mais um passo do Pacto do tabuleiro.', 1000, 800, (x) => x.rating],
   ['guardiao-lua', 'Laços', 'Guardião da Lua', 'um mês com remédios e preventivos da Lua sem atraso', 'Nenhuma dose esquecida, nenhuma vacina vencida. A Farejadora dorme tranquila.', 250, 1, (x) => x.mesesLua],
   ['mochila-batedor', 'Viagens', 'Mochila de batedor', 'mala pronta antes de partir', 'Tudo no lugar antes do amanhecer. Batedor bom não volta para buscar nada.', 150, 1, (x) => x.malas],
   ['primeira-fronteira', 'Viagens', 'Primeira fronteira', 'visitar um país novo', 'Do outro lado da serra, o mundo continuava.', 200, 1, (x) => x.paisesN],
@@ -117,9 +117,8 @@ export function avaliarConquistas(c) {
   // xp 0 aqui porque o XP delas já entra pelo dia (fontes.js); `premio` é o que a tela mostra.
   const deMetas = [];
   for (const m of c.metas) {
-    if (m.excluido) continue;
+    if (m.excluido || m.paiId) continue; // partes de meta dividida não viram troféu (só a meta do ano)
     const P = PRAZOS[prazoDe(m)], tipo = P.nome.slice(0, -1);
-    for (const [p, d] of Object.entries(m.marcos || {})) if (depois(d)) deMetas.push({ id: 'meta-' + m.id + '-' + p, metaId: m.id, cat: 'Metas', nome: m.nome + ' · ' + p + '%', crit: 'marco de ' + p + '% · ' + tipo, lore: P.lore, xp: 0, premio: '+' + Math.round(P.xp * 0.1) + ' XP', alvo: 1, v: 1, pct: 1, data: d });
     if (depois(m.concluidaEm)) deMetas.push({ id: 'meta-' + m.id, metaId: m.id, cat: 'Metas', nome: m.nome, crit: 'meta concluída · ' + tipo, lore: P.lore, xp: 0, premio: '+' + P.xp + ' XP, +' + P.rec + ' e baú', alvo: 1, v: 1, pct: 1, data: m.concluidaEm });
   }
   return [...CONQUISTAS.map((k) => { let v = 0; try { v = k.valor(x) || 0; } catch { v = 0; } return { ...k, v, pct: Math.min(1, v / k.alvo) }; }), ...deMetas];

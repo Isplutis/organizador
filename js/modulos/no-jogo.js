@@ -29,7 +29,7 @@ const T = {
     ['📻', '#6FB3C8', 'Trechos em alemão', 'Em 2 postos de cada região (diferentes em cada uma; o Mapa mostra quais): decifre 4 de 5 trechos para seguir viagem.'],
     ['✉️', '#F2A24A', 'Mensagem da Anna', 'No último posto de cada região: a mensagem inteira, só em alemão, sem pistas. Junto com o mapa do Seu Tomás, abre a próxima zona.'],
     ['🔥', '#E0A458', 'Ofensiva do Duolingo', 'Missão diária do Turno e troféus de constância ("Cem transmissões").'],
-    ['📈', '#F2A24A', 'Score do Duolingo', 'Atualizado aqui, conta sozinho no Juramento "Score 30" de Metas.']
+    ['📈', '#F2A24A', 'Score do Duolingo', 'Atualizado aqui, conta sozinho no Pacto "Score 30" de Metas.']
   ],
   xadrez: [
     ['♟', '#8FC27A', 'Mapas do Seu Tomás', '3 xeque-mates no último posto de cada região entregam o mapa da próxima zona.'],
@@ -37,7 +37,7 @@ const T = {
     ['🏆', '#F2A24A', 'Marcos de rating', '600, 700 e 800 no Chess.com: troféus "Peão do Vale", "Torre do Farol" e "Rei da Serra".']
   ],
   metas: [
-    ['📜', '#F2A24A', 'Meta concluída', `Baú garantido e XP pelo prazo: ${PRAZOS.curto.nome} +${PRAZOS.curto.xp}, ${PRAZOS.medio.nome} +${PRAZOS.medio.xp}, ${PRAZOS.longo.nome} +${PRAZOS.longo.xp}.`],
+    ['📜', '#F2A24A', 'Meta concluída', `Baú garantido e XP pelo prazo: ${PRAZOS.curto.nome} +${PRAZOS.curto.xp}, ${PRAZOS.medio.nome} +${PRAZOS.medio.xp}, ${PRAZOS.semestral.nome} +${PRAZOS.semestral.xp}, ${PRAZOS.longo.nome} +${PRAZOS.longo.xp}. Meta do ano dividida: cada mês +50, trimestre +150 e semestre +300 (sem baú).`],
     ['🖼', '#E2B6C4', 'Meu sonho', 'A meta escolhida como sonho aparece com a foto na Ficha.']
   ],
   hobbies: [
@@ -88,7 +88,7 @@ T.financas = [...T.financas, ['💳', '#E2B6C4', 'Fatura paga em dia', 'Fatura d
 T.viagens = [
   ['🗺', '#E0A458', 'País novo visitado', '+120 XP de Laço, +30 Laço e um baú no dia; o país vira um capítulo do Diário do Vale e conta para o troféu "Primeira fronteira".'],
   ['🎒', '#F2A24A', 'Mala pronta antes da partida', '+60 XP de Disciplina e o troféu "Mochila de batedor".'],
-  ['🔥', '#E2B6C4', 'Juramento da viagem', 'O orçamento vira uma meta em Metas ligada à caixinha: com 4 meses ou mais pela frente, é um Juramento (+3000 XP e baú ao cumprir).'],
+  ['🔥', '#E2B6C4', 'Juramento da viagem', 'O orçamento vira uma meta em Metas ligada à caixinha: com mais de 3 meses pela frente é um Juramento (+1800 XP e baú); com mais de 6, um Pacto (+3000).'],
   ['⏸', '#6FB3C8', 'Viagem pausa o jogo', 'Com "pausar" marcado, os dias de viagem não contam para a moral nem chamam a Névoa.']
 ];
 T.lua = [

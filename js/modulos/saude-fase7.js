@@ -134,7 +134,7 @@ export const SaudeCorpo = {
       <small>{{ imc ? 'IMC ' + num(imc) + ' (' + faixaImc(imc) + ')' : 'Informe a altura para ver o IMC.' }}{{ graf ? ' · ' + (graf.var <= 0 ? '' : '+') + num(graf.var) + ' kg em ' + graf.n + ' registros' : '' }} · <button class="fc-link" @click="abrirCfg">altura e metas</button></small>
       <button class="tj-btn" @click="abrirPeso">+ Registrar peso</button></section>
     <section class="f3-card"><div class="f3-cab"><span class="tj-et">MEDIDAS · TODO MÊS</span><button class="fc-link" @click="abrirMed">+ medir</button></div>
-      <p v-if="!medidas.length" class="dica">Meça uma vez por mês, no mesmo dia e horário. A cintura conta para o Juramento "Shape".</p>
+      <p v-if="!medidas.length" class="dica">Meça uma vez por mês, no mesmo dia e horário. A cintura conta para o Pacto "Shape".</p>
       <template v-else><div v-for="[k, n] in MEDIDAS" :key="k" v-show="medidas[0][k]" class="f3-linha"><span>{{ n }}{{ k === 'cintura' && cfg.metaCintura ? ' · meta ' + num(cfg.metaCintura) + ' cm' : '' }}</span><b>{{ num(medidas[0][k]) }} cm<small v-if="medidas[1] && medidas[1][k]"> ({{ medidas[0][k] - medidas[1][k] <= 0 ? '' : '+' }}{{ num(medidas[0][k] - medidas[1][k]) }})</small></b></div>
         <small>Última medição: {{ ddmm(medidas[0].data) }}</small></template></section>
     <section class="f3-card"><div class="f3-cab"><span class="tj-et">FOTOS DO PROGRESSO</span><label v-if="!bloqueado" class="fc-link sd-arq">+ foto do mês<input type="file" accept="image/*" @change="escolherFoto"></label></div>

@@ -110,7 +110,7 @@ export default {
       const cx = x.orcamento?.caixinhaId;
       const id = await P.salvarMeta(cx ? { nome: jur.nome, tipo: 'auto', fonte: 'caixinha', caixinhaId: cx, alvo: total, periodo: 'custom', inicio: hoje, fim } : { nome: jur.nome, tipo: 'manual', unidade: 'R$', alvo: total, periodo: 'custom', inicio: hoje, fim });
       await db.pMetas.update(id, { viagemId: x.id });
-      jur.aberto = false; avisar(P.prazoDe({ inicio: hoje, fim }) === 'longo' ? 'Juramento feito diante da fogueira 🔥' : 'Meta criada (vira Juramento quando faltam 4 meses ou mais; agora é ' + P.PRAZOS[P.prazoDe({ inicio: hoje, fim })].nome + ')');
+      jur.aberto = false; avisar('Meta criada: ' + P.PRAZOS[P.prazoDe({ inicio: hoje, fim })].nome.slice(0, -1) + ' 🔥');
     }
     // SOS
     const sos = reactive({ aberto: false });
@@ -271,7 +271,7 @@ export default {
       <div class="acoes"><span class="espaco"></span><button class="btn" @click="gasto.aberto=false">Cancelar</button><button class="btn primario" @click="salvarGasto">Salvar</button></div>
     </Modal>
     <Modal v-if="jur.aberto" titulo="Fazer um Juramento" @fechar="jur.aberto=false">
-      <p class="pequeno">Vira uma meta em Metas, com alvo de {{ fmtR(v.orcamento.total || 0, 0) }} até a véspera da partida{{ v.orcamento.caixinhaId ? ', contando sozinha pelo saldo da caixinha' : ' (sem caixinha: você atualiza o valor à mão)' }}. Com 4 meses ou mais pela frente, é um Juramento: +3000 XP e baú ao cumprir.</p>
+      <p class="pequeno">Vira uma meta em Metas, com alvo de {{ fmtR(v.orcamento.total || 0, 0) }} até a véspera da partida{{ v.orcamento.caixinhaId ? ', contando sozinha pelo saldo da caixinha' : ' (sem caixinha: você atualiza o valor à mão)' }}. Com mais de 3 meses pela frente é um Juramento (+1800 XP e baú); com mais de 6, um Pacto (+3000).</p>
       <label class="campo">Nome <input v-model="jur.nome" autofocus></label>
       <div class="acoes"><span class="espaco"></span><button class="btn" @click="jur.aberto=false">Cancelar</button><button class="btn primario" @click="criarJur">Jurar</button></div>
     </Modal>

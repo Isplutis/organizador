@@ -133,14 +133,15 @@ export default {
     // histórico: só os 2 pilares mais fracos, a não ser que peça os 6
     const todosPil = ref(false);
     const mapaVis = computed(() => { const M = historico.value.mapa; if (todosPil.value) return M; const num = (m) => (m.med === '–' ? 99 : parseFloat(m.med.replace(',', '.'))); return [...M].sort((a, b) => num(a) - num(b)).slice(0, 2); });
-    // marcos do sonho (Contratos e Juramentos)
+    // marcos do sonho: saíram na v2.33.0 (temMarcos = false)
     const sonhoMarcos = computed(() => { const m = sonho.value; if (!m || !temMarcos(m)) return []; return [...MARCOS, 100].map((p) => ({ p, ok: p === 100 ? m.estado === 'concluida' : !!m.marcos?.[p], v: fmtSonho({ ...m, atual: Math.round(m.alvo * p / 100) }).split(' de ')[0] })); });
     // Esta semana: as 2 metas mais atrasadas (com o passo da semana) + o troféu mais perto; escolhidos na segunda e guardados
     const semSalva = vivo(() => db.meta.get('fichaSemana'), 'carregando');
     const fmtP = (m, n) => (m.unidade === 'R$' ? 'R$ ' + fmtNum(Math.round(n)) : fmtNum(n) + (m.unidade ? ' ' + m.unidade : ''));
     function escolherSemana() {
       const atraso = (m) => ((m.esperado || 0) - (m.atual || 0)) / m.alvo;
-      const L = MV.lista.value.filter((m) => passoSemana(m)).sort((a, b) => (b.estado === 'atrasada') - (a.estado === 'atrasada') || atraso(b) - atraso(a) || a.fim.localeCompare(b.fim));
+      // v2.33.0: meta dividida entra pelo mês (não pelo ano, trimestre ou semestre)
+      const L = MV.lista.value.filter((m) => passoSemana(m) && !m.dividida && !(m.paiId && m.prazo !== 'curto')).sort((a, b) => (b.estado === 'atrasada') - (a.estado === 'atrasada') || atraso(b) - atraso(a) || a.fim.localeCompare(b.fim));
       return [...L.slice(0, 2).map((m) => ({ t: 'meta', id: m.id, base: m.atual || 0, passo: passoSemana(m) })), ...(proxima.value ? [{ t: 'trofeu', id: proxima.value.id }] : [])];
     }
     watch([() => MV.lista.value, conquistas, semSalva, jogo], () => {
@@ -158,7 +159,7 @@ export default {
     });
     const feitosSemana = computed(() => estaSemana.value.filter((x) => x.feito).length);
     const domTxt = fmtD(somaDias(seg, 6));
-    return { abaF, irAba, todosPil, mapaVis, sonhoMarcos, estaSemana, feitosSemana, domTxt, diasSem, melhorDia, avisos, histAba, irHist, historico, diasJornada, recorde, ultimas, vendo, cat, cats, lista, trofeu, picker, arte, fmtD, faltaTxt, nFeitas, proxima, conquistas, imgSonho, E, jogo, pilares, radar, maiorEvol, focar, score, difScore, faixa,  MORAL, tituloNivel, sonho, fmtSonho, ativas, trocando, escolher, virg };
+    return { PRAZOS, abaF, irAba, todosPil, mapaVis, sonhoMarcos, estaSemana, feitosSemana, domTxt, diasSem, melhorDia, avisos, histAba, irHist, historico, diasJornada, recorde, ultimas, vendo, cat, cats, lista, trofeu, picker, arte, fmtD, faltaTxt, nFeitas, proxima, conquistas, imgSonho, E, jogo, pilares, radar, maiorEvol, focar, score, difScore, faixa,  MORAL, tituloNivel, sonho, fmtSonho, ativas, trocando, escolher, virg };
   },
   template: `
   <section class="fc">
@@ -241,7 +242,7 @@ export default {
       <small class="fc-sem-nota">Escolhidos sozinhos toda segunda: as 2 metas mais atrasadas e o troféu mais perto.</small>
     </section>
     <section v-if="sonho" class="fc-sonho" :style="imgSonho ? { backgroundImage: 'linear-gradient(180deg, rgba(11, 13, 16, .05), rgba(11, 13, 16, .88)), url(' + imgSonho + ')' } : null">
-      <div class="fc-sonho-in"><span class="tj-et" style="color:#5BC0BE">MEU SONHO · {{ sonho.prazo === 'longo' ? 'JURAMENTO' : sonho.prazo === 'medio' ? 'CONTRATO' : 'ENCOMENDA' }}</span>
+      <div class="fc-sonho-in"><span class="tj-et" style="color:#5BC0BE">MEU SONHO · {{ PRAZOS[sonho.prazo].nome.slice(0, -1).toUpperCase() }}</span>
         <b class="fc-sonho-n">{{ sonho.nome }}</b>
         <div class="fc-sonho-bar"><span><i :style="{ width: Math.min(100, sonho.pct || 0) + '%' }"></i></span><b>{{ Math.round(sonho.pct || 0) }}%</b></div>
         <div v-if="sonhoMarcos.length" class="fc-marcos"><span v-for="x in sonhoMarcos" :key="x.p" :class="{ ok: x.ok }"><b>{{ x.ok ? '🏆 ' : '' }}{{ x.p }}%</b>{{ x.v }}</span></div>

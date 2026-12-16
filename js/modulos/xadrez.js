@@ -1,5 +1,5 @@
 // Xadrez ("Lances do Seu Tomás", v2.21.0): uma tela só. O desafio diário (chess.com e Duolingo),
-// o rating do Chess.com (Juramento 800 e troféus) e o mês em partidas, lidos sozinhos do Chess.com.
+// o rating do Chess.com (Pacto 1.000 e troféus) e o mês em partidas, lidos sozinhos do Chess.com.
 import { reactive, computed } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
 import { avisar, Modal } from '../ui.js';
@@ -42,7 +42,7 @@ export default {
     const cc = vivo(() => db.meta.get('chesscomCache'), null), cfg = vivo(() => I.lerCfg(), { chesscom: '' });
     const partidas = vivo(async () => (await db.xPartidas.toArray()).filter((p) => !p.excluido), []);
     const ratings = vivo(() => db.duoRating.filter((r) => !r.excluido).sortBy('data'), []);
-    // rating rápida do Chess.com (Juramento 800); sem cache, a última partida rápida
+    // rating rápida do Chess.com (Pacto 1.000); sem cache, a última partida rápida
     const rapidas = computed(() => partidas.value.filter((p) => p.meuRating && (p.ritmo || 'rapid') === 'rapid').sort((a, b) => a.data.localeCompare(b.data)));
     const ratingAtual = computed(() => (cc.value?.rapida ? +cc.value.rapida : rapidas.value.length ? +rapidas.value[rapidas.value.length - 1].meuRating : null));
     const pctMeta = computed(() => (ratingAtual.value ? Math.min(100, Math.round(ratingAtual.value / 800 * 100)) : 0));
@@ -80,7 +80,7 @@ export default {
       <div class="fz-big"><b>{{ ratingAtual || '—' }}</b><span><b>Rating no Chess.com</b><small>{{ cfg.chesscom ? 'rápida · ' + cfg.chesscom + (cc && cc.quando ? ' · lido em ' + fd(cc.quando.slice(0, 10)) : '') : 'informe seu usuário do Chess.com' }}</small></span></div>
       <span class="fz-bar"><i :style="{ width: pctMeta + '%' }"></i></span>
       <svg v-if="graf" viewBox="0 0 316 90" class="fz-graf" role="img" aria-label="Rating do Chess.com nas partidas rápidas"><polyline :points="graf" fill="none" stroke="#8FC27A" stroke-width="3"/></svg>
-      <small class="fz-mut">Juramento de 2027: rating 800 (sonho 1.000). Marcos 600, 700 e 800 viram troféus. · <button class="fz-link" :disabled="st.ocupado" @click="atualizar">{{ st.ocupado ? 'lendo…' : 'atualizar do Chess.com' }}</button></small>
+      <small class="fz-mut">Pacto de 2027: rating 1.000. Marcos 600, 700 e 800 viram troféus. · <button class="fz-link" :disabled="st.ocupado" @click="atualizar">{{ st.ocupado ? 'lendo…' : 'atualizar do Chess.com' }}</button></small>
     </section>
     <section class="fz-card">
       <span class="tj-et xad">MÊS EM PARTIDAS</span>

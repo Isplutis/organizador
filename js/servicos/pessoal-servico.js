@@ -26,11 +26,15 @@ export const FONTES = {
 export const PRAZOS = {
   curto: { nome: 'Encomendas', sub: 'curto prazo · até 1 mês', lore: 'Os postos vizinhos pedem coisas pelo rádio; quem entrega no prazo ganha confiança.', xp: 300, rec: 40 },
   medio: { nome: 'Contratos', sub: 'médio prazo · até 3 meses', lore: 'O Farol oferece contratos a quem prova que aguenta uma estação inteira.', xp: 1000, rec: 100 },
-  longo: { nome: 'Juramentos', sub: 'longo prazo · 4 meses ou mais', lore: 'Promessas feitas diante da fogueira, a você e ao grupo. Não se quebram; demoram.', xp: 3000, rec: 250 }
+  semestral: { nome: 'Juramentos', sub: 'semestre · até 6 meses', lore: 'Promessas feitas diante da fogueira, a você e ao grupo. Não se quebram; demoram.', xp: 1800, rec: 150 },
+  longo: { nome: 'Pactos', sub: 'ano · mais de 6 meses', lore: 'Acordos firmados com o posto inteiro. Quem cumpre o Pacto muda o destino do Vale.', xp: 3000, rec: 250 }
 };
-// v2.32.0: marcos de Contratos e Juramentos (25/50/75%) viram troféus e dão 10% do XP da meta
+// v2.33.0: partes de uma meta dividida (mês, trimestre, semestre) valem menos e não dão baú; o ano mantém o prêmio cheio
+export const PARTE = { curto: { xp: 50, rec: 5 }, medio: { xp: 150, rec: 15 }, semestral: { xp: 300, rec: 30 } };
+export const premioDe = (m) => (m.paiId ? PARTE[prazoDe(m)] : PRAZOS[prazoDe(m)]) || PRAZOS[prazoDe(m)];
+// v2.33.0: os marcos de 25/50/75% saíram (o trimestre e o semestre fazem esse papel)
 export const MARCOS = [25, 50, 75];
-export const temMarcos = (m) => prazoDe(m) !== 'curto';
+export const temMarcos = () => false;
 // passo da semana: o que falta dividido pelas semanas que restam (dias: no máximo 7 por semana)
 export function passoSemana(m) {
   if ((m.estado !== 'ritmo' && m.estado !== 'atrasada') || m.bloqueado || m.fonte === 'rotina' || !(m.alvo > 0)) return null;
@@ -38,7 +42,10 @@ export function passoSemana(m) {
   const n = m.unidade === 'dias' ? Math.min(7, Math.ceil(falta / sem)) : m.unidade === 'h' ? Math.ceil(falta / sem * 2) / 2 : Math.ceil(falta / sem);
   return n > 0 ? n : null;
 }
-export function prazoDe(m) { const d = difDias(m.fim, m.inicio) + 1; return d <= 35 ? 'curto' : d <= 100 ? 'medio' : 'longo'; }
+const PRAZO_PER = { mes: 'curto', trimestre: 'medio', semestre: 'semestral', ano: 'longo' };
+export function prazoDe(m) { if (PRAZO_PER[m.periodo]) return PRAZO_PER[m.periodo]; const d = difDias(m.fim, m.inicio) + 1; return d <= 35 ? 'curto' : d <= 100 ? 'medio' : d <= 200 ? 'semestral' : 'longo'; }
+// como a meta conta: 'chegar' a um valor (rating, score, manuais acumuladas) ou 'somar' no período (aulas, dias, horas)
+export const contaDe = (m) => (m.tipo === 'manual' || m.fonte === 'caixinha' || FONTES[m.fonte]?.atual ? 'chegar' : 'somar');
 export const areaDaMeta = (m) => (['estudo', 'pos', 'posDias', 'duo', 'leituras'].includes(m.fonte) ? 'foco' : m.fonte === 'caixinha' ? 'comercio' : 'disciplina');
 
 // período → [início, fim]
@@ -46,28 +53,106 @@ export function intervalo(periodo, ref = {}) {
   const ano = ref.ano || hojeStr().slice(0, 4);
   if (periodo === 'ano') return [`${ano}-01-01`, `${ano}-12-31`];
   if (periodo === 'trimestre') { const q = +ref.tri || Math.floor((+hojeStr().slice(5, 7) - 1) / 3) + 1, m1 = (q - 1) * 3 + 1, m3 = m1 + 2; return [`${ano}-${String(m1).padStart(2, '0')}-01`, `${ano}-${String(m3).padStart(2, '0')}-${new Date(+ano, m3, 0).getDate()}`]; }
+  if (periodo === 'semestre') { const s1 = +ref.sem === 1 || (!ref.sem && +hojeStr().slice(5, 7) <= 6); return s1 ? [`${ano}-01-01`, `${ano}-06-30`] : [`${ano}-07-01`, `${ano}-12-31`]; }
   if (periodo === 'mes') { const m = ref.mes || hojeStr().slice(0, 7); const [a, mm] = m.split('-').map(Number); const ult = new Date(a, mm, 0).getDate(); return [`${m}-01`, `${m}-${ult}`]; }
   return [ref.inicio || hojeStr(), ref.fim || somaDias(hojeStr(), 90)];
+}
+
+// ---------- v2.33.0: meta do ano dividida em 12 meses, 4 trimestres e 2 semestres ----------
+// plano = 12 valores do mês. 'chegar': valor a ter no fim do mês. 'somar': quantidade do mês.
+const MESES = Array.from({ length: 12 }, (_, i) => i);
+const redondo = (x, dec) => Math.round(x * 10 ** dec) / 10 ** dec;
+export function dividirPlano(conta, de, alvo, dec = 0, desde = 0, plano = []) {
+  const p = plano.slice(0, desde), n = 12 - desde;
+  if (conta === 'chegar') { const ini = desde ? p[desde - 1] : de; for (let k = 1; k <= n; k++) p.push(redondo(ini + (alvo - ini) * k / n, dec)); p[11] = alvo; return p; }
+  const falta = alvo - p.reduce((a, x) => a + x, 0);
+  for (let k = 1; k <= n; k++) p.push(redondo(falta * k / n, dec) - redondo(falta * (k - 1) / n, dec));
+  return p.map((x) => redondo(x, dec));
+}
+// muda um mês e reajusta os seguintes para fechar o ano
+export const reajustarPlano = (conta, de, alvo, plano, i, valor, dec = 0) => dividirPlano(conta, de, alvo, dec, i + 1, [...plano.slice(0, i), valor]);
+// trimestre (q = 0..3) e semestre (s = 0..1) a partir dos meses
+export const somaPlano = (conta, plano, a, b) => (conta === 'chegar' ? plano[b] : redondo(plano.slice(a, b + 1).reduce((x, y) => x + y, 0), 2));
+export const planoTri = (conta, plano, q) => somaPlano(conta, plano, q * 3, q * 3 + 2);
+export const planoSem = (conta, plano, s) => somaPlano(conta, plano, s * 6, s * 6 + 5);
+
+async function gravarFilha(id, base) {
+  const ex = await db.pMetas.get(id);
+  if (ex) await db.pMetas.update(id, { ...base, excluido: false }); // mantém concluidaEm e criadoEm
+  else await db.pMetas.add({ id, progresso: 0, criadoEm: agora(), ...base, excluido: false });
+}
+async function sincronizarFilhas(pai) {
+  const filhas = await db.pMetas.filter((x) => x.paiId === pai.id && !x.excluido).toArray();
+  const ids = new Set();
+  if (pai.dividida && pai.periodo === 'ano' && pai.plano?.length === 12) {
+    const conta = contaDe(pai), ano = pai.inicio.slice(0, 4), pl = pai.plano, de = pai.de ?? 0;
+    const comum = { nome: pai.nome, tipo: pai.tipo, fonte: pai.fonte, caixinhaId: pai.caixinhaId, ref: pai.ref, filtroTipo: pai.filtroTipo, unidade: pai.unidade, paiId: pai.id, atualizadoEm: agora() };
+    const partes = [
+      ...MESES.map((i) => ({ suf: 'm' + String(i + 1).padStart(2, '0'), periodo: 'mes', r: { mes: `${ano}-${String(i + 1).padStart(2, '0')}` }, alvo: pl[i], de: i ? pl[i - 1] : de })),
+      ...[0, 1, 2, 3].map((q) => ({ suf: 't' + (q + 1), periodo: 'trimestre', r: { ano, tri: q + 1 }, alvo: planoTri(conta, pl, q), de: q ? pl[q * 3 - 1] : de })),
+      ...[0, 1].map((s) => ({ suf: 's' + (s + 1), periodo: 'semestre', r: { ano, sem: s + 1 }, alvo: planoSem(conta, pl, s), de: s ? pl[5] : de }))];
+    for (const x of partes) {
+      const [inicio, fim] = intervalo(x.periodo, x.r), id = pai.id + '-' + x.suf; ids.add(id);
+      await gravarFilha(id, { ...comum, periodo: x.periodo, inicio, fim, alvo: x.alvo, de: conta === 'chegar' ? x.de : null });
+    }
+  }
+  if (pai.repete && pai.periodo === 'mes') { // repetir todo mês até dezembro: uma meta solta por mês
+    const [a, mm] = pai.inicio.slice(0, 7).split('-').map(Number);
+    for (let m = mm + 1; m <= 12; m++) {
+      const mes = `${a}-${String(m).padStart(2, '0')}`, [inicio, fim] = intervalo('mes', { mes }), id = pai.id + '-r' + String(m).padStart(2, '0'); ids.add(id);
+      await gravarFilha(id, { nome: pai.nome, tipo: pai.tipo, fonte: pai.fonte, caixinhaId: pai.caixinhaId, ref: pai.ref, filtroTipo: pai.filtroTipo, unidade: pai.unidade, alvo: pai.alvo, periodo: 'mes', inicio, fim, grupoId: pai.id, atualizadoEm: agora() });
+    }
+  }
+  const velhas = [...filhas, ...(await db.pMetas.filter((x) => x.grupoId === pai.id && !x.excluido).toArray())].filter((x) => !ids.has(x.id));
+  for (const x of velhas) await db.pMetas.update(x.id, { excluido: true, atualizadoEm: agora() });
 }
 
 export async function salvarMeta(m) {
   const [inicio, fim] = intervalo(m.periodo, m);
   const base = { nome: m.nome.trim(), tipo: m.tipo, fonte: m.tipo === 'auto' ? m.fonte : null, caixinhaId: m.fonte === 'caixinha' ? m.caixinhaId : null, ref: FONTES[m.fonte]?.ref && m.tipo === 'auto' ? (m.ref || '').trim() : '', filtroTipo: m.fonte === 'leituras' ? (m.filtroTipo || '') : '',
-    alvo: m.alvo, unidade: m.tipo === 'auto' ? FONTES[m.fonte].unidade : (m.unidade || '').trim(), periodo: m.periodo, inicio, fim, atualizadoEm: agora(), excluido: false };
-  if (m.id) { await db.pMetas.update(m.id, base); return m.id; }
-  const id = uid(); await db.pMetas.add({ id, progresso: 0, criadoEm: agora(), ...base }); return id;
+    alvo: m.alvo, unidade: m.tipo === 'auto' ? FONTES[m.fonte].unidade : (m.unidade || '').trim(), periodo: m.periodo, inicio, fim, atualizadoEm: agora(), excluido: false,
+    dividida: m.periodo === 'ano' && !!m.dividida, plano: m.periodo === 'ano' && m.dividida ? m.plano : null, de: m.periodo === 'ano' && m.dividida && m.de != null ? m.de : null, repete: m.periodo === 'mes' && !!m.repete };
+  const id = m.id || uid();
+  // meta manual nova que chega a um valor parte do ponto de partida (ex.: rating 550)
+  if (m.id) await db.pMetas.update(id, base); else await db.pMetas.add({ id, progresso: base.tipo === 'manual' && base.de != null ? base.de : 0, criadoEm: agora(), ...base });
+  await sincronizarFilhas({ id, ...base });
+  return id;
 }
 export const progressoManual = (id, valor) => db.pMetas.update(id, { progresso: Math.max(0, valor), atualizadoEm: agora() });
-export const excluirMeta = (id) => db.pMetas.update(id, { excluido: true, atualizadoEm: agora() });
+export async function excluirMeta(id) {
+  const ids = [id, ...(await db.pMetas.filter((x) => (x.paiId === id || x.grupoId === id) && !x.excluido).toArray()).map((x) => x.id)];
+  for (const i of ids) await db.pMetas.update(i, { excluido: true, atualizadoEm: agora() });
+}
 
 // ctx: { sessoes, leituras, aguaDia(s)->bool, duoDias:Set, rotinaDia(s)->{f,t}|null, caixinhas:{id:{saldo,nome}}|null, hoje,
 //        posAulas:[datas], posDias:Set, atividadeDias(texto)->Set, chamadoDatas(texto)->[datas] }
 export function calcularMetas(metas, ctx) {
   const hoje = ctx.hoje || hojeStr();
+  const L = calcularMetas1(metas, ctx, hoje);
+  // v2.33.0: meta dividida que soma: o que faltou nos meses que já acabaram é repartido entre os meses que ainda não começaram
+  const mud = {};
+  for (const pai of L.filter((m) => m.dividida && m.plano && contaDe(m) === 'somar')) {
+    const meses = L.filter((x) => x.paiId === pai.id && x.periodo === 'mes').sort((a, b) => a.inicio.localeCompare(b.inicio));
+    const fut = meses.filter((x) => x.inicio > hoje), base = fut.reduce((a, x) => a + pai.plano[+x.inicio.slice(5, 7) - 1], 0);
+    if (!fut.length || !(base > 0)) continue;
+    const resto = pai.alvo - meses.filter((x) => x.fim < hoje).reduce((a, x) => a + x.atual, 0) - meses.filter((x) => x.inicio <= hoje && x.fim >= hoje).reduce((a, x) => a + x.alvo, 0);
+    const dec = pai.unidade === 'h' ? 1 : 0;
+    let acc = 0, prev = 0; // arredonda pelo acumulado: a soma fecha exata no alvo
+    for (const x of fut) { acc += pai.plano[+x.inicio.slice(5, 7) - 1]; const c = Math.round(Math.max(0, resto) * acc / base * 10 ** dec) / 10 ** dec; mud[x.id] = Math.round((c - prev) * 10 ** dec) / 10 ** dec; prev = c; }
+    const alvoDe = (x) => mud[x.id] ?? x.alvo;
+    for (const g of L.filter((x) => x.paiId === pai.id && x.periodo !== 'mes')) mud[g.id] = meses.filter((x) => x.inicio >= g.inicio && x.fim <= g.fim).reduce((a, x) => a + alvoDe(x), 0);
+  }
+  if (!Object.keys(mud).length) return L;
+  return calcularMetas1(metas.map((m) => (m.id in mud ? { ...m, alvo: mud[m.id] } : m)), ctx, hoje);
+}
+function calcularMetas1(metas, ctx, hoje) {
+  const porId = Object.fromEntries(metas.map((m) => [m.id, m]));
   return metas.filter((m) => !m.excluido).map((m) => {
     const fimC = m.fim < hoje ? m.fim : hoje;
     let atual = m.progresso || 0, bloqueado = false, semDados = false;
-    if (m.tipo === 'auto') {
+    const pai = m.paiId && porId[m.paiId];
+    if (pai && pai.tipo === 'manual') atual = pai.progresso || 0; // parte de meta manual: lê o total do ano
+    else if (m.tipo === 'auto') {
       if (m.fonte === 'estudo') atual = ctx.sessoes.filter((s) => !s.excluido && s.data >= m.inicio && s.data <= m.fim).reduce((a, s) => a + s.minutos, 0) / 60;
       else if (m.fonte === 'leituras') atual = ctx.leituras.filter((l) => !l.excluido && l.status === 'concluido' && (l.fim || '') >= m.inicio && (l.fim || '') <= m.fim && (!m.filtroTipo || l.tipo === m.filtroTipo)).length;
       else if (m.fonte === 'agua' || m.fonte === 'duo' || m.fonte === 'rotina') {
@@ -89,15 +174,16 @@ export function calcularMetas(metas, ctx) {
       else if (m.fonte === 'deUnidades') atual = (ctx.deUnidades || []).filter((d) => d >= m.inicio && d <= m.fim).length;
       else if (m.fonte === 'caixinha') { if (!ctx.caixinhas) bloqueado = true; else atual = ctx.caixinhas[m.caixinhaId]?.saldo || 0; }
     }
-    const pct = m.alvo > 0 ? Math.min(100, Math.round(atual / m.alvo * 100)) : 0;
+    const de = m.de ?? null, faixa = m.alvo - (de || 0); // 'de': ponto de partida (metas que chegam a um valor)
+    const pct = faixa > 0 ? Math.max(0, Math.min(100, Math.round((atual - (de || 0)) / faixa * 100))) : m.alvo > 0 ? Math.min(100, Math.round(atual / m.alvo * 100)) : 0;
     // meta manual começa do zero ao ser criada: o ritmo conta a partir da criação
     const ini = m.tipo === 'manual' && m.criadoEm && m.criadoEm.slice(0, 10) > m.inicio ? m.criadoEm.slice(0, 10) : m.inicio;
     const total = Math.max(1, difDias(m.fim, ini) + 1), passados = Math.min(total, Math.max(0, difDias(fimC, ini) + 1));
-    const esperado = m.fonte === 'rotina' || FONTES[m.fonte]?.atual ? m.alvo : m.alvo * passados / total;
+    const esperado = de != null ? de + faixa * passados / total : m.fonte === 'rotina' || FONTES[m.fonte]?.atual ? m.alvo : m.alvo * passados / total;
     const concluida = atual >= m.alvo;
-    const estado = concluida ? 'concluida' : semDados && m.fim >= hoje ? 'aguardando' : m.fim < hoje ? 'encerrada' : hoje < m.inicio ? 'futura' : m.fonte === 'rotina' || FONTES[m.fonte]?.atual ? (atual >= m.alvo ? 'ritmo' : 'atrasada') : atual >= esperado * 0.97 ? 'ritmo' : 'atrasada';
+    const estado = concluida ? 'concluida' : semDados && m.fim >= hoje ? 'aguardando' : m.fim < hoje ? 'encerrada' : hoje < m.inicio ? 'futura' : de == null && (m.fonte === 'rotina' || FONTES[m.fonte]?.atual) ? (atual >= m.alvo ? 'ritmo' : 'atrasada') : atual >= esperado * 0.97 ? 'ritmo' : 'atrasada';
     const restamDias = Math.max(0, difDias(m.fim, hoje));
-    return { ...m, prazo: prazoDe(m), atual, pct, esperado, estado, bloqueado, restamDias, ini, passadosPct: Math.round(passados / total * 100), espPct: m.alvo > 0 ? Math.min(100, Math.round(esperado / m.alvo * 100)) : 0 };
+    return { ...m, prazo: prazoDe(m), atual, pct, esperado, estado, bloqueado, restamDias, ini, passadosPct: Math.round(passados / total * 100), espPct: faixa > 0 ? Math.max(0, Math.min(100, Math.round((esperado - (de || 0)) / faixa * 100))) : 0 };
   });
 }
 
@@ -153,7 +239,7 @@ const M27 = [
   ['jur-ds', 'Concluir o curso de Data Science + projeto com meus dados', 'manual', null, '%', 100, 'ano', { ano: '2027' }],
   ['jur-trafego', 'Concluir o curso de Tráfego Pago', 'manual', null, '%', 100, 'ano', { ano: '2027' }],
   ['jur-alemao', 'Alemão: Duolingo Score 30 (início do A2)', 'manual', null, 'score', 30, 'ano', { ano: '2027' }, 2],
-  ['jur-xadrez', 'Xadrez: rating 800 no Chess.com (sonho: 1000)', 'auto', 'ccRating', 'rapida', 800, 'ano', { ano: '2027' }, 400],
+  ['jur-xadrez', 'Xadrez: rating 1000 no Chess.com', 'auto', 'ccRating', 'rapida', 1000, 'ano', { ano: '2027' }, 400],
   ['jur-duo', 'Duolingo: 365 dias no ano', 'auto', 'duo', '', 365, 'ano', { ano: '2027' }],
   ['jur-chile', 'Lua de mel no Chile: R$ 20.000 até setembro', 'manual', null, 'R$', 20000, 'livre', { inicio: '2027-01-01', fim: '2027-09-01' }],
   ['jur-reserva', 'Reserva de emergência + primeiro investimento', 'manual', null, 'etapas', 2, 'ano', { ano: '2027' }],

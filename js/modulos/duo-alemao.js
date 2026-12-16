@@ -1,5 +1,5 @@
 // Alemão ("Frequência estrangeira", v2.21.0): uma tela só. O Duolingo faz o curso; aqui ficam a lição do dia,
-// o Score (Juramento "Score 30"), a unidade atual (metas de unidades) e o mês em quadradinhos.
+// o Score (Pacto "Score 30"), a unidade atual (metas de unidades) e o mês em quadradinhos.
 import { ref, reactive, computed } from '../../lib/vue.esm-browser.prod.js';
 import { avisar, Modal } from '../ui.js';
 import { db, vivo } from '../db.js';
@@ -70,7 +70,7 @@ export default {
       <div class="fz-l"><span>Score atual</span><b>{{ sc ? String(sc.valor).replace('.', ',') + ' · ' + fd(sc.data) : '—' }}</b></div>
       <div v-if="plano" class="fz-l"><span>Precisa por mês (até out/27)</span><b>+{{ String(plano.precisa).replace('.', ',') }}</b></div>
       <div v-if="plano && plano.ritmo != null" class="fz-l"><span>Seu ritmo (90 dias)</span><b :class="plano.noRitmo ? 'fz-ok' : 'fz-al'">{{ plano.ritmo >= 0 ? '+' : '' }}{{ String(plano.ritmo).replace('.', ',') }}/mês</b></div>
-      <small class="fz-mut">O Juramento "Score 30" em Metas conta sozinho por aqui.</small>
+      <small class="fz-mut">O Pacto "Score 30" em Metas conta sozinho por aqui.</small>
     </section>
     <div class="caixa pilha calm">
       <div class="entre"><button class="btn-icone" aria-label="Mês anterior" @click="mover(-1)">‹</button><b>{{ cal.titulo }}</b><button class="btn-icone" aria-label="Próximo mês" :disabled="cal.atual" @click="mover(1)">›</button></div>
