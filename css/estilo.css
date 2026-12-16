@@ -680,9 +680,9 @@ main.tela-rotina > section { padding-bottom: 84px; }
 .cur-sit.ok { background: #221A38; color: #A78BFA; } .cur-sit.neutro { background: #24272A; color: var(--suave); } .cur-sit.pouco { background: #2E2614; color: #F2C45A; } .cur-sit.atras { background: #2E1A1C; color: #FF9C9C; }
 .cur-vazio { align-items: center; text-align: center; padding: 26px 18px; border-color: #3B2E66; } .cur-vazio-ico { font-size: 34px; } .cur-vazio p { margin: 0; max-width: 420px; }
 /* Desenvolvimento › Metas (v0.27) */
-.metas { --acento: #A78BFA; --acento-texto: #1A1033; padding-bottom: 80px; }
-.metas .fab { background: #A78BFA; color: #1A1033; border-radius: 50%; }
-.metas .seg-visao button.ativo { background: #A78BFA; color: #1A1033; }
+.metas { --acento: #F2A24A; --acento-texto: #14100A; padding-bottom: 80px; }
+.metas .fab { background: #F2A24A; color: #14100A; border-radius: 50%; }
+.metas .seg-visao button.ativo { background: #F2A24A; color: #14100A; }
 .met-grade { display: flex; flex-direction: column; gap: 10px; }
 @media (min-width: 900px) { .met-grade { display: grid; grid-template-columns: 1fr 1fr; align-items: start; } }
 .met-card { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 16px; background: #1A1724; border: 1px solid #3B2E66; cursor: pointer; }
@@ -690,9 +690,9 @@ main.tela-rotina > section { padding-bottom: 84px; }
 .met-topo { display: flex; align-items: center; gap: 12px; } .met-topo b { font-size: 15px; }
 .met-anel b { font-size: 18px !important; }
 .met-est { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 99px; }
-.met-est.ritmo, .met-est.concluida { background: #221A38; color: #A78BFA; } .met-est.atrasada { background: #2E2614; color: #F2C45A; } .met-est.aguardando, .met-est.futura, .met-est.encerrada { background: #24272A; color: var(--suave); }
+.met-est.ritmo { background: rgba(143, 194, 122, .18); color: #B9E3A6; } .met-est.concluida { background: rgba(242, 162, 74, .2); color: #FFD9A8; } .met-est.atrasada { background: #2E2614; color: #F2C45A; } .met-est.aguardando, .met-est.futura, .met-est.encerrada { background: #24272A; color: var(--suave); }
 .met-barra { position: relative; display: block; height: 10px; border-radius: 99px; background: #262233; }
-.met-barra i { display: block; height: 100%; border-radius: 99px; background: #A78BFA; }
+.met-barra i { display: block; height: 100%; border-radius: 99px; background: #F2A24A; }
 .met-barra em { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1px; border-radius: 2px; background: #F1ECFF; }
 /* Desenvolvimento › Hobbies (v0.28) */
 .hobbies { --acento: #A78BFA; --acento-texto: #1A1033; padding-bottom: 80px; }
