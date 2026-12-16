@@ -1,5 +1,5 @@
 // DEPOIS DA QUEDA — leitura/gravação do jogo e estado ao vivo para as telas.
-import { computed, watch } from '../../lib/vue.esm-browser.prod.js';
+import { computed, watch, shallowRef } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo, uid, agora } from '../db.js';
 import { criarCalc, hojeStr, lerCfgAgua } from '../servicos/rotina-servico.js';
 import * as DS from '../servicos/dia-servico.js';
@@ -55,6 +55,8 @@ export function custoConserto(E, k) {
 
 // Estado ao vivo. Recalcula quando qualquer registro muda.
 // calcExterno: o computed criarCalc que a tela já tem (evita carregar tudo de novo)
+// v2.35.0: último estado do jogo calculado em qualquer tela aberta (Refúgio, Ficha…); as metas do jogo leem daqui
+export const jogoAtual = shallowRef(null);
 export function jogoVivo(calcExterno = null) {
   const hoje = hojeStr();
   const jogo = vivo(() => lerJogo(), null);
@@ -146,6 +148,7 @@ export function jogoVivo(calcExterno = null) {
     const bonus = conquistas.value.filter((k) => k.feita).reduce((a, k) => a + k.xp, 0);
     return { ...E, xpConquistas: bonus, xp: E.xp + bonus, nivel: nivel(E.xp + bonus) };
   });
+  watch([estado, conquistas], ([e, c]) => { if (e) jogoAtual.value = { E: e, trofeus: c.filter((k) => k.feita).length }; }, { immediate: true });
   // a semana no Vale (Rádio): evento, expedição, desafio do pilar fraco e as 3 prioridades de hoje
   const semana = computed(() => {
     if (!base.value || !ultimoCtx) return null;

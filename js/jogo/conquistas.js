@@ -2,7 +2,7 @@
 // Quando um troféu é alcançado, a data fica gravada (meta 'jConquistas', por jornada): ele não some se uma sequência quebrar depois.
 // Recompensa: o XP do troféu entra no nível do sobrevivente.
 
-import { PRAZOS, prazoDe } from '../servicos/pessoal-servico.js';
+import { PRAZOS, prazoDe, ehJogo } from '../servicos/pessoal-servico.js';
 
 export const CATS_CONQ = ['Metas', 'Constância', 'Jornada', 'Rádio', 'Mente', 'Corpo', 'Laços', 'Viagens', 'Finanças'];
 const somaDia = (s, n) => { const d = new Date(s + 'T12:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
@@ -119,7 +119,7 @@ export function avaliarConquistas(c) {
   for (const m of c.metas) {
     if (m.excluido || m.paiId) continue; // partes de meta dividida não viram troféu (só a meta do ano)
     const P = PRAZOS[prazoDe(m)], tipo = P.nome.slice(0, -1);
-    if (depois(m.concluidaEm)) deMetas.push({ id: 'meta-' + m.id, metaId: m.id, cat: 'Metas', nome: m.nome, crit: 'meta concluída · ' + tipo, lore: P.lore, xp: 0, premio: '+' + P.xp + ' XP, +' + P.rec + ' e baú', alvo: 1, v: 1, pct: 1, data: m.concluidaEm });
+    if (depois(m.concluidaEm)) deMetas.push({ id: 'meta-' + m.id, metaId: m.id, cat: 'Metas', nome: m.nome, crit: 'meta concluída · ' + tipo, lore: P.lore, xp: 0, premio: ehJogo(m) ? 'baú' : '+' + P.xp + ' XP, +' + P.rec + ' e baú', alvo: 1, v: 1, pct: 1, data: m.concluidaEm });
   }
   return [...CONQUISTAS.map((k) => { let v = 0; try { v = k.valor(x) || 0; } catch { v = 0; } return { ...k, v, pct: Math.min(1, v / k.alvo) }; }), ...deMetas];
 }

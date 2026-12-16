@@ -179,7 +179,7 @@ export default {
     </template>
     <template v-else>
     <header v-if="!jogo || jogo.inicio" class="fc2-topo"><span>DIA {{ diasJornada }}<template v-if="E"> · {{ E.postoInfo.regiaoNome.toUpperCase() }}, POSTO {{ E.postoInfo.idx + 1 }}</template></span></header>
-    <div class="ap-abas" role="tablist"><button role="tab" :class="{ on: abaF === 'sem' }" :aria-selected="abaF === 'sem'" @click="irAba('sem')">Semana</button><button role="tab" :class="{ on: abaF === 'jur' }" :aria-selected="abaF === 'jur'" @click="irAba('jur')">Juramentos</button></div>
+    <div class="ap-abas" role="tablist"><button role="tab" :class="{ on: abaF === 'sem' }" :aria-selected="abaF === 'sem'" @click="irAba('sem')">Semana</button><button role="tab" :class="{ on: abaF === 'jur' }" :aria-selected="abaF === 'jur'" @click="irAba('jur')">Juramentos</button><button role="tab" :class="{ on: abaF === 'jogo' }" :aria-selected="abaF === 'jogo'" @click="irAba('jogo')">Jogo</button></div>
     <template v-if="abaF === 'sem'">
     <p v-if="jogo && !jogo.inicio" class="vazio">A ficha começa a contar quando a jornada começa (toque em Refúgio › Começar a jornada).</p>
     <template v-else>
@@ -234,6 +234,7 @@ export default {
     </section>
     </template>
     </template>
+    <div v-else-if="abaF === 'jogo'" class="fc-metas"><Metas escopo="jogo"></Metas></div>
     <template v-else>
     <section class="fc2-cx fc-semana">
       <div class="fc-sem-topo"><span class="tj-et">ESTA SEMANA · ATÉ DOMINGO {{ domTxt }}</span><small>{{ feitosSemana }} de {{ estaSemana.length }}</small></div>

@@ -1,6 +1,7 @@
 // Metas pessoais (automáticas ou manuais) e Leituras / lista pessoal (livros, filmes, séries, cursos, lugares…).
 import { db, uid, agora } from '../db.js';
 import { hojeStr, somaDias, difDias } from './rotina-servico.js';
+import { MORAL, OCOS } from '../jogo/config.js';
 
 export const TIPOS_LEIT = { livro: 'Livro', filme: 'Filme', serie: 'Série', curso: 'Curso', lugar: 'Lugar', outro: 'Outro' };
 export const STATUS_LEIT = { quero: 'Quero', andamento: 'Em andamento', concluido: 'Concluído', abandonado: 'Abandonado' };
@@ -19,8 +20,20 @@ export const FONTES = {
   duoScore: { nome: 'Score do Duolingo (atual)', unidade: 'score', atual: true },
   ccPartidas: { nome: 'Partidas jogadas no Chess.com', unidade: 'partidas' },
   ccVitorias: { nome: 'Vitórias no Chess.com', unidade: 'vitórias' },
-  deUnidades: { nome: 'Unidades de alemão concluídas (aba Alemão)', unidade: 'unidades' }
+  deUnidades: { nome: 'Unidades de alemão concluídas (aba Alemão)', unidade: 'unidades' },
+  // v2.35.0: metas do jogo (aba Jogo da Ficha). Valem baú e troféu, sem XP nem recursos (não alimentam o próprio jogo)
+  jPosto: { nome: 'Posto da jornada (0 a 100)', unidade: 'postos', atual: true, jogo: true },
+  jPostos: { nome: 'Postos conquistados no período', unidade: 'postos', jogo: true },
+  jNivel: { nome: 'Nível do sobrevivente', unidade: '', atual: true, jogo: true },
+  jFirmes: { nome: 'Dias firmes (moral 70 ou mais)', unidade: 'dias', jogo: true },
+  jChamados: { nome: 'Chamados do rádio cumpridos', unidade: 'Chamados', jogo: true },
+  jCalma: { nome: 'Noites tranquilas (7 dias em Silêncio)', unidade: 'noites', jogo: true },
+  jSemCerco: { nome: 'Dias fora do Cerco dos Ocos', unidade: 'dias', jogo: true },
+  jBaus: { nome: 'Baús abertos', unidade: 'baús', jogo: true },
+  jBase: { nome: 'Níveis construídos na Base (4 estruturas × 3)', unidade: 'níveis', atual: true, jogo: true },
+  jTrofeus: { nome: 'Troféus conquistados', unidade: 'troféus', atual: true, jogo: true }
 };
+export const ehJogo = (m) => !!FONTES[m.fonte]?.jogo;
 
 // Prazos das metas no jogo DEPOIS DA QUEDA (pela duração da meta)
 export const PRAZOS = {
@@ -142,6 +155,20 @@ export async function excluirMeta(id) {
   for (const i of ids) await db.pMetas.update(i, { excluido: true, atualizadoEm: agora() });
 }
 
+// valor de uma meta do jogo a partir do estado calculado pelo motor (J = { E, trofeus })
+const naFaixa = (m, d) => d >= m.inicio && d <= m.fim;
+function valorJogo(m, { E, trofeus }) {
+  if (m.fonte === 'jPosto') return E.posto || 0;
+  if (m.fonte === 'jNivel') return E.nivel?.nivel || 0;
+  if (m.fonte === 'jBase') return Object.values(E.estruturas || {}).reduce((a, x) => a + (x.nivel || 0), 0);
+  if (m.fonte === 'jTrofeus') return trofeus || 0;
+  if (m.fonte === 'jPostos') return (E.eventos || []).filter((x) => x.tipo === 'posto' && naFaixa(m, x.data)).length;
+  if (m.fonte === 'jCalma') return (E.eventos || []).filter((x) => x.tipo === 'calma' && naFaixa(m, x.data)).length;
+  if (m.fonte === 'jFirmes') return (E.historico || []).filter((x) => x.moral != null && x.moral >= MORAL.firme && !x.aberto && naFaixa(m, x.data)).length;
+  if (m.fonte === 'jSemCerco') return (E.ocosHist || []).filter((x) => x.v < OCOS.cerco && naFaixa(m, x.data)).length;
+  if (m.fonte === 'jBaus') return (E.baus || []).filter((x) => naFaixa(m, x.data)).length;
+  return 0;
+}
 // ctx: { sessoes, leituras, aguaDia(s)->bool, duoDias:Set, rotinaDia(s)->{f,t}|null, caixinhas:{id:{saldo,nome}}|null, hoje,
 //        posAulas:[datas], posDias:Set, atividadeDias(texto)->Set, chamadoDatas(texto)->[datas] }
 export function calcularMetas(metas, ctx) {
@@ -192,6 +219,8 @@ function calcularMetas1(metas, ctx, hoje) {
       else if (m.fonte === 'ccPartidas' || m.fonte === 'ccVitorias') atual = (ctx.ccPartidas || []).filter((p) => p.data >= m.inicio && p.data <= m.fim && (m.fonte === 'ccPartidas' || p.resultado === 'v')).length;
       else if (m.fonte === 'deUnidades') atual = (ctx.deUnidades || []).filter((d) => d >= m.inicio && d <= m.fim).length;
       else if (m.fonte === 'caixinha') { if (!ctx.caixinhas) bloqueado = true; else atual = ctx.caixinhas[m.caixinhaId]?.saldo || 0; }
+      else if (m.fonte === 'jChamados') atual = (ctx.chamadosFeitos || []).filter((d) => d >= m.inicio && d <= m.fim).length;
+      else if (FONTES[m.fonte]?.jogo) { const J = ctx.jogo; if (!J) semDados = true; else atual = valorJogo(m, J); }
     }
     const de = m.de ?? null, faixa = m.alvo - (de || 0); // 'de': ponto de partida (metas que chegam a um valor)
     const pct = faixa > 0 ? Math.max(0, Math.min(100, Math.round((atual - (de || 0)) / faixa * 100))) : m.alvo > 0 ? Math.min(100, Math.round(atual / m.alvo * 100)) : 0;
@@ -290,4 +319,35 @@ export async function lerDesafiosHob() { return (await db.meta.get('hobDesafios'
 export async function salvarDesafiosHob(lista) { await db.meta.put({ chave: 'hobDesafios', lista, atualizadoEm: agora() }); }
 export function progressoDesafio(d, leituras) {
   return leituras.filter((l) => !l.excluido && l.status === 'concluido' && (l.fim || '').startsWith(d.ano) && (!d.tipo || l.tipo === d.tipo) && (!d.comLavinia || l.comLavinia)).length;
+}
+
+// ---------- v2.35.0: metas do jogo sugeridas para 2027 (aba Jogo da Ficha). ids fixos; só entram se o usuário tocar no botão ----------
+// [chave, nome, fonte, alvo, periodo, ref, extra]  extra: { dividir: de } divide o ano; { repete: true } repete todo mês
+const MJ = [
+  ['farol', 'Chegar ao Farol (posto 100)', 'jPosto', 100, 'ano', { ano: '2027' }, { dividir: 0 }],
+  ['base', 'Base completa: as 4 estruturas no nível 3', 'jBase', 12, 'ano', { ano: '2027' }, { dividir: 0 }],
+  ['nivel', 'Nível 40 do sobrevivente', 'jNivel', 40, 'ano', { ano: '2027' }, { dividir: 1 }],
+  ['calma', '12 Noites tranquilas no ano', 'jCalma', 12, 'ano', { ano: '2027' }, { dividir: 0 }],
+  ['trofeus', '40 troféus conquistados', 'jTrofeus', 40, 'ano', { ano: '2027' }],
+  ['firmes-s1', '140 dias firmes no 1º semestre', 'jFirmes', 140, 'semestre', { ano: '2027', sem: 1 }],
+  ['firmes-s2', '140 dias firmes no 2º semestre', 'jFirmes', 140, 'semestre', { ano: '2027', sem: 2 }],
+  ...[1, 2, 3, 4].map((q) => ['postos-t' + q, '25 postos conquistados no trimestre', 'jPostos', 25, 'trimestre', { ano: '2027', tri: q }]),
+  ['cerco', 'Fora do Cerco em 28 dias', 'jSemCerco', 28, 'mes', { mes: '2027-01' }, { repete: true }],
+  ['baus', '6 baús abertos', 'jBaus', 6, 'mes', { mes: '2027-01' }, { repete: true }],
+  ['chamados', '50 Chamados cumpridos', 'jChamados', 50, 'mes', { mes: '2027-01' }, { repete: true }]
+];
+export const IDS_JOGO = MJ.map((x) => 'metaj-' + x[0]);
+export async function usarMetasJogo() {
+  let n = 0;
+  for (const [k, nome, fonte, alvo, periodo, ref, extra = {}] of MJ) {
+    const id = 'metaj-' + k;
+    if (await db.pMetas.get(id)) continue; // já existe (ou foi excluída por você): não recria
+    const [inicio, fim] = intervalo(periodo, ref), div = extra.dividir != null;
+    const base = { nome, tipo: 'auto', fonte, caixinhaId: null, filtroTipo: '', ref: '', alvo, unidade: FONTES[fonte].unidade, periodo, inicio, fim, atualizadoEm: agora(), excluido: false,
+      dividida: div, plano: div ? dividirPlano(contaDe({ tipo: 'auto', fonte }), extra.dividir, alvo) : null, de: div && FONTES[fonte].atual ? extra.dividir : null, repete: !!extra.repete };
+    await db.pMetas.put({ id, progresso: 0, criadoEm: agora(), ...base });
+    await sincronizarFilhas({ id, ...base });
+    n++;
+  }
+  return n;
 }

@@ -1,7 +1,7 @@
 // Converte os registros do app (via criarCalc da Rotina) em "dias do jogo".
 // Puro: não acessa o banco — recebe o calc já montado.
 import { ID_PASSEIO, LAZER } from './config.js';
-import { premioDe, areaDaMeta } from '../servicos/pessoal-servico.js';
+import { premioDe, areaDaMeta, ehJogo } from '../servicos/pessoal-servico.js';
 
 const somaDias = (s, n) => { const d = new Date(s + 'T12:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 
@@ -104,8 +104,8 @@ export function itensDoJogo({ radios = {}, chamados = [], registros = [], metas 
   // metas concluídas: XP pelo prazo + baú garantido; parte de meta dividida (mês/tri/semestre): XP menor e sem baú (v2.33.0)
   for (const m of metas) {
     if (m.excluido || !m.concluidaEm) continue;
-    const P = premioDe(m);
-    (r[m.concluidaEm] ||= []).push({ id: 'meta|' + m.id, area: areaDaMeta(m), feito: true, bonus: true, xp: P.xp, rec: P.rec, bau: !m.paiId });
+    const P = premioDe(m), J = ehJogo(m); // meta do jogo: só o baú (sem XP nem recurso)
+    (r[m.concluidaEm] ||= []).push({ id: 'meta|' + m.id, area: areaDaMeta(m), feito: true, bonus: true, xp: J ? 0 : P.xp, rec: J ? 0 : P.rec, bau: !m.paiId });
   }
   return r;
 }

@@ -7,6 +7,7 @@ import { casaVivo } from './casa-servico.js';
 import { diasDeEstudo } from './estudos-servico.js';
 import * as F from './fin-servico.js';
 import * as P from './pessoal-servico.js';
+import { jogoAtual } from '../jogo/jogo-servico.js';
 
 const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 export function metasVivas() {
@@ -54,9 +55,10 @@ export function metasVivas() {
     return jReg.value.filter((r) => !r.excluido && r.tipo === 'chamado' && ids.has(r.chamadoId)).map((r) => r.data);
   };
   const duoDias = computed(() => new Set(marcacoes.value.filter((m) => (m.atividadeId === 'duolingo' || m.atividadeId === 'r27-duo') && (m.valor === 'f' || m.valor === 'o')).map((m) => m.data)));
+  const chamadosFeitos = computed(() => jReg.value.filter((r) => !r.excluido && r.tipo === 'chamado').map((r) => r.data)); // metas do jogo
   const lista = computed(() => {
     const c = calc.value;
-    return P.calcularMetas(metas.value, { duoScore: duoScore.value, hoje, sessoes: sessoes.value, leituras: leituras.value, duoDias: duoDias.value, caixinhas: caixas.value, posAulas: posAulas.value, posDias: posDias.value, atividadeDias, chamadoDatas, ccRating, ccPartidas: ccPartidas.value, deUnidades: deUnidades.value,
+    return P.calcularMetas(metas.value, { jogo: jogoAtual.value, chamadosFeitos: chamadosFeitos.value, duoScore: duoScore.value, hoje, sessoes: sessoes.value, leituras: leituras.value, duoDias: duoDias.value, caixinhas: caixas.value, posAulas: posAulas.value, posDias: posDias.value, atividadeDias, chamadoDatas, ccRating, ccPartidas: ccPartidas.value, deUnidades: deUnidades.value,
       aguaDia: (s) => c ? c.litros(s) >= c.cfgEm(s).limiar : false,
       rotinaDia: (s) => { const d = c?.dia(s); return d && !d.viagem && !d.antes ? d : null; } });
   });

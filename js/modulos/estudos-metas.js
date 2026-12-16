@@ -16,9 +16,13 @@ const ICONES = { estudo: '⏱', duo: '🔥', agua: '💧', rotina: '✅', leitur
 const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 export default {
   components: { Modal, ImagemPicker },
-  setup() {
+  props: { escopo: { type: String, default: 'vida' } }, // v2.35.0: 'jogo' = aba Jogo da Ficha (só metas do jogo)
+  setup(props) {
     const imgs = imagensVivas(), picker = ref(null); // foto da meta (cartão no estilo "Meu sonho")
-    const { hoje, metas, lista, caixas, finLiberado, atividades, jCh } = metasVivas();
+    const MVv = metasVivas(), { hoje, metas, caixas, finLiberado, atividades, jCh } = MVv;
+    const doJogo = props.escopo === 'jogo', noEscopo = (m) => P.ehJogo(m) === doJogo;
+    const lista = computed(() => MVv.lista.value.filter(noEscopo));
+    const fontesEsc = Object.fromEntries(Object.entries(P.FONTES).filter(([, f]) => !!f.jogo === doJogo));
     const filtro = ref('ativas');
     const ativas = computed(() => lista.value.filter((m) => m.estado !== 'concluida' && m.estado !== 'encerrada').sort((a, b) => a.fim.localeCompare(b.fim)));
     const concluidas = computed(() => lista.value.filter((m) => m.estado === 'concluida').sort((a, b) => (b.concluidaEm || b.fim).localeCompare(a.concluidaEm || a.fim)));
@@ -53,7 +57,7 @@ export default {
     // faixa dos 12 meses de uma meta dividida
     const faixa = (m) => lista.value.filter((x) => x.paiId === m.id && x.periodo === 'mes').sort((a, b) => a.inicio.localeCompare(b.inicio))
       .map((x) => ({ id: x.id, l: MES3[+x.inicio.slice(5, 7) - 1][0], c: x.estado === 'concluida' ? 'ok' : x.inicio <= hoje && x.fim >= hoje ? 'now' : x.fim < hoje ? 'nao' : '', t: MES3[+x.inicio.slice(5, 7) - 1] + ': ' + fmtV(x, x.alvo) + ' · ' + estTxt[x.estado] }));
-    async function combinadas() { const n = await P.usarMetasCombinadas(); avisar(n ? `${n} metas de 2027 adicionadas` : 'As metas combinadas já estão aqui'); }
+    async function combinadas() { const n = await (doJogo ? P.usarMetasJogo() : P.usarMetasCombinadas()); avisar(n ? `${n} metas de 2027 adicionadas` : 'As metas combinadas já estão aqui'); }
     const visiveis = computed(() => (filtro.value === 'concluidas' ? concluidas.value : encerradas.value).filter(passa));
     const icone = (m) => (m.tipo === 'manual' ? ICONES.manual : ICONES[m.fonte] || '🎯');
     // quanto falta e em que ritmo para bater no prazo
@@ -71,7 +75,7 @@ export default {
     const ed = reactive({ aberto: false, v: {} });
     const anoAtual = hoje.slice(0, 4), triAtual = String(Math.floor((+hoje.slice(5, 7) - 1) / 3) + 1);
     const semAtual = +hoje.slice(5, 7) <= 6 ? '1' : '2';
-    function nova() { Object.assign(ed, { aberto: true, v: { nome: '', tipo: 'auto', fonte: 'estudo', caixinhaId: '', filtroTipo: '', ref: '', alvo: '', unidade: '', periodo: vista.value, ano: anoAtual, tri: triAtual, sem: semAtual, mes: hoje.slice(0, 7), inicio: hoje, fim: '', dividida: false, plano: [], deTxt: '', repete: false } }); }
+    function nova() { Object.assign(ed, { aberto: true, v: { nome: '', tipo: 'auto', fonte: doJogo ? 'jPosto' : 'estudo', caixinhaId: '', filtroTipo: '', ref: '', alvo: '', unidade: '', periodo: vista.value, ano: anoAtual, tri: triAtual, sem: semAtual, mes: hoje.slice(0, 7), inicio: hoje, fim: '', dividida: false, plano: [], deTxt: '', repete: false } }); }
     function editar(m) {
       const raw = metas.value.find((x) => x.id === (m.paiId || m.grupoId || m.id)) || m; // parte de meta dividida ou repetida: edita a meta de origem
       Object.assign(ed, { aberto: true, v: { id: raw.id, nome: raw.nome, tipo: raw.tipo, fonte: raw.fonte || 'estudo', caixinhaId: raw.caixinhaId || '', filtroTipo: raw.filtroTipo || '', ref: raw.ref || '', alvo: String(raw.alvo).replace('.', ','), unidade: raw.unidade, periodo: raw.periodo === 'custom' ? 'livre' : raw.periodo, ano: raw.inicio.slice(0, 4), tri: String(Math.floor((+raw.inicio.slice(5, 7) - 1) / 3) + 1), sem: +raw.inicio.slice(5, 7) <= 6 ? '1' : '2', mes: raw.inicio.slice(0, 7), inicio: raw.inicio, fim: raw.fim,
@@ -115,7 +119,7 @@ export default {
     const perTxt = (m) => m.periodo === 'ano' ? 'Ano ' + m.inicio.slice(0, 4) : m.periodo === 'semestre' ? `${+m.inicio.slice(5, 7) <= 6 ? 1 : 2}º sem ${m.inicio.slice(0, 4)}` : m.periodo === 'trimestre' ? `${Math.floor((+m.inicio.slice(5, 7) - 1) / 3) + 1}º tri ${m.inicio.slice(0, 4)}` : m.periodo === 'mes' ? new Date(m.inicio + 'T12:00').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }) : `${fd(m.inicio)} a ${fd(m.fim)}`;
     const estTxt = { concluida: 'Concluída 🏆', encerrada: 'Prazo encerrado', futura: 'Ainda não começou', ritmo: 'No ritmo', atrasada: 'Abaixo do ritmo', aguardando: 'Aguardando dados' };
     const caixasOpc = computed(() => caixas.value ? Object.entries(caixas.value).map(([id, x]) => ({ id, nome: x.nome })) : []);
-    return { VISTAS, MES3, PRAZOS: P.PRAZOS, PARTE: P.PARTE, vista, irVista, V, desl, per, doPer, paiDe, tagPai, faixa, contaEd, replanejar, mudarMes, podeDividir, mesesEd, porMes, tri, sem, MARCOS: P.MARCOS, temMarcos: P.temMarcos, busca, ordem, mudarOrdem, recolhidos, alternarGrupo, imgs, picker, metas, fd, ativas, concluidas, encerradas, icone, ritmo, visiveis, filtro, ed, nova, editar, salvar, excluir, pm, abrirProgresso, somar, definir, fmtV, perTxt, estTxt, FONTES: P.FONTES, TIPOS: P.TIPOS_LEIT, PERIODOS, caixasOpc, finLiberado, fmtNum, combinadas, temCombinadas: computed(() => P.IDS_COMBINADAS.every((id) => metas.value.some((m) => m.id === id))), novasComb: computed(() => P.IDS_COMBINADAS.filter((id) => !metas.value.some((m) => m.id === id)).length + (metas.value.some((m) => m.id === 'meta27-jur-xadrez' && m.tipo === 'manual' && !m.excluido) ? 1 : 0)), nomesAtiv: computed(() => atividades.value.filter((a) => !a.excluido).map((a) => a.nome)), nomesCh: computed(() => jCh.value.filter((c) => !c.excluido).map((c) => c.nome)) };
+    return { VISTAS, MES3, PRAZOS: P.PRAZOS, PARTE: P.PARTE, vista, irVista, V, desl, per, doPer, paiDe, tagPai, faixa, contaEd, replanejar, mudarMes, podeDividir, mesesEd, porMes, tri, sem, MARCOS: P.MARCOS, temMarcos: P.temMarcos, busca, ordem, mudarOrdem, recolhidos, alternarGrupo, imgs, picker, metas, fd, ativas, concluidas, encerradas, icone, ritmo, visiveis, filtro, ed, nova, editar, salvar, excluir, pm, abrirProgresso, somar, definir, fmtV, perTxt, estTxt, FONTES: P.FONTES, fontesEsc, doJogo, TIPOS: P.TIPOS_LEIT, PERIODOS, caixasOpc, finLiberado, fmtNum, combinadas, temCombinadas: computed(() => (doJogo ? P.IDS_JOGO : P.IDS_COMBINADAS).every((id) => metas.value.some((m) => m.id === id))), novasComb: computed(() => doJogo ? 0 : P.IDS_COMBINADAS.filter((id) => !metas.value.some((m) => m.id === id)).length + (metas.value.some((m) => m.id === 'meta27-jur-xadrez' && m.tipo === 'manual' && !m.excluido) ? 1 : 0)), nomesAtiv: computed(() => atividades.value.filter((a) => !a.excluido).map((a) => a.nome)), nomesCh: computed(() => jCh.value.filter((c) => !c.excluido).map((c) => c.nome)) };
   },
   template: `
   <div class="pilha metas">
@@ -123,10 +127,11 @@ export default {
     <div class="met-ferr"><input v-model="busca" type="search" placeholder="Buscar meta" aria-label="Buscar meta">
       <select :value="ordem" aria-label="Ordenar metas" @change="mudarOrdem($event.target.value)"><option value="prazo">Prazo final</option><option value="progresso">Progresso</option><option value="nome">Nome</option></select></div>
     <template v-if="filtro==='ativas'">
-      <button v-if="!temCombinadas || novasComb" class="btn met-comb" @click="combinadas">{{ metas.some((m) => m.id.startsWith('meta27-')) ? 'Adicionar ' + novasComb + ' metas novas (Duolingo e Chess.com)' : 'Usar as metas combinadas de 2027' }}</button>
+      <button v-if="!temCombinadas || novasComb" class="btn met-comb" @click="combinadas">{{ doJogo ? 'Usar as metas do jogo sugeridas para 2027' : metas.some((m) => m.id.startsWith('meta27-')) ? 'Adicionar ' + novasComb + ' metas novas (Duolingo e Chess.com)' : 'Usar as metas combinadas de 2027' }}</button>
       <div class="met-vista" role="tablist" aria-label="Prazo"><button v-for="x in VISTAS" :key="x.k" role="tab" :class="{ on: vista === x.k }" :aria-selected="vista === x.k" @click="irVista(x.k)">{{ x.n }}<small>{{ PRAZOS[x.p].nome }}</small></button></div>
       <div class="met-per"><button class="met-seta" aria-label="Período anterior" @click="desl--">‹</button><span><b>{{ per.rot }}</b><small>{{ doPer.feitas }} de {{ doPer.total }} cumpridas{{ per.resta ? ' · ' + per.resta + (per.resta === 1 ? ' dia restante' : ' dias restantes') : '' }}</small></span><button class="met-seta" aria-label="Próximo período" @click="desl++">›</button></div>
-      <p class="met-lore">"{{ PRAZOS[V.p].lore }}" · ao concluir: +{{ PRAZOS[V.p].xp }} XP e baú<template v-if="PARTE[V.p]"> · parte de meta do ano: +{{ PARTE[V.p].xp }} XP</template></p>
+      <p v-if="doJogo" class="met-lore">"{{ PRAZOS[V.p].lore }}" · metas do jogo valem baú e troféu, sem XP (para não empurrar o próprio jogo)</p>
+      <p v-else class="met-lore">"{{ PRAZOS[V.p].lore }}" · ao concluir: +{{ PRAZOS[V.p].xp }} XP e baú<template v-if="PARTE[V.p]"> · parte de meta do ano: +{{ PARTE[V.p].xp }} XP</template></p>
       <div v-if="!doPer.total" class="caixa pilha cur-vazio"><span class="cur-vazio-ico">🎯</span><b>Nenhuma meta neste período</b><p class="suave">Metas automáticas contam sozinhas com os dados do app. Uma meta do ano pode ser dividida em meses, trimestres e semestres.</p><button class="btn primario" @click="nova">+ Nova meta</button></div>
       <section v-for="g in doPer.grupos" :key="g.k" class="pilha-p">
         <button class="met-gcab" :aria-expanded="!recolhidos.includes(g.k)" @click="alternarGrupo(g.k)"><span class="met-gt"><b>{{ g.n }} <em>{{ g.itens.length }}</em></b></span><span class="suave">{{ recolhidos.includes(g.k) ? 'expandir ▾' : 'recolher ▴' }}</span></button>
@@ -169,9 +174,9 @@ export default {
     <button class="fab" @click="nova" aria-label="Nova meta">+</button>
     <Modal v-if="ed.aberto" :titulo="ed.v.id ? 'Editar meta' : 'Nova meta'" @fechar="ed.aberto=false">
       <label class="campo">Nome <input v-model="ed.v.nome" placeholder="Ex.: Estudar 200 h, Ler 12 livros"></label>
-      <div class="abas-seg"><button :class="{ ativo: ed.v.tipo==='auto' }" @click="ed.v.tipo='auto'">Automática</button><button :class="{ ativo: ed.v.tipo==='manual' }" @click="ed.v.tipo='manual'">Manual</button></div>
+      <div v-if="!doJogo" class="abas-seg"><button :class="{ ativo: ed.v.tipo==='auto' }" @click="ed.v.tipo='auto'">Automática</button><button :class="{ ativo: ed.v.tipo==='manual' }" @click="ed.v.tipo='manual'">Manual</button></div>
       <template v-if="ed.v.tipo==='auto'">
-        <label class="campo">Medir por <select v-model="ed.v.fonte"><option v-for="(f,k) in FONTES" :key="k" :value="k">{{ f.nome }}</option></select></label>
+        <label class="campo">Medir por <select v-model="ed.v.fonte"><option v-for="(f,k) in fontesEsc" :key="k" :value="k">{{ f.nome }}</option></select></label>
         <label v-if="ed.v.fonte==='caixinha'" class="campo">Caixinha <select v-model="ed.v.caixinhaId" :disabled="!finLiberado"><option value="">{{ finLiberado ? 'Escolha…' : '🔒 abra Finanças (senha)' }}</option><option v-for="c in caixasOpc" :key="c.id" :value="c.id">{{ c.nome }}</option></select></label>
         <label v-if="ed.v.fonte==='ccRating'" class="campo">Ritmo <select v-model="ed.v.ref"><option value="rapida">Rápida</option><option value="blitz">Blitz</option><option value="bullet">Bullet</option></select></label>
         <label v-else-if="FONTES[ed.v.fonte]?.ref" class="campo">{{ FONTES[ed.v.fonte].ref }} <input v-model="ed.v.ref" :list="ed.v.fonte==='atividade' ? 'met-ativ' : 'met-ch'" placeholder="Ex.: Apagar as luzes"></label>
