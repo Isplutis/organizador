@@ -49,7 +49,7 @@ export default {
       return { grupos, total: L.length, feitas: L.filter((m) => m.estado === 'concluida').length };
     });
     const paiDe = (m) => lista.value.find((x) => x.id === m.paiId) || null;
-    const tagPai = (m) => { const p = paiDe(m); return p ? '↑ ' + P.PRAZOS.longo.nome.slice(0, -1) + ' · ' + fmtV(p, p.alvo) : ''; };
+    const tagPai = (m) => { const p = paiDe(m); return p ? '↑ ' + P.PRAZOS[p.prazo].nome.slice(0, -1) + ' · ' + fmtV(p, p.alvo) + (p.periodo === 'ano' ? '' : ' até ' + fd(p.fim)) : ''; };
     // faixa dos 12 meses de uma meta dividida
     const faixa = (m) => lista.value.filter((x) => x.paiId === m.id && x.periodo === 'mes').sort((a, b) => a.inicio.localeCompare(b.inicio))
       .map((x) => ({ id: x.id, l: MES3[+x.inicio.slice(5, 7) - 1][0], c: x.estado === 'concluida' ? 'ok' : x.inicio <= hoje && x.fim >= hoje ? 'now' : x.fim < hoje ? 'nao' : '', t: MES3[+x.inicio.slice(5, 7) - 1] + ': ' + fmtV(x, x.alvo) + ' · ' + estTxt[x.estado] }));
@@ -62,6 +62,7 @@ export default {
       if (m.estado === 'futura') return 'começa em ' + fd(m.inicio).slice(0, 5);
       if (m.fonte === 'rotina') return m.atual >= m.alvo ? 'acima do alvo' : `faltam ${m.alvo - m.atual} pts na média`;
       const falta = Math.max(0, m.alvo - m.atual), dias = Math.max(1, m.restamDias + 1), ps = P.passoSemana(m); // v2.32.0: passo da semana
+      if (m.paiId && m.de != null) return `${m.unidade === 'R$' ? 'guardar' : '+'} ${fmtV(m, m.alvo - m.de)} no mês · faltam ${fmtV(m, falta)}` + (ps ? ` · passo da semana: ${fmtV(m, ps)}` : '');
       if (m.unidade === 'dias') return falta > dias ? `faltam ${fmtNum(falta)} dias e restam ${dias} no prazo: não dá mais para bater` : `faltam ${fmtNum(falta)} ${falta === 1 ? 'dia' : 'dias'} · passo da semana: ${ps} ${ps === 1 ? 'dia' : 'dias'}`;
       return `faltam ${fmtV(m, falta)}` + (ps ? ` · passo da semana: ${m.unidade === 'h' ? hmH(ps) : fmtV(m, ps)}` : '');
     }
@@ -73,15 +74,19 @@ export default {
     function nova() { Object.assign(ed, { aberto: true, v: { nome: '', tipo: 'auto', fonte: 'estudo', caixinhaId: '', filtroTipo: '', ref: '', alvo: '', unidade: '', periodo: vista.value, ano: anoAtual, tri: triAtual, sem: semAtual, mes: hoje.slice(0, 7), inicio: hoje, fim: '', dividida: false, plano: [], deTxt: '', repete: false } }); }
     function editar(m) {
       const raw = metas.value.find((x) => x.id === (m.paiId || m.grupoId || m.id)) || m; // parte de meta dividida ou repetida: edita a meta de origem
-      Object.assign(ed, { aberto: true, v: { id: raw.id, nome: raw.nome, tipo: raw.tipo, fonte: raw.fonte || 'estudo', caixinhaId: raw.caixinhaId || '', filtroTipo: raw.filtroTipo || '', ref: raw.ref || '', alvo: String(raw.alvo).replace('.', ','), unidade: raw.unidade, periodo: raw.periodo, ano: raw.inicio.slice(0, 4), tri: String(Math.floor((+raw.inicio.slice(5, 7) - 1) / 3) + 1), sem: +raw.inicio.slice(5, 7) <= 6 ? '1' : '2', mes: raw.inicio.slice(0, 7), inicio: raw.inicio, fim: raw.fim,
+      Object.assign(ed, { aberto: true, v: { id: raw.id, nome: raw.nome, tipo: raw.tipo, fonte: raw.fonte || 'estudo', caixinhaId: raw.caixinhaId || '', filtroTipo: raw.filtroTipo || '', ref: raw.ref || '', alvo: String(raw.alvo).replace('.', ','), unidade: raw.unidade, periodo: raw.periodo === 'custom' ? 'livre' : raw.periodo, ano: raw.inicio.slice(0, 4), tri: String(Math.floor((+raw.inicio.slice(5, 7) - 1) / 3) + 1), sem: +raw.inicio.slice(5, 7) <= 6 ? '1' : '2', mes: raw.inicio.slice(0, 7), inicio: raw.inicio, fim: raw.fim,
         dividida: !!raw.dividida, plano: [...(raw.plano || [])], deTxt: raw.de != null ? String(raw.de).replace('.', ',') : '', repete: !!raw.repete } });
     }
     // divisão do ano (v2.33.0)
     const contaEd = computed(() => P.contaDe(ed.v));
     const decEd = () => (ed.v.tipo === 'auto' && P.FONTES[ed.v.fonte]?.unidade === 'h' ? 1 : 0);
     const deEd = () => (contaEd.value === 'chegar' ? lerNumero(ed.v.deTxt) || 0 : 0);
-    function replanejar() { const alvo = lerNumero(ed.v.alvo); ed.v.plano = ed.v.dividida && alvo > 0 ? P.dividirPlano(contaEd.value, deEd(), alvo, decEd()) : []; }
-    function mudarMes(i, txt) { const v = lerNumero(txt); if (!(v >= 0) || i === 11) return replanejar(); ed.v.plano = P.reajustarPlano(contaEd.value, deEd(), lerNumero(ed.v.alvo), ed.v.plano, i, v, decEd()); }
+    // meses do plano: o ano inteiro ou, com datas fixas, os meses até a data (v2.34.0)
+    const podeDividir = computed(() => (ed.v.periodo === 'ano' || ed.v.periodo === 'livre') && !(ed.v.tipo === 'auto' && ed.v.fonte === 'rotina'));
+    const mesesEd = computed(() => (ed.v.periodo === 'ano' ? MES3.map((n) => ({ n })) : ed.v.inicio && ed.v.fim && ed.v.fim >= ed.v.inicio ? P.mesesDe(ed.v.inicio, ed.v.fim).map((x) => ({ n: MES3[+x.inicio.slice(5, 7) - 1] + '/' + x.inicio.slice(2, 4) })) : []));
+    function replanejar() { const alvo = lerNumero(ed.v.alvo), n = mesesEd.value.length; ed.v.plano = ed.v.dividida && alvo > 0 && n ? P.dividirPlano(contaEd.value, deEd(), alvo, decEd(), 0, [], n) : []; }
+    const porMes = computed(() => { const n = ed.v.plano.length; return n ? (contaEd.value === 'chegar' ? (lerNumero(ed.v.alvo) - deEd()) / n : lerNumero(ed.v.alvo) / n) : 0; });
+    function mudarMes(i, txt) { const v = lerNumero(txt); if (!(v >= 0) || i === ed.v.plano.length - 1) return replanejar(); ed.v.plano = P.reajustarPlano(contaEd.value, deEd(), lerNumero(ed.v.alvo), ed.v.plano, i, v, decEd()); }
     const tri = (q) => P.planoTri(contaEd.value, ed.v.plano, q), sem = (s) => P.planoSem(contaEd.value, ed.v.plano, s);
     async function salvar() {
       const v = ed.v, alvo = lerNumero(v.alvo);
@@ -91,13 +96,13 @@ export default {
       if (v.fonte === 'ccRating' && !v.ref) v.ref = 'rapida';
       if (v.tipo === 'auto' && P.FONTES[v.fonte]?.ref && !String(v.ref || '').trim()) return avisar('Informe o nome da atividade ou do Chamado');
       if (v.periodo === 'livre' && (!v.inicio || !v.fim || v.fim < v.inicio)) return avisar('Datas inválidas');
-      const dividida = v.periodo === 'ano' && v.dividida && v.fonte !== 'rotina';
-      if (dividida) { // o plano tem que fechar no alvo (alvo mudou depois de dividir: reparte de novo)
-        const fecha = contaEd.value === 'chegar' ? v.plano[11] : v.plano.reduce((a, x) => a + x, 0);
-        if (v.plano.length !== 12 || Math.abs(fecha - alvo) > 0.01) replanejar();
+      const dividida = podeDividir.value && v.dividida;
+      if (dividida) { // o plano tem que fechar no alvo (alvo ou datas mudaram depois de dividir: reparte de novo)
+        const fecha = contaEd.value === 'chegar' ? v.plano[v.plano.length - 1] : v.plano.reduce((a, x) => a + x, 0);
+        if (v.plano.length !== mesesEd.value.length || Math.abs(fecha - alvo) > 0.01) replanejar();
       }
       await P.salvarMeta({ ...v, alvo, dividida, plano: dividida ? v.plano : null, de: dividida && contaEd.value === 'chegar' ? deEd() : null }); ed.aberto = false;
-      avisar(dividida ? 'Meta salva e dividida em 12 meses, 4 trimestres e 2 semestres' : v.repete && v.periodo === 'mes' ? 'Meta salva para todos os meses até dezembro' : 'Meta salva');
+      avisar(dividida ? (v.periodo === 'ano' ? 'Meta salva e dividida em 12 meses, 4 trimestres e 2 semestres' : `Meta salva e dividida em ${v.plano.length} meses`) : v.repete && v.periodo === 'mes' ? 'Meta salva para todos os meses até dezembro' : 'Meta salva');
     }
     async function excluir() { if (!(await confirmar({ titulo: `Excluir a meta “${ed.v.nome}”?`, ok: 'Excluir', perigo: true }))) return; await P.excluirMeta(ed.v.id); ed.aberto = false; avisar('Meta excluída'); }
     const pm = reactive({ aberto: false, m: null, valor: '' });
@@ -110,7 +115,7 @@ export default {
     const perTxt = (m) => m.periodo === 'ano' ? 'Ano ' + m.inicio.slice(0, 4) : m.periodo === 'semestre' ? `${+m.inicio.slice(5, 7) <= 6 ? 1 : 2}º sem ${m.inicio.slice(0, 4)}` : m.periodo === 'trimestre' ? `${Math.floor((+m.inicio.slice(5, 7) - 1) / 3) + 1}º tri ${m.inicio.slice(0, 4)}` : m.periodo === 'mes' ? new Date(m.inicio + 'T12:00').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }) : `${fd(m.inicio)} a ${fd(m.fim)}`;
     const estTxt = { concluida: 'Concluída 🏆', encerrada: 'Prazo encerrado', futura: 'Ainda não começou', ritmo: 'No ritmo', atrasada: 'Abaixo do ritmo', aguardando: 'Aguardando dados' };
     const caixasOpc = computed(() => caixas.value ? Object.entries(caixas.value).map(([id, x]) => ({ id, nome: x.nome })) : []);
-    return { VISTAS, MES3, PRAZOS: P.PRAZOS, PARTE: P.PARTE, vista, irVista, V, desl, per, doPer, paiDe, tagPai, faixa, contaEd, replanejar, mudarMes, tri, sem, MARCOS: P.MARCOS, temMarcos: P.temMarcos, busca, ordem, mudarOrdem, recolhidos, alternarGrupo, imgs, picker, metas, fd, ativas, concluidas, encerradas, icone, ritmo, visiveis, filtro, ed, nova, editar, salvar, excluir, pm, abrirProgresso, somar, definir, fmtV, perTxt, estTxt, FONTES: P.FONTES, TIPOS: P.TIPOS_LEIT, PERIODOS, caixasOpc, finLiberado, fmtNum, combinadas, temCombinadas: computed(() => P.IDS_COMBINADAS.every((id) => metas.value.some((m) => m.id === id))), novasComb: computed(() => P.IDS_COMBINADAS.filter((id) => !metas.value.some((m) => m.id === id)).length + (metas.value.some((m) => m.id === 'meta27-jur-xadrez' && m.tipo === 'manual' && !m.excluido) ? 1 : 0)), nomesAtiv: computed(() => atividades.value.filter((a) => !a.excluido).map((a) => a.nome)), nomesCh: computed(() => jCh.value.filter((c) => !c.excluido).map((c) => c.nome)) };
+    return { VISTAS, MES3, PRAZOS: P.PRAZOS, PARTE: P.PARTE, vista, irVista, V, desl, per, doPer, paiDe, tagPai, faixa, contaEd, replanejar, mudarMes, podeDividir, mesesEd, porMes, tri, sem, MARCOS: P.MARCOS, temMarcos: P.temMarcos, busca, ordem, mudarOrdem, recolhidos, alternarGrupo, imgs, picker, metas, fd, ativas, concluidas, encerradas, icone, ritmo, visiveis, filtro, ed, nova, editar, salvar, excluir, pm, abrirProgresso, somar, definir, fmtV, perTxt, estTxt, FONTES: P.FONTES, TIPOS: P.TIPOS_LEIT, PERIODOS, caixasOpc, finLiberado, fmtNum, combinadas, temCombinadas: computed(() => P.IDS_COMBINADAS.every((id) => metas.value.some((m) => m.id === id))), novasComb: computed(() => P.IDS_COMBINADAS.filter((id) => !metas.value.some((m) => m.id === id)).length + (metas.value.some((m) => m.id === 'meta27-jur-xadrez' && m.tipo === 'manual' && !m.excluido) ? 1 : 0)), nomesAtiv: computed(() => atividades.value.filter((a) => !a.excluido).map((a) => a.nome)), nomesCh: computed(() => jCh.value.filter((c) => !c.excluido).map((c) => c.nome)) };
   },
   template: `
   <div class="pilha metas">
@@ -183,16 +188,21 @@ export default {
         <label v-if="ed.v.periodo==='semestre'" class="campo">Semestre <select v-model="ed.v.sem"><option value="1">1º</option><option value="2">2º</option></select></label>
         <label v-if="ed.v.periodo==='trimestre'" class="campo">Trimestre <select v-model="ed.v.tri"><option v-for="q in ['1','2','3','4']" :key="q" :value="q">{{ q }}º</option></select></label>
         <label v-if="ed.v.periodo==='mes'" class="campo">Mês <input type="month" v-model="ed.v.mes"></label>
-        <label v-if="ed.v.periodo==='livre'" class="campo">Início <input type="date" v-model="ed.v.inicio"></label>
-        <label v-if="ed.v.periodo==='livre'" class="campo">Fim <input type="date" v-model="ed.v.fim"></label>
+        <label v-if="ed.v.periodo==='livre'" class="campo">Início <input type="date" v-model="ed.v.inicio" @change="ed.v.dividida && replanejar()"></label>
+        <label v-if="ed.v.periodo==='livre'" class="campo">Fim <input type="date" v-model="ed.v.fim" @change="ed.v.dividida && replanejar()"></label>
       </div>
       <label v-if="ed.v.periodo==='mes'" class="met-chk"><input type="checkbox" v-model="ed.v.repete"> Repetir todo mês até dezembro</label>
-      <template v-if="ed.v.periodo==='ano' && !(ed.v.tipo==='auto' && ed.v.fonte==='rotina')">
-        <label class="met-chk"><input type="checkbox" v-model="ed.v.dividida" @change="replanejar"> Dividir em meses, trimestres e semestres</label>
+      <template v-if="podeDividir">
+        <label class="met-chk"><input type="checkbox" v-model="ed.v.dividida" @change="replanejar"> {{ ed.v.periodo === 'ano' ? 'Dividir em meses, trimestres e semestres' : 'Dividir em meses até a data' }}</label>
         <template v-if="ed.v.dividida">
           <small class="suave">{{ contaEd==='chegar' ? 'Chegar a um valor: cada mês pede o valor do fim do mês.' : 'Somar no período: cada mês pede uma quantidade, e o trimestre é a soma dos 3 meses.' }} Mude um mês e os seguintes se ajustam para fechar o ano.</small>
           <label v-if="contaEd==='chegar'" class="campo">Hoje (ponto de partida) <input v-model="ed.v.deTxt" inputmode="decimal" @change="replanejar"></label>
-          <div v-if="ed.v.plano.length === 12" class="met-plano">
+          <small v-if="ed.v.plano.length" class="suave">≈ {{ ed.v.tipo === 'manual' ? (ed.v.unidade === 'R$' ? 'R$ ' : '') : '' }}{{ fmtNum(Math.round(porMes * 10) / 10) }}{{ ed.v.unidade && ed.v.unidade !== 'R$' ? ' ' + ed.v.unidade : '' }} por mês{{ ed.v.unidade === 'R$' ? ' para guardar' : '' }}</small>
+          <div v-if="ed.v.periodo !== 'ano' && ed.v.plano.length" class="met-plano">
+            <label v-for="(x, i) in mesesEd" :key="i" class="met-pm"><span>{{ x.n }}</span><input :value="String(ed.v.plano[i]).replace('.', ',')" :aria-label="x.n" :disabled="i === ed.v.plano.length - 1" inputmode="decimal" @change="mudarMes(i, $event.target.value)"></label>
+            <button class="fc-link" @click="replanejar">repartir igual</button>
+          </div>
+          <div v-if="ed.v.periodo === 'ano' && ed.v.plano.length === 12" class="met-plano">
             <template v-for="s in [0, 1]" :key="'s' + s"><div class="met-pg"><span>{{ s + 1 }}º semestre · {{ PRAZOS.semestral.nome.slice(0, -1) }}</span><b>{{ fmtNum(sem(s)) }}</b></div>
               <template v-for="q in [s * 2, s * 2 + 1]" :key="'q' + q"><div class="met-pt"><span>T{{ q + 1 }} · {{ PRAZOS.medio.nome.slice(0, -1) }}</span><b>{{ fmtNum(tri(q)) }}</b></div>
                 <label v-for="i in [q * 3, q * 3 + 1, q * 3 + 2]" :key="i" class="met-pm"><span>{{ MES3[i] }}</span><input :value="String(ed.v.plano[i]).replace('.', ',')" :aria-label="MES3[i]" :disabled="i === 11" inputmode="decimal" @change="mudarMes(i, $event.target.value)"></label></template></template>

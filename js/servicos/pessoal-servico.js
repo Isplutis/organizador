@@ -62,15 +62,25 @@ export function intervalo(periodo, ref = {}) {
 // plano = 12 valores do mês. 'chegar': valor a ter no fim do mês. 'somar': quantidade do mês.
 const MESES = Array.from({ length: 12 }, (_, i) => i);
 const redondo = (x, dec) => Math.round(x * 10 ** dec) / 10 ** dec;
-export function dividirPlano(conta, de, alvo, dec = 0, desde = 0, plano = []) {
-  const p = plano.slice(0, desde), n = 12 - desde;
-  if (conta === 'chegar') { const ini = desde ? p[desde - 1] : de; for (let k = 1; k <= n; k++) p.push(redondo(ini + (alvo - ini) * k / n, dec)); p[11] = alvo; return p; }
+// meses de uma meta com datas fixas (v2.34.0): um pedaço por mês; um último mês com menos de 7 dias entra no anterior
+export function mesesDe(inicio, fim) {
+  const r = []; let a = inicio;
+  while (a <= fim) {
+    const [y, m] = a.split('-').map(Number), ult = `${a.slice(0, 7)}-${new Date(y, m, 0).getDate()}`;
+    r.push({ inicio: a, fim: ult < fim ? ult : fim }); a = somaDias(ult, 1);
+  }
+  if (r.length > 1 && difDias(r[r.length - 1].fim, r[r.length - 1].inicio) < 6) r[r.length - 2].fim = r.pop().fim;
+  return r;
+}
+export function dividirPlano(conta, de, alvo, dec = 0, desde = 0, plano = [], total = 12) {
+  const p = plano.slice(0, desde), n = total - desde;
+  if (conta === 'chegar') { const ini = desde ? p[desde - 1] : de; for (let k = 1; k <= n; k++) p.push(redondo(ini + (alvo - ini) * k / n, dec)); p[total - 1] = alvo; return p; }
   const falta = alvo - p.reduce((a, x) => a + x, 0);
   for (let k = 1; k <= n; k++) p.push(redondo(falta * k / n, dec) - redondo(falta * (k - 1) / n, dec));
   return p.map((x) => redondo(x, dec));
 }
 // muda um mês e reajusta os seguintes para fechar o ano
-export const reajustarPlano = (conta, de, alvo, plano, i, valor, dec = 0) => dividirPlano(conta, de, alvo, dec, i + 1, [...plano.slice(0, i), valor]);
+export const reajustarPlano = (conta, de, alvo, plano, i, valor, dec = 0) => dividirPlano(conta, de, alvo, dec, i + 1, [...plano.slice(0, i), valor], plano.length);
 // trimestre (q = 0..3) e semestre (s = 0..1) a partir dos meses
 export const somaPlano = (conta, plano, a, b) => (conta === 'chegar' ? plano[b] : redondo(plano.slice(a, b + 1).reduce((x, y) => x + y, 0), 2));
 export const planoTri = (conta, plano, q) => somaPlano(conta, plano, q * 3, q * 3 + 2);
@@ -81,22 +91,30 @@ async function gravarFilha(id, base) {
   if (ex) await db.pMetas.update(id, { ...base, excluido: false }); // mantém concluidaEm e criadoEm
   else await db.pMetas.add({ id, progresso: 0, criadoEm: agora(), ...base, excluido: false });
 }
+async function gravarPartes(pai, partes, conta, ids) {
+  const comum = { nome: pai.nome, tipo: pai.tipo, fonte: pai.fonte, caixinhaId: pai.caixinhaId, ref: pai.ref, filtroTipo: pai.filtroTipo, unidade: pai.unidade, paiId: pai.id, atualizadoEm: agora() };
+  for (const x of partes) {
+    const [inicio, fim] = x.r ? intervalo(x.periodo, x.r) : [x.inicio, x.fim], id = pai.id + '-' + x.suf; ids.add(id);
+    await gravarFilha(id, { ...comum, periodo: x.periodo, inicio, fim, alvo: x.alvo, de: conta === 'chegar' ? x.de : null });
+  }
+}
 async function sincronizarFilhas(pai) {
   const filhas = await db.pMetas.filter((x) => x.paiId === pai.id && !x.excluido).toArray();
   const ids = new Set();
   if (pai.dividida && pai.periodo === 'ano' && pai.plano?.length === 12) {
     const conta = contaDe(pai), ano = pai.inicio.slice(0, 4), pl = pai.plano, de = pai.de ?? 0;
-    const comum = { nome: pai.nome, tipo: pai.tipo, fonte: pai.fonte, caixinhaId: pai.caixinhaId, ref: pai.ref, filtroTipo: pai.filtroTipo, unidade: pai.unidade, paiId: pai.id, atualizadoEm: agora() };
     const partes = [
       ...MESES.map((i) => ({ suf: 'm' + String(i + 1).padStart(2, '0'), periodo: 'mes', r: { mes: `${ano}-${String(i + 1).padStart(2, '0')}` }, alvo: pl[i], de: i ? pl[i - 1] : de })),
       ...[0, 1, 2, 3].map((q) => ({ suf: 't' + (q + 1), periodo: 'trimestre', r: { ano, tri: q + 1 }, alvo: planoTri(conta, pl, q), de: q ? pl[q * 3 - 1] : de })),
       ...[0, 1].map((s) => ({ suf: 's' + (s + 1), periodo: 'semestre', r: { ano, sem: s + 1 }, alvo: planoSem(conta, pl, s), de: s ? pl[5] : de }))];
-    for (const x of partes) {
-      const [inicio, fim] = intervalo(x.periodo, x.r), id = pai.id + '-' + x.suf; ids.add(id);
-      await gravarFilha(id, { ...comum, periodo: x.periodo, inicio, fim, alvo: x.alvo, de: conta === 'chegar' ? x.de : null });
-    }
+    await gravarPartes(pai, partes, conta, ids);
+  }
+  if (pai.dividida && pai.periodo !== 'ano' && pai.plano?.length) { // datas fixas: só os meses até a data
+    const conta = contaDe(pai), pl = pai.plano, de = pai.de ?? 0, M = mesesDe(pai.inicio, pai.fim);
+    if (M.length === pl.length) await gravarPartes(pai, M.map((x, i) => ({ suf: 'm' + x.inicio.slice(0, 7), periodo: 'mes', inicio: x.inicio, fim: x.fim, alvo: pl[i], de: i ? pl[i - 1] : de })), conta, ids);
   }
   if (pai.repete && pai.periodo === 'mes') { // repetir todo mês até dezembro: uma meta solta por mês
+
     const [a, mm] = pai.inicio.slice(0, 7).split('-').map(Number);
     for (let m = mm + 1; m <= 12; m++) {
       const mes = `${a}-${String(m).padStart(2, '0')}`, [inicio, fim] = intervalo('mes', { mes }), id = pai.id + '-r' + String(m).padStart(2, '0'); ids.add(id);
@@ -111,7 +129,7 @@ export async function salvarMeta(m) {
   const [inicio, fim] = intervalo(m.periodo, m);
   const base = { nome: m.nome.trim(), tipo: m.tipo, fonte: m.tipo === 'auto' ? m.fonte : null, caixinhaId: m.fonte === 'caixinha' ? m.caixinhaId : null, ref: FONTES[m.fonte]?.ref && m.tipo === 'auto' ? (m.ref || '').trim() : '', filtroTipo: m.fonte === 'leituras' ? (m.filtroTipo || '') : '',
     alvo: m.alvo, unidade: m.tipo === 'auto' ? FONTES[m.fonte].unidade : (m.unidade || '').trim(), periodo: m.periodo, inicio, fim, atualizadoEm: agora(), excluido: false,
-    dividida: m.periodo === 'ano' && !!m.dividida, plano: m.periodo === 'ano' && m.dividida ? m.plano : null, de: m.periodo === 'ano' && m.dividida && m.de != null ? m.de : null, repete: m.periodo === 'mes' && !!m.repete };
+    dividida: !!m.dividida && m.periodo !== 'mes', plano: m.dividida ? m.plano : null, de: m.dividida && m.de != null ? m.de : null, repete: m.periodo === 'mes' && !!m.repete };
   const id = m.id || uid();
   // meta manual nova que chega a um valor parte do ponto de partida (ex.: rating 550)
   if (m.id) await db.pMetas.update(id, base); else await db.pMetas.add({ id, progresso: base.tipo === 'manual' && base.de != null ? base.de : 0, criadoEm: agora(), ...base });
@@ -133,12 +151,13 @@ export function calcularMetas(metas, ctx) {
   const mud = {};
   for (const pai of L.filter((m) => m.dividida && m.plano && contaDe(m) === 'somar')) {
     const meses = L.filter((x) => x.paiId === pai.id && x.periodo === 'mes').sort((a, b) => a.inicio.localeCompare(b.inicio));
-    const fut = meses.filter((x) => x.inicio > hoje), base = fut.reduce((a, x) => a + pai.plano[+x.inicio.slice(5, 7) - 1], 0);
+    const pl = (x) => pai.plano[meses.indexOf(x)] ?? 0; // valor planejado do mês (pela posição: vale para ano e datas fixas)
+    const fut = meses.filter((x) => x.inicio > hoje), base = fut.reduce((a, x) => a + pl(x), 0);
     if (!fut.length || !(base > 0)) continue;
     const resto = pai.alvo - meses.filter((x) => x.fim < hoje).reduce((a, x) => a + x.atual, 0) - meses.filter((x) => x.inicio <= hoje && x.fim >= hoje).reduce((a, x) => a + x.alvo, 0);
     const dec = pai.unidade === 'h' ? 1 : 0;
     let acc = 0, prev = 0; // arredonda pelo acumulado: a soma fecha exata no alvo
-    for (const x of fut) { acc += pai.plano[+x.inicio.slice(5, 7) - 1]; const c = Math.round(Math.max(0, resto) * acc / base * 10 ** dec) / 10 ** dec; mud[x.id] = Math.round((c - prev) * 10 ** dec) / 10 ** dec; prev = c; }
+    for (const x of fut) { acc += pl(x); const c = Math.round(Math.max(0, resto) * acc / base * 10 ** dec) / 10 ** dec; mud[x.id] = Math.round((c - prev) * 10 ** dec) / 10 ** dec; prev = c; }
     const alvoDe = (x) => mud[x.id] ?? x.alvo;
     for (const g of L.filter((x) => x.paiId === pai.id && x.periodo !== 'mes')) mud[g.id] = meses.filter((x) => x.inicio >= g.inicio && x.fim <= g.fim).reduce((a, x) => a + alvoDe(x), 0);
   }
