@@ -28,6 +28,16 @@ export const PRAZOS = {
   medio: { nome: 'Contratos', sub: 'médio prazo · até 3 meses', lore: 'O Farol oferece contratos a quem prova que aguenta uma estação inteira.', xp: 1000, rec: 100 },
   longo: { nome: 'Juramentos', sub: 'longo prazo · 4 meses ou mais', lore: 'Promessas feitas diante da fogueira, a você e ao grupo. Não se quebram; demoram.', xp: 3000, rec: 250 }
 };
+// v2.32.0: marcos de Contratos e Juramentos (25/50/75%) viram troféus e dão 10% do XP da meta
+export const MARCOS = [25, 50, 75];
+export const temMarcos = (m) => prazoDe(m) !== 'curto';
+// passo da semana: o que falta dividido pelas semanas que restam (dias: no máximo 7 por semana)
+export function passoSemana(m) {
+  if ((m.estado !== 'ritmo' && m.estado !== 'atrasada') || m.bloqueado || m.fonte === 'rotina' || !(m.alvo > 0)) return null;
+  const falta = Math.max(0, m.alvo - (m.atual || 0)), sem = Math.max(1, Math.ceil(((m.restamDias || 0) + 1) / 7));
+  const n = m.unidade === 'dias' ? Math.min(7, Math.ceil(falta / sem)) : m.unidade === 'h' ? Math.ceil(falta / sem * 2) / 2 : Math.ceil(falta / sem);
+  return n > 0 ? n : null;
+}
 export function prazoDe(m) { const d = difDias(m.fim, m.inicio) + 1; return d <= 35 ? 'curto' : d <= 100 ? 'medio' : 'longo'; }
 export const areaDaMeta = (m) => (['estudo', 'pos', 'posDias', 'duo', 'leituras'].includes(m.fonte) ? 'foco' : m.fonte === 'caixinha' ? 'comercio' : 'disciplina');
 

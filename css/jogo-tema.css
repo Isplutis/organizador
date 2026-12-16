@@ -508,25 +508,25 @@ html body main[class][class] .casa-it.falhou { border-left-color: #E8695C !impor
 .dx-g i.limpo { background: rgba(143, 194, 122, .7); } .dx-g i.recaida { background: #E8695C; } .dx-g i.fora { background: transparent; }
 
 /* ===== 07/12 · Metas no visual do jogo ===== */
-html body main.tela-estudos .met-gcab { padding: 10px 0 2px; border: 0; color: inherit; cursor: pointer; text-align: left; }
+html body :is(main.tela-estudos, .fc-metas) .met-gcab { padding: 10px 0 2px; border: 0; color: inherit; cursor: pointer; text-align: left; }
 .met-gt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .met-gt b { font: 700 20px/1.1 'Oswald', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .02em; color: #F2A24A; display: flex; align-items: center; gap: 8px; }
 .met-gt b em { font: 700 12px ui-monospace, monospace; font-style: normal; color: #14100A; background: #F2A24A; border-radius: 99px; padding: 1px 8px; }
 .met-gt small { font: 600 11px ui-monospace, 'Space Mono', monospace; letter-spacing: .08em; text-transform: uppercase; color: #B3AA9C; }
-html body main.tela-estudos .met-lore { font-size: 12.5px; opacity: .8; }
-html body main.tela-estudos .met-card { background: rgba(18, 21, 26, .86) !important; border: 1px solid rgba(236, 230, 220, .10) !important; border-left: 3px solid #F2A24A !important; border-radius: 18px !important; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); }
-html body main.tela-estudos .met-card.atrasada { border-left-color: #E8695C !important; } html body main.tela-estudos .met-card.concluida { border-left-color: #E0A458 !important; background: linear-gradient(135deg, rgba(224, 164, 88, .14), rgba(18, 21, 26, .9)) !important; }
-html body main.tela-estudos .met-card.aguardando, html body main.tela-estudos .met-card.encerrada { border-left-color: rgba(236, 230, 220, .25) !important; }
-html body main.tela-estudos .met-topo b { font-size: 15.5px; line-height: 1.25; }
-html body main.tela-estudos .met-card .num { font-family: 'Oswald', 'Arial Narrow', sans-serif; font-size: 20px; letter-spacing: .01em; }
-html body main.tela-estudos .met-card .num small { font-family: inherit; font-size: 14px; }
-html body main.tela-estudos .met-barra { background: rgba(236, 230, 220, .10) !important; height: 8px; } html body main.tela-estudos .met-barra i { background: #F2A24A !important; }
-html body main.tela-estudos .met-card.atrasada .met-barra i { background: #E8695C !important; } html body main.tela-estudos .met-barra em { background: #ECE6DC !important; }
-html body main.tela-estudos .met-est { background: rgba(236, 230, 220, .08) !important; color: #ECE6DC !important; font-size: 11.5px; }
-html body main.tela-estudos .met-est.ritmo { background: rgba(143, 194, 122, .18) !important; color: #B9E3A6 !important; } html body main.tela-estudos .met-est.atrasada { background: rgba(232, 105, 92, .18) !important; color: #F3A39A !important; }
-html body main.tela-estudos .met-est.concluida { background: rgba(224, 164, 88, .22) !important; color: #FFD9A8 !important; }
-html body main.tela-estudos .met-anel { background: conic-gradient(#F2A24A calc(var(--p) * 1%), rgba(236, 230, 220, .10) 0) !important; }
-html body main.tela-estudos .met-ferr :is(input, select) { min-height: 44px; border-radius: 12px; background: rgba(18, 21, 26, .86) !important; border: 1px solid rgba(236, 230, 220, .16) !important; color: #ECE6DC !important; padding: 0 12px; font: inherit; box-shadow: none !important; }
+html body :is(main.tela-estudos, .fc-metas) .met-lore { font-size: 12.5px; opacity: .8; }
+html body :is(main.tela-estudos, .fc-metas) .met-card { background: rgba(18, 21, 26, .86) !important; border: 1px solid rgba(236, 230, 220, .10) !important; border-left: 3px solid #F2A24A !important; border-radius: 18px !important; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); }
+html body :is(main.tela-estudos, .fc-metas) .met-card.atrasada { border-left-color: #E8695C !important; } html body :is(main.tela-estudos, .fc-metas) .met-card.concluida { border-left-color: #E0A458 !important; background: linear-gradient(135deg, rgba(224, 164, 88, .14), rgba(18, 21, 26, .9)) !important; }
+html body :is(main.tela-estudos, .fc-metas) .met-card.aguardando, html body :is(main.tela-estudos, .fc-metas) .met-card.encerrada { border-left-color: rgba(236, 230, 220, .25) !important; }
+html body :is(main.tela-estudos, .fc-metas) .met-topo b { font-size: 15.5px; line-height: 1.25; }
+html body :is(main.tela-estudos, .fc-metas) .met-card .num { font-family: 'Oswald', 'Arial Narrow', sans-serif; font-size: 20px; letter-spacing: .01em; }
+html body :is(main.tela-estudos, .fc-metas) .met-card .num small { font-family: inherit; font-size: 14px; }
+html body :is(main.tela-estudos, .fc-metas) .met-barra { background: rgba(236, 230, 220, .10) !important; height: 8px; } html body :is(main.tela-estudos, .fc-metas) .met-barra i { background: #F2A24A !important; }
+html body :is(main.tela-estudos, .fc-metas) .met-card.atrasada .met-barra i { background: #E8695C !important; } html body :is(main.tela-estudos, .fc-metas) .met-barra em { background: #ECE6DC !important; }
+html body :is(main.tela-estudos, .fc-metas) .met-est { background: rgba(236, 230, 220, .08) !important; color: #ECE6DC !important; font-size: 11.5px; }
+html body :is(main.tela-estudos, .fc-metas) .met-est.ritmo { background: rgba(143, 194, 122, .18) !important; color: #B9E3A6 !important; } html body :is(main.tela-estudos, .fc-metas) .met-est.atrasada { background: rgba(232, 105, 92, .18) !important; color: #F3A39A !important; }
+html body :is(main.tela-estudos, .fc-metas) .met-est.concluida { background: rgba(224, 164, 88, .22) !important; color: #FFD9A8 !important; }
+html body :is(main.tela-estudos, .fc-metas) .met-anel { background: conic-gradient(#F2A24A calc(var(--p) * 1%), rgba(236, 230, 220, .10) 0) !important; }
+html body :is(main.tela-estudos, .fc-metas) .met-ferr :is(input, select) { min-height: 44px; border-radius: 12px; background: rgba(18, 21, 26, .86) !important; border: 1px solid rgba(236, 230, 220, .16) !important; color: #ECE6DC !important; padding: 0 12px; font: inherit; box-shadow: none !important; }
 .tg-cont { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } .tg-cont small { font-size: 11px; }
 
 /* ===== 07/12 · Hobbies no visual do jogo (sem roxo) + capas ===== */
@@ -1456,3 +1456,22 @@ html body main.tela-rotina .hb.falhou .hb-bt { border-color: #E8948A; color: #E8
 .rf-lazer { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .rf-mini { border: 1px solid rgba(236, 230, 220, .10); border-radius: 16px; background: rgba(18, 21, 26, .82); padding: 12px; display: flex; flex-direction: column; gap: 4px; color: #ECE6DC; text-align: left; cursor: pointer; }
 .rf-mini .rf-et2 { font-size: 10px; } .rf-mini b { font-size: 14px; } .rf-mini small { font-size: 12px; color: #B3AA9C; }
+/* v2.32.0: marcos de 25/50/75% na barra da meta */
+.met-barra .met-mc { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: rgba(236, 230, 220, .35); }
+.met-barra .met-mc.ok { background: #5BC0BE; }
+/* v2.32.0: Ficha › Juramentos (Esta semana, marcos do sonho) e avisos dentro dos atributos */
+.fc-semana { border-color: rgba(242, 162, 74, .45); background: rgba(242, 162, 74, .07); }
+.fc-sem-topo { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; } .fc-sem-topo .tj-et { color: #F2A24A; } .fc-sem-topo small { color: #B3AA9C; }
+.fc-sem-it { display: flex; gap: 10px; align-items: flex-start; width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; font: inherit; }
+.fc-sem-it > i { width: 22px; height: 22px; flex: none; border-radius: 6px; border: 2px solid; display: flex; align-items: center; justify-content: center; font-style: normal; font-weight: 800; font-size: 13px; color: #0B0D10; }
+.fc-sem-it > span { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; } .fc-sem-it small { color: #B3AA9C; }
+.fc-sem-it.feito b { text-decoration: line-through; color: #B3AA9C; }
+.fc-sem-nota, .fc-sem-vazio { color: #B3AA9C; font-size: 12px; line-height: 1.4; margin: 0; }
+.fc-marcos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.fc-marcos span { display: flex; flex-direction: column; align-items: center; padding: 6px 0; border-radius: 10px; border: 1px dashed rgba(236, 230, 220, .25); font-size: 11px; color: #B3AA9C; }
+.fc-marcos span b { font-size: 12px; } .fc-marcos span.ok { border: 1px solid #5BC0BE; background: rgba(91, 192, 190, .18); color: #ECE6DC; }
+.fc2-avs { padding-top: 10px; border-top: 1px solid rgba(236, 230, 220, .08); display: flex; flex-direction: column; gap: 8px; }
+.fc-metas { margin-top: 4px; }
+.fc2-avs .fc2-av { padding: 8px 0; }
+.fc2-reg-l { color: #B3AA9C; font-size: 12.5px; line-height: 1.4; }
+.fc-metas > .metas { padding-bottom: 0 !important; margin-bottom: 0 !important; min-height: 0 !important; }

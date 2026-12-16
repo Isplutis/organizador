@@ -3,7 +3,7 @@
 // Nota de um pilar na semana (0 a 10) = parte do que estava previsto naquela área que foi cumprido (Rotina + Chamados do rádio;
 // em Finanças também conta cada dia com lançamento).
 import { CATS_CONQ } from './conquistas.js';
-import { ref, computed } from '../../lib/vue.esm-browser.prod.js';
+import { ref, computed, watch } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo, fmtNum } from '../db.js';
 import { Modal, avisar } from '../ui.js';
 import { jogoVivo } from './jogo-servico.js';
@@ -12,18 +12,23 @@ import { areaDe } from './fontes.js';
 import { somaDias, segundaDe } from '../servicos/rotina-servico.js';
 import { metasVivas } from '../servicos/metas-vivas.js';
 import { imagensVivas, ImagemPicker } from '../servicos/imagens-servico.js';
-const ARTE_CAT = { 'Constância': ['#F2A24A', 'img/jogo/vale.webp'], Jornada: ['#C9B48A', 'img/jogo/mapa-vale.webp'], 'Rádio': ['#B49BE0', 'img/jogo/vale-borrado.webp'], Mente: ['#8C9EF0', 'img/jogo/vale-borrado.webp'], Corpo: ['#6FB3C8', 'img/jogo/vale.webp'], 'Laços': ['#E2B6C4', 'img/jogo/vale.webp'], 'Finanças': ['#8FC27A', 'img/jogo/vale-borrado.webp'] };
+import { passoSemana, MARCOS, temMarcos, PRAZOS } from '../servicos/pessoal-servico.js';
+import Metas from '../modulos/estudos-metas.js';
+const ARTE_CAT = { Metas: ['#5BC0BE', 'img/jogo/vale.webp'], 'Constância': ['#F2A24A', 'img/jogo/vale.webp'], Jornada: ['#C9B48A', 'img/jogo/mapa-vale.webp'], 'Rádio': ['#B49BE0', 'img/jogo/vale-borrado.webp'], Mente: ['#8C9EF0', 'img/jogo/vale-borrado.webp'], Corpo: ['#6FB3C8', 'img/jogo/vale.webp'], 'Laços': ['#E2B6C4', 'img/jogo/vale.webp'], 'Finanças': ['#8FC27A', 'img/jogo/vale-borrado.webp'] };
 
 const PILARES = [['disciplina', 'Disciplina'], ['vigor', 'Corpo'], ['foco', 'Mente'], ['engenho', 'Lar'], ['laco', 'Laços'], ['comercio', 'Finanças']];
 const virg = (n, d = 1) => (n == null ? '–' : n.toFixed(d).replace('.', ','));
 
 export default {
-  components: { Modal, ImagemPicker },
+  components: { Modal, ImagemPicker, Metas },
+  props: { aba: String },
   emits: ['ir'],
-  setup() {
+  setup(props) {
+    // v2.32.0: duas abas — Semana (score, atributos, histórico) e Juramentos (metas + troféus)
+    const abaF = ref(props.aba || sessionStorage.getItem('fichaAba') || 'sem');
+    const irAba = (k) => { abaF.value = k; sessionStorage.setItem('fichaAba', k); };
     const { estado: E, jogo, hoje, chamados, registros, radios, calc, conquistas } = jogoVivo();
     const lancDatas = vivo(async () => (await db.fLanc.toArray()).filter((l) => !l.excluido).map((l) => l.data), []);
-    const sessoes = vivo(() => db.sessoes.toArray(), []);
     const seg = segundaDe(hoje), segAnt = somaDias(seg, -7);
     // previsto/cumprido por área num intervalo de dias
     function notas(ini, fim) {
@@ -65,21 +70,6 @@ export default {
     const score = computed(() => (E.value?.moralSemana != null ? E.value.moralSemana / 10 : null));
     const difScore = computed(() => (score.value != null && moralAnt.value != null ? score.value - moralAnt.value / 10 : null));
     const faixa = computed(() => { const m = E.value?.moralSemana; return m == null ? null : m >= MORAL.firme ? ['Firme', '#8FC27A'] : m >= MORAL.abalada ? ['Abalada', '#F2C14A'] : ['Crítica', '#E8695C']; });
-    // semana em números
-    const numeros = computed(() => {
-      const sem = hist.value.filter((h) => h.data >= seg), s = semana.value;
-      const tot = s ? Object.values(s).reduce((a, x) => ({ t: a.t + x.t, f: a.f + x.f }), { t: 0, f: 0 }) : { t: 0, f: 0 };
-      const min = sessoes.value.filter((x) => !x.excluido && x.data >= seg && x.data <= hoje).reduce((a, x) => a + (x.minutos || 0), 0);
-      const hm = min >= 60 ? Math.floor(min / 60) + 'h' + (min % 60 ? String(min % 60).padStart(2, '0') : '') : min + ' min';
-      return [
-        [tot.t ? Math.round(tot.f / tot.t * 100) + '%' : '–', 'do previsto cumprido'],
-        [registros.value.filter((r) => !r.excluido && r.tipo === 'chamado' && r.data >= seg).length, 'Chamados cumpridos'],
-        [hm, 'de estudo'],
-        [(E.value?.historico || []).filter((h) => h.data >= seg).reduce((a, h) => a + (h.xp || 0), 0), 'XP ganho'],
-        [sem.filter((h) => !h.aberto && h.moral >= MORAL.firme).length, 'dias firmes'],
-        [E.value ? 'Nível ' + E.value.nivel.nivel : '–', E.value ? tituloNivel(E.value.nivel.nivel) + ' · ' + E.value.nivel.xpNoNivel + ' / ' + E.value.nivel.xpProx + ' XP' : '']
-      ];
-    });
     // v2.20.0: moral de cada dia da semana (barrinhas do score)
     const LETRAS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];
     const diasSem = computed(() => LETRAS.map((l, i) => { const d = somaDias(seg, i), h = (E.value?.historico || []).find((x) => x.data === d);
@@ -135,12 +125,40 @@ export default {
     const proxima = computed(() => [...conquistas.value].filter((k) => !k.feita).sort((a, b) => b.pct - a.pct)[0] || null);
     const cats = computed(() => [['Todas', conquistas.value.length], ...CATS_CONQ.map((c) => [c, conquistas.value.filter((k) => k.cat === c).length])]);
     const lista = computed(() => conquistas.value.filter((k) => cat.value === 'Todas' || k.cat === cat.value).sort((a, b) => (b.feita - a.feita) || (b.pct - a.pct)));
-    const arte = (k) => { const img = imgs.value['trofeu:' + k.id]; const [cor, pad] = ARTE_CAT[k.cat] || ['#F2A24A', 'img/jogo/vale.webp']; return { img: img || pad, cor, propria: !!img }; };
+    const arte = (k) => { const img = imgs.value['trofeu:' + k.id] || (k.metaId && imgs.value['meta:' + k.metaId]); const [cor, pad] = ARTE_CAT[k.cat] || ['#F2A24A', 'img/jogo/vale.webp']; return { img: img || pad, cor, propria: !!img }; };
     const fmtD = (d) => (d ? d.split('-').reverse().slice(0, 2).join('/') : '');
     const faltaTxt = (k) => (k.alvo > 1 ? Math.round(k.v) + ' de ' + k.alvo : 'ainda não');
     const imgSonho = computed(() => (sonho.value ? imgs.value['meta:' + sonho.value.id] || '' : ''));
     const ultimas = computed(() => conquistas.value.filter((k) => k.feita).sort((a, b) => (b.data || '').localeCompare(a.data || '')).slice(0, 2));
-    return { diasSem, melhorDia, avisos, histAba, irHist, historico, diasJornada, recorde, ultimas, vendo, cat, cats, lista, trofeu, picker, arte, fmtD, faltaTxt, nFeitas, proxima, conquistas, imgSonho, E, jogo, pilares, radar, maiorEvol, focar, score, difScore, faixa, numeros, MORAL, tituloNivel, sonho, fmtSonho, ativas, trocando, escolher, virg };
+    // histórico: só os 2 pilares mais fracos, a não ser que peça os 6
+    const todosPil = ref(false);
+    const mapaVis = computed(() => { const M = historico.value.mapa; if (todosPil.value) return M; const num = (m) => (m.med === '–' ? 99 : parseFloat(m.med.replace(',', '.'))); return [...M].sort((a, b) => num(a) - num(b)).slice(0, 2); });
+    // marcos do sonho (Contratos e Juramentos)
+    const sonhoMarcos = computed(() => { const m = sonho.value; if (!m || !temMarcos(m)) return []; return [...MARCOS, 100].map((p) => ({ p, ok: p === 100 ? m.estado === 'concluida' : !!m.marcos?.[p], v: fmtSonho({ ...m, atual: Math.round(m.alvo * p / 100) }).split(' de ')[0] })); });
+    // Esta semana: as 2 metas mais atrasadas (com o passo da semana) + o troféu mais perto; escolhidos na segunda e guardados
+    const semSalva = vivo(() => db.meta.get('fichaSemana'), 'carregando');
+    const fmtP = (m, n) => (m.unidade === 'R$' ? 'R$ ' + fmtNum(Math.round(n)) : fmtNum(n) + (m.unidade ? ' ' + m.unidade : ''));
+    function escolherSemana() {
+      const atraso = (m) => ((m.esperado || 0) - (m.atual || 0)) / m.alvo;
+      const L = MV.lista.value.filter((m) => passoSemana(m)).sort((a, b) => (b.estado === 'atrasada') - (a.estado === 'atrasada') || atraso(b) - atraso(a) || a.fim.localeCompare(b.fim));
+      return [...L.slice(0, 2).map((m) => ({ t: 'meta', id: m.id, base: m.atual || 0, passo: passoSemana(m) })), ...(proxima.value ? [{ t: 'trofeu', id: proxima.value.id }] : [])];
+    }
+    watch([() => MV.lista.value, conquistas, semSalva, jogo], () => {
+      if (semSalva.value === 'carregando' || semSalva.value?.seg === seg || !MV.lista.value.length || !jogo.value || (jogo.value.inicio && !conquistas.value.length)) return;
+      db.meta.put({ chave: 'fichaSemana', seg, itens: escolherSemana(), atualizadoEm: new Date().toISOString() });
+    });
+    const estaSemana = computed(() => {
+      const sv = semSalva.value, its = sv && sv !== 'carregando' && sv.seg === seg ? sv.itens : escolherSemana();
+      return its.map((it) => {
+        if (it.t === 'trofeu') { const k = conquistas.value.find((x) => x.id === it.id); return k && { key: it.id, feito: k.feita, t: k.nome, s: 'Troféu perto · ' + k.crit + ' · ' + faltaTxt(k), pct: Math.round(k.pct * 100), cor: '#B49BE0', trofeu: k }; }
+        const m = MV.lista.value.find((x) => x.id === it.id); if (!m) return null;
+        const at = m.atual || 0, feito = m.estado === 'concluida' || at >= it.base + it.passo;
+        return { key: it.id, feito, t: m.nome + ': +' + fmtP(m, it.passo), s: PRAZOS[m.prazo].nome.slice(0, -1) + ' · ' + fmtP(m, at) + ' de ' + fmtP(m, m.alvo) + (m.estado === 'atrasada' ? ' · abaixo do ritmo' : ' · no ritmo'), pct: Math.max(0, Math.min(100, Math.round((at - it.base) / it.passo * 100))), cor: m.estado === 'atrasada' ? '#F2C14A' : '#8FC27A' };
+      }).filter(Boolean);
+    });
+    const feitosSemana = computed(() => estaSemana.value.filter((x) => x.feito).length);
+    const domTxt = fmtD(somaDias(seg, 6));
+    return { abaF, irAba, todosPil, mapaVis, sonhoMarcos, estaSemana, feitosSemana, domTxt, diasSem, melhorDia, avisos, histAba, irHist, historico, diasJornada, recorde, ultimas, vendo, cat, cats, lista, trofeu, picker, arte, fmtD, faltaTxt, nFeitas, proxima, conquistas, imgSonho, E, jogo, pilares, radar, maiorEvol, focar, score, difScore, faixa,  MORAL, tituloNivel, sonho, fmtSonho, ativas, trocando, escolher, virg };
   },
   template: `
   <section class="fc">
@@ -158,9 +176,19 @@ export default {
       </div>
       <p class="dica ajuda">Cada troféu tem uma imagem do jogo. Ao conquistar, toque nele para trocar pela sua.</p>
     </template>
-    <p v-else-if="jogo && !jogo.inicio" class="vazio">A ficha começa a contar quando a jornada começa (toque em Refúgio › Começar a jornada).</p>
     <template v-else>
-    <header class="fc2-topo"><span>DIA {{ diasJornada }}<template v-if="E"> · {{ E.postoInfo.regiaoNome.toUpperCase() }}, POSTO {{ E.postoInfo.idx + 1 }}</template></span></header>
+    <header v-if="!jogo || jogo.inicio" class="fc2-topo"><span>DIA {{ diasJornada }}<template v-if="E"> · {{ E.postoInfo.regiaoNome.toUpperCase() }}, POSTO {{ E.postoInfo.idx + 1 }}</template></span></header>
+    <div class="ap-abas" role="tablist"><button role="tab" :class="{ on: abaF === 'sem' }" :aria-selected="abaF === 'sem'" @click="irAba('sem')">Semana</button><button role="tab" :class="{ on: abaF === 'jur' }" :aria-selected="abaF === 'jur'" @click="irAba('jur')">Juramentos</button></div>
+    <template v-if="abaF === 'sem'">
+    <p v-if="jogo && !jogo.inicio" class="vazio">A ficha começa a contar quando a jornada começa (toque em Refúgio › Começar a jornada).</p>
+    <template v-else>
+    <section class="fc2-sec"><h3>Registro do sobrevivente</h3>
+      <div class="fc2-cx fc2-reg">
+        <div class="fc2-niv"><b>{{ E ? 'Nível ' + E.nivel.nivel + ' · ' + tituloNivel(E.nivel.nivel) : '–' }}</b><small v-if="E">{{ E.nivel.xpNoNivel }} / {{ E.nivel.xpProx }} XP</small></div>
+        <span class="tj-bar"><i :style="{ width: E ? Math.min(100, E.nivel.xpNoNivel / E.nivel.xpProx * 100) + '%' : '0%' }"></i></span>
+        <small class="fc2-reg-l">{{ diasJornada }} dias de jornada · recorde de {{ recorde }} dias firmes seguidos · {{ nFeitas }} troféus</small>
+      </div>
+    </section>
     <section class="fc2-cx fc2-score">
       <span v-if="faixa" class="fc2-selo" :style="{ color: faixa[1], borderColor: faixa[1] }">{{ faixa[0].toUpperCase() }}</span>
       <span class="tj-et">SCORE DA SEMANA</span>
@@ -171,7 +199,6 @@ export default {
       <p v-if="melhorDia">Melhor dia: {{ melhorDia }}. Firme a partir de {{ virg(MORAL.firme / 10) }}.</p>
       <p v-else>Os dias aparecem aqui quando fecham. Firme a partir de {{ virg(MORAL.firme / 10) }}.</p>
     </section>
-
     <section class="fc2-sec"><h3>Atributos · 0 a 10</h3>
       <div class="fc2-cx">
         <svg viewBox="0 0 300 250" class="fc-radar" role="img" :aria-label="'Atributos: ' + pilares.map((p) => p.n + ' ' + (p.v == null ? 'sem dados' : virg(p.v))).join(', ')">
@@ -186,13 +213,9 @@ export default {
           <span v-for="p in pilares" :key="p.k" :class="{ foco: focar && focar.k === p.k }"><i :style="{ background: p.cor }"></i><b>{{ p.n }}</b><em>{{ p.v == null ? '–' : virg(p.v) }}</em><small v-if="p.dif != null" :class="p.dif >= 0 ? 'fc-up' : 'fc-down'">{{ p.dif >= 0 ? '▲' : '▼' }}{{ virg(Math.abs(p.dif)) }}</small></span>
         </div>
         <p class="fc2-leg"><i></i> linha tracejada = semana passada</p>
+        <div v-if="avisos.length" class="fc2-lista fc2-avs"><span class="tj-et">O QUE MUDA A SEMANA</span><div v-for="(a, i) in avisos" :key="i" class="fc2-av"><i :style="{ background: a.cor }"></i><span><b>{{ a.t }}</b><small>{{ a.s }}</small></span></div></div>
       </div>
     </section>
-
-    <section v-if="avisos.length" class="fc2-sec"><h3>O que muda a semana</h3>
-      <div class="fc2-cx fc2-lista"><div v-for="(a, i) in avisos" :key="i" class="fc2-av"><i :style="{ background: a.cor }"></i><span><b>{{ a.t }}</b><small>{{ a.s }}</small></span></div></div>
-    </section>
-
     <section class="fc2-sec"><h3>Histórico</h3>
       <div class="ap-abas" role="tablist"><button role="tab" :class="{ on: histAba === 'sem' }" :aria-selected="histAba === 'sem'" @click="irHist('sem')">8 semanas</button><button role="tab" :class="{ on: histAba === 'mes' }" :aria-selected="histAba === 'mes'" @click="irHist('mes')">6 meses</button></div>
       <div class="fc2-cx fc2-hist">
@@ -201,46 +224,46 @@ export default {
         <span class="tj-et">ATRIBUTOS POR {{ histAba === 'sem' ? 'SEMANA' : 'MÊS' }}</span>
         <div class="fc2-mapa" role="table" :aria-label="'Notas dos atributos por ' + (histAba === 'sem' ? 'semana' : 'mês')">
           <div role="row" class="cab" :style="{ gridTemplateColumns: '64px repeat(' + historico.n + ', minmax(0, 1fr)) 34px' }"><span></span><small v-for="(l, i) in historico.cab" :key="i" role="columnheader" :class="{ atual: i === historico.n - 1 }"><i>{{ l.m }}</i>{{ l.t }}</small><small role="columnheader">média</small></div>
-          <div v-for="m in historico.mapa" :key="m.n" role="row" :style="{ gridTemplateColumns: '64px repeat(' + historico.n + ', minmax(0, 1fr)) 34px' }"><b role="rowheader"><i :style="{ background: m.cor }"></i>{{ m.n }}</b><span v-for="(x, i) in m.cel" :key="i" role="cell" :class="['q-' + (x.f || 'x'), { atual: i === historico.n - 1 }]">{{ x.txt }}</span><em role="cell" :class="'q-' + (m.fm || 'x')">{{ m.med }}</em></div>
+          <div v-for="m in mapaVis" :key="m.n" role="row" :style="{ gridTemplateColumns: '64px repeat(' + historico.n + ', minmax(0, 1fr)) 34px' }"><b role="rowheader"><i :style="{ background: m.cor }"></i>{{ m.n }}</b><span v-for="(x, i) in m.cel" :key="i" role="cell" :class="['q-' + (x.f || 'x'), { atual: i === historico.n - 1 }]">{{ x.txt }}</span><em role="cell" :class="'q-' + (m.fm || 'x')">{{ m.med }}</em></div>
         </div>
+        <button class="fc-link" @click="todosPil = !todosPil">{{ todosPil ? 'só os 2 mais fracos' : 'ver os 6 pilares' }}</button>
         <div class="fc2-leg2"><span class="q-f">0–3</span> fraco <span class="q-m">4–6</span> médio <span class="q-b">7–10</span> firme <span class="q-x">–</span> sem dados</div>
         <small class="fc2-nota-p">Cada número é a nota do pilar {{ histAba === 'sem' ? 'naquela semana' : 'naquele mês' }}, de 0 a 10. Uma linha que fica vermelha ou amarela por várias {{ histAba === 'sem' ? 'semanas' : 'meses' }} é o pilar que você vem deixando de lado. A coluna da direita é a média.</small>
       </div>
     </section>
-
-    <section class="fc2-sec"><h3>Registro do sobrevivente</h3>
-      <div class="fc2-cx fc2-reg">
-        <div class="fc2-niv"><b>{{ E ? 'Nível ' + E.nivel.nivel + ' · ' + tituloNivel(E.nivel.nivel) : '–' }}</b><small v-if="E">{{ E.nivel.xpNoNivel }} / {{ E.nivel.xpProx }} XP</small></div>
-        <span class="tj-bar"><i :style="{ width: E ? Math.min(100, E.nivel.xpNoNivel / E.nivel.xpProx * 100) + '%' : '0%' }"></i></span>
-        <div class="fc2-nums">
-          <span><b>{{ diasJornada }}</b><small>dias de jornada</small></span>
-          <span><b>{{ recorde }}</b><small>recorde de dias firmes seguidos</small></span>
-          <span v-for="(x, i) in numeros.slice(0, 5)" :key="i"><b>{{ x[0] }}</b><small>{{ x[1] }} na semana</small></span>
-        </div>
-      </div>
-    </section>
-
-    <section class="fc2-sec"><h3 class="fc2-h-l">Conquistas · {{ nFeitas }} de {{ conquistas.length }} <button class="fc-link" @click="vendo = 'conquistas'">ver todas ›</button></h3>
-      <div class="fc2-cx fc2-conq">
-        <button v-if="proxima" class="fc2-prox" @click="trofeu = proxima"><span><b>Próxima: {{ proxima.nome }}</b><small>{{ faltaTxt(proxima) }}</small></span><small>{{ proxima.crit }}</small><span class="tj-bar"><i :style="{ width: Math.round(proxima.pct * 100) + '%' }"></i></span></button>
-        <div class="fc2-ult"><button v-for="k in ultimas" :key="k.id" @click="trofeu = k"><b>🏆 {{ k.nome }}</b><small>{{ fmtD(k.data) }}</small></button><button class="fc2-misterio" @click="vendo = 'conquistas'"><b>?</b><small>a descobrir</small></button></div>
-      </div>
+    </template>
+    </template>
+    <template v-else>
+    <section class="fc2-cx fc-semana">
+      <div class="fc-sem-topo"><span class="tj-et">ESTA SEMANA · ATÉ DOMINGO {{ domTxt }}</span><small>{{ feitosSemana }} de {{ estaSemana.length }}</small></div>
+      <p v-if="!estaSemana.length" class="fc-sem-vazio">Nenhuma meta ativa com passo para esta semana. Crie uma meta abaixo.</p>
+      <component :is="x.trofeu ? 'button' : 'div'" v-for="x in estaSemana" :key="x.key" class="fc-sem-it" :class="{ feito: x.feito }" @click="x.trofeu && (trofeu = x.trofeu)"><i :style="{ borderColor: x.cor, background: x.feito ? x.cor : 'transparent' }" aria-hidden="true">{{ x.feito ? '✓' : '' }}</i><span><b>{{ x.t }}</b><small>{{ x.s }}</small><span v-if="!x.feito" class="tj-bar"><i :style="{ width: x.pct + '%', background: x.cor }"></i></span></span></component>
+      <small class="fc-sem-nota">Escolhidos sozinhos toda segunda: as 2 metas mais atrasadas e o troféu mais perto.</small>
     </section>
     <section v-if="sonho" class="fc-sonho" :style="imgSonho ? { backgroundImage: 'linear-gradient(180deg, rgba(11, 13, 16, .05), rgba(11, 13, 16, .88)), url(' + imgSonho + ')' } : null">
       <div class="fc-sonho-in"><span class="tj-et" style="color:#5BC0BE">MEU SONHO · {{ sonho.prazo === 'longo' ? 'JURAMENTO' : sonho.prazo === 'medio' ? 'CONTRATO' : 'ENCOMENDA' }}</span>
         <b class="fc-sonho-n">{{ sonho.nome }}</b>
         <div class="fc-sonho-bar"><span><i :style="{ width: Math.min(100, sonho.pct || 0) + '%' }"></i></span><b>{{ Math.round(sonho.pct || 0) }}%</b></div>
+        <div v-if="sonhoMarcos.length" class="fc-marcos"><span v-for="x in sonhoMarcos" :key="x.p" :class="{ ok: x.ok }"><b>{{ x.ok ? '🏆 ' : '' }}{{ x.p }}%</b>{{ x.v }}</span></div>
         <small>{{ fmtSonho(sonho) }}{{ sonho.restamDias ? ' · faltam ' + sonho.restamDias + ' dias' : '' }} · <button class="fc-link" @click="trocando = true">trocar o sonho</button></small>
         <button class="fc-link fc-foto" @click="picker = 'meta:' + sonho.id">{{ imgSonho ? 'trocar a foto' : '+ colocar uma foto do seu sonho' }}</button></div>
     </section>
     <section v-else class="fc2-cx fc2-sonho0"><span class="tj-et">MEU SONHO</span><small>Crie uma meta em Metas para ela virar o seu cartão "Meu sonho".</small></section>
+    <div class="fc-metas"><Metas></Metas></div>
+    <section v-if="conquistas.length" class="fc2-sec"><h3 class="fc2-h-l">Troféus · {{ nFeitas }} de {{ conquistas.length }} <button class="fc-link" @click="vendo = 'conquistas'">ver todas ›</button></h3>
+      <div class="fc2-cx fc2-conq">
+        <button v-if="proxima" class="fc2-prox" @click="trofeu = proxima"><span><b>Próxima: {{ proxima.nome }}</b><small>{{ faltaTxt(proxima) }}</small></span><small>{{ proxima.crit }}</small><span class="tj-bar"><i :style="{ width: Math.round(proxima.pct * 100) + '%' }"></i></span></button>
+        <div class="fc2-ult"><button v-for="k in ultimas" :key="k.id" @click="trofeu = k"><b>🏆 {{ k.nome }}</b><small>{{ fmtD(k.data) }}</small></button><button class="fc2-misterio" @click="vendo = 'conquistas'"><b>?</b><small>a descobrir</small></button></div>
+      </div>
+    </section>
+    </template>
     </template>
     <Modal v-if="trofeu" :titulo="trofeu.nome" @fechar="trofeu = null">
       <div class="cq-det" :class="{ bloq: !trofeu.feita }" :style="trofeu.feita ? { backgroundImage: 'linear-gradient(180deg,rgba(11,13,16,0) 40%,rgba(11,13,16,.85)),url(' + arte(trofeu).img + ')' } : null">
         <span class="cq-selo">{{ trofeu.feita ? '🏆 CONQUISTADA EM ' + fmtD(trofeu.data) : '🔒 ' + faltaTxt(trofeu) }}</span></div>
       <span class="tj-et">{{ trofeu.cat.toUpperCase() }}</span>
       <p class="cq-lore">"{{ trofeu.lore }}"</p>
-      <p class="dica">Critério: {{ trofeu.crit }} · recompensa: +{{ trofeu.xp }} XP</p>
+      <p class="dica">Critério: {{ trofeu.crit }} · recompensa: {{ trofeu.premio || '+' + trofeu.xp + ' XP' }}</p>
       <div class="acoes"><button v-if="trofeu.feita" class="btn" @click="picker = 'trofeu:' + trofeu.id">{{ arte(trofeu).propria ? 'Trocar a imagem' : 'Usar uma foto minha' }}</button><span class="espaco"></span><button class="btn" @click="trofeu = null">Fechar</button></div>
     </Modal>
     <ImagemPicker v-if="picker" :chave="picker" :tem-imagem="!!(picker.startsWith('trofeu:') ? (trofeu && arte(trofeu).propria) : imgSonho)" @fechar="picker = ''"/>

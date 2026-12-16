@@ -2,7 +2,9 @@
 // Quando um troféu é alcançado, a data fica gravada (meta 'jConquistas', por jornada): ele não some se uma sequência quebrar depois.
 // Recompensa: o XP do troféu entra no nível do sobrevivente.
 
-export const CATS_CONQ = ['Constância', 'Jornada', 'Rádio', 'Mente', 'Corpo', 'Laços', 'Viagens', 'Finanças'];
+import { PRAZOS, prazoDe } from '../servicos/pessoal-servico.js';
+
+export const CATS_CONQ = ['Metas', 'Constância', 'Jornada', 'Rádio', 'Mente', 'Corpo', 'Laços', 'Viagens', 'Finanças'];
 const somaDia = (s, n) => { const d = new Date(s + 'T12:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 const domingo = (s) => { const d = new Date(s + 'T12:00'); d.setDate(d.getDate() - d.getDay()); return d.toISOString().slice(0, 10); };
 const segunda = (s) => { const d = new Date(s + 'T12:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
@@ -111,5 +113,14 @@ export function avaliarConquistas(c) {
     paisesN: (c.paises || []).filter((p) => !p.excluido && p.status === 'fui' && depois(p.desde)).length, mesesLua: (c.luaGuardiao || []).filter(depois).length,
     metasCaixa: c.metas.filter((m) => !m.excluido && m.fonte === 'caixinha' && depois(m.concluidaEm)).length
   };
-  return CONQUISTAS.map((k) => { let v = 0; try { v = k.valor(x) || 0; } catch { v = 0; } return { ...k, v, pct: Math.min(1, v / k.alvo) }; });
+  // v2.32.0: metas viram troféus (marcos de 25/50/75% e a meta concluída). Só entram depois de conquistados;
+  // xp 0 aqui porque o XP delas já entra pelo dia (fontes.js); `premio` é o que a tela mostra.
+  const deMetas = [];
+  for (const m of c.metas) {
+    if (m.excluido) continue;
+    const P = PRAZOS[prazoDe(m)], tipo = P.nome.slice(0, -1);
+    for (const [p, d] of Object.entries(m.marcos || {})) if (depois(d)) deMetas.push({ id: 'meta-' + m.id + '-' + p, metaId: m.id, cat: 'Metas', nome: m.nome + ' · ' + p + '%', crit: 'marco de ' + p + '% · ' + tipo, lore: P.lore, xp: 0, premio: '+' + Math.round(P.xp * 0.1) + ' XP', alvo: 1, v: 1, pct: 1, data: d });
+    if (depois(m.concluidaEm)) deMetas.push({ id: 'meta-' + m.id, metaId: m.id, cat: 'Metas', nome: m.nome, crit: 'meta concluída · ' + tipo, lore: P.lore, xp: 0, premio: '+' + P.xp + ' XP, +' + P.rec + ' e baú', alvo: 1, v: 1, pct: 1, data: m.concluidaEm });
+  }
+  return [...CONQUISTAS.map((k) => { let v = 0; try { v = k.valor(x) || 0; } catch { v = 0; } return { ...k, v, pct: Math.min(1, v / k.alvo) }; }), ...deMetas];
 }

@@ -132,7 +132,7 @@ export function jogoVivo(calcExterno = null) {
       ratingMax: Math.max(0, ...xPart.value.filter((p) => !p.excluido && p.meuRating).map((p) => +p.meuRating), ...['rapida', 'blitz', 'bullet'].map((k) => +(ccCache.value?.[k] || 0))), luaGuardiao: LU.mesesGuardiao(luaRegs.value, luaPlanos.value, hoje).map(LU.dataGuardiao) });
     const sv = salvas.value === 'carregando' ? null : salvas.value;
     const g = sv?.inicio === ini ? sv.lista || {} : {};
-    return L.map((k) => ({ ...k, data: g[k.id] || (k.pct >= 1 ? hoje : ''), feita: !!g[k.id] || k.pct >= 1 }));
+    return L.map((k) => ({ ...k, data: g[k.id] || k.data || (k.pct >= 1 ? hoje : ''), feita: !!g[k.id] || k.pct >= 1 }));
   });
   watch(conquistas, async (L) => {
     const ini = jogo.value?.inicio; if (!ini || !L.length || salvas.value === 'carregando') return;

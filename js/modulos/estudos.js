@@ -72,7 +72,7 @@ export default {
       <div class="ev-nums">
         <button @click="irAba('pos')"><span class="ev-et" v-html="icone('calendario', 14) + ' SEMANA'"></span><b>{{ resumo.dias }}<small> dia{{ resumo.dias === 1 ? '' : 's' }}</small></b><em>com a meta do dia</em></button>
         <button @click="irAba('duo')"><span class="ev-et" v-html="icone('fogo', 14) + ' OFENSIVA'"></span><b>{{ resumo.ofen }}<small> dia{{ resumo.ofen === 1 ? '' : 's' }}</small></b><em>{{ resumo.duoHoje ? 'Duolingo feito hoje ✓' : 'Duolingo pendente hoje' }}</em></button>
-        <button @click="irAba('metas')"><span class="ev-et" v-html="icone('alvo', 14) + ' METAS'"></span><b>{{ resumo.metas }}</b><em>ativa{{ resumo.metas === 1 ? '' : 's' }}</em></button>
+        <button @click="irArea('metas')"><span class="ev-et" v-html="icone('alvo', 14) + ' METAS'"></span><b>{{ resumo.metas }}</b><em>ativa{{ resumo.metas === 1 ? '' : 's' }}</em></button>
       </div>
     </section>
     <template v-if="!tela && !fixa">

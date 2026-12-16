@@ -107,5 +107,10 @@ export function itensDoJogo({ radios = {}, chamados = [], registros = [], metas 
     const P = PRAZOS[prazoDe(m)];
     (r[m.concluidaEm] ||= []).push({ id: 'meta|' + m.id, area: areaDaMeta(m), feito: true, bonus: true, xp: P.xp, rec: P.rec, bau: true });
   }
+  for (const m of metas) { // marcos de 25/50/75% (Contratos e Juramentos): 10% do prêmio cada
+    if (m.excluido || !m.marcos) continue;
+    const P = PRAZOS[prazoDe(m)];
+    for (const [p, d] of Object.entries(m.marcos)) (r[d] ||= []).push({ id: 'metam|' + m.id + '|' + p, area: areaDaMeta(m), feito: true, bonus: true, xp: Math.round(P.xp * 0.1), rec: Math.round(P.rec * 0.1) });
+  }
   return r;
 }
