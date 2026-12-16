@@ -1,4 +1,4 @@
-// FICHA DO SOBREVIVENTE: score da semana (moral), radar de equilíbrio por pilar, semana em números e o cartão "Meu sonho".
+// FICHA DO SOBREVIVENTE: score da semana (moral), radar de equilíbrio por pilar, semana em números e o Focos do ano e Foco da semana.
 // Pilares = as 6 áreas do jogo: Disciplina, Corpo (Vigor), Mente (Foco), Lar (Engenho), Laços (Laço), Finanças (Comércio).
 // Nota de um pilar na semana (0 a 10) = parte do que estava previsto naquela área que foi cumprido (Rotina + Chamados do rádio;
 // em Finanças também conta cada dia com lançamento).
@@ -10,9 +10,9 @@ import { jogoVivo } from './jogo-servico.js';
 import { tituloNivel, AREAS, MORAL } from './config.js';
 import { areaDe } from './fontes.js';
 import { somaDias, segundaDe } from '../servicos/rotina-servico.js';
-import { metasVivas } from '../servicos/metas-vivas.js';
+import { metasVivas, focosVivos, salvarFocos } from '../servicos/metas-vivas.js';
 import { imagensVivas, ImagemPicker } from '../servicos/imagens-servico.js';
-import { passoSemana, MARCOS, temMarcos, PRAZOS } from '../servicos/pessoal-servico.js';
+import { passoSemana, PRAZOS, ehJogo } from '../servicos/pessoal-servico.js';
 import Metas from '../modulos/estudos-metas.js';
 const ARTE_CAT = { Metas: ['#5BC0BE', 'img/jogo/vale.webp'], 'Constância': ['#F2A24A', 'img/jogo/vale.webp'], Jornada: ['#C9B48A', 'img/jogo/mapa-vale.webp'], 'Rádio': ['#B49BE0', 'img/jogo/vale-borrado.webp'], Mente: ['#8C9EF0', 'img/jogo/vale-borrado.webp'], Corpo: ['#6FB3C8', 'img/jogo/vale.webp'], 'Laços': ['#E2B6C4', 'img/jogo/vale.webp'], 'Finanças': ['#8FC27A', 'img/jogo/vale-borrado.webp'] };
 
@@ -107,17 +107,19 @@ export default {
     // registro: dias de jornada e recorde de dias firmes seguidos
     const diasJornada = computed(() => (jogo.value?.inicio ? Math.round((new Date(hoje + 'T12:00') - new Date(jogo.value.inicio + 'T12:00')) / 864e5) + 1 : 0));
     const recorde = computed(() => { let r = 0, c = 0; for (const h of [...(E.value?.historico || [])].sort((a, b) => a.data.localeCompare(b.data))) { if (h.viagem || h.descanso || h.aberto) continue; c = h.moral >= MORAL.firme ? c + 1 : 0; r = Math.max(r, c); } return r; });
-    // Meu sonho: a meta escolhida (padrão: a de longo prazo mais adiantada)
     const MV = metasVivas();
-    const sonhoPref = vivo(() => db.meta.get('fichaSonho'), null);
-    const ativas = computed(() => MV.lista.value.filter((m) => !m.excluido && (m.estado !== 'encerrada')));
-    const sonho = computed(() => {
-      const L = ativas.value; if (!L.length) return null;
-      return L.find((m) => m.id === sonhoPref.value?.metaId) || [...L].filter((m) => m.prazo === 'longo').sort((a, b) => (b.pct || 0) - (a.pct || 0))[0] || L[0];
-    });
-    const fmtSonho = (m) => { const R = m.fonte === 'caixinha'; const f = (v) => (R ? 'R$ ' + fmtNum(Math.round(v)) : fmtNum(v)); return f(m.atual || 0) + ' de ' + f(m.alvo || 0); };
+    // v2.36.0: Focos do ano (até 5 Pactos escolhidos)
+    const focosPref = focosVivos();
+    const focoIds = computed(() => focosPref.value?.ids || []);
+    const focos = computed(() => focoIds.value.map((id) => MV.lista.value.find((m) => m.id === id && !m.excluido)).filter(Boolean));
+    const pactosOpc = computed(() => MV.lista.value.filter((m) => m.prazo === 'longo' && !m.paiId && !ehJogo(m) && m.estado !== 'encerrada').sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')));
+    const selFocos = ref([]);
+    const abrirFocos = () => { selFocos.value = [...focoIds.value]; trocando.value = true; };
+    const marcarFoco = (id) => { const L = selFocos.value; if (L.includes(id)) selFocos.value = L.filter((x) => x !== id); else if (L.length < 5) selFocos.value = [...L, id]; else avisar('São no máximo 5 focos'); };
+    async function guardarFocos() { await salvarFocos(selFocos.value); trocando.value = false; avisar('Focos do ano salvos'); }
+    const estTag = { ritmo: ['no ritmo', 'ok'], atrasada: ['abaixo', 'atr'], concluida: ['feita', 'feita'], futura: ['ainda não', 'ag'], aguardando: ['aguardando', 'ag'] };
+    const fmtSonho = (m) => { const R = m.fonte === 'caixinha' || m.unidade === 'R$'; const f = (v) => (R ? 'R$ ' + fmtNum(Math.round(v)) : fmtNum(Math.round(v * 10) / 10)); return f(m.atual || 0) + ' de ' + f(m.alvo || 0); };
     const trocando = ref(false);
-    async function escolher(m) { await db.meta.put({ chave: 'fichaSonho', metaId: m.id, atualizadoEm: new Date().toISOString() }); trocando.value = false; avisar('Sonho atualizado'); }
     // ---------- conquistas ----------
     const imgs = imagensVivas();
     const vendo = ref(''); const cat = ref('Todas'); const trofeu = ref(null); const picker = ref('');
@@ -128,25 +130,26 @@ export default {
     const arte = (k) => { const img = imgs.value['trofeu:' + k.id] || (k.metaId && imgs.value['meta:' + k.metaId]); const [cor, pad] = ARTE_CAT[k.cat] || ['#F2A24A', 'img/jogo/vale.webp']; return { img: img || pad, cor, propria: !!img }; };
     const fmtD = (d) => (d ? d.split('-').reverse().slice(0, 2).join('/') : '');
     const faltaTxt = (k) => (k.alvo > 1 ? Math.round(k.v) + ' de ' + k.alvo : 'ainda não');
-    const imgSonho = computed(() => (sonho.value ? imgs.value['meta:' + sonho.value.id] || '' : ''));
     const ultimas = computed(() => conquistas.value.filter((k) => k.feita).sort((a, b) => (b.data || '').localeCompare(a.data || '')).slice(0, 2));
     // histórico: só os 2 pilares mais fracos, a não ser que peça os 6
     const todosPil = ref(false);
     const mapaVis = computed(() => { const M = historico.value.mapa; if (todosPil.value) return M; const num = (m) => (m.med === '–' ? 99 : parseFloat(m.med.replace(',', '.'))); return [...M].sort((a, b) => num(a) - num(b)).slice(0, 2); });
-    // marcos do sonho: saíram na v2.33.0 (temMarcos = false)
-    const sonhoMarcos = computed(() => { const m = sonho.value; if (!m || !temMarcos(m)) return []; return [...MARCOS, 100].map((p) => ({ p, ok: p === 100 ? m.estado === 'concluida' : !!m.marcos?.[p], v: fmtSonho({ ...m, atual: Math.round(m.alvo * p / 100) }).split(' de ')[0] })); });
-    // Esta semana: as 2 metas mais atrasadas (com o passo da semana) + o troféu mais perto; escolhidos na segunda e guardados
-    const semSalva = vivo(() => db.meta.get('fichaSemana'), 'carregando');
+    // Foco da semana (v2.36.0): 3 passos, primeiro dos 5 focos do ano (pelo mês de agora), depois as mais atrasadas; escolhidos na segunda e guardados
+    const semSalva = vivo(() => db.meta.get('fichaFoco'), 'carregando');
     const fmtP = (m, n) => (m.unidade === 'R$' ? 'R$ ' + fmtNum(Math.round(n)) : fmtNum(n) + (m.unidade ? ' ' + m.unidade : ''));
     function escolherSemana() {
       const atraso = (m) => ((m.esperado || 0) - (m.atual || 0)) / m.alvo;
       // v2.33.0: meta dividida entra pelo mês (não pelo ano, trimestre ou semestre)
-      const L = MV.lista.value.filter((m) => passoSemana(m) && !m.dividida && !(m.paiId && m.prazo !== 'curto')).sort((a, b) => (b.estado === 'atrasada') - (a.estado === 'atrasada') || atraso(b) - atraso(a) || a.fim.localeCompare(b.fim));
-      return [...L.slice(0, 2).map((m) => ({ t: 'meta', id: m.id, base: m.atual || 0, passo: passoSemana(m) })), ...(proxima.value ? [{ t: 'trofeu', id: proxima.value.id }] : [])];
+      const foco = (m) => focoIds.value.includes(m.paiId || m.id);
+      const L = MV.lista.value.filter((m) => passoSemana(m) && !m.dividida && !ehJogo(m) && !(m.paiId && m.prazo !== 'curto')).sort((a, b) => foco(b) - foco(a) || (b.estado === 'atrasada') - (a.estado === 'atrasada') || atraso(b) - atraso(a) || a.fim.localeCompare(b.fim));
+      return L.slice(0, 3).map((m) => ({ t: 'meta', id: m.id, base: m.atual || 0, passo: passoSemana(m) }));
     }
-    watch([() => MV.lista.value, conquistas, semSalva, jogo], () => {
-      if (semSalva.value === 'carregando' || semSalva.value?.seg === seg || !MV.lista.value.length || !jogo.value || (jogo.value.inicio && !conquistas.value.length)) return;
-      db.meta.put({ chave: 'fichaSemana', seg, itens: escolherSemana(), atualizadoEm: new Date().toISOString() });
+    watch([() => MV.lista.value, semSalva, focosPref], () => {
+      const sv = semSalva.value, fs = focoIds.value.join(), novos = MV.lista.value.length ? escolherSemana() : [];
+      // refaz na segunda, quando os focos mudam ou quando antes faltavam metas para os 3 passos
+      const valido = (it) => { const m = MV.lista.value.find((x) => x.id === it.id); return m && !m.dividida && !m.excluido; }; // meta dividida depois de escolhida: o passo vai para o mês
+      if (sv === 'carregando' || !novos.length || (sv?.seg === seg && sv.focos === fs && sv.itens.every(valido) && (sv.itens.length >= 3 || novos.length <= sv.itens.length))) return;
+      db.meta.put({ chave: 'fichaFoco', seg, focos: fs, itens: novos, atualizadoEm: new Date().toISOString() });
     });
     const estaSemana = computed(() => {
       const sv = semSalva.value, its = sv && sv !== 'carregando' && sv.seg === seg ? sv.itens : escolherSemana();
@@ -154,12 +157,13 @@ export default {
         if (it.t === 'trofeu') { const k = conquistas.value.find((x) => x.id === it.id); return k && { key: it.id, feito: k.feita, t: k.nome, s: 'Troféu perto · ' + k.crit + ' · ' + faltaTxt(k), pct: Math.round(k.pct * 100), cor: '#B49BE0', trofeu: k }; }
         const m = MV.lista.value.find((x) => x.id === it.id); if (!m) return null;
         const at = m.atual || 0, feito = m.estado === 'concluida' || at >= it.base + it.passo;
-        return { key: it.id, feito, t: m.nome + ': +' + fmtP(m, it.passo), s: PRAZOS[m.prazo].nome.slice(0, -1) + ' · ' + fmtP(m, at) + ' de ' + fmtP(m, m.alvo) + (m.estado === 'atrasada' ? ' · abaixo do ritmo' : ' · no ritmo'), pct: Math.max(0, Math.min(100, Math.round((at - it.base) / it.passo * 100))), cor: m.estado === 'atrasada' ? '#F2C14A' : '#8FC27A' };
+        const nf = focoIds.value.indexOf(m.paiId || m.id) + 1;
+        return { key: it.id, feito, t: '+' + fmtP(m, it.passo) + ' · ' + m.nome, s: (nf ? 'Foco ' + nf + ' · ' : '') + PRAZOS[m.prazo].nome.slice(0, -1) + ' · ' + fmtP(m, at) + ' de ' + fmtP(m, m.alvo) + (m.estado === 'atrasada' ? ' · abaixo do ritmo' : ' · no ritmo'), pct: Math.max(0, Math.min(100, Math.round((at - it.base) / it.passo * 100))), cor: m.estado === 'atrasada' ? '#F2C14A' : '#8FC27A' };
       }).filter(Boolean);
     });
     const feitosSemana = computed(() => estaSemana.value.filter((x) => x.feito).length);
     const domTxt = fmtD(somaDias(seg, 6));
-    return { PRAZOS, abaF, irAba, todosPil, mapaVis, sonhoMarcos, estaSemana, feitosSemana, domTxt, diasSem, melhorDia, avisos, histAba, irHist, historico, diasJornada, recorde, ultimas, vendo, cat, cats, lista, trofeu, picker, arte, fmtD, faltaTxt, nFeitas, proxima, conquistas, imgSonho, E, jogo, pilares, radar, maiorEvol, focar, score, difScore, faixa,  MORAL, tituloNivel, sonho, fmtSonho, ativas, trocando, escolher, virg };
+    return { PRAZOS, abaF, irAba, todosPil, mapaVis, estaSemana, feitosSemana, domTxt, diasSem, melhorDia, avisos, histAba, irHist, historico, diasJornada, recorde, ultimas, vendo, cat, cats, lista, trofeu, picker, arte, fmtD, faltaTxt, nFeitas, proxima, conquistas, E, jogo, pilares, radar, maiorEvol, focar, score, difScore, faixa,  MORAL, tituloNivel, fmtSonho, trocando, virg, focos, pactosOpc, selFocos, abrirFocos, marcarFoco, guardarFocos, estTag };
   },
   template: `
   <section class="fc">
@@ -237,20 +241,19 @@ export default {
     <div v-else-if="abaF === 'jogo'" class="fc-metas"><Metas escopo="jogo"></Metas></div>
     <template v-else>
     <section class="fc2-cx fc-semana">
-      <div class="fc-sem-topo"><span class="tj-et">ESTA SEMANA · ATÉ DOMINGO {{ domTxt }}</span><small>{{ feitosSemana }} de {{ estaSemana.length }}</small></div>
-      <p v-if="!estaSemana.length" class="fc-sem-vazio">Nenhuma meta ativa com passo para esta semana. Crie uma meta abaixo.</p>
+      <div class="fc-sem-topo"><span class="tj-et">FOCO DA SEMANA · ATÉ DOMINGO {{ domTxt }}</span><small>{{ feitosSemana }} de {{ estaSemana.length }}</small></div>
+      <p v-if="!estaSemana.length" class="fc-sem-vazio">Nenhuma meta com passo para esta semana. Escolha os focos do ano abaixo ou crie uma meta.</p>
       <component :is="x.trofeu ? 'button' : 'div'" v-for="x in estaSemana" :key="x.key" class="fc-sem-it" :class="{ feito: x.feito }" @click="x.trofeu && (trofeu = x.trofeu)"><i :style="{ borderColor: x.cor, background: x.feito ? x.cor : 'transparent' }" aria-hidden="true">{{ x.feito ? '✓' : '' }}</i><span><b>{{ x.t }}</b><small>{{ x.s }}</small><span v-if="!x.feito" class="tj-bar"><i :style="{ width: x.pct + '%', background: x.cor }"></i></span></span></component>
-      <small class="fc-sem-nota">Escolhidos sozinhos toda segunda: as 2 metas mais atrasadas e o troféu mais perto.</small>
+      <small class="fc-sem-nota">Escolhidos sozinhos toda segunda: o passo da semana das metas mais abaixo do ritmo, primeiro entre os focos do ano.</small>
     </section>
-    <section v-if="sonho" class="fc-sonho" :style="imgSonho ? { backgroundImage: 'linear-gradient(180deg, rgba(11, 13, 16, .05), rgba(11, 13, 16, .88)), url(' + imgSonho + ')' } : null">
-      <div class="fc-sonho-in"><span class="tj-et" style="color:#5BC0BE">MEU SONHO · {{ PRAZOS[sonho.prazo].nome.slice(0, -1).toUpperCase() }}</span>
-        <b class="fc-sonho-n">{{ sonho.nome }}</b>
-        <div class="fc-sonho-bar"><span><i :style="{ width: Math.min(100, sonho.pct || 0) + '%' }"></i></span><b>{{ Math.round(sonho.pct || 0) }}%</b></div>
-        <div v-if="sonhoMarcos.length" class="fc-marcos"><span v-for="x in sonhoMarcos" :key="x.p" :class="{ ok: x.ok }"><b>{{ x.ok ? '🏆 ' : '' }}{{ x.p }}%</b>{{ x.v }}</span></div>
-        <small>{{ fmtSonho(sonho) }}{{ sonho.restamDias ? ' · faltam ' + sonho.restamDias + ' dias' : '' }} · <button class="fc-link" @click="trocando = true">trocar o sonho</button></small>
-        <button class="fc-link fc-foto" @click="picker = 'meta:' + sonho.id">{{ imgSonho ? 'trocar a foto' : '+ colocar uma foto do seu sonho' }}</button></div>
+    <section class="fc2-cx fc-focos">
+      <div class="fc-sem-topo"><span class="tj-et">FOCOS DO ANO · {{ focos.length }} DE 5 PACTOS</span><button class="fc-link" @click="abrirFocos">Escolher</button></div>
+      <p v-if="!focos.length" class="fc-sem-vazio">Escolha até 5 Pactos para acompanhar de perto. O Foco da semana passa a sair deles.</p>
+      <div v-for="(m, i) in focos" :key="m.id" class="fc-foco"><span class="fc-foco-n">{{ i + 1 }}</span>
+        <span class="fc-foco-t"><b>{{ m.nome }}</b><span class="met-barra"><i :style="{ width: Math.min(100, m.pct || 0) + '%' }"></i><em v-if="m.estado === 'ritmo' || m.estado === 'atrasada'" :style="{ left: m.espPct + '%' }"></em></span><small>{{ fmtSonho(m) }}{{ m.estado === 'atrasada' && m.espPct < 100 ? ' · ritmo pede ' + fmtSonho({ ...m, atual: m.esperado }).split(' de ')[0] : '' }}</small></span>
+        <span v-if="estTag[m.estado]" class="fc-tag" :class="estTag[m.estado][1]">{{ estTag[m.estado][0] }}</span></div>
+      <small v-if="focos.length" class="fc-sem-nota">A linha clara na barra é onde você deveria estar hoje.</small>
     </section>
-    <section v-else class="fc2-cx fc2-sonho0"><span class="tj-et">MEU SONHO</span><small>Crie uma meta em Metas para ela virar o seu cartão "Meu sonho".</small></section>
     <div class="fc-metas"><Metas></Metas></div>
     <section v-if="conquistas.length" class="fc2-sec"><h3 class="fc2-h-l">Troféus · {{ nFeitas }} de {{ conquistas.length }} <button class="fc-link" @click="vendo = 'conquistas'">ver todas ›</button></h3>
       <div class="fc2-cx fc2-conq">
@@ -268,10 +271,12 @@ export default {
       <p class="dica">Critério: {{ trofeu.crit }} · recompensa: {{ trofeu.premio || '+' + trofeu.xp + ' XP' }}</p>
       <div class="acoes"><button v-if="trofeu.feita" class="btn" @click="picker = 'trofeu:' + trofeu.id">{{ arte(trofeu).propria ? 'Trocar a imagem' : 'Usar uma foto minha' }}</button><span class="espaco"></span><button class="btn" @click="trofeu = null">Fechar</button></div>
     </Modal>
-    <ImagemPicker v-if="picker" :chave="picker" :tem-imagem="!!(picker.startsWith('trofeu:') ? (trofeu && arte(trofeu).propria) : imgSonho)" @fechar="picker = ''"/>
-    <Modal v-if="trocando" titulo="Qual é o seu sonho?" @fechar="trocando = false">
-      <button v-for="m in ativas" :key="m.id" class="chl-item chl-txt" style="width:100%" @click="escolher(m)"><b>{{ m.nome }}</b><span>{{ Math.round(m.pct || 0) }}% · {{ fmtSonho(m) }}</span></button>
-      <div class="acoes"><span class="espaco"></span><button class="btn" @click="trocando = false">Cancelar</button></div>
+    <ImagemPicker v-if="picker" :chave="picker" :tem-imagem="!!(trofeu && arte(trofeu).propria)" @fechar="picker = ''"/>
+    <Modal v-if="trocando" titulo="Focos do ano" @fechar="trocando = false">
+      <p class="dica">Escolha até 5 Pactos ({{ selFocos.length }} de 5). A ordem em que você marca é a ordem dos focos.</p>
+      <p v-if="!pactosOpc.length" class="dica">Nenhum Pacto ainda. Crie uma meta com prazo Ano em Juramentos.</p>
+      <button v-for="m in pactosOpc" :key="m.id" class="chl-item chl-txt fc-foco-op" :class="{ on: selFocos.includes(m.id) }" style="width:100%" @click="marcarFoco(m.id)"><b>{{ selFocos.includes(m.id) ? '★ ' + (selFocos.indexOf(m.id) + 1) + ' · ' : '' }}{{ m.nome }}</b><span>{{ Math.round(m.pct || 0) }}% · {{ fmtSonho(m) }}</span></button>
+      <div class="acoes"><span class="espaco"></span><button class="btn" @click="trocando = false">Cancelar</button><button class="btn primario" @click="guardarFocos">Salvar</button></div>
     </Modal>
   </section>`
 };

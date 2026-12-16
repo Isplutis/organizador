@@ -74,3 +74,7 @@ export function metasVivas() {
   }, { immediate: true });
   return { hoje, metas, lista, caixas, finLiberado, atividades, jCh };
 }
+// v2.36.0: os 5 Pactos em foco do ano (Ficha e aba Ano da árvore)
+// shortcut: uma lista só (não por ano); trocar de ano = escolher de novo.
+export const focosVivos = () => vivo(() => db.meta.get('focosAno'), null);
+export const salvarFocos = (ids) => db.meta.put({ chave: 'focosAno', ids: ids.slice(0, 5), atualizadoEm: new Date().toISOString() });
