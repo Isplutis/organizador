@@ -47,7 +47,7 @@ const DICAS = [
   'Dia firme é moral 70 ou mais. Três deles seguram qualquer semana.', 'Troque as missões da Oficina até as 11h sem perder o XP.',
   'Esconder uma área na Mochila não apaga nada.', 'Exporte um backup de vez em quando: Ajustes › Backup.',
   'Escreva um prêmio de verdade no quadro da Taverna.', 'Uma conversa por dia no balcão já conta.',
-  'Escolha até 5 Pactos como focos do ano na Ficha.', 'Água, frutas e passeios somam direto pelo Refúgio.', 'Me leva para passear? Rende Laço.'
+  'Escolha até 5 metas como focos do ano na Ficha.', 'Água, frutas e passeios somam direto pelo Refúgio.', 'Me leva para passear? Rende Laço.'
 ];
 export const dicaDoDia = () => DICAS[Math.floor(Date.now() / 864e5) % DICAS.length];
 export const poseDaLua = (periodo) => (cena.nivel === 'cerco' ? 'alerta' : cena.nivel === 'rondando' ? 'curiosa' : { amanhecer: 'sentada', dia: 'correndo', entardecer: 'deitada', noite: 'dormindo' }[periodo]);

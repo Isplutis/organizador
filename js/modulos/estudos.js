@@ -51,13 +51,14 @@ export default {
     { const cid = sessionStorage.getItem('estudosAbrirCurso'); if (cid) { sessionStorage.removeItem('estudosAbrirCurso'); tela.value = { cursoId: cid }; } }
     provide('est', { dados, cron, cronSeg, calcDe, hoje, abrir: (x) => { tela.value = x; window.scrollTo(0, 0); }, voltar: () => { tela.value = tela.value?.disciplinaId && tela.value.cursoId !== 'pos-puc' ? { cursoId: tela.value.cursoId } : null; } });
     // resumo do dia (topo da aba): estudo de hoje, semana e ofensiva do Duolingo
-    const marcDuo = vivo(() => db.marcacoes.where('atividadeId').anyOf('duolingo', 'r27-duo').toArray(), []);
+    const marcDuo = vivo(() => db.marcacoes.where('atividadeId').anyOf('duolingo', 'r27-duo', E.DUO_GELO).toArray(), []);
     const duoBase = vivo(() => db.meta.get('duoBase'), null);
     const metasAtivas = vivo(() => db.pMetas.filter((m) => !m.excluido && (m.estado || 'ativa') === 'ativa').count(), 0);
     const resumo = computed(() => {
-      const p = pos.value, feitos = new Set(marcDuo.value.filter((m) => m.valor === 'f' || m.valor === 'o').map((m) => m.data));
+      const ok = marcDuo.value.filter((m) => m.valor === 'f' || m.valor === 'o'), gelo = new Set(ok.filter((m) => m.atividadeId === E.DUO_GELO).map((m) => m.data));
+      const p = pos.value, feitos = new Set(ok.filter((m) => m.atividadeId !== E.DUO_GELO).map((m) => m.data));
       const hojeMin = Math.round(p?.hojeMin || 0), meta = Math.round(p?.metaDia || 0);
-      return { hojeMin, meta, pct: meta ? Math.min(100, Math.round(hojeMin / meta * 100)) : 0, dias: p?.diasSem || 0, ofen: E.ofensiva(duoBase.value, feitos, hoje.value), duoHoje: feitos.has(hoje.value), metas: metasAtivas.value };
+      return { hojeMin, meta, pct: meta ? Math.min(100, Math.round(hojeMin / meta * 100)) : 0, dias: p?.diasSem || 0, ofen: E.ofensiva(duoBase.value, feitos, hoje.value, gelo), duoHoje: feitos.has(hoje.value), metas: metasAtivas.value };
     });
     const hm = (m) => m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? String(m % 60).padStart(2, '0') : '') : m + ' min';
     return { aba, irAba, tela, resumo, hm, icone, irArea: (k) => emit('ir', k) };

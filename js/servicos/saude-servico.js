@@ -1,6 +1,8 @@
 // Saúde (Fase 7): peso, medidas, fotos do progresso (cifradas), ficha SOS (clara) e privada (cifrada), consultas,
 // sintomas e exames (cifrados) e missões de saúde em etapas. Nada é apagado: exclusão = excluido: true.
 import { db, uid } from '../db.js';
+import { liveQuery } from '../../lib/dexie.mjs';
+import { reactive } from '../../lib/vue.esm-browser.prod.js';
 import { hojeStr, somaDias, inicioSemana, marcar } from './rotina-servico.js';
 
 const agora = () => new Date().toISOString();
@@ -8,11 +10,26 @@ const toque = () => ({ atualizadoEm: agora(), excluido: false });
 
 // ---------- contadores do dia (v2.6.0): frutas (meta 3), creatina e suco detox (1×) ----------
 // tipo → meta do dia e a atividade da Rotina que é marcada sozinha quando a meta é batida
-export const CONTADORES = {
+export const CONTADORES = reactive({
   fruta: { n: 'Frutas', ico: '🍎', meta: 3, un: 'porções', ativ: 'r27-fruta' },
   creatina: { n: 'Creatina', ico: '💪', meta: 1, ativ: 'r27-creatina', dose: true }, // v2.7.0 (dose em g no saudeCfg.creatinaG)
   detox: { n: 'Suco detox', ico: '🥤', meta: 1, ativ: 'r27-detox' }
-};
+});
+// v2.38.0: meta de frutas editável (chave própria porque sincroniza; saudeCfg é do aparelho)
+liveQuery(() => db.meta.get('frutaMeta')).subscribe({ next: (c) => { CONTADORES.fruta.meta = c?.valor || 3; }, error: (e) => console.error('[frutas]', e) });
+export async function salvarMetaFruta(n) {
+  await db.meta.put({ chave: 'frutaMeta', valor: n, atualizadoEm: agora() });
+  CONTADORES.fruta.meta = n;
+  // o nome da atividade acompanha o número; metas que a procuram pelo nome vão junto
+  const a = await db.atividades.get('r27-fruta'); if (!a) return;
+  const porcoes = (t) => String(t || '').replace(/\d+ porç(ão|ões) de fruta/i, n + (n === 1 ? ' porção de fruta' : ' porções de fruta'));
+  const nome = porcoes(a.nome); if (nome === a.nome) return;
+  await db.atividades.update(a.id, { nome, atualizadoEm: agora() });
+  for (const m of await db.pMetas.toArray()) {
+    const mud = {}; if (m.ref === a.nome) mud.ref = nome; if (porcoes(m.nome) !== m.nome) mud.nome = porcoes(m.nome);
+    if (Object.keys(mud).length) await db.pMetas.update(m.id, { ...mud, atualizadoEm: agora() });
+  }
+}
 export async function somarDia(tipo, delta, data = hojeStr()) {
   const id = data + '|' + tipo, ant = (await db.sDia.get(id))?.n || 0, n = Math.max(0, ant + delta), c = CONTADORES[tipo];
   await db.sDia.put({ id, data, tipo, n, ...toque() });

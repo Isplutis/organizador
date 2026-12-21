@@ -56,16 +56,18 @@ export default {
       return { L, grupos, total: L.length, feitas: L.filter((m) => m.estado === 'concluida').length };
     });
     // focos do ano (escolhidos na Ficha) e árvore dos Pactos na aba Ano (v2.36.0)
-    const focosPref = focosVivos(), focoIds = computed(() => focosPref.value?.ids || []);
-    const nFoco = (m) => focoIds.value.indexOf(m.id) + 1;
+    const focosPref = focosVivos(), focoIds = computed(() => P.focosDe(focosPref.value, MVv.lista.value, hoje).ids);
+    const nFoco = (m) => focoIds.value.indexOf(m.grupoId || m.id) + 1;
+    const sala = computed(() => P.salaDe(P.focosDe(focosPref.value, MVv.lista.value, hoje).trofeus, MVv.lista.value, hoje.slice(0, 4)));
+    const nTrofeus = computed(() => sala.value.reduce((s, a) => s + a.total, 0));
     const vv = (m, x) => (m.unidade === 'R$' ? 'R$ ' + fmtNum(Math.round(x)) : fmtNum(Math.round(x * 10) / 10));
     function arvore(p) {
       const K = lista.value.filter((x) => x.paiId === p.id), ord = (L) => L.sort((a, b) => a.inicio.localeCompare(b.inicio));
       const S = ord(K.filter((x) => x.periodo === 'semestre')), T = ord(K.filter((x) => x.periodo === 'trimestre')), M = ord(K.filter((x) => x.periodo === 'mes'));
       const dentro = (x, y) => x.inicio >= y.inicio && x.fim <= y.fim, rf = hoje < p.inicio ? p.inicio : hoje, out = [];
       const no = (x, n, ult, pre, rot) => {
-        const agora = x.periodo === 'mes' && x.inicio <= hoje && x.fim >= hoje, falta = Math.max(0, x.alvo - (x.atual || 0));
-        out.push({ id: x.id, m: x, n, ult, pre, agora, rot: rot + (agora && x.estado !== 'concluida' ? ' · faltam ' + vv(x, falta) : ''), val: agora ? vv(x, x.atual || 0) + ' / ' + vv(x, x.alvo) : vv(x, x.alvo),
+        const agora = x.periodo === 'mes' && x.inicio <= hoje && x.fim >= hoje, [feito, alvo] = P.doMes(x), falta = Math.max(0, alvo - feito);
+        out.push({ id: x.id, m: x, n, ult, pre, agora, rot: rot + (agora && x.estado !== 'concluida' ? ' · faltam ' + vv(x, falta) : ''), val: agora ? vv(x, feito) + ' / ' + vv(x, alvo) : vv(x, alvo),
           dot: x.estado === 'concluida' ? '#8FC27A' : x.fim < hoje ? '#E8695C' : x.inicio <= hoje ? (x.estado === 'atrasada' ? '#E8695C' : '#8FC27A') : '' });
       };
       const pz = (k) => P.PRAZOS[k].nome.slice(0, -1);
@@ -86,13 +88,16 @@ export default {
       if (vista.value !== 'ano') return { foco: [], outros: [] };
       const fo = (m) => nFoco(m) || 99, L = [...doPer.value.L].sort((a, b) => fo(a) - fo(b) || a.fim.localeCompare(b.fim));
       const item = (m) => ({ m, n: nFoco(m), arv: arvore(m) });
-      return { foco: L.filter((m) => nFoco(m)).map(item), outros: L.filter((m) => !nFoco(m)).map(item) };
+      // v2.38.0: os demais separados por ritmo, como nas outras abas
+      const ordem_ = (m) => GRUPOS.findIndex((g) => g.k === grupoDe(m));
+      const outros = L.filter((m) => !nFoco(m)).sort((a, b) => ordem_(a) - ordem_(b)).map((m, i, l) => ({ ...item(m), cab: i && ordem_(l[i - 1]) === ordem_(m) ? '' : GRUPOS[ordem_(m)].n }));
+      return { foco: L.filter((m) => nFoco(m)).map(item), outros };
     });
     // linha compacta: texto de baixo, valor da direita, cor e o que o toque abre
     const COR = { atrasada: '#E8695C', ritmo: '#8FC27A', concluida: '#F2A24A' };
     const corDe = (m) => COR[m.estado] || 'rgba(236, 230, 220, .25)';
-    const sub = (m) => (m.bloqueado ? '🔒 abra Finanças com a senha' : m.estado === 'concluida' ? (m.concluidaEm ? 'Batida em ' + fd(m.concluidaEm) : 'Meta batida') : m.estado === 'aguardando' ? 'A contagem ainda não começou' : m.estado === 'encerrada' ? m.pct + '% feito até ' + fd(m.fim) : ritmo(m));
-    const valor = (m) => (m.bloqueado ? ['–', ''] : P.contaDe(m) === 'chegar' && m.unidade !== 'R$' && m.unidade !== '%' ? [fmtNum(Math.round((m.atual || 0) * 10) / 10), '/' + fmtNum(m.alvo)] : [String(Math.round(m.pct || 0)), '%']);
+    const sub = (m) => (m.bloqueado ? '🔒 abra Finanças com a senha' : m.estado === 'concluida' ? (m.concluidaEm ? 'Batida em ' + fd(m.concluidaEm) : 'Meta batida') : m.estado === 'aguardando' ? 'A contagem ainda não começou' : m.estado === 'encerrada' ? m.pct + '% feito até ' + fd(m.fim) : ritmo(m) + falta_(m));
+    const valor = (m) => { if (m.bloqueado) return ['–', '']; const [a, t] = P.doMes(m).map((x) => fmtNum(Math.round(x * 10) / 10)); return [a, '/' + t + (m.unidade === '%' ? '%' : '')]; };
     function dividir(m) { editar(m); if (podeDividir.value) { ed.v.dividida = true; replanejar(); } }
     const tocar = (m) => (m.tipo === 'manual' && m.estado !== 'concluida' && !m.bloqueado ? abrirProgresso(m) : editar(m));
     const paiDe = (m) => lista.value.find((x) => x.id === m.paiId) || null;
@@ -101,6 +106,7 @@ export default {
     const visiveis = computed(() => (filtro.value === 'concluidas' ? concluidas.value : encerradas.value).filter(passa));
     const icone = (m) => (m.tipo === 'manual' ? ICONES.manual : ICONES[m.fonte] || '🎯');
     // quanto falta e em que ritmo para bater no prazo
+    const falta_ = (m) => { const i = (paiDe(m) || m).itens?.find((x) => !x.feito); return i ? ' · falta: ' + i.t + (i.valor ? ' (' + fmtV(m, i.valor) + ')' : '') : ''; };
     function ritmo(m) {
       if (m.estado === 'concluida' || m.estado === 'encerrada' || m.estado === 'aguardando' || m.bloqueado) return '';
       if (m.estado === 'futura') return 'começa em ' + fd(m.inicio).slice(0, 5);
@@ -115,11 +121,11 @@ export default {
     const ed = reactive({ aberto: false, v: {} });
     const anoAtual = hoje.slice(0, 4), triAtual = String(Math.floor((+hoje.slice(5, 7) - 1) / 3) + 1);
     const semAtual = +hoje.slice(5, 7) <= 6 ? '1' : '2';
-    function nova() { Object.assign(ed, { aberto: true, v: { nome: '', tipo: 'auto', fonte: doJogo ? 'jPosto' : 'estudo', caixinhaId: '', filtroTipo: '', ref: '', alvo: '', unidade: '', periodo: vista.value, ano: anoAtual, tri: triAtual, sem: semAtual, mes: hoje.slice(0, 7), inicio: hoje, fim: '', dividida: false, plano: [], deTxt: '', repete: false } }); }
+    function nova() { Object.assign(ed, { aberto: true, v: { nome: '', tipo: 'auto', fonte: doJogo ? 'jPosto' : 'estudo', caixinhaId: '', filtroTipo: '', ref: '', alvo: '', unidade: '', periodo: vista.value, ano: anoAtual, tri: triAtual, sem: semAtual, mes: hoje.slice(0, 7), inicio: hoje, fim: '', itens: [], dividida: false, plano: [], deTxt: '', repete: false } }); }
     function editar(m) {
       const raw = metas.value.find((x) => x.id === (m.paiId || m.grupoId || m.id)) || m; // parte de meta dividida ou repetida: edita a meta de origem
       Object.assign(ed, { aberto: true, v: { id: raw.id, nome: raw.nome, tipo: raw.tipo, fonte: raw.fonte || 'estudo', caixinhaId: raw.caixinhaId || '', filtroTipo: raw.filtroTipo || '', ref: raw.ref || '', alvo: String(raw.alvo).replace('.', ','), unidade: raw.unidade, periodo: raw.periodo === 'custom' ? 'livre' : raw.periodo, ano: raw.inicio.slice(0, 4), tri: String(Math.floor((+raw.inicio.slice(5, 7) - 1) / 3) + 1), sem: +raw.inicio.slice(5, 7) <= 6 ? '1' : '2', mes: raw.inicio.slice(0, 7), inicio: raw.inicio, fim: raw.fim,
-        dividida: !!raw.dividida, plano: [...(raw.plano || [])], deTxt: raw.de != null ? String(raw.de).replace('.', ',') : '', repete: !!raw.repete } });
+        dividida: !!raw.dividida, plano: [...(raw.plano || [])], deTxt: raw.de != null ? String(raw.de).replace('.', ',') : '', repete: !!raw.repete, itens: (raw.itens || []).map((i) => ({ ...i })) } });
     }
     // divisão do ano (v2.33.0)
     const contaEd = computed(() => P.contaDe(ed.v));
@@ -133,7 +139,10 @@ export default {
     function mudarMes(i, txt) { const v = lerNumero(txt); if (!(v >= 0) || i === ed.v.plano.length - 1) return replanejar(); ed.v.plano = P.reajustarPlano(contaEd.value, deEd(), lerNumero(ed.v.alvo), ed.v.plano, i, v, decEd()); }
     const tri = (q) => P.planoTri(contaEd.value, ed.v.plano, q), sem = (s) => P.planoSem(contaEd.value, ed.v.plano, s);
     async function salvar() {
-      const v = ed.v, alvo = lerNumero(v.alvo);
+      const v = ed.v, itens = v.tipo === 'manual' ? v.itens.filter((i) => i.t.trim()).map((i) => ({ ...i, valor: lerNumero(String(i.valor ?? '')) || null })) : [];
+      // lista sem valor em todos: a meta conta itens (1/2), não um número à parte
+      if (itens.length && !itens.every((i) => i.valor > 0)) Object.assign(v, { alvo: String(itens.length), unidade: '' });
+      const alvo = lerNumero(v.alvo);
       if (!v.nome.trim()) return avisar('Informe o nome');
       if (!(alvo > 0)) return avisar('Informe o alvo');
       if (v.tipo === 'auto' && v.fonte === 'caixinha' && !v.caixinhaId) return avisar(finLiberado ? 'Escolha a caixinha' : 'Abra Finanças (senha) para escolher a caixinha');
@@ -145,10 +154,13 @@ export default {
         const fecha = contaEd.value === 'chegar' ? v.plano[v.plano.length - 1] : v.plano.reduce((a, x) => a + x, 0);
         if (v.plano.length !== mesesEd.value.length || Math.abs(fecha - alvo) > 0.01) replanejar();
       }
-      await P.salvarMeta({ ...v, alvo, dividida, plano: dividida ? v.plano : null, de: dividida && contaEd.value === 'chegar' ? deEd() : null }); ed.aberto = false;
+      await P.salvarMeta({ ...v, itens, alvo, dividida, plano: dividida ? v.plano : null, de: dividida && contaEd.value === 'chegar' ? deEd() : null }); ed.aberto = false;
       avisar(dividida ? (v.periodo === 'ano' ? 'Meta salva e dividida em 12 meses, 4 trimestres e 2 semestres' : `Meta salva e dividida em ${v.plano.length} meses`) : v.repete && v.periodo === 'mes' ? 'Meta salva para todos os meses até dezembro' : 'Meta salva');
     }
     async function excluir() { if (!(await confirmar({ titulo: `Excluir a meta “${ed.v.nome}”?`, ok: 'Excluir', perigo: true }))) return; await P.excluirMeta(ed.v.id); ed.aberto = false; avisar('Meta excluída'); }
+    const novoItem = () => ed.v.itens.push({ id: crypto.randomUUID(), t: '', valor: null, feito: false });
+    const itensPm = computed(() => metas.value.find((x) => x.id === pm.m?.id)?.itens || []);
+    const marcarItem = (i) => P.marcarItem(pm.m.id, i.id);
     const pm = reactive({ aberto: false, m: null, valor: '' });
     const abrirProgresso = (m) => { const x = (m.paiId && paiDe(m)) || m; Object.assign(pm, { aberto: true, m: x, valor: String(x.atual).replace('.', ',') }); };
     async function somar(n) { await P.progressoManual(pm.m.id, (pm.m.atual || 0) + n); pm.aberto = false; avisar('Progresso atualizado'); }
@@ -159,12 +171,12 @@ export default {
     const perTxt = (m) => m.periodo === 'ano' ? 'Ano ' + m.inicio.slice(0, 4) : m.periodo === 'semestre' ? `${+m.inicio.slice(5, 7) <= 6 ? 1 : 2}º sem ${m.inicio.slice(0, 4)}` : m.periodo === 'trimestre' ? `${Math.floor((+m.inicio.slice(5, 7) - 1) / 3) + 1}º tri ${m.inicio.slice(0, 4)}` : m.periodo === 'mes' ? new Date(m.inicio + 'T12:00').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }) : `${fd(m.inicio)} a ${fd(m.fim)}`;
     const estTxt = { concluida: 'Concluída 🏆', encerrada: 'Prazo encerrado', futura: 'Ainda não começou', ritmo: 'No ritmo', atrasada: 'Abaixo do ritmo', aguardando: 'Aguardando dados' };
     const caixasOpc = computed(() => caixas.value ? Object.entries(caixas.value).map(([id, x]) => ({ id, nome: x.nome })) : []);
-    return { VISTAS, MES3, pactos, abertos, abrirPacto, corDe, sub, valor, tocar, dividir, PRAZOS: P.PRAZOS, PARTE: P.PARTE, vista, irVista, V, desl, per, doPer, paiDe, tagPai, contaEd, replanejar, mudarMes, podeDividir, mesesEd, porMes, tri, sem, busca, ordem, mudarOrdem, recolhidos, alternarGrupo, imgs, picker, metas, fd, ativas, concluidas, encerradas, icone, ritmo, visiveis, filtro, ed, nova, editar, salvar, excluir, pm, abrirProgresso, somar, definir, fmtV, perTxt, estTxt, FONTES: P.FONTES, fontesEsc, doJogo, TIPOS: P.TIPOS_LEIT, PERIODOS, caixasOpc, finLiberado, fmtNum, combinadas, temCombinadas: computed(() => (doJogo ? P.IDS_JOGO : P.IDS_COMBINADAS).every((id) => metas.value.some((m) => m.id === id))), novasComb: computed(() => doJogo ? 0 : P.IDS_COMBINADAS.filter((id) => !metas.value.some((m) => m.id === id)).length + (metas.value.some((m) => m.id === 'meta27-jur-xadrez' && m.tipo === 'manual' && !m.excluido) ? 1 : 0)), nomesAtiv: computed(() => atividades.value.filter((a) => !a.excluido).map((a) => a.nome)), nomesCh: computed(() => jCh.value.filter((c) => !c.excluido).map((c) => c.nome)) };
+    return { sala, nTrofeus, novoItem, itensPm, marcarItem, VISTAS, MES3, pactos, abertos, abrirPacto, corDe, sub, valor, tocar, dividir, PRAZOS: P.PRAZOS, PARTE: P.PARTE, vista, irVista, V, desl, per, doPer, paiDe, tagPai, contaEd, replanejar, mudarMes, podeDividir, mesesEd, porMes, tri, sem, busca, ordem, mudarOrdem, recolhidos, alternarGrupo, imgs, picker, metas, fd, ativas, concluidas, encerradas, icone, ritmo, visiveis, filtro, ed, nova, editar, salvar, excluir, pm, abrirProgresso, somar, definir, fmtV, perTxt, estTxt, FONTES: P.FONTES, fontesEsc, doJogo, TIPOS: P.TIPOS_LEIT, PERIODOS, caixasOpc, finLiberado, fmtNum, combinadas, temCombinadas: computed(() => (doJogo ? P.IDS_JOGO : P.IDS_COMBINADAS).every((id) => metas.value.some((m) => m.id === id))), novasComb: computed(() => doJogo ? 0 : P.IDS_COMBINADAS.filter((id) => !metas.value.some((m) => m.id === id)).length + (metas.value.some((m) => m.id === 'meta27-jur-xadrez' && m.tipo === 'manual' && !m.excluido) ? 1 : 0)), nomesAtiv: computed(() => atividades.value.filter((a) => !a.excluido).map((a) => a.nome)), nomesCh: computed(() => jCh.value.filter((c) => !c.excluido).map((c) => c.nome)) };
   },
   template: `
   <div class="pilha metas">
-    <div class="seg-visao"><button :class="{ ativo: filtro==='ativas' }" @click="filtro='ativas'">Por prazo</button><button :class="{ ativo: filtro==='concluidas' }" @click="filtro='concluidas'">Concluídas · {{ concluidas.length }}</button><button :class="{ ativo: filtro==='encerradas' }" @click="filtro='encerradas'">Encerradas · {{ encerradas.length }}</button></div>
-    <div class="met-ferr"><input v-model="busca" type="search" placeholder="Buscar meta" aria-label="Buscar meta">
+    <div class="seg-visao"><button :class="{ ativo: filtro==='ativas' }" @click="filtro='ativas'">Por prazo</button><button :class="{ ativo: filtro==='concluidas' }" @click="filtro='concluidas'">Concluídas · {{ concluidas.length }}</button><button :class="{ ativo: filtro==='encerradas' }" @click="filtro='encerradas'">Encerradas · {{ encerradas.length }}</button><button v-if="!doJogo" :class="{ ativo: filtro==='trofeus' }" @click="filtro='trofeus'">🏆 Troféus · {{ nTrofeus }}</button></div>
+    <div v-if="filtro!=='trofeus'" class="met-ferr"><input v-model="busca" type="search" placeholder="Buscar meta" aria-label="Buscar meta">
       <select :value="ordem" aria-label="Ordenar metas" @change="mudarOrdem($event.target.value)"><option value="prazo">Prazo final</option><option value="progresso">Progresso</option><option value="nome">Nome</option></select></div>
     <template v-if="filtro==='ativas'">
       <button v-if="!temCombinadas || novasComb" class="btn met-comb" @click="combinadas">{{ doJogo ? 'Usar as metas do jogo sugeridas para 2027' : metas.some((m) => m.id.startsWith('meta27-')) ? 'Adicionar ' + novasComb + ' metas novas (Duolingo e Chess.com)' : 'Usar as metas combinadas de 2027' }}</button>
@@ -178,7 +190,7 @@ export default {
         <div v-if="!recolhidos.includes(g.k)" class="ml-lista"><template v-for="m in g.itens" :key="m.id"><div class="ml" :style="{ '--c': corDe(m) }" role="button" tabindex="0" @click="tocar(m)" @keyup.enter="tocar(m)"><span class="ml-ic">{{ icone(m) }}</span><span class="ml-t"><b>{{ m.nome }}</b><small><em v-if="m.paiId" class="ml-up">{{ tagPai(m) }}</em><em v-else-if="m.grupoId || m.repete" class="ml-up">↻ todo mês</em> {{ sub(m) }}</small><span class="met-barra ml-bar"><i :style="{ width: (m.bloqueado ? 0 : Math.min(100, m.pct || 0)) + '%', background: corDe(m) }"></i><em v-if="m.estado==='ritmo' || m.estado==='atrasada'" :style="{ left: m.espPct + '%' }"></em></span></span><span class="ml-v">{{ valor(m)[0] }}<small>{{ valor(m)[1] }}</small></span></div></template></div>
       </section></template>
       <template v-else>
-        <section v-if="pactos.foco.length" class="pilha-p"><div class="met-gcab"><span class="met-gt"><b>Pactos em foco <em>{{ pactos.foco.length }}</em></b></span></div>
+        <section v-if="pactos.foco.length" class="pilha-p"><div class="met-gcab"><span class="met-gt"><b>Metas em foco <em>{{ pactos.foco.length }}</em></b></span></div>
           <template v-for="x in pactos.foco" :key="x.m.id"><article class="pac"><div class="pac-cab" role="button" tabindex="0" :style="imgs['meta:' + x.m.id] ? { backgroundImage: 'linear-gradient(180deg, rgba(15, 13, 12, 0.35), rgba(15, 13, 12, 0.9)), url(' + imgs['meta:' + x.m.id] + ')' } : null" @click="tocar(x.m)" @keyup.enter="tocar(x.m)">
             <span class="pac-top"><span class="pac-et">{{ x.n ? '★ Foco ' + x.n : 'Pacto' }}{{ x.m.periodo !== 'ano' ? ' · até ' + fd(x.m.fim).slice(0, 5) : '' }}</span><span class="met-est" :class="x.m.estado">{{ estTxt[x.m.estado] }}</span></span>
             <b class="pac-n">{{ x.m.nome }}</b>
@@ -186,9 +198,10 @@ export default {
             <small>{{ x.m.bloqueado ? '🔒 abra Finanças com a senha' : fmtV(x.m, x.m.atual) + ' de ' + fmtV(x.m, x.m.alvo) + ' · ' + sub(x.m) }}</small></div>
           <div v-if="x.arv.length" class="pac-arv"><button v-for="y in x.arv" :key="y.id" class="pac-no" :class="{ agora: y.agora, ult: y.ult }" :style="{ '--n': y.n }" @click="tocar(y.m)"><span><i>{{ y.pre }}</i>{{ y.rot }}</span><span class="pac-v">{{ y.val }}<span v-if="y.dot" class="pac-dot" :style="{ background: y.dot }"></span></span></button></div>
           <p v-else class="pac-sem">Sem divisão em meses. <button class="fc-link" @click="dividir(x.m)">Dividir em meses ›</button></p></article></template></section>
-        <p v-else-if="!doJogo && doPer.total" class="met-lore">Escolha até 5 Pactos em foco na Ficha › Juramentos (Focos do ano). Eles aparecem aqui abertos, com a árvore de semestres, trimestres e meses.</p>
+        <p v-else-if="!doJogo && doPer.total" class="met-lore">Escolha até 5 metas em foco na Ficha › Juramentos (Focos do ano). Eles aparecem aqui abertos, com a árvore de semestres, trimestres e meses.</p>
         <section v-if="pactos.outros.length" class="pilha-p"><div class="met-gcab"><span class="met-gt"><b>{{ pactos.foco.length ? 'Outros Pactos' : 'Pactos' }} <em>{{ pactos.outros.length }}</em></b></span></div>
           <template v-for="x in pactos.outros" :key="x.m.id">
+            <small v-if="x.cab" class="suave">{{ x.cab }}</small>
             <template v-if="abertos.includes(x.m.id)"><button class="fc-link pac-fechar" @click="abrirPacto(x.m.id)">recolher ▴</button><article class="pac"><div class="pac-cab" role="button" tabindex="0" :style="imgs['meta:' + x.m.id] ? { backgroundImage: 'linear-gradient(180deg, rgba(15, 13, 12, 0.35), rgba(15, 13, 12, 0.9)), url(' + imgs['meta:' + x.m.id] + ')' } : null" @click="tocar(x.m)" @keyup.enter="tocar(x.m)">
             <span class="pac-top"><span class="pac-et">{{ x.n ? '★ Foco ' + x.n : 'Pacto' }}{{ x.m.periodo !== 'ano' ? ' · até ' + fd(x.m.fim).slice(0, 5) : '' }}</span><span class="met-est" :class="x.m.estado">{{ estTxt[x.m.estado] }}</span></span>
             <b class="pac-n">{{ x.m.nome }}</b>
@@ -199,6 +212,19 @@ export default {
             <div v-else class="ml pac-lin" :style="{ '--c': corDe(x.m) }" role="button" tabindex="0" :aria-expanded="false" @click="abrirPacto(x.m.id)" @keyup.enter="abrirPacto(x.m.id)"><span class="ml-ic">{{ icone(x.m) }}</span><span class="ml-t"><b>{{ x.m.nome }}</b><small>{{ x.m.bloqueado ? '🔒 abra Finanças com a senha' : fmtV(x.m, x.m.atual) + ' de ' + fmtV(x.m, x.m.alvo) + (x.arv.length ? '' : ' · sem divisão') }}</small><span class="met-barra ml-bar"><i :style="{ width: (x.m.bloqueado ? 0 : Math.min(100, x.m.pct || 0)) + '%', background: corDe(x.m) }"></i><em v-if="x.m.estado==='ritmo' || x.m.estado==='atrasada'" :style="{ left: x.m.espPct + '%' }"></em></span></span><span class="ml-v">{{ x.m.bloqueado ? '–' : Math.round(x.m.pct || 0) }}<small>{{ x.m.bloqueado ? '' : '%' }} ▾</small></span></div>
           </template></section>
       </template>
+    </template>
+    <template v-else-if="filtro==='trofeus'">
+      <section v-for="a in sala" :key="a.ano" class="sala">
+        <h3>Sala de troféus · {{ a.ano }}</h3><p class="suave">{{ a.total }} {{ a.total === 1 ? 'troféu' : 'troféus' }}</p>
+        <p v-if="!a.total" class="vazio">A prateleira está vazia. Bata um foco do ano para ganhar o primeiro troféu.</p>
+        <div v-else class="sala-g">
+          <article v-for="t in a.cartoes" :key="t.id" class="sala-c" :class="{ larga: t.repete }">
+            <span class="sala-ic" aria-hidden="true">🏆</span><b>{{ t.m.nome }}</b>
+            <small class="suave">{{ t.repete ? '×' + t.n + ' · um por mês batido' : PRAZOS[t.m.prazo]?.nome.slice(0, -1) + ' · ' + fd(t.m.concluidaEm || t.m.fim).slice(0, 5) }}</small>
+            <span v-if="t.repete" class="sala-m"><i v-for="(n, k) in MES3" :key="n" :class="{ ok: t.ganhos.has(k + 1) }" :aria-label="n + (t.ganhos.has(k + 1) ? ': batido' : ': sem troféu')">{{ n }}</i></span>
+          </article>
+        </div>
+      </section>
     </template>
     <template v-else>
       <p v-if="!visiveis.length" class="vazio">{{ filtro==='concluidas' ? 'Nenhuma meta concluída ainda.' : 'Nenhuma meta encerrada sem bater.' }}</p>
@@ -219,6 +245,11 @@ export default {
       <div class="grade-2">
         <label class="campo">Alvo ({{ ed.v.tipo==='auto' ? FONTES[ed.v.fonte].unidade : 'número' }}) <input v-model="ed.v.alvo" inputmode="decimal" @change="ed.v.dividida && replanejar()"></label>
         <label v-if="ed.v.tipo==='manual'" class="campo">Unidade <input v-model="ed.v.unidade" placeholder="ex.: km, viagens"></label>
+      </div>
+      <div v-if="ed.v.tipo==='manual'" class="pilha-p">
+        <div v-for="(i, n) in ed.v.itens" :key="i.id" style="display:flex;gap:6px;align-items:center"><input type="checkbox" v-model="i.feito" :aria-label="'Feito: ' + i.t"><input v-model="i.t" placeholder="Item (ex.: pia)" style="flex:1;min-width:0"><input v-model="i.valor" inputmode="decimal" placeholder="valor" style="width:84px"><button class="btn-icone" aria-label="Remover item" @click="ed.v.itens.splice(n, 1)">×</button></div>
+        <button class="fc-link" @click="novoItem">+ item da lista</button>
+        <small v-if="ed.v.itens.length" class="suave">Todos com valor: a barra soma os valores feitos. Sem valor: a meta conta os itens (ex.: 1/2).</small>
       </div>
       <label class="campo">Prazo <select v-model="ed.v.periodo"><option v-for="(n,k) in PERIODOS" :key="k" :value="k">{{ n }}</option></select></label>
       <div class="grade-2">
@@ -253,9 +284,10 @@ export default {
     </Modal>
     <ImagemPicker v-if="picker" :chave="'meta:' + picker.id" titulo="Foto da meta" :tem-imagem="!!imgs['meta:' + picker.id]" @fechar="picker = null"/>
     <Modal v-if="pm.aberto" :titulo="pm.m.nome" @fechar="pm.aberto=false">
-      <div class="acoes"><button class="btn" @click="somar(-1)">− 1</button><button class="btn primario" @click="somar(1)">+ 1</button></div>
-      <label class="campo">Ou defina o total ({{ pm.m.unidade || 'número' }}) <input v-model="pm.valor" inputmode="decimal"></label>
-      <div class="acoes"><button class="btn" @click="pm.aberto=false; editar(pm.m)">Editar meta</button><span class="espaco"></span><button class="btn" @click="pm.aberto=false">Cancelar</button><button class="btn primario" @click="definir">Salvar</button></div>
+      <div v-if="itensPm.length" class="pilha-p"><label v-for="i in itensPm" :key="i.id" class="met-chk"><input type="checkbox" :checked="i.feito" @change="marcarItem(i)"> {{ i.t }}<small v-if="i.valor" class="suave"> · {{ fmtV(pm.m, i.valor) }}</small></label></div>
+      <template v-else><div class="acoes"><button class="btn" @click="somar(-1)">− 1</button><button class="btn primario" @click="somar(1)">+ 1</button></div>
+      <label class="campo">Ou defina o total ({{ pm.m.unidade || 'número' }}) <input v-model="pm.valor" inputmode="decimal"></label></template>
+      <div class="acoes"><button class="btn" @click="pm.aberto=false; editar(pm.m)">Editar meta</button><span class="espaco"></span><button class="btn" @click="pm.aberto=false">{{ itensPm.length ? 'Fechar' : 'Cancelar' }}</button><button v-if="!itensPm.length" class="btn primario" @click="definir">Salvar</button></div>
     </Modal>
   </div>`
 };

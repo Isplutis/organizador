@@ -35,6 +35,49 @@ export const FONTES = {
 };
 export const ehJogo = (m) => !!FONTES[m.fonte]?.jogo;
 
+// v2.38.0: checklist de meta manual. Todos com valor = soma os feitos; senão cada item tem o mesmo peso.
+export function progressoItens(alvo, itens) {
+  if (!itens?.length) return null;
+  const feitos = itens.filter((i) => i.feito);
+  const v = itens.every((i) => i.valor > 0) ? feitos.reduce((a, i) => a + i.valor, 0) : alvo * feitos.length / itens.length;
+  return Math.round(v * 100) / 100;
+}
+// quantidade mostrada: na parte de meta acumulada, só o que é do mês (0/1.199)
+export const doMes = (m) => (m.paiId && m.de != null && !FONTES[m.fonte]?.atual ? [Math.max(0, (m.atual || 0) - m.de), m.alvo - m.de] : [m.atual || 0, m.alvo]);
+
+// v2.38.0: focos do ano em qualquer prazo. Troféus e vagas são calculados (nada é apagado; desmarcar um item desfaz).
+const ganhou = (m, hoje) => (m.fonte === 'rotina' ? m.estado === 'concluida' && m.fim < hoje : m.estado === 'concluida' || !!((FONTES[m.fonte]?.atual || m.fonte === 'caixinha') && m.concluidaEm));
+export const instanciasFoco = (lista, id) => lista.filter((m) => (m.id === id || m.grupoId === id) && !m.excluido).sort((a, b) => a.inicio.localeCompare(b.inicio));
+export const focoAtivo = (lista, id, hoje) => instanciasFoco(lista, id).some((m) => !ganhou(m, hoje) && m.estado !== 'encerrada');
+export function focosDe(pref, lista, hoje) {
+  const ids = (pref?.ids || []).filter((id) => focoAtivo(lista, id, hoje));
+  const atuais = ids.map((id) => { const l = instanciasFoco(lista, id); return l.find((m) => m.fim >= hoje && !ganhou(m, hoje)) || l[l.length - 1]; });
+  const hist = { ...(pref?.hist || {}), ...Object.fromEntries((pref?.ids || []).map((id) => [id, null])) };
+  const trofeus = Object.entries(hist).flatMap(([id, ate]) => instanciasFoco(lista, id).filter((m) => ganhou(m, hoje) && (!ate || (m.concluidaEm || m.fim) <= ate)))
+    .sort((a, b) => (b.concluidaEm || b.fim).localeCompare(a.concluidaEm || a.fim));
+  return { ids, atuais, trofeus };
+}
+// sala de troféus: um grupo por ano e um cartão por meta; a que repete mostra os meses batidos
+export function salaDe(trofeus, lista, anoAtual) {
+  const anos = new Map([[anoAtual, new Map()]]);
+  for (const m of trofeus) {
+    const ano = m.fim.slice(0, 4), id = m.grupoId || m.id, c = anos.get(ano) || anos.set(ano, new Map()).get(ano);
+    const t = c.get(id) || c.set(id, { id, m, n: 0, ganhos: new Set() }).get(id);
+    t.n++; t.ganhos.add(+m.fim.slice(5, 7));
+  }
+  return [...anos].sort((a, b) => b[0].localeCompare(a[0])).map(([ano, c]) => {
+    const cartoes = [...c.values()].map((t) => ({ ...t, repete: instanciasFoco(lista, t.id).length > 1 }));
+    return { ano, cartoes, total: cartoes.reduce((s, t) => s + t.n, 0) };
+  });
+}
+// ao trocar os focos: quem saiu guarda a data (troféus ganhos até ali continuam)
+export function novoHist(pref, ids, hoje) {
+  const hist = { ...(pref?.hist || {}) };
+  for (const id of pref?.ids || []) if (!ids.includes(id)) hist[id] = hoje; else hist[id] = null;
+  for (const id of ids) hist[id] = null;
+  return hist;
+}
+
 // Prazos das metas no jogo DEPOIS DA QUEDA (pela duração da meta)
 export const PRAZOS = {
   curto: { nome: 'Encomendas', sub: 'curto prazo · até 1 mês', lore: 'Os postos vizinhos pedem coisas pelo rádio; quem entrega no prazo ganha confiança.', xp: 300, rec: 40 },
@@ -99,10 +142,10 @@ export const somaPlano = (conta, plano, a, b) => (conta === 'chegar' ? plano[b] 
 export const planoTri = (conta, plano, q) => somaPlano(conta, plano, q * 3, q * 3 + 2);
 export const planoSem = (conta, plano, s) => somaPlano(conta, plano, s * 6, s * 6 + 5);
 
-async function gravarFilha(id, base) {
+async function gravarFilha(id, base, soNova = {}) {
   const ex = await db.pMetas.get(id);
   if (ex) await db.pMetas.update(id, { ...base, excluido: false }); // mantém concluidaEm e criadoEm
-  else await db.pMetas.add({ id, progresso: 0, criadoEm: agora(), ...base, excluido: false });
+  else await db.pMetas.add({ id, progresso: 0, criadoEm: agora(), ...base, ...soNova, excluido: false });
 }
 async function gravarPartes(pai, partes, conta, ids) {
   const comum = { nome: pai.nome, tipo: pai.tipo, fonte: pai.fonte, caixinhaId: pai.caixinhaId, ref: pai.ref, filtroTipo: pai.filtroTipo, unidade: pai.unidade, paiId: pai.id, atualizadoEm: agora() };
@@ -131,7 +174,8 @@ async function sincronizarFilhas(pai) {
     const [a, mm] = pai.inicio.slice(0, 7).split('-').map(Number);
     for (let m = mm + 1; m <= 12; m++) {
       const mes = `${a}-${String(m).padStart(2, '0')}`, [inicio, fim] = intervalo('mes', { mes }), id = pai.id + '-r' + String(m).padStart(2, '0'); ids.add(id);
-      await gravarFilha(id, { nome: pai.nome, tipo: pai.tipo, fonte: pai.fonte, caixinhaId: pai.caixinhaId, ref: pai.ref, filtroTipo: pai.filtroTipo, unidade: pai.unidade, alvo: pai.alvo, periodo: 'mes', inicio, fim, grupoId: pai.id, atualizadoEm: agora() });
+      await gravarFilha(id, { nome: pai.nome, tipo: pai.tipo, fonte: pai.fonte, caixinhaId: pai.caixinhaId, ref: pai.ref, filtroTipo: pai.filtroTipo, unidade: pai.unidade, alvo: pai.alvo, periodo: 'mes', inicio, fim, grupoId: pai.id, atualizadoEm: agora() },
+        { itens: (pai.itens || []).map((i) => ({ ...i, feito: false })) }); // cada mês começa com a lista em branco
     }
   }
   const velhas = [...filhas, ...(await db.pMetas.filter((x) => x.grupoId === pai.id && !x.excluido).toArray())].filter((x) => !ids.has(x.id));
@@ -142,7 +186,9 @@ export async function salvarMeta(m) {
   const [inicio, fim] = intervalo(m.periodo, m);
   const base = { nome: m.nome.trim(), tipo: m.tipo, fonte: m.tipo === 'auto' ? m.fonte : null, caixinhaId: m.fonte === 'caixinha' ? m.caixinhaId : null, ref: FONTES[m.fonte]?.ref && m.tipo === 'auto' ? (m.ref || '').trim() : '', filtroTipo: m.fonte === 'leituras' ? (m.filtroTipo || '') : '',
     alvo: m.alvo, unidade: m.tipo === 'auto' ? FONTES[m.fonte].unidade : (m.unidade || '').trim(), periodo: m.periodo, inicio, fim, atualizadoEm: agora(), excluido: false,
-    dividida: !!m.dividida && m.periodo !== 'mes', plano: m.dividida ? m.plano : null, de: m.dividida && m.de != null ? m.de : null, repete: m.periodo === 'mes' && !!m.repete };
+    dividida: !!m.dividida && m.periodo !== 'mes', plano: m.dividida ? m.plano : null, de: m.dividida && m.de != null ? m.de : null, repete: m.periodo === 'mes' && !!m.repete,
+    itens: m.tipo === 'manual' ? (m.itens || []).filter((i) => i.t.trim()).map((i) => ({ id: i.id, t: i.t.trim(), valor: i.valor > 0 ? i.valor : null, feito: !!i.feito })) : [] };
+  const pItens = progressoItens(base.alvo, base.itens); if (pItens != null) base.progresso = pItens;
   const id = m.id || uid();
   // meta manual nova que chega a um valor parte do ponto de partida (ex.: rating 550)
   if (m.id) await db.pMetas.update(id, base); else await db.pMetas.add({ id, progresso: base.tipo === 'manual' && base.de != null ? base.de : 0, criadoEm: agora(), ...base });
@@ -150,6 +196,10 @@ export async function salvarMeta(m) {
   return id;
 }
 export const progressoManual = (id, valor) => db.pMetas.update(id, { progresso: Math.max(0, valor), atualizadoEm: agora() });
+export async function marcarItem(metaId, itemId) {
+  const m = await db.pMetas.get(metaId), itens = m.itens.map((i) => (i.id === itemId ? { ...i, feito: !i.feito } : i));
+  await db.pMetas.update(metaId, { itens, progresso: progressoItens(m.alvo, itens), atualizadoEm: agora() });
+}
 export async function excluirMeta(id) {
   const ids = [id, ...(await db.pMetas.filter((x) => (x.paiId === id || x.grupoId === id) && !x.excluido).toArray()).map((x) => x.id)];
   for (const i of ids) await db.pMetas.update(i, { excluido: true, atualizadoEm: agora() });

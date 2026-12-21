@@ -51,9 +51,10 @@ export async function limpar(corte, grupos) {
   if (G.has('financas') && !F.desbloqueadoRecente()) throw new Error('Desbloqueie Finanças (senha) antes de apagar Finanças.');
   if (G.has('rotina')) {
     // a ofensiva do Duolingo é guardada antes de apagar os dias marcados
-    const marcDuo = await db.marcacoes.where('atividadeId').anyOf('duolingo', 'r27-duo').toArray(), hoje = hojeStr();
-    const dias = new Set(marcDuo.filter((m) => m.valor === 'f' || m.valor === 'o').map((m) => m.data));
-    await E.corrigirOfensiva(E.ofensiva(await db.meta.get('duoBase'), dias, hoje), dias.has(hoje));
+    const marcDuo = await db.marcacoes.where('atividadeId').anyOf('duolingo', 'r27-duo', E.DUO_GELO).toArray(), hoje = hojeStr();
+    const ok = marcDuo.filter((m) => m.valor === 'f' || m.valor === 'o');
+    const dias = new Set(ok.filter((m) => m.atividadeId !== E.DUO_GELO).map((m) => m.data)), gelo = new Set(ok.filter((m) => m.atividadeId === E.DUO_GELO).map((m) => m.data));
+    await E.corrigirOfensiva(E.ofensiva(await db.meta.get('duoBase'), dias, hoje, gelo), dias.has(hoje));
     const ate = [corte, somaDias(hoje, -1)].sort()[0];
     feito.rotina = await db.marcacoes.filter((m) => antes(m) && m.valor != null && !ehCasa(m)).modify({ valor: null, atualizadoEm: t });
     feito.rotina += await db.aCompromissos.filter((c) => !c.excluido && !c.repete && antes(c)).modify({ excluido: true, atualizadoEm: t });

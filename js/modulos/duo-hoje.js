@@ -5,7 +5,7 @@ import { db, vivo } from '../db.js';
 import { avisar, Modal } from '../ui.js';
 import * as E from '../servicos/estudos-servico.js';
 import * as EH from '../servicos/estudos-hub.js';
-import { hojeStr, somaDias } from '../servicos/rotina-servico.js';
+import { hojeStr, somaDias, marcar } from '../servicos/rotina-servico.js';
 import { usarOfensiva } from './duo-ofensiva.js';
 
 const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
@@ -26,7 +26,12 @@ export default {
     async function salvarOf() { const n = parseInt(ed.value, 10); if (!(n >= 0)) return avisar('Número inválido'); await E.corrigirOfensiva(n, o.feitoHoje.value); ed.value = null; avisar('Ofensiva atualizada'); }
     const ir = (k) => { location.hash = k; emit('ir', k); };
     const proxXadrez = computed(() => { const d = EH.proximoDiaXadrez(hoje); return DIAS[new Date(d + 'T12:00').getDay()] + ' ' + d.slice(8) + '/' + d.slice(5, 7); });
-    return { ...o, xadrez, idioma, amanha, desafioFeito, noite, alternarDuo, alternarDesafio, ed, salvarOf, ir, proxXadrez };
+    // v2.38.0: congelar hoje ou ontem (o mesmo limite de edição da Rotina)
+    const ontem = somaDias(hoje, -1);
+    const gelos = computed(() => [['hoje', hoje], ['ontem', ontem]].map(([n, d]) => ({ n, d, on: o.gelo.value.has(d), feito: o.feitos.value.has(d) })));
+    const usosAno = computed(() => [...o.gelo.value].filter((d) => d.slice(0, 4) === hoje.slice(0, 4) && !o.feitos.value.has(d)).length);
+    async function congelar(g) { await marcar(g.d, E.DUO_GELO, '', g.on ? null : 'f'); avisar(g.on ? '↺ Congelamento de ' + g.n + ' desfeito' : '🧊 Ofensiva de ' + g.n + ' congelada'); }
+    return { ...o, anoTxt: hoje.slice(0, 4), gelos, usosAno, congelar, xadrez, idioma, amanha, desafioFeito, noite, alternarDuo, alternarDesafio, ed, salvarOf, ir, proxXadrez };
   },
   template: `
   <section class="dh" :class="xadrez ? 'xad' : 'ale'">
@@ -46,6 +51,8 @@ export default {
     <Modal v-if="ed !== null" titulo="Editar ofensiva" @fechar="ed = null">
       <label class="campo">Ofensiva atual (como aparece no Duolingo) <input v-model="ed" inputmode="numeric" @keyup.enter="salvarOf"></label>
       <p class="dica">Daqui para frente o app soma 1 a cada dia marcado. Hoje {{ feitoHoje ? 'já está marcado e conta neste número.' : 'ainda não está marcado: ao marcar, soma 1.' }}</p>
+      <p class="dica">🧊 Congelamentos em {{ anoTxt }}: <b>{{ usosAno }}</b>. O dia congelado mantém a ofensiva e conta nas metas, sem somar dia.</p>
+      <div class="acoes"><button v-for="g in gelos" :key="g.d" class="btn" :disabled="g.feito && !g.on" @click="congelar(g)">{{ g.on ? '↺ Descongelar ' : '🧊 Congelar ' }}{{ g.n }}</button></div>
       <div class="acoes"><span class="espaco"></span><button class="btn" @click="ed = null">Cancelar</button><button class="btn primario" @click="salvarOf">Salvar</button></div>
     </Modal>
   </section>`

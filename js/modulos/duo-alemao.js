@@ -37,12 +37,13 @@ export default {
       avisar('Unidade concluída! 🏁 Agora: S' + u.secao + ' · U' + (u.numero + 1));
     }
     // ---------- mês: dias com Duolingo ----------
-    const marc = vivo(() => db.marcacoes.where('atividadeId').anyOf(E.DUO_IDS).toArray(), []);
-    const feitos = computed(() => new Set(marc.value.filter((m) => m.valor === 'f' || m.valor === 'o').map((m) => m.data)));
+    const marc = vivo(() => db.marcacoes.where('atividadeId').anyOf([...E.DUO_IDS, E.DUO_GELO]).toArray(), []);
+    const dias_ = (g) => new Set(marc.value.filter((m) => (m.valor === 'f' || m.valor === 'o') && (m.atividadeId === E.DUO_GELO) === g).map((m) => m.data));
+    const feitos = computed(() => dias_(false)), gelo = computed(() => dias_(true));
     const desl = ref(0), mover = (d) => { desl.value = Math.min(0, desl.value + d); };
     const cal = computed(() => {
       const b = new Date(+hoje.slice(0, 4), +hoje.slice(5, 7) - 1 + desl.value, 1), a = b.getFullYear(), m = b.getMonth(), z = (n) => String(n).padStart(2, '0');
-      const dias = [...Array(b.getDay()).fill(null), ...Array.from({ length: new Date(a, m + 1, 0).getDate() }, (_, i) => { const d = `${a}-${z(m + 1)}-${z(i + 1)}`; return { d, duo: feitos.value.has(d), futuro: d > hoje }; })];
+      const dias = [...Array(b.getDay()).fill(null), ...Array.from({ length: new Date(a, m + 1, 0).getDate() }, (_, i) => { const d = `${a}-${z(m + 1)}-${z(i + 1)}`; return { d, duo: feitos.value.has(d), gelo: !feitos.value.has(d) && gelo.value.has(d), futuro: d > hoje }; })];
       const ok = dias.filter((c) => c && !c.futuro);
       return { titulo: MESES[m] + ' ' + a, atual: desl.value === 0, dias, duo: ok.filter((c) => c.duo).length, passados: ok.length };
     });
@@ -75,7 +76,7 @@ export default {
     <div class="caixa pilha calm">
       <div class="entre"><button class="btn-icone" aria-label="Mês anterior" @click="mover(-1)">‹</button><b>{{ cal.titulo }}</b><button class="btn-icone" aria-label="Próximo mês" :disabled="cal.atual" @click="mover(1)">›</button></div>
       <div class="calm-g"><small v-for="(x, k) in ['D','S','T','Q','Q','S','S']" :key="'h' + k">{{ x }}</small>
-        <span v-for="(c, k) in cal.dias" :key="k" :class="c ? [c.duo ? 'n2' : 'n0', { futuro: c.futuro, hoje: c.d === hoje }] : 'vazio'" :aria-label="c ? fd(c.d) + (c.duo ? ', Duolingo feito' : '') : null">{{ c ? +c.d.slice(8) : '' }}</span></div>
+        <span v-for="(c, k) in cal.dias" :key="k" :class="c ? [c.duo ? 'n2' : c.gelo ? 'n1' : 'n0', { futuro: c.futuro, hoje: c.d === hoje }] : 'vazio'" :aria-label="c ? fd(c.d) + (c.duo ? ', Duolingo feito' : c.gelo ? ', congelado' : '') : null">{{ c ? +c.d.slice(8) : '' }}</span></div>
       <small class="suave">No mês: {{ cal.duo }} de {{ cal.passados }} dias com Duolingo.</small>
     </div>
     <Modal v-if="scEd.aberto" titulo="Duolingo Score" @fechar="scEd.aberto=false">

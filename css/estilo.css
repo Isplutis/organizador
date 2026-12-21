@@ -1693,3 +1693,16 @@ button.rd2-ch { cursor: pointer; }
 .rd2-data { font: 600 12px ui-monospace, monospace; color: var(--suave); }
 /* v2.31.3: botão conferir (Finanças › Contas) */
 .f4-conf { flex: none; min-height: 36px; padding: 0 12px; margin-left: 10px; border-radius: 4px; border: 1px solid var(--borda); background: none; color: var(--acento); font-size: 13px; font-weight: 600; cursor: pointer; }
+
+/* v2.38.0: sala de troféus (aba das metas) */
+.metas .seg-visao { flex-wrap: wrap; }
+.sala h3 { font: 700 20px var(--f-titulo); color: #F2A24A; margin: 0; text-transform: uppercase; }
+.sala > p { margin: 2px 0 12px; }
+.sala-g { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sala-c { border: 2px solid #5a3a20; border-bottom-width: 8px; border-radius: 4px; background: linear-gradient(180deg, #2a211a, #1b1714); padding: 14px 10px; text-align: center; min-width: 0; overflow-wrap: anywhere; }
+.sala-c.larga { grid-column: 1 / -1; }
+.sala-c b { display: block; font: 700 15px var(--f-titulo); margin-top: 6px; }
+.sala-ic { font-size: 34px; filter: drop-shadow(0 0 10px #f2a24a88); }
+.sala-m { display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; margin-top: 8px; }
+.sala-m i { font: 600 10px var(--f-num); font-style: normal; padding: 2px 4px; border-radius: 2px; border: 1px solid #4a3c30; color: #8a7d70; }
+.sala-m i.ok { background: #F2A24A; border-color: #F2A24A; color: #14100A; }

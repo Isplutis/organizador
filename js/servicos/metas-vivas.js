@@ -54,7 +54,7 @@ export function metasVivas() {
     const ids = new Set(jCh.value.filter((c) => !c.excluido && (norm(c.nome).includes(t) || norm(c.jogoNome).includes(t))).map((c) => c.id));
     return jReg.value.filter((r) => !r.excluido && r.tipo === 'chamado' && ids.has(r.chamadoId)).map((r) => r.data);
   };
-  const duoDias = computed(() => new Set(marcacoes.value.filter((m) => (m.atividadeId === 'duolingo' || m.atividadeId === 'r27-duo') && (m.valor === 'f' || m.valor === 'o')).map((m) => m.data)));
+  const duoDias = computed(() => new Set(marcacoes.value.filter((m) => (m.atividadeId === 'duolingo' || m.atividadeId === 'r27-duo' || m.atividadeId === 'duo-gelo') && (m.valor === 'f' || m.valor === 'o')).map((m) => m.data)));
   const chamadosFeitos = computed(() => jReg.value.filter((r) => !r.excluido && r.tipo === 'chamado').map((r) => r.data)); // metas do jogo
   const lista = computed(() => {
     const c = calc.value;
@@ -77,4 +77,7 @@ export function metasVivas() {
 // v2.36.0: os 5 Pactos em foco do ano (Ficha e aba Ano da árvore)
 // shortcut: uma lista só (não por ano); trocar de ano = escolher de novo.
 export const focosVivos = () => vivo(() => db.meta.get('focosAno'), null);
-export const salvarFocos = (ids) => db.meta.put({ chave: 'focosAno', ids: ids.slice(0, 5), atualizadoEm: new Date().toISOString() });
+export async function salvarFocos(ids) {
+  const pref = await db.meta.get('focosAno'), L = ids.slice(0, 5), d = new Date();
+  await db.meta.put({ chave: 'focosAno', ids: L, hist: P.novoHist(pref, L, hojeStr()), atualizadoEm: d.toISOString() });
+}

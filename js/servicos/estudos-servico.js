@@ -80,10 +80,12 @@ export function duoIdioma(s) {
   return memoDuo.get(s);
 }
 // Ofensiva: base = valor ao fim do dia "data". Dia passado sem marcar zera; hoje sem marcar não zera ainda.
-export function ofensiva(base, feitos, hoje = hojeStr()) {
+// v2.38.0: dia congelado (gelo) não soma nem zera
+export const DUO_GELO = 'duo-gelo';
+export function ofensiva(base, feitos, hoje = hojeStr(), gelo = new Set()) {
   let v = base?.valor || 0;
   for (let d = somaDias(base?.data || hoje, 1); d <= hoje; d = somaDias(d, 1)) {
-    if (feitos.has(d)) v++; else if (d < hoje) v = 0;
+    if (feitos.has(d)) v++; else if (d < hoje && !gelo.has(d)) v = 0;
   }
   return v;
 }
