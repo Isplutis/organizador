@@ -1,6 +1,6 @@
 // Service Worker. Código: rede primeiro (sempre a versão mais nova quando online), cache como reserva offline.
 // Imagens: cache primeiro (não mudam dentro de uma versão). Trocou uma imagem mantendo o nome? Mude o CACHE.
-const CACHE = 'depois-da-queda-2.38.0';
+const CACHE = 'depois-da-queda-2.39.0';
 // Sem estes o app não abre offline: se um falhar, a instalação falha.
 const ARQUIVOS = [
   './', './index.html', './manifest.json',
@@ -19,7 +19,7 @@ const ARQUIVOS = [
   './js/modulos/compras-ajustes.js', './js/modulos/compras-analise.js', './js/modulos/compras-historico.js', './js/modulos/compras.js', './js/modulos/config.js',
   './js/modulos/cron-flutuante.js', './js/modulos/dia-ajustes.js', './js/modulos/dia-plano.js', './js/modulos/dia-revisao.js', './js/modulos/diario-detox.js',
   './js/modulos/duo-alemao.js', './js/modulos/duo-comum.js', './js/modulos/duo-hoje.js', './js/modulos/duo-ofensiva.js', './js/modulos/estoque-itemform.js',
-  './js/modulos/estoque.js', './js/modulos/estudos-curso.js', './js/modulos/estudos-cursos.js', './js/modulos/estudos-disciplina.js', './js/modulos/estudos-leituras.js',
+  './js/modulos/estoque.js', './js/modulos/estudos-curso.js', './js/modulos/estudos-cursos.js', './js/modulos/estudos-disciplina.js', './js/modulos/pos-foco.js', './js/modulos/pos-grafico.js', './js/modulos/estudos-leituras.js',
   './js/modulos/estudos-metas.js', './js/modulos/estudos.js', './js/modulos/fin-assinaturas.js', './js/modulos/fin-banco.js', './js/modulos/fin-cartoes.js',
   './js/modulos/fin-catpicker.js', './js/modulos/fin-config.js', './js/modulos/fin-contas.js', './js/modulos/fin-fase3.js', './js/modulos/fin-fixas.js',
   './js/modulos/fin-gasto.js', './js/modulos/fin-lancar.js', './js/modulos/fin-listas.js', './js/modulos/fin-resumo.js', './js/modulos/fin-seguranca.js',

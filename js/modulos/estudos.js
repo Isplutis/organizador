@@ -23,6 +23,7 @@ export default {
       unidades: vivo(() => db.unidades.toArray(), []),
       secoes: vivo(() => db.secoes.toArray(), []),
       aulas: vivo(() => db.aulas.toArray(), []),
+      posAtiv: vivo(() => db.posAtiv.toArray(), []),
       sessoes: vivo(() => db.sessoes.toArray(), [])
     };
     // Cronômetro: relê o estado salvo e atualiza a cada segundo enquanto roda
@@ -36,7 +37,7 @@ export default {
     const calcDe = (cursoId) => {
       const curso = dados.cursos.value.find((c) => c.id === cursoId);
       if (!curso) return null;
-      return E.calcCurso({ curso, disciplinas: dados.disciplinas.value, unidades: dados.unidades.value, secoes: dados.secoes.value, aulas: dados.aulas.value, sessoes: dados.sessoes.value, hoje: hoje.value,
+      return E.calcCurso({ curso, disciplinas: dados.disciplinas.value, unidades: dados.unidades.value, secoes: dados.secoes.value, aulas: dados.aulas.value, ativs: dados.posAtiv.value, sessoes: dados.sessoes.value, hoje: hoje.value,
         cronSeg: cronSeg.value, cronDisc: cron.value.inicio || cron.value.acumulado ? cron.value.disciplinaId : null });
     };
     const pos = computed(() => calcDe('pos-puc'));

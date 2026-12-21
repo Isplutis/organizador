@@ -95,6 +95,8 @@ db.version(31).stores({ diario: null, dOcorr: null, eNotas: null, eTarefas: null
 db.version(32).stores({ lvReg: 'id, data, tipo' });
 // v33 (v2.26.0): agenda do Trabalho (blocos na grade de horário, estilo Teams)
 db.version(33).stores({ wAgenda: 'id, data' });
+// v34 (v2.39.0): atividades objetivas da Pós como itens (na unidade, seção ou subseção)
+db.version(34).stores({ posAtiv: 'id, unidadeId, secaoId' });
 // IMPORTANTE: fora a v31, novas versões só ACRESCENTAM tabelas/campos.
 }
 esquema(db); esquema(dbCru);

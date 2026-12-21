@@ -3,6 +3,8 @@ import { reactive, ref, computed, inject } from '../../lib/vue.esm-browser.prod.
 import { avisar, confirmar, Modal } from '../ui.js';
 import { hojeStr, pd, somaDias } from '../servicos/rotina-servico.js';
 import * as E from '../servicos/estudos-servico.js';
+import PosFoco from './pos-foco.js';
+import PosGrafico from './pos-grafico.js';
 
 // Editor de curso (nome, prazo, nº de disciplinas, link do certificado) — usado na lista e dentro do curso
 export const EditarCurso = {
@@ -28,7 +30,7 @@ export const EditarCurso = {
 const fmtMes = (s) => pd(s).toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' }).replace('.', '');
 
 export default {
-  components: { Modal, EditarCurso },
+  components: { Modal, EditarCurso, PosFoco, PosGrafico },
   props: { cursoId: String, voltar: Boolean },
   setup(props) {
     const est = inject('est');
@@ -43,6 +45,7 @@ export default {
       if (!c.value?.atual) return avisar('Cadastre uma disciplina primeiro');
       est.cron.value = rodando.value ? E.pausarCron() : E.iniciarCron(c.value.atual.id);
     }
+    const foco = ref(false);
     async function encerrar() {
       const min = await E.encerrarCron(props.cursoId);
       est.cron.value = E.lerCron();
@@ -91,10 +94,11 @@ export default {
     const fmtData = (d) => pd(d).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' }).replace('.', '');
     const abrirProxima = () => { const p = c.value?.proxima; if (p) { sessionStorage.setItem('discAbrirUni', p.unidade.id); est.abrir({ cursoId: props.cursoId, disciplinaId: c.value.atual.id }); } };
     const placeholders = computed(() => { const x = c.value; if (!x) return []; const n = Math.max(0, x.totalDisc - x.discs.length); return Array.from({ length: n }, (_, i) => x.discs.length + i + 1); });
-    return { edC, semana, linhaMeta, anelP, verPend, verTodas, sessoes, es, abrirSes, salvarSes, excluirSes, fmtData, abrirProxima, est, c, rodando, cronTxt, discCron, play, encerrar, lan, abrirLan, salvarLan, nd, salvarNd, statusTxt, placeholders, hm: E.hm, fmtMes, ontem: somaDias(hojeStr(), -1), hoje: hojeStr() };
+    return { foco, edC, semana, linhaMeta, anelP, verPend, verTodas, sessoes, es, abrirSes, salvarSes, excluirSes, fmtData, abrirProxima, est, c, rodando, cronTxt, discCron, play, encerrar, lan, abrirLan, salvarLan, nd, salvarNd, statusTxt, placeholders, hm: E.hm, fmtMes, ontem: somaDias(hojeStr(), -1), hoje: hojeStr() };
   },
   template: `
   <div v-if="c" class="estpos">
+    <PosFoco v-if="foco" :curso-id="cursoId" @fechar="foco=false"></PosFoco>
     <div v-if="voltar" class="entre pos-volta"><button class="btn-voltar" @click="est.voltar()">‹ Cursos</button><b class="cresce curto-txt" style="text-align:right">{{ c.curso.nome }}</b><button class="btn-icone" aria-label="Editar curso" @click="edC=true">⋯</button></div>
     <div class="pos-esq pilha">
       <div class="pos-hoje">
@@ -105,6 +109,7 @@ export default {
           <div class="pos-cron-acoes">
             <button class="pos-play" :class="{ rodando }" @click="play" :aria-label="rodando ? 'Pausar' : 'Iniciar'">{{ rodando ? '❚❚' : '▶' }}</button>
             <button class="btn" :disabled="!est.cronSeg.value" @click="encerrar">Encerrar sessão</button>
+            <button class="btn" @click="foco=true">⏱ Foco</button>
           </div>
         </div>
       </div>
@@ -116,16 +121,7 @@ export default {
         <span class="suave">›</span>
       </button>
 
-      <div class="caixa pilha pos-semana">
-        <div class="entre"><b>Esta semana</b><small class="suave">Dom–Sáb</small></div>
-        <div class="pos-barras">
-          <i v-if="c.metaDia > 0" class="pos-meta" :style="{ bottom: linhaMeta + '%' }"></i>
-          <div v-for="d in semana" :key="d.d" class="pos-dia" :class="{ hoje: d.hoje, fut: d.fut, ok: d.ok }" :data-tip="d.tip">
-            <span class="pos-col"><i :style="{ height: d.h + '%' }"></i></span><small>{{ d.s }}</small>
-          </div>
-        </div>
-        <div class="entre"><span class="suave">{{ hm(c.semMin) }}{{ c.metaDia > 0 ? ' de ' + hm(c.plano ? c.plano.metaSem : c.metaDia * 5) : ' na semana' }}</span><span class="suave">{{ c.metaDia > 0 ? c.diasSem + ' de 5 dias com a meta do dia (' + hm(c.metaDia) + ')' : 'sem prazo, sem meta' }}</span></div>
-      </div>
+      <PosGrafico :c="c"></PosGrafico>
 
       <template v-if="c.sessoesLista.length">
         <h2 class="rotulo">Sessões de estudo</h2>

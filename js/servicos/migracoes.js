@@ -204,6 +204,8 @@ export async function ajustesUnicos() {
     { const m = (await db.meta.get('jogoMercador')) || { chave: 'jogoMercador', reais: [] }, ids = new Set((m.reais || []).map((r) => r.id));
       const novas = REAIS_PADRAO.filter(([id]) => !ids.has(id)).map(([id, nome, preco]) => ({ id, nome, valor: 0, preco, excluido: false }));
       if (novas.length) await db.meta.put({ ...m, chave: 'jogoMercador', reais: [...(m.reais || []), ...novas], atualizadoEm: agora() }); }
+    // 21/12 (v2.39.0): a atividade única de cada unidade da Pós vira item (dá para ter várias, em seções e subseções)
+    await (await import('./estudos-servico.js')).migrarAtividadesUnidade();
   } catch (e) { console.error('ajustesUnicos', e); }
 }
 

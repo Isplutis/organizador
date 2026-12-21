@@ -140,13 +140,15 @@ export async function salvarAtividadeObj(unidadeId, obtido, maximo) { await db.u
 export async function excluirUnidade(id) { await db.unidades.update(id, { excluido: true, ...toque() }); }
 export async function salvarSecao(s) {
   if (s.id) return db.secoes.update(s.id, { nome: s.nome.trim(), ...toque() });
-  const n = (await db.secoes.where('unidadeId').equals(s.unidadeId).filter((x) => !x.excluido).count()) + 1;
+  const n = (await db.secoes.where('unidadeId').equals(s.unidadeId).filter((x) => !x.excluido && (x.paiId || null) === (s.paiId || null)).count()) + 1;
   const id = uid();
-  await db.secoes.add({ id, unidadeId: s.unidadeId, ordem: n, nome: s.nome?.trim() || `Seção ${n}`, ...toque(), excluido: false });
+  await db.secoes.add({ id, unidadeId: s.unidadeId, paiId: s.paiId || null, ordem: n, nome: s.nome?.trim() || `Seção ${n}`, ...toque(), excluido: false });
   if (s.aulas > 0) await adicionarAulas(s.unidadeId, id, s.aulas);
 }
 export async function excluirSecao(id) {
   await db.secoes.update(id, { excluido: true, ...toque() });
+  for (const s of await db.secoes.filter((x) => x.paiId === id && !x.excluido).toArray()) await excluirSecao(s.id);
+  for (const a of await db.posAtiv.where('secaoId').equals(id).toArray()) await db.posAtiv.update(a.id, { excluido: true, ...toque() });
   for (const a of await db.aulas.where('secaoId').equals(id).toArray()) await db.aulas.update(a.id, { excluido: true, ...toque() });
 }
 export async function adicionarAulas(unidadeId, secaoId, qtd) {
@@ -162,6 +164,56 @@ export async function desmarcarAula(id) { await db.aulas.update(id, { concluida:
 export async function editarSessao(id, campos) { await db.sessoes.update(id, { ...campos, ...toque() }); }
 export async function excluirSessao(id) { await db.sessoes.update(id, { excluido: true, ...toque() }); }
 export async function excluirAula(id) { await db.aulas.update(id, { excluido: true, ...toque() }); }
+
+// ---------- v2.39.0: atividades como itens, subseções, ordem e mover ----------
+// itens de um lugar (unidade ou seção): aulas e atividades dividem a mesma ordem
+async function proxOrdem(unidadeId, secaoId) {
+  const l = [...await db.aulas.where('unidadeId').equals(unidadeId).toArray(), ...await db.posAtiv.where('unidadeId').equals(unidadeId).toArray()];
+  return l.filter((x) => !x.excluido && (x.secaoId || null) === (secaoId || null)).reduce((m, x) => Math.max(m, x.ordem || 0), 0) + 1;
+}
+export async function salvarAtiv(a) {
+  const campos = { nome: (a.nome || '').trim() || 'Atividade', maximo: a.maximo, obtido: a.obtido ?? null, ...toque() };
+  if (a.id) return db.posAtiv.update(a.id, campos);
+  const id = uid();
+  await db.posAtiv.add({ id, unidadeId: a.unidadeId, secaoId: a.secaoId || null, ordem: await proxOrdem(a.unidadeId, a.secaoId), ...campos, excluido: false });
+  return id;
+}
+export async function excluirAtiv(id) { await db.posAtiv.update(id, { excluido: true, ...toque() }); }
+export async function salvarPtsUnidade(id, pts) { await db.unidades.update(id, { pts: pts > 0 ? pts : null, ...toque() }); }
+export async function adicionarAula(unidadeId, secaoId, nome) {
+  const id = uid();
+  await db.aulas.add({ id, unidadeId, secaoId: secaoId || null, ordem: await proxOrdem(unidadeId, secaoId), nome: (nome || '').trim(), concluida: false, duracaoMin: null, concluidaEm: null, ...toque(), excluido: false });
+  return id;
+}
+// grava a ordem nova de irmãos (lista de { t: tabela, id }); aula sem nome é numerada pela posição na unidade
+export async function reordenar(lista) {
+  for (let i = 0; i < lista.length; i++) {
+    const { t, id } = lista[i], x = await db.table(t).get(id); if (!x || x.ordem === i + 1) continue;
+    await db.table(t).update(id, { ordem: i + 1, ...toque() });
+  }
+}
+export async function moverItem(t, id, unidadeId, secaoId) {
+  await db.table(t).update(id, { unidadeId, secaoId: secaoId || null, ordem: await proxOrdem(unidadeId, secaoId), ...toque() });
+}
+// seção leva junto subseções, aulas e atividades
+export async function moverSecao(id, unidadeId, paiId) {
+  const irmas = await db.secoes.where('unidadeId').equals(unidadeId).filter((x) => !x.excluido && (x.paiId || null) === (paiId || null)).count();
+  await db.secoes.update(id, { unidadeId, paiId: paiId || null, ordem: irmas + 1, ...toque() });
+  const ids = [id, ...(await db.secoes.filter((x) => x.paiId === id).toArray()).map((x) => x.id)];
+  for (const sid of ids) {
+    if (sid !== id) await db.secoes.update(sid, { unidadeId, ...toque() });
+    for (const t of ['aulas', 'posAtiv']) for (const a of await db.table(t).where('secaoId').equals(sid).toArray()) await db.table(t).update(a.id, { unidadeId, ...toque() });
+  }
+}
+// a antiga "Atividade" única da unidade vira uma atividade solta na unidade (id fixo: rodar em dois aparelhos não duplica)
+export async function migrarAtividadesUnidade() {
+  for (const u of await db.unidades.toArray()) {
+    const a = u.atividade; if (!(a && a.maximo > 0)) continue;
+    const id = u.id + '-at0';
+    if (!(await db.posAtiv.get(id))) await db.posAtiv.put({ id, unidadeId: u.id, secaoId: null, ordem: 999, nome: 'Atividade da unidade', maximo: a.maximo, obtido: a.obtido ?? null, ...toque(), excluido: !!u.excluido });
+    await db.unidades.update(u.id, { atividade: { obtido: null, maximo: null }, ...toque() });
+  }
+}
 
 // ---------- Cálculos ----------
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
@@ -179,7 +231,7 @@ export function diasDeEstudo(sessoes, metas, cursoId = 'pos-puc') {
 }
 
 // dados: { curso, disciplinas, unidades, secoes, aulas, sessoes, hoje, cronSeg, cronDisc }
-export function calcCurso({ curso, disciplinas, unidades, secoes, aulas, sessoes, hoje = hojeStr(), cronSeg = 0, cronDisc = null }) {
+export function calcCurso({ curso, disciplinas, unidades, secoes, aulas, sessoes, ativs = [], hoje = hojeStr(), cronSeg = 0, cronDisc = null }) {
   const D = disciplinas.filter((d) => d.cursoId === curso.id && !d.excluido).sort((a, b) => a.ordem - b.ordem);
   const idsD = new Set(D.map((d) => d.id));
   const U = unidades.filter((u) => idsD.has(u.disciplinaId) && !u.excluido).sort((a, b) => a.ordem - b.ordem);
@@ -194,18 +246,44 @@ export function calcCurso({ curso, disciplinas, unidades, secoes, aulas, sessoes
   for (const s of SES) minDisc[s.disciplinaId] = (minDisc[s.disciplinaId] || 0) + s.minutos;
   if (cronDisc) minDisc[cronDisc] = (minDisc[cronDisc] || 0) + cronSeg / 60;
 
+  // v2.39.0: média de duração vem antes (o tempo total de cada parte usa a média nas aulas sem duração)
+  const comDur0 = A.filter((a) => a.concluida && a.duracaoMin > 0), durMedia0 = comDur0.length >= 5 ? comDur0.reduce((s, a) => s + a.duracaoMin, 0) / comDur0.length : 15;
+  const idsS2 = new Set(S.map((s) => s.id));
+  const AT = ativs.filter((a) => idsU.has(a.unidadeId) && !a.excluido && (!a.secaoId || idsS2.has(a.secaoId)));
+  const porOrdem = (a, b) => (a.ordem || 0) - (b.ordem || 0);
+  // bloco = itens (aulas e atividades na ordem) + subseções; st soma tudo de dentro
+  function bloco(uId, secId, cnt) {
+    const itens = [...A.filter((a) => a.unidadeId === uId && (a.secaoId || null) === secId).map((a) => ({ ...a, t: 'aula' })), ...AT.filter((a) => a.unidadeId === uId && (a.secaoId || null) === secId).map((a) => ({ ...a, t: 'ativ' }))].sort(porOrdem);
+    for (const x of itens) if (x.t === 'aula') x.n = ++cnt.n;
+    const subs = S.filter((s) => s.unidadeId === uId && (secId ? s.paiId === secId : !s.paiId)).map((s) => ({ ...s, ...bloco(uId, s.id, cnt) }));
+    const st = { a: 0, f: 0, mf: 0, mt: 0, est: false, o: 0, x: 0, feitasAt: 0 };
+    for (const x of itens) {
+      if (x.t === 'aula') { const m = x.duracaoMin || durMedia0; st.a++; st.mt += m; if (!x.duracaoMin) st.est = true; if (x.concluida) { st.f++; st.mf += m; } }
+      else { st.x += x.maximo || 0; if (x.obtido != null) { st.o += x.obtido; st.feitasAt++; } }
+    }
+    for (const s of subs) { for (const k of ['a', 'f', 'mf', 'mt', 'o', 'x', 'feitasAt']) st[k] += s.st[k]; st.est = st.est || s.st.est; }
+    st.pct = pct(st.f, st.a);
+    return { itens, subs, st };
+  }
+  const aulasDe = (b) => [...b.itens.filter((x) => x.t === 'aula'), ...b.subs.flatMap(aulasDe)];
+  const ativsDe = (b) => [...b.itens.filter((x) => x.t === 'ativ'), ...b.subs.flatMap(ativsDe)];
+
   const discs = D.map((d) => {
     const us = U.filter((u) => u.disciplinaId === d.id).map((u) => {
       const au = A.filter((a) => a.unidadeId === u.id);
+      const b = bloco(u.id, null, { n: 0 }), soma = b.st.x;
+      if (u.pts > 0) b.st.x = u.pts; // valor digitado na unidade vale no lugar da soma
       const secs = S.filter((s) => s.unidadeId === u.id).map((s) => ({ ...s, aulas: au.filter((a) => a.secaoId === s.id), ...resumoAulas(au.filter((a) => a.secaoId === s.id)) }));
-      return { ...u, secoes: secs, aulasSoltas: au.filter((a) => !a.secaoId), ...resumoAulas(au) };
+      return { ...u, ...b, soma, ordemAulas: aulasDe(b), secoes: secs, aulasSoltas: au.filter((a) => !a.secaoId), ...resumoAulas(au) };
     });
     const r = resumoAulas(A.filter((a) => us.some((u) => u.id === a.unidadeId)));
-    const n = nota([...us.map((u) => u.atividade), d.prova]);
+    const n = nota([...us.flatMap((u) => ativsDe(u).map((a) => ({ obtido: a.obtido, maximo: a.maximo }))), d.prova]);
+    const st = { mf: 0, mt: 0, est: false, o: 0, x: 0 };
+    for (const u of us) { st.mf += u.st.mf; st.mt += u.st.mt; st.est = st.est || u.st.est; st.o += u.st.o; st.x += u.st.x; }
     const provaFeita = d.prova?.obtido != null && d.prova?.maximo > 0;
     const notaMin = curso.notaMin || 60;
     const situacao = provaFeita ? (n.pct >= notaMin ? 'Aprovado' : 'Abaixo de ' + notaMin + '%') : r.pct === 100 ? 'Falta a prova' : 'Em andamento';
-    return { ...d, unidades: us, ...r, nota: n, provaFeita, situacao, realMin: minDisc[d.id] || 0, completa: r.pct === 100 && provaFeita };
+    return { ...d, unidades: us, ...r, st, nota: n, provaFeita, situacao, realMin: minDisc[d.id] || 0, completa: r.pct === 100 && provaFeita };
   });
 
   const tot = resumoAulas(A);
@@ -259,7 +337,7 @@ export function calcCurso({ curso, disciplinas, unidades, secoes, aulas, sessoes
   const semana = Array.from({ length: 7 }, (_, i) => { const d = somaDias(seg, i); return { d, min: Math.round(minPorDia[d] || 0), hoje: d === hoje, fut: d > hoje }; });
   // próxima aula: primeira não concluída da disciplina atual (na ordem unidade → seção → aula)
   let proxima = null;
-  if (atual) for (const u of atual.unidades) { const l = [...u.secoes.flatMap((x) => x.aulas), ...u.aulasSoltas]; const a = l.find((x) => !x.concluida); if (a) { proxima = { aula: a, unidade: u, idx: l.indexOf(a) + 1 }; break; } }
+  if (atual) for (const u of atual.unidades) { const l = u.ordemAulas; const a = l.find((x) => !x.concluida); if (a) { proxima = { aula: a, unidade: u, idx: a.n }; break; } }
   const sessoesLista = [...SES].sort((a, b) => b.data.localeCompare(a.data) || (b.atualizadoEm || '').localeCompare(a.atualizadoEm || '')).map((x) => ({ ...x, disc: D.find((d) => d.id === x.disciplinaId) }));
   const semanasAtraso = plano && plano.atraso > 0 && plano.ritmo ? Math.round(plano.atraso / Math.max(1, totalEst / Math.max(1, difDias(curso.prazoConteudo, curso.inicio) / 7))) : 0;
   const concluido = tot.total > 0 && discs.length > 0 && discs.every((d) => d.completa || (d.pct === 100 && !d.prova?.maximo));
