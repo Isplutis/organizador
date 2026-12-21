@@ -95,7 +95,7 @@ export default {
         <img v-for="v in vultos" :key="'v' + v.n" class="mp-vulto" :src="'img/figuras/vulto-' + v.n + '.webp'" alt="" aria-hidden="true" :style="{ left: v.x + '%', top: v.y + '%' }">
         <i class="mp-ceu" aria-hidden="true"></i><i class="mp-tempo" aria-hidden="true"></i>
         <template v-for="p in postos" :key="p.i"><button v-if="p.st !== 'nevoa'" class="mp-ponto" :class="[p.st, { sel: sel === p.i }]" :style="{ left: p.x + '%', top: p.y + '%' }" :aria-label="'Posto ' + (p.i + 1) + (p.st === 'feito' || p.st === 'atual' ? ': ' + p.nome : '')" :aria-pressed="sel === p.i" @click="tocar(p.i)"><span>{{ p.i + 1 }}</span></button></template>
-        <div v-if="atual < 10" class="mp-casal" aria-hidden="true" :style="{ left: casal[0] + '%', top: casal[1] + '%' }"><img src="img/jogo/bernardo.webp" alt=""><img src="img/jogo/lavinia.webp" alt=""></div>
+        <div v-if="atual < 10" class="mp-casal" aria-hidden="true" :style="{ left: casal[0] + '%', top: casal[1] + '%' }"><img src="img/jogo/bernardo.webp" alt=""><img src="img/jogo/lavinia.webp" alt=""><img src="img/jogo/lua.webp" alt=""></div>
         <button class="mp-hora" :aria-label="'Céu do mapa: ' + (escolha === 'auto' ? 'hora real' : hora) + '. Toque para trocar'" @click="trocarHora"><span>{{ hora }}{{ escolha === 'auto' ? '' : ' · fixo' }}</span><small v-if="clima.txt">{{ clima.txt }}</small></button>
       </div>
       <div class="mp-lado">
