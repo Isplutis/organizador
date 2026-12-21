@@ -239,7 +239,7 @@ export const LuaRotina = {
         <div class="lua-l"><span>Passeios</span><i></i><b>{{ stats.n }}</b></div><div class="lua-l"><span>Tempo total</span><i></i><b>{{ Math.floor(stats.min / 60) }}h{{ String(stats.min % 60).padStart(2, '0') }}</b></div>
         <div class="lua-l"><span>Duração média</span><i></i><b>{{ stats.media }} min</b></div><div class="lua-l"><span>Dias com a meta</span><i></i><b>{{ stats.diasMeta }}</b></div>
         <div v-if="stats.quem.length > 1" class="lua-l"><span>Quem levou</span><i></i><b>{{ stats.quem.map(([q, n]) => q + ' ' + n).join(' · ') }}</b></div></section>
-      <p v-if="!dias.length" class="vazio">Nenhum passeio ainda. Use “Saí com a Lua” no Hoje.</p>
+      <p v-if="!dias.length" class="vazio com-lua">Nenhum passeio ainda. Use “Saí com a Lua” no Hoje.</p>
       <section v-for="g in dias" :key="g.d" class="lua-pag lua-dia">
         <div class="lua-tit-l"><h3 class="lua-tit">{{ fda(g.d) }}</h3><small class="suave">{{ g.ps.length }} passeio(s) · {{ g.min }} min</small></div>
         <div v-for="p in g.ps" :key="p.id" class="lua-ps"><span class="num">{{ p.inicio || '—' }}</span><span>{{ p.min ? p.min + ' min' : 'sem tempo' }} {{ p.xixi ? '💧' : '' }}{{ p.coco ? '💩' : '' }}<small v-if="p.quem && p.quem !== 'Eu'"> · {{ p.quem }}</small><small v-if="p.obs"> · {{ p.obs }}</small></span><button class="btn-x" aria-label="Excluir passeio" @click="excluirPasseio(p)">×</button></div>

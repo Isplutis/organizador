@@ -109,7 +109,7 @@ export const Painel = {
   <div class="mp2">
     <div class="rp-nav"><button class="btn-mini" aria-label="Mês anterior" @click="mover(-1)">‹</button><b>{{ titulo }}</b><button class="btn-mini" aria-label="Próximo mês" :disabled="mes >= hoje.slice(0, 7)" @click="mover(1)">›</button></div>
     <section class="mp2-hero">
-      <div class="mp2-nota" :style="{ '--p': atual.nota || 0, '--c': corPct(atual.nota) || '#3A3F3C' }"><b>{{ atual.nota == null ? '–' : atual.nota + '%' }}</b></div>
+      <div class="mp2-nota" :style="{ '--p': atual.nota || 0, '--c': corPct(atual.nota) || '#453c35' }"><b>{{ atual.nota == null ? '–' : atual.nota + '%' }}</b></div>
       <div><h2>{{ rotulo }}</h2><span v-if="dif != null" class="mp2-dif" :class="dif >= 0 ? 'up' : 'down'">{{ dif >= 0 ? '▲ +' : '▼ ' }}{{ dif }} pts vs {{ nomeMes(antMes) }}</span>
         <small>{{ atual.fechados }} dias fechados · {{ atual.firmes }} dias firmes (80%+){{ faltam ? ' · faltam ' + faltam + ' dias' : '' }}</small></div>
     </section>
@@ -120,7 +120,7 @@ export const Painel = {
     <h3 class="mp2-et"><span>Calendário</span><small>{{ atual.nota != null ? 'média ' + atual.nota + '%' : '' }}</small></h3>
     <section class="mp2-caixa">
       <div class="mp2-cal"><span v-for="d in ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom']" :key="d" class="mp2-h">{{ d }}</span><span v-for="i in vazios" :key="'v' + i"></span>
-        <button v-for="x in atual.dias" :key="x.d" class="mp2-dia" :class="{ vazio: x.pct == null, hoje: x.hoje, sel: sel === x.d }" :style="x.pct != null ? { '--c': x.hoje ? '#3A3F3C' : corPct(x.pct) } : null" :disabled="x.pct == null" :aria-label="x.d + (x.pct != null ? ': ' + x.pct + '%' : '')" @click="sel = sel === x.d ? null : x.d">{{ x.d }}<small v-if="x.pct != null">{{ x.pct }}%</small></button></div>
+        <button v-for="x in atual.dias" :key="x.d" class="mp2-dia" :class="{ vazio: x.pct == null, hoje: x.hoje, sel: sel === x.d }" :style="x.pct != null ? { '--c': x.hoje ? '#453c35' : corPct(x.pct) } : null" :disabled="x.pct == null" :aria-label="x.d + (x.pct != null ? ': ' + x.pct + '%' : '')" @click="sel = sel === x.d ? null : x.d">{{ x.d }}<small v-if="x.pct != null">{{ x.pct }}%</small></button></div>
       <div class="mp2-leg">menos <i style="background:#E8695C"></i><i style="background:#F2A24A"></i><i style="background:#E0C35B"></i><i style="background:#8FD9A8"></i><i style="background:#3FD0A0"></i> mais</div>
       <div v-if="detalhe" class="mp2-det"><b>{{ DOW[detalhe.dow] }}, {{ detalhe.d }} · {{ detalhe.pct }}%{{ detalhe.hoje ? ' (em andamento)' : '' }}</b>
         <div class="mp2-l"><span>Feitas</span><b>{{ detalhe.f }} de {{ detalhe.t }}</b></div>

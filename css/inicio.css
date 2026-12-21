@@ -1,16 +1,8 @@
 /* ===== Fundo borrado global (paisagem do horário) ===== */
-.fundo-app { position: fixed; inset: 0; z-index: -1; background: #0A0F1E center / cover no-repeat; pointer-events: none; }
-.fundo-app::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6, 9, 22, .38), rgba(6, 9, 22, .84)); }
-.fundo-app.p-amanhecer { background-image: url(../img/fundo/amanhecer.webp); }
-.fundo-app.p-dia { background-image: url(../img/fundo/dia.webp); }
-.fundo-app.p-entardecer { background-image: url(../img/fundo/entardecer.webp); }
-.fundo-app.p-noite { background-image: url(../img/fundo/noite.webp); }
+.fundo-app { position: fixed; inset: 0; z-index: -1; background: #151210 center / cover no-repeat; pointer-events: none; }
+.fundo-app::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(14, 12, 11, 0.38), rgba(14, 12, 11, 0.9)); }
 @media (min-width: 900px) {
-  .fundo-app.p-amanhecer { background-image: url(../img/fundo/pc-amanhecer.webp); }
-  .fundo-app.p-dia { background-image: url(../img/fundo/pc-dia.webp); }
-  .fundo-app.p-entardecer { background-image: url(../img/fundo/pc-entardecer.webp); }
-  .fundo-app.p-noite { background-image: url(../img/fundo/pc-noite.webp); }
 }
-body { background: #0A0F1E; }
-.topo { background: rgba(8, 12, 28, .62); backdrop-filter: blur(14px); border-bottom-color: rgba(255, 255, 255, .07); }
-.menu { background: rgba(8, 12, 28, .78); backdrop-filter: blur(14px); }
+body { background: #151210; }
+.topo { background: rgba(18, 16, 14, 0.9); border-bottom-color: rgba(255, 255, 255, .07); }
+.menu { background: rgba(18, 16, 14, 0.9); }

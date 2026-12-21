@@ -1,5 +1,5 @@
 // Estrutura do app: navegação, módulos e aviso rápido.
-import { createApp, ref, computed, watch } from '../lib/vue.esm-browser.prod.js';
+import { createApp, ref, computed, watch, nextTick } from '../lib/vue.esm-browser.prod.js';
 import { instalarDicas } from './dica-grafico.js';
 import { instalarDicasSomem } from './dicas.js';
 import { ui, Confirmacao, Checagem } from './ui.js';
@@ -35,6 +35,7 @@ import { garantirChamadosNovos } from './jogo/chamados-servico.js';
 import Ficha from './jogo/ficha.js';
 import Taverna from './jogo/taverna.js';
 import Areas from './modulos/areas.js';
+import { cena, imagemDaCena, etiquetas, ehAba, dicaDoDia, poseDaLua } from './jogo/cena.js';
 import Lavinia from './modulos/lavinia.js';
 import { periodo } from './modulos/abertura.js';
 import { garantirAgua, migracoes } from './servicos/rotina-servico.js';
@@ -86,14 +87,7 @@ const MODULOS = {
 };
 const ALIAS = { inicio: 'refugio', estudar: 'pos', resumo: 'refugio', evolucao: 'pos', diario: 'detox' }; // v2.21.0: Evolução e Diário removidos // Resumo removido em 06/12 (pedido dele); nada foi apagado // endereços antigos
 
-const ICONES = {
-  refugio: '<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-6 1 1 2 2 3 1-1-2 0-4 0-5z"/>',
-  radio: '<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M7 8l9-5M7 14h4"/><circle cx="16" cy="14" r="2"/>',
-  mapa: '<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
-  taverna: '<path d="M5 7h11v11a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z"/><path d="M16 10h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-2M5 4h11"/>',
-  ficha: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
-  areas: '<path d="M8 7V5a4 4 0 0 1 8 0v2"/><rect x="4" y="7" width="16" height="14" rx="4"/><path d="M4 13h16M10 13v3h4v-3"/>',
-};
+const ICONE_NAV = { refugio: 'refugio', radio: 'radio', mapa: 'mapa', taverna: 'taverna', ficha: 'ficha', areas: 'mochila' }; // img/ui/ic-*.png
 
 const App = {
   components: { Splash, Momentos, NoJogo, Busca, Confirmacao, Checagem, CronFlutuante, LuaFlutuante, DiaPlano, DiaRevisao, CasaDuplicadas, AvisosTopo },
@@ -105,7 +99,7 @@ const App = {
     const ir = (k) => { k = rota(k); if (!MODULOS[k]) return; preset(k); aba.value = k; location.hash = k; window.scrollTo(0, 0); };
     window.addEventListener('hashchange', () => { const k = rota(location.hash.slice(1)); if (MODULOS[k] && k !== aba.value) { preset(k); aba.value = k; } });
     const NOMES_NAV = { refugio: 'Refúgio', radio: 'Rádio', mapa: 'Mapa', taverna: 'Taverna', ficha: 'Ficha', areas: 'Mochila' };
-    const menu = Object.entries(MODULOS).filter(([, m]) => m.nav).map(([k]) => ({ k, nome: NOMES_NAV[k], icone: ICONES[k] }));
+    const menu = Object.entries(MODULOS).filter(([, m]) => m.nav).map(([k]) => ({ k, nome: NOMES_NAV[k], ic: 'ic-' + ICONE_NAV[k] }));
     const navAtiva = computed(() => (MODULOS[aba.value]?.nav ? aba.value : MODULOS[aba.value]?.navDe || 'areas'));
     const pendRadio = ref(0); window.addEventListener('radio-pendentes', (e) => { pendRadio.value = e.detail || 0; });
     const atual = computed(() => MODULOS[aba.value]);
@@ -131,33 +125,45 @@ const App = {
     // tela de abertura simples (v2.2): uma vez por sessão, ao abrir o app do zero
     const splash = ref((() => { try { if (sessionStorage.getItem('splashVisto')) return false; sessionStorage.setItem('splashVisto', '1'); return true; } catch { return false; } })());
     const minAgora = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
-    const perFundo = ref(periodo(minAgora())); setInterval(() => { perFundo.value = periodo(minAgora()); }, 60000);
+    const horaAgora = () => new Date().toTimeString().slice(0, 5);
+    const perFundo = ref(periodo(minAgora())), hora = ref(horaAgora()); setInterval(() => { perFundo.value = periodo(minAgora()); hora.value = horaAgora(); }, 30000);
+    // v2.37.0: a imagem da aba é o fundo da tela; o topo mostra as etiquetas e encolhe ao rolar
+    const mqPc = matchMedia('(min-width: 900px)'), pc = ref(mqPc.matches); mqPc.addEventListener('change', (e) => { pc.value = e.matches; });
+    const img = computed(() => imagemDaCena(aba.value, perFundo.value, pc.value));
+    const tipoCena = computed(() => (aba.value === 'mapa' ? 'c-mapa' : ehAba(aba.value) ? 'c-' + aba.value + (cena.nivel === 'cerco' ? ' c-cerco' : '') : ['triagem', 'reserva'].includes(aba.value) ? 'c-radio c-curta' : 'c-banner c-curta'));
+    const chips = computed(() => etiquetas(aba.value, { periodo: perFundo.value, hora: hora.value, pendentes: pendRadio.value, sub: atual.value.jogo }));
+    const titulo = computed(() => { if (aba.value !== 'refugio') return atual.value.titulo; const h = +hora.value.slice(0, 2); return (h >= 5 && h < 12 ? 'Bom dia' : h >= 12 && h < 18 ? 'Boa tarde' : 'Boa noite') + ', Bernardo'; });
+    const icTopo = computed(() => (navAtiva.value !== 'areas' || aba.value === 'areas' ? 'pxi ic-' + ICONE_NAV[navAtiva.value] : 'pxi ia-' + ({ compras: 'financas', estoque: 'financas', estudos: 'pos' }[aba.value] || aba.value)));
+    const col = ref(false); addEventListener('scroll', () => { const c = scrollY > (col.value ? 12 : 40); if (c !== col.value) col.value = c; }, { passive: true });
+    watch(aba, () => nextTick(() => { col.value = scrollY > 40; }));
     // a cena da região muda com a hora do dia (tinta por período) e com a região (data-regiao, definido pelo jogo)
     try { document.documentElement.dataset.regiao = localStorage.getItem('regiaoAtual') || '1'; } catch { /* ok */ }
     watch(perFundo, (p) => { document.documentElement.dataset.periodo = p; }, { immediate: true });
-    return { splash, classeTela, perFundo, aba, ir, menu, navAtiva, pendRadio, atual, ui, online, selo, clicarSelo, buscaAberta, irBusca, recarga, abertura, aberturaEntra };
+    return { img, tipoCena, chips, titulo, icTopo, col, pc, dica: dicaDoDia(), poseLua: computed(() => poseDaLua(perFundo.value)), splash, classeTela, perFundo, aba, ir, menu, navAtiva, pendRadio, atual, ui, online, selo, clicarSelo, buscaAberta, irBusca, recarga, abertura, aberturaEntra };
   },
   template: `
-  <div class="fundo-app" :class="'p-' + perFundo" aria-hidden="true"></div>
+  <div class="fundo-app" :class="tipoCena" aria-hidden="true"><i :key="img" :style="{ backgroundImage: 'url(' + img + ')' }"></i></div>
   <Splash v-if="splash" @fim="splash = false"></Splash>
   <Momentos v-if="!abertura && !splash"></Momentos>
   <div class="casca">
-    <nav class="menu" aria-label="Menu principal">
+    <nav class="menu" :class="{ col }" aria-label="Menu principal">
       <span class="marca">Depois da Queda</span>
       <button v-for="m in menu" :key="m.k" :data-k="m.k" :class="{ ativo: navAtiva===m.k }" @click="ir(m.k)" :aria-current="aba===m.k ? 'page' : null">
-        <span class="m-ic"><svg viewBox="0 0 24 24" aria-hidden="true" v-html="m.icone"></svg><i v-if="m.k==='radio' && pendRadio" class="m-badge" :aria-label="pendRadio + ' Chamados pendentes'">{{ pendRadio }}</i></span><span>{{ m.nome }}</span>
+        <span class="m-ic"><span class="pxi" :class="m.ic" aria-hidden="true"></span><i v-if="m.k==='radio' && pendRadio" class="m-badge" :aria-label="pendRadio + ' Chamados pendentes'">{{ pendRadio }}</i></span><span class="m-nome">{{ m.nome }}</span>
       </button>
+      <aside v-if="pc" class="m-lua"><img :src="'img/lua/' + poseLua + '.webp'" alt="A Lua"><span><b>Dica da Lua</b>{{ dica }}</span></aside>
     </nav>
     <div class="conteudo">
-      <header class="topo">
-        <div class="topo-tit"><small v-if="atual.jogo" class="topo-jogo">{{ atual.jogo }}</small><h1>{{ atual.titulo }}</h1></div>
+      <header class="topo" :class="{ col }">
+        <div class="topo-tit"><h1><span v-if="aba !== 'refugio'" :class="icTopo" aria-hidden="true"></span><span>{{ titulo }}</span></h1>
+          <div class="topo-chips"><span v-for="c in chips" :key="c">{{ c }}</span></div></div>
         <div class="topo-acoes">
           <button class="selo" :class="selo.cls" @click="clicarSelo">{{ selo.txt }}</button>
           <button class="btn-engr" @click="buscaAberta=true" aria-label="Buscar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
           <button class="btn-engr" @click="ir('mais')" aria-label="Ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
         </div>
       </header>
-      <main :class="classeTela"><component :is="atual.comp" v-bind="atual.props || {}" :key="aba + recarga" @ir="ir"></component><NoJogo :key="'nj-' + aba" :area="aba"></NoJogo></main>
+      <main :class="[classeTela, tipoCena]"><component :is="atual.comp" v-bind="atual.props || {}" :key="aba + recarga" @ir="ir"></component><NoJogo :key="'nj-' + aba" :area="aba"></NoJogo></main>
       <CronFlutuante v-if="aba!=='estudos'" @abrir="ir('estudos')"></CronFlutuante>
       <LuaFlutuante v-if="aba!=='lua'" @abrir="ir('lua')"></LuaFlutuante>
       <template v-if="!abertura"><!-- avisos do dia só depois da tela de abertura -->
@@ -169,6 +175,7 @@ const App = {
     </div>
     <Busca v-if="buscaAberta" @fechar="buscaAberta=false" @ir="irBusca"></Busca>
     <div v-if="ui.toast" class="toast" role="status">{{ ui.toast }}</div>
+    <div v-if="!online" class="off-faixa" role="status"><img src="img/lua/curiosa.webp" alt=""><span>Sem internet. Tudo que você marcar fica salvo aqui e sincroniza quando a rede voltar.</span></div>
     <Confirmacao></Confirmacao>
     <Checagem></Checagem>
   </div>`

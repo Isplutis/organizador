@@ -22,7 +22,7 @@ export default {
     function desenhar() {
       ctx.clearRect(0, 0, W, W);
       const g = ctx.createRadialGradient(W * 0.42, W * 0.38, R * 0.1, W / 2, W / 2, R);
-      g.addColorStop(0, '#1B2A33'); g.addColorStop(1, '#0C141A');
+      g.addColorStop(0, '#2e2823'); g.addColorStop(1, '#161311');
       ctx.beginPath(); path({ type: 'Sphere' }); ctx.fillStyle = g; ctx.fill();
       ctx.beginPath(); path(grat); ctx.strokeStyle = 'rgba(111,179,200,.12)'; ctx.lineWidth = 1; ctx.stroke();
       for (const f of G.paises) {

@@ -138,7 +138,7 @@ export default {
   },
   template: `
   <div class="lv-kt">
-    <p v-if="!cartoes.length" class="vazio">Nenhum cartão nesta visão. Cadastre em Ajustes › Cartões de crédito.</p>
+    <p v-if="!cartoes.length" class="vazio com-lua">Nenhum cartão nesta visão. Cadastre em Ajustes › Cartões de crédito.</p>
     <template v-else>
       <div v-if="cartoes.length > 1" class="lv-tipos"><button v-for="c in cartoes" :key="c.id" :class="{ on: k && c.id===k.id }" @click="escolher(c.id)">💳 {{ c.nome }}</button></div>
  <button v-if="confirmadasHoje.length" class="lv-kt-rev-ban lv-kt-rest" @click="desfazerHoje">↩ Desfazer {{ confirmadasHoje.length }} compra(s) do cartão confirmadas hoje — voltam para a revisão</button>

@@ -4,6 +4,7 @@ import { ref, computed } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
 import { jogoVivo } from '../jogo/jogo-servico.js';
 import { REGIOES, NOMES_POSTOS } from '../jogo/config.js';
+import { MAPAS_POS } from '../dados/mapas-pos.js';
 import { LORES, REGIOES_LORE } from '../dados/lore-postos.js';
 import Arquivo from '../jogo/arquivo.js';
 import { capituloPais } from '../servicos/viagens-servico.js';
@@ -39,11 +40,12 @@ export default {
     const tempo = computed(() => linhaDoTempo(E.value, jogo.value?.inicio));
     const semanas = computed(() => diarioSemanas(E.value, jogo.value?.inicio, hoje));
     const retros = computed(() => retrospectivas(E.value, jogo.value?.inicio, hoje));
-    // paisagens das regiões já alcançadas (as mesmas da tela de abertura), nos 4 horários
-    const PER = [['amanhecer', 'Amanhecer'], ['dia', 'Dia'], ['entardecer', 'Entardecer'], ['noite', 'Noite']];
-    const paisagens = computed(() => REGIOES.map((nome, r) => ({ r, nome, ok: alcance.value >= 0 && r <= regAtual.value })));
+    // paisagens: recortes do mapa novo de cada região; cada um abre quando o posto dele é alcançado
+    const paisagens = computed(() => REGIOES.map((nome, r) => ({ r, nome, ok: alcance.value >= 0 && r <= regAtual.value,
+      fotos: [0, 3, 6, 9].map((i) => { const [x, y] = MAPAS_POS[r][i], img = `img/jogo/mapa-r${r + 1}.webp`, pos = (v, z) => Math.max(0, Math.min(100, (v / 100 * z - .5) / (z - 1) * 100)).toFixed(1) + '%';
+        return { i, ok: alcance.value >= r * 10 + i, img, estilo: { backgroundImage: `url(${img})`, backgroundSize: '300% auto', backgroundPosition: pos(x, 3) + ' ' + pos(y, 5.33) } }; }) })));
     const ver = ref(null);
-    return { PER, paisagens, ver, tempo, semanas, retros, capituloPais, aba, irAba, jogo, regioes, lidos, aberta, trad, estante, viajante, relatorios, fd };
+    return { paisagens, ver, tempo, semanas, retros, capituloPais, aba, irAba, jogo, regioes, lidos, aberta, trad, estante, viajante, relatorios, fd };
   },
   template: `
   <section class="pilha fz lo">
@@ -84,9 +86,9 @@ export default {
     <template v-else>
       <section class="fz-card"><div class="fz-tl"><span class="tj-et" style="color:#C9B48A">PAISAGENS</span><small>{{ paisagens.filter((p) => p.ok).length }}/10</small></div>
         <div v-for="g in paisagens" :key="g.r" class="lo-pais"><b>{{ g.ok ? g.nome : '🔒 Região ' + (g.r + 1) }}</b>
-          <div v-if="g.ok" class="lo-pais-g"><button v-for="[k, n] in PER" :key="k" :style="{ backgroundImage: 'url(img/abertura/r' + (g.r + 1) + '-' + k + '.webp)' }" :aria-label="g.nome + ', ' + n" @click="ver = { src: 'img/abertura/r' + (g.r + 1) + '-' + k + '.webp', t: g.nome + ' · ' + n }"><small>{{ n }}</small></button></div>
+          <div v-if="g.ok" class="lo-pais-g"><button v-for="f in g.fotos" :key="f.i" :disabled="!f.ok" :style="f.ok ? f.estilo : null" :aria-label="f.ok ? g.nome + ', posto ' + (f.i + 1) : 'Ainda não alcançado'" @click="ver = { estilo: f.estilo, t: g.nome + ' · posto ' + (f.i + 1) }"><small>{{ f.ok ? 'Posto ' + (f.i + 1) : '🔒' }}</small></button></div>
           <small v-else class="fz-mut">abre quando você chegar</small></div></section>
-      <div v-if="ver" class="lo-ver" role="dialog" :aria-label="ver.t" @click="ver = null"><div :style="{ backgroundImage: 'url(' + ver.src + ')' }"></div><span>{{ ver.t }} · toque para fechar</span></div>
+      <div v-if="ver" class="lo-ver" role="dialog" :aria-label="ver.t" @click="ver = null"><div :style="ver.estilo"></div><span>{{ ver.t }} · toque para fechar</span></div>
       <section class="fz-card"><div class="fz-tl"><span class="tj-et" style="color:#E0A458">DIÁRIO DA SEMANA</span><small>{{ semanas.length }}</small></div>
         <p v-if="!semanas.length" class="fz-mut">🔒 Todo domingo, uma página da semana que passou.</p>
         <div v-for="w in semanas.slice(0, 12)" :key="w.dom" class="lo-sem"><small class="tj-et" style="color:#B3AA9C">{{ fd(w.dom).slice(0, 5) }} A {{ fd(w.fim).slice(0, 5) }}</small><p class="lo-diario">"{{ w.txt }}"</p></div></section>

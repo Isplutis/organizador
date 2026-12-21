@@ -1,5 +1,6 @@
 // DEPOIS DA QUEDA — leitura/gravação do jogo e estado ao vivo para as telas.
 import { computed, watch, shallowRef } from '../../lib/vue.esm-browser.prod.js';
+import { publicarEstado } from './cena.js';
 import { db, vivo, uid, agora } from '../db.js';
 import { criarCalc, hojeStr, lerCfgAgua } from '../servicos/rotina-servico.js';
 import * as DS from '../servicos/dia-servico.js';
@@ -160,6 +161,7 @@ export function jogoVivo(calcExterno = null) {
       prioridades: statusPrioridades(hoje, c.planos, c.dias.find((d) => d.data === hoje)) };
   });
   watch(() => estado.value?.postoInfo?.regiao, (r) => { if (r == null) return; const n = String(Math.min(9, r) + 1); document.documentElement.dataset.regiao = n; try { localStorage.setItem('regiaoAtual', n); } catch { /* ok */ } }, { immediate: true });
+  watch(estado, publicarEstado, { immediate: true }); // cena e etiquetas do topo
   return { estado, jogo, hoje, chamados, registros, radios, livro, calc, conquistas, semana };
 }
 

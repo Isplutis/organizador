@@ -14,7 +14,7 @@ import { metasVivas, focosVivos, salvarFocos } from '../servicos/metas-vivas.js'
 import { imagensVivas, ImagemPicker } from '../servicos/imagens-servico.js';
 import { passoSemana, PRAZOS, ehJogo } from '../servicos/pessoal-servico.js';
 import Metas from '../modulos/estudos-metas.js';
-const ARTE_CAT = { Metas: ['#5BC0BE', 'img/jogo/vale.webp'], 'Constância': ['#F2A24A', 'img/jogo/vale.webp'], Jornada: ['#C9B48A', 'img/jogo/mapa-vale.webp'], 'Rádio': ['#B49BE0', 'img/jogo/vale-borrado.webp'], Mente: ['#8C9EF0', 'img/jogo/vale-borrado.webp'], Corpo: ['#6FB3C8', 'img/jogo/vale.webp'], 'Laços': ['#E2B6C4', 'img/jogo/vale.webp'], 'Finanças': ['#8FC27A', 'img/jogo/vale-borrado.webp'] };
+const ARTE_CAT = { Metas: ['#5BC0BE', 'img/banner/metas.webp'], 'Constância': ['#F2A24A', 'img/cena/refugio-base-entardecer-pc.webp'], Jornada: ['#C9B48A', 'img/jogo/mapa-r1.webp'], 'Rádio': ['#B49BE0', 'img/cena/radio-pc.webp'], Mente: ['#8C9EF0', 'img/banner/pos.webp'], Corpo: ['#6FB3C8', 'img/banner/treino.webp'], 'Laços': ['#E2B6C4', 'img/banner/lavinia.webp'], 'Finanças': ['#8FC27A', 'img/banner/financas.webp'] };
 
 const PILARES = [['disciplina', 'Disciplina'], ['vigor', 'Corpo'], ['foco', 'Mente'], ['engenho', 'Lar'], ['laco', 'Laços'], ['comercio', 'Finanças']];
 const virg = (n, d = 1) => (n == null ? '–' : n.toFixed(d).replace('.', ','));
@@ -127,7 +127,7 @@ export default {
     const proxima = computed(() => [...conquistas.value].filter((k) => !k.feita).sort((a, b) => b.pct - a.pct)[0] || null);
     const cats = computed(() => [['Todas', conquistas.value.length], ...CATS_CONQ.map((c) => [c, conquistas.value.filter((k) => k.cat === c).length])]);
     const lista = computed(() => conquistas.value.filter((k) => cat.value === 'Todas' || k.cat === cat.value).sort((a, b) => (b.feita - a.feita) || (b.pct - a.pct)));
-    const arte = (k) => { const img = imgs.value['trofeu:' + k.id] || (k.metaId && imgs.value['meta:' + k.metaId]); const [cor, pad] = ARTE_CAT[k.cat] || ['#F2A24A', 'img/jogo/vale.webp']; return { img: img || pad, cor, propria: !!img }; };
+    const arte = (k) => { const img = imgs.value['trofeu:' + k.id] || (k.metaId && imgs.value['meta:' + k.metaId]); const [cor, pad] = ARTE_CAT[k.cat] || ['#F2A24A', 'img/cena/refugio-base-dia-pc.webp']; return { img: img || pad, cor, propria: !!img }; };
     const fmtD = (d) => (d ? d.split('-').reverse().slice(0, 2).join('/') : '');
     const faltaTxt = (k) => (k.alvo > 1 ? Math.round(k.v) + ' de ' + k.alvo : 'ainda não');
     const ultimas = computed(() => conquistas.value.filter((k) => k.feita).sort((a, b) => (b.data || '').localeCompare(a.data || '')).slice(0, 2));
@@ -172,7 +172,7 @@ export default {
       <div class="cq-chips"><button v-for="c in cats" :key="c[0]" :class="{ on: cat === c[0] }" @click="cat = c[0]">{{ c[0] }} <small>{{ c[1] }}</small></button></div>
       <div class="cq-grade">
         <button v-for="k in lista" :key="k.id" class="cq-card" :class="{ ok: k.feita }" @click="trofeu = k">
-          <span v-if="k.feita" class="cq-img" :style="{ backgroundImage: 'linear-gradient(180deg,rgba(11,13,16,0),rgba(11,13,16,.55)),url(' + arte(k).img + ')' }"><i>🏆</i></span>
+          <span v-if="k.feita" class="cq-img" :style="{ backgroundImage: 'linear-gradient(180deg,rgba(15, 13, 12, 0),rgba(15, 13, 12, 0.55)),url(' + arte(k).img + ')' }"><i>🏆</i></span>
           <span v-else class="cq-img cq-bloq">🔒</span>
           <b>{{ k.nome }}</b><small>{{ k.crit }}</small>
           <em v-if="k.feita" class="cq-data">conquistada em {{ fmtD(k.data) }}</em>
@@ -185,7 +185,7 @@ export default {
     <header v-if="!jogo || jogo.inicio" class="fc2-topo"><span>DIA {{ diasJornada }}<template v-if="E"> · {{ E.postoInfo.regiaoNome.toUpperCase() }}, POSTO {{ E.postoInfo.idx + 1 }}</template></span></header>
     <div class="ap-abas" role="tablist"><button role="tab" :class="{ on: abaF === 'sem' }" :aria-selected="abaF === 'sem'" @click="irAba('sem')">Semana</button><button role="tab" :class="{ on: abaF === 'jur' }" :aria-selected="abaF === 'jur'" @click="irAba('jur')">Juramentos</button><button role="tab" :class="{ on: abaF === 'jogo' }" :aria-selected="abaF === 'jogo'" @click="irAba('jogo')">Jogo</button></div>
     <template v-if="abaF === 'sem'">
-    <p v-if="jogo && !jogo.inicio" class="vazio">A ficha começa a contar quando a jornada começa (toque em Refúgio › Começar a jornada).</p>
+    <p v-if="jogo && !jogo.inicio" class="vazio com-lua">A ficha começa a contar quando a jornada começa (toque em Refúgio › Começar a jornada).</p>
     <template v-else>
     <section class="fc2-sec"><h3>Registro do sobrevivente</h3>
       <div class="fc2-cx fc2-reg">
@@ -264,7 +264,7 @@ export default {
     </template>
     </template>
     <Modal v-if="trofeu" :titulo="trofeu.nome" @fechar="trofeu = null">
-      <div class="cq-det" :class="{ bloq: !trofeu.feita }" :style="trofeu.feita ? { backgroundImage: 'linear-gradient(180deg,rgba(11,13,16,0) 40%,rgba(11,13,16,.85)),url(' + arte(trofeu).img + ')' } : null">
+      <div class="cq-det" :class="{ bloq: !trofeu.feita }" :style="trofeu.feita ? { backgroundImage: 'linear-gradient(180deg,rgba(15, 13, 12, 0) 40%,rgba(15, 13, 12, 0.9)),url(' + arte(trofeu).img + ')' } : null">
         <span class="cq-selo">{{ trofeu.feita ? '🏆 CONQUISTADA EM ' + fmtD(trofeu.data) : '🔒 ' + faltaTxt(trofeu) }}</span></div>
       <span class="tj-et">{{ trofeu.cat.toUpperCase() }}</span>
       <p class="cq-lore">"{{ trofeu.lore }}"</p>

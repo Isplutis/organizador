@@ -105,7 +105,7 @@ export default {
       <div class="ap-abas"><button :class="{ on: st==='ativas' }" @click="st='ativas'">Ativas · {{ nAtivas }}</button><button :class="{ on: st==='pausadas' }" @click="st='pausadas'">Pausadas · {{ nPausadas }}</button></div>
 
       <template v-if="st==='ativas'">
-        <p v-if="!grupos.length" class="vazio">{{ busca ? 'Nada encontrado.' : 'Nenhuma atividade. Toque em + para criar.' }}</p>
+        <p v-if="!grupos.length" class="vazio com-lua">{{ busca ? 'Nada encontrado.' : 'Nenhuma atividade. Toque em + para criar.' }}</p>
         <section class="ap-sec"><div class="ap-card"><button class="ap-l ap-add" @click="editar()">Nova atividade</button></div></section>
         <section v-for="g in grupos" :key="g.k" class="ap-sec">
           <h3>{{ g.nome }} · {{ g.itens.length }}</h3><div class="ap-card">

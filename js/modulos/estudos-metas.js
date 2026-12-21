@@ -179,7 +179,7 @@ export default {
       </section></template>
       <template v-else>
         <section v-if="pactos.foco.length" class="pilha-p"><div class="met-gcab"><span class="met-gt"><b>Pactos em foco <em>{{ pactos.foco.length }}</em></b></span></div>
-          <template v-for="x in pactos.foco" :key="x.m.id"><article class="pac"><div class="pac-cab" role="button" tabindex="0" :style="imgs['meta:' + x.m.id] ? { backgroundImage: 'linear-gradient(180deg, rgba(11,13,16,.35), rgba(11,13,16,.92)), url(' + imgs['meta:' + x.m.id] + ')' } : null" @click="tocar(x.m)" @keyup.enter="tocar(x.m)">
+          <template v-for="x in pactos.foco" :key="x.m.id"><article class="pac"><div class="pac-cab" role="button" tabindex="0" :style="imgs['meta:' + x.m.id] ? { backgroundImage: 'linear-gradient(180deg, rgba(15, 13, 12, 0.35), rgba(15, 13, 12, 0.9)), url(' + imgs['meta:' + x.m.id] + ')' } : null" @click="tocar(x.m)" @keyup.enter="tocar(x.m)">
             <span class="pac-top"><span class="pac-et">{{ x.n ? '★ Foco ' + x.n : 'Pacto' }}{{ x.m.periodo !== 'ano' ? ' · até ' + fd(x.m.fim).slice(0, 5) : '' }}</span><span class="met-est" :class="x.m.estado">{{ estTxt[x.m.estado] }}</span></span>
             <b class="pac-n">{{ x.m.nome }}</b>
             <span class="met-barra ml-bar"><i :style="{ width: (x.m.bloqueado ? 0 : Math.min(100, x.m.pct || 0)) + '%', background: corDe(x.m) }"></i><em v-if="x.m.estado==='ritmo' || x.m.estado==='atrasada'" :style="{ left: x.m.espPct + '%' }"></em></span>
@@ -189,7 +189,7 @@ export default {
         <p v-else-if="!doJogo && doPer.total" class="met-lore">Escolha até 5 Pactos em foco na Ficha › Juramentos (Focos do ano). Eles aparecem aqui abertos, com a árvore de semestres, trimestres e meses.</p>
         <section v-if="pactos.outros.length" class="pilha-p"><div class="met-gcab"><span class="met-gt"><b>{{ pactos.foco.length ? 'Outros Pactos' : 'Pactos' }} <em>{{ pactos.outros.length }}</em></b></span></div>
           <template v-for="x in pactos.outros" :key="x.m.id">
-            <template v-if="abertos.includes(x.m.id)"><button class="fc-link pac-fechar" @click="abrirPacto(x.m.id)">recolher ▴</button><article class="pac"><div class="pac-cab" role="button" tabindex="0" :style="imgs['meta:' + x.m.id] ? { backgroundImage: 'linear-gradient(180deg, rgba(11,13,16,.35), rgba(11,13,16,.92)), url(' + imgs['meta:' + x.m.id] + ')' } : null" @click="tocar(x.m)" @keyup.enter="tocar(x.m)">
+            <template v-if="abertos.includes(x.m.id)"><button class="fc-link pac-fechar" @click="abrirPacto(x.m.id)">recolher ▴</button><article class="pac"><div class="pac-cab" role="button" tabindex="0" :style="imgs['meta:' + x.m.id] ? { backgroundImage: 'linear-gradient(180deg, rgba(15, 13, 12, 0.35), rgba(15, 13, 12, 0.9)), url(' + imgs['meta:' + x.m.id] + ')' } : null" @click="tocar(x.m)" @keyup.enter="tocar(x.m)">
             <span class="pac-top"><span class="pac-et">{{ x.n ? '★ Foco ' + x.n : 'Pacto' }}{{ x.m.periodo !== 'ano' ? ' · até ' + fd(x.m.fim).slice(0, 5) : '' }}</span><span class="met-est" :class="x.m.estado">{{ estTxt[x.m.estado] }}</span></span>
             <b class="pac-n">{{ x.m.nome }}</b>
             <span class="met-barra ml-bar"><i :style="{ width: (x.m.bloqueado ? 0 : Math.min(100, x.m.pct || 0)) + '%', background: corDe(x.m) }"></i><em v-if="x.m.estado==='ritmo' || x.m.estado==='atrasada'" :style="{ left: x.m.espPct + '%' }"></em></span>

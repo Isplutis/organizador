@@ -153,7 +153,7 @@ export const Reserva = {
   template: `
   <section class="tg">
     <p class="tg-intro">Tarefas guardadas: não aparecem no sorteio nem no Turno e não contam como falha. Toque em <b>Ativar</b> quando for começar a fazer.</p>
-    <p v-if="!total" class="vazio">A Reserva está vazia.</p>
+    <p v-if="!total" class="vazio com-lua">A Reserva está vazia.</p>
     <section v-for="g in grupos" :key="g.k" class="tg-grupo"><span class="tj-et" :style="{ color: g.c }">{{ g.n }} · {{ g.itens.length }}</span>
       <div v-for="t in g.itens" :key="t.id" class="tg-res"><span><b>{{ t.nome }}</b><small>{{ freqTxt(t) }}</small></span><button class="tj-btn2" @click="ativar(t)">Ativar</button></div>
     </section>

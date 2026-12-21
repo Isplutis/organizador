@@ -256,6 +256,7 @@ export default {
     }
     const focar = () => emit('ir', 'pos');
     // ---------- a base ----------
+    const obras = computed(() => Object.entries(ESTRUTURAS).map(([k, x]) => { const e = E.value?.estruturas?.[k] || {}; return { k, nome: x.nome, nivel: e.nivel || 0, dano: !!e.danificada }; }));
     const base = computed(() => Object.entries(E.value?.estruturas || {}).filter(([, x]) => x.nivel).map(([k, x]) => ({ k, nome: ESTRUTURAS[k]?.nome || k, nivel: x.nivel, dano: !!x.danificada })));
     // ---------- Diário do Vale ----------
     const capitulo = computed(() => {
@@ -374,7 +375,7 @@ export default {
       ];
     });
     const irTransmissao = () => { sessionStorage.setItem('radioAba', 'arquivo'); emit('ir', 'radio'); };
-    return { hojeLista, estudoPend, irEstudo, corMoral, postoTxt, contadores, oc, ocosMotivo, proximas, oficina, alternarMissao, trocarMissoes, totalRec, proxPremio, aguaHoje, hist, irTransmissao, hm2, semanaCh, ontem, mostrarOntem, fecharOntem, agoraMin, duoOf, ehDuoM, ciclo, irNotif, radioAba, irRadio, editarNoGerenciar, radioTotal, radioFeitos, datasEsp, nd, addData, removerData, especialHoje, relatorios, semana, ensaio: hoje < '2027-01-01', urgTrab, irTrab, casaChamados, missoesSaude, estante, mapaViajante, chamadosLua, irLua, lembrarPlano, nomeProx, irPlanejar, casaInfo, agora, turnoHoje, feitosHoje, nMissoes: computed(() => missoes.value.filter((m) => !m.justo).length), cumprir, focar, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
+    return { obras, hojeLista, estudoPend, irEstudo, corMoral, postoTxt, contadores, oc, ocosMotivo, proximas, oficina, alternarMissao, trocarMissoes, totalRec, proxPremio, aguaHoje, hist, irTransmissao, hm2, semanaCh, ontem, mostrarOntem, fecharOntem, agoraMin, duoOf, ehDuoM, ciclo, irNotif, radioAba, irRadio, editarNoGerenciar, radioTotal, radioFeitos, datasEsp, nd, addData, removerData, especialHoje, relatorios, semana, ensaio: hoje < '2027-01-01', urgTrab, irTrab, casaChamados, missoesSaude, estante, mapaViajante, chamadosLua, irLua, lembrarPlano, nomeProx, irPlanejar, casaInfo, agora, turnoHoje, feitosHoje, nMissoes: computed(() => missoes.value.filter((m) => !m.justo).length), cumprir, focar, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
       E, jogo, diaN, faixaSem, faixaHoje, lavinia, LUA, recursos, posto, ultimo, descansoHoje, descansoValeu, dash, comecar, descansar, gerenciando, rgDeAj, sairGerenciar, cfg, abrirCfg, fecharCfg, cfgDeAj, salvarCfg, voltarApresentacao, MORAL, fmtData };
   },
   template: `
@@ -406,7 +407,7 @@ export default {
         <span class="tj-et">DEPOIS DA QUEDA</span>
         <h3>Seis anos depois da Queda.</h3>
         <p class="tj-txt">Você, a Lavinia e a Lua têm uma torre, uma fogueira e um rádio que repete: "Aqui é o Farol". O que você faz no dia a dia mantém o Refúgio de pé.</p>
-        <div class="tj-av"><img src="img/jogo/lavinia.webp" alt="Lavinia"><img src="img/jogo/lua.webp" alt="A Lua"></div>
+        <div class="tj-av"><img src="img/jogo/bernardo-feliz.webp" alt="Bernardo"><img src="img/jogo/lavinia-feliz.webp" alt="Lavinia"><img src="img/jogo/lua.webp" alt="A Lua"></div>
       </div></div>
       <div class="tj-corpo">
         <p class="tj-txt">Para testar em dezembro, comece hoje. Na virada do ano você recomeça em 01/01/2027.</p>
@@ -432,9 +433,9 @@ export default {
         <template v-if="secao === 'refugio'">
         <section class="rf-top">
           <div class="rf-top-l">
-            <svg width="84" height="84" viewBox="0 0 84 84" role="img" :aria-label="'Moral do dia: ' + (E.moralHoje ?? 'sem dados')"><circle cx="42" cy="42" r="35" fill="none" stroke="rgba(236,230,220,.10)" stroke-width="9"/><circle cx="42" cy="42" r="35" fill="none" :stroke="corMoral" stroke-width="9" stroke-linecap="round" :stroke-dasharray="(E.moralHoje || 0) * 2.2 + ' 220'" transform="rotate(-90 42 42)"/><text x="42" y="44" text-anchor="middle" fill="#ECE6DC" font-family="Oswald" font-size="24" font-weight="700">{{ E.moralHoje ?? '–' }}</text><text x="42" y="60" text-anchor="middle" fill="#B3AA9C" font-family="IBM Plex Mono" font-size="9">MORAL</text></svg>
+            <svg width="84" height="84" viewBox="0 0 84 84" role="img" :aria-label="'Moral do dia: ' + (E.moralHoje ?? 'sem dados')"><circle cx="42" cy="42" r="35" fill="none" stroke="rgba(236,230,220,.10)" stroke-width="9"/><circle cx="42" cy="42" r="35" fill="none" :stroke="corMoral" stroke-width="9" stroke-linecap="round" :stroke-dasharray="(E.moralHoje || 0) * 2.2 + ' 220'" transform="rotate(-90 42 42)"/><text x="42" y="44" text-anchor="middle" fill="#ECE6DC" font-family="IBM Plex Mono" font-size="24" font-weight="700">{{ E.moralHoje ?? '–' }}</text><text x="42" y="60" text-anchor="middle" fill="#B3AA9C" font-family="IBM Plex Mono" font-size="9">MORAL</text></svg>
             <div class="rf-top-t"><span class="rf-et2" :style="{ color: corMoral }">{{ ensaio ? 'ENSAIO · ' : '' }}{{ faixaHoje ? 'DIA ' + faixaHoje[0].toUpperCase() + ' · ' : '' }}{{ feitosHoje }} DE {{ nMissoes }} FEITAS</span>
-              <b>POSTO {{ posto.idx + 1 }} · {{ posto.regiaoNome.toUpperCase() }}</b><span class="rf-top-s">{{ postoTxt }}</span></div>
+              <b>Posto {{ posto.idx + 1 }} · {{ posto.regiaoNome }}</b><span class="rf-top-s">{{ postoTxt }}</span></div>
             <button class="rf-ic" aria-label="Configurar a jornada" @click="abrirCfg()">⋯</button>
           </div>
           <div class="rf-oc" :style="{ '--oc': oc.cor }">
@@ -467,12 +468,15 @@ export default {
           <template v-if="proxPremio"><div class="rf-nota2">Próximo prêmio: <b>{{ proxPremio.nome }}</b> · faltam {{ proxPremio.preco - totalRec }}</div>
             <div class="rf-pbar"><i :style="{ width: Math.min(100, totalRec / proxPremio.preco * 100) + '%' }"></i></div></template>
         </section>
+        <section class="rf-box rf-basebox" aria-label="A base"><div class="rf-box-cab"><span class="rf-et2" style="color:#ffd98a">A BASE · {{ base.length }} DE {{ obras.length }}</span><button class="tj-link" @click="abrirTela('refugio')">construir ›</button></div>
+          <div class="rf-prop"><button v-for="o in obras" :key="o.k" :class="{ vazia: !o.nivel, dano: o.dano }" @click="abrirTela('refugio')"><img :src="'img/props/' + o.k + '-' + (o.nivel || 1) + '.webp'" alt="" loading="lazy"><b>{{ o.nome }}</b><small>{{ !o.nivel ? 'por construir' : o.dano ? 'danificada' : 'nível ' + o.nivel }}</small></button></div>
+        </section>
         <RefugioLazer @ir="$emit('ir', $event)"></RefugioLazer>
         <section v-if="capitulo" class="rf-box"><span class="rf-et2" style="color:#6FB3C8">HISTÓRIA DO POSTO {{ posto.idx + 1 }}</span>
           <button class="rf-ln" @click="hist = true"><span class="rf-ln-t">Diário do posto</span><i class="rf-ir">ler ›</i></button>
           <button class="rf-ln" @click="irTransmissao"><span class="rf-ln-t">Transmissão do rádio</span><i class="rf-ir">ouvir ›</i></button>
         </section>
-        <details class="rf-det"><summary>Lazer, base, desafio do posto e Máquina</summary>
+        <details class="rf-det"><summary>Lazer, desafio do posto e Máquina</summary>
         <div class="tj-lazer">
           <div class="tj-rd-cab"><span class="tj-et">LAZER · BÔNUS</span><label class="tj-lavi"><input type="checkbox" v-model="comLavi"> com a Lavinia</label></div>
           <div class="tj-lz-bt">
@@ -483,14 +487,6 @@ export default {
           </div>
           <button v-if="ultimoLazer" class="tj-link" @click="desfazerLazer">desfazer último</button>
         </div>
-        <section class="tj-base">
-          <div class="tj-nv-l"><h3>A base</h3><span>{{ base.length }} CONSTRUÍDA{{ base.length === 1 ? '' : 'S' }}</span></div>
-          <div class="tj-base-l">
-            <span v-for="b in base" :key="b.k" class="tj-est" :class="{ dano: b.dano }"><b>{{ b.nome }}</b><small>{{ b.dano ? 'danificada!' : 'nível ' + b.nivel }}</small></span>
-            <span v-if="!base.length" class="tj-txt">Nenhuma estrutura ainda. Junte recursos e construa a primeira.</span>
-          </div>
-          <div class="tj-ag-bt"><button class="tj-btn2" @click="abrirTela('refugio')">Construir e consertar</button></div>
-        </section>
         <div class="tj-nivel"><div class="tj-nv-l"><b>Nível {{ E.nivel.nivel }}</b><span>{{ E.nivel.xpNoNivel }} / {{ E.nivel.xpProx }} XP</span></div>
           <div class="tj-bar"><i :style="{ width: E.nivel.pct + '%' }"></i></div></div>
         <div class="tj-posto" v-if="!posto.chegou">

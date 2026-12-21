@@ -74,7 +74,7 @@ export default {
       <template v-else-if="atual.tipo === 'regiao'">
         <template v-if="passo === 1"><span class="tj-et">{{ REGIOES[atual.de].toUpperCase() }}</span><div class="mo-mapa">10/10 POSTOS ✓</div><h2>Região concluída</h2><small class="mo-sub">o caminho segue para o norte</small></template>
         <template v-else-if="passo === 2"><span class="tj-et">REGIÃO {{ atual.para + 1 }} DE 10</span><h2 class="mo-gr">{{ REGIOES[atual.para] }}</h2><p class="mo-cit">{{ REGIOES_LORE[atual.para] }}</p></template>
-        <template v-else><span class="tj-et">{{ REGIOES[atual.para].toUpperCase() }}</span><div class="mo-cena mo-cena-g"></div><small class="mo-sub">O Refúgio, o fundo do app e a abertura agora mostram a região nova.</small></template>
+        <template v-else><span class="tj-et">{{ REGIOES[atual.para].toUpperCase() }}</span><div class="mo-cena mo-cena-g"></div><small class="mo-sub">O Mapa e as cores do app agora são da região nova.</small></template>
         <div class="mo-bts"><button class="btn primario" @click="fechar">{{ passo < 3 ? 'Continuar' : 'Explorar' }}</button></div>
       </template>
       <template v-else-if="atual.tipo === 'trava'">

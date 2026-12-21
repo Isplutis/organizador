@@ -1,11 +1,11 @@
 /* Rotina no padrão de widgets do Início (cartões escuros translúcidos, rótulos com bolinha, azul da Rotina). */
-.tela-rotina { --w: rgba(10, 16, 32, .74); --wb: rgba(255, 255, 255, .08); --az: #7FB3FF; --trilho: rgba(255, 255, 255, .09); }
+.tela-rotina { --w: rgba(22, 19, 17, 0.9); --wb: rgba(255, 255, 255, .08); --az: #7FB3FF; --trilho: rgba(255, 255, 255, .09); }
 /* rótulos de seção como no Início */
 .tela-rotina .rs-et { display: flex; align-items: center; gap: 7px; margin: 10px 0 2px; font-size: 12px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--az); }
 .tela-rotina .rs-et::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
 .tela-rotina .rs-et small { font-size: 11px; font-weight: 600; letter-spacing: .02em; text-transform: none; color: var(--suave); } .tela-rotina .rs-et.c-lil { color: #B58CFF; }
 /* faixa da semana */
-.tela-rotina .rs-dia { border-radius: 16px !important; background: var(--w) !important; border: 1px solid var(--wb) !important; }
+.tela-rotina .rs-dia { border-radius: 4px !important; background: var(--w) !important; border: 1px solid var(--wb) !important; }
 .tela-rotina .rs-dia.sel { border-color: var(--az) !important; background: rgba(127, 179, 255, .14) !important; }
 .tela-rotina .rs-dia small { font-size: 10px; font-weight: 700; }
 .tela-rotina .mini-anel { background: conic-gradient(var(--az) calc(var(--p) * 1%), var(--trilho) 0); }
@@ -17,29 +17,29 @@
 .tela-rotina .anel > div { width: 74px; height: 74px; background: var(--opaco); }
 .tela-rotina .anel b { font-size: 22px; font-weight: 800; }
 /* atividades */
-.tela-rotina .rs-linha { border-radius: 20px; padding: 10px 12px 10px 14px; background: var(--w); border: 1px solid var(--wb); gap: 8px; }
+.tela-rotina .rs-linha { border-radius: 4px; padding: 10px 12px 10px 14px; background: var(--w); border: 1px solid var(--wb); gap: 8px; }
 .tela-rotina .rs-linha .linha-info strong { font-size: 15px; font-weight: 700; }
 .tela-rotina .rs-linha.ok { opacity: .6; }
 .tela-rotina .rs-linha.falhou { opacity: .6; }
-.tela-rotina .btn-st { width: 44px; height: 44px; border-radius: 14px; background: rgba(255, 255, 255, .04); border: 1.5px solid rgba(255, 255, 255, .12); color: var(--suave); }
+.tela-rotina .btn-st { width: 44px; height: 44px; border-radius: 4px; background: rgba(255, 255, 255, .04); border: 1.5px solid rgba(255, 255, 255, .12); color: var(--suave); }
 .tela-rotina .btn-st.f { border-color: rgba(127, 179, 255, .7); color: var(--az); }
-.tela-rotina .btn-st.f.on { background: var(--az); border-color: var(--az); color: #0B1A2E; }
+.tela-rotina .btn-st.f.on { background: var(--az); border-color: var(--az); color: #201c18; }
 .tela-rotina .btn-st.n.on { background: #4A2328; border-color: #FF7D7D; color: #FFB3B3; }
-.tela-rotina .btn-st.o.on { background: #B58CFF; border-color: #B58CFF; color: #1C0E33; }
-.tela-rotina .rs-agua { border-radius: 14px; }
+.tela-rotina .btn-st.o.on { background: #B58CFF; border-color: #B58CFF; color: #231f1b; }
+.tela-rotina .rs-agua { border-radius: 4px; }
 .tela-rotina .casa-it { border-left: 1px solid var(--wb) !important; background: var(--w) !important; }
 .tela-rotina .casa-it .casa-ic { margin-right: 8px; }
 /* Histórico */
 .tela-rotina .cal { gap: 6px; }
-.tela-rotina .cel { height: 42px; border-radius: 12px; border-width: 2px; font-weight: 700; }
+.tela-rotina .cel { height: 42px; border-radius: 4px; border-width: 2px; font-weight: 700; }
 .tela-rotina .cel.hoje { border-color: var(--az); }
 .tela-rotina .cel.sel { border-color: #fff; }
 .tela-rotina .cel.fut, .tela-rotina .cel.sem, .tela-rotina .cel.antes { background: rgba(255, 255, 255, .05); color: #6F7894; border-style: solid; border-color: transparent; }
 .tela-rotina .cel.antes.sel, .tela-rotina .cel.fut.sel { border-color: #fff; }
-.tela-rotina .selo-st { font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 99px; background: rgba(255, 255, 255, .06); }
+.tela-rotina .selo-st { font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 4px; background: rgba(255, 255, 255, .06); }
 .tela-rotina .selo-st.f, .tela-rotina .selo-st.o { background: rgba(127, 179, 255, .16); color: var(--az); }
 .tela-rotina .selo-st.n { background: rgba(255, 107, 107, .14); color: #FF9C9C; }
 /* Constância */
 .tela-rotina .chips { gap: 6px; }
-.tela-rotina .chip { border-radius: 99px; background: var(--w); border: 1px solid var(--wb); }
+.tela-rotina .chip { border-radius: 4px; background: var(--w); border: 1px solid var(--wb); }
 .tela-rotina .chip.ativo { background: rgba(127, 179, 255, .16); border-color: var(--az); color: var(--az); }

@@ -1,6 +1,6 @@
-// A Taverna (v2.23.0): aba própria na barra de baixo. Cena em camadas (2.5D) com o Tião Retrovisor no balcão,
+// A Taverna (v2.23.0): aba própria na barra de baixo. A cena é o fundo da aba (cena.js); aqui ficam a conversa com o Tião,
 // o quadro de giz com as recompensas reais (escrever, apagar, resgatar) e a conversa do dia. Fechada no Cerco dos Ocos.
-import { ref, computed, onMounted, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
+import { ref, computed } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
 import { avisar, confirmar } from '../ui.js';
 import { AREAS, REAL_POR_REAL, MERCADOR_CARO, RECURSOS } from './config.js';
@@ -34,7 +34,7 @@ export default {
     const divida = computed(() => Object.entries(E.value?.divida || {}).filter(([, v]) => v > 0));
 
     // quadro de giz: escrever e apagar
-    const quadro = ref(true), novo = ref(''), novoPreco = ref('');
+    const novo = ref(''), novoPreco = ref('');
     async function escrever() {
       const nome = novo.value.trim(); if (!nome) return avisar('Escreva o que é o prêmio');
       const preco = Math.round(+String(novoPreco.value).replace(',', '.')); if (!(preco > 0)) return avisar(`Defina o preço em recursos (R$ 1 ≈ ${REAL_POR_REAL})`);
@@ -52,54 +52,16 @@ export default {
     const guardarCap = (n) => T.verCapitulo(n);
     async function premio() { await J.receber(Object.fromEntries(RECURSOS.map((r) => [r, 25])), 'Rodada da casa (Tião)'); await T.marcarPremio(); avisar('Rodada da casa: +150 recursos'); }
 
-    // camadas: arrastar o dedo ou inclinar o celular
-    const px = ref(0), py = ref(0);
-    const mover = (e) => { const r = e.currentTarget.getBoundingClientRect(); px.value = ((e.clientX - r.left) / r.width - 0.5) * -2; py.value = ((e.clientY - r.top) / r.height - 0.5) * -2; };
-    const soltar = () => { px.value = 0; py.value = 0; };
-    const inclinar = (e) => { if (e.gamma == null) return; px.value = Math.max(-1, Math.min(1, -e.gamma / 25)); py.value = Math.max(-1, Math.min(1, -(e.beta - 45) / 30)); };
-    const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    onMounted(() => { if (!reduz) window.addEventListener('deviceorientation', inclinar); });
-    onUnmounted(() => window.removeEventListener('deviceorientation', inclinar));
-    const palco = computed(() => ({ '--px': px.value, '--py': py.value }));
-    return { E, S, NOME: T.NOME, fechada, caro, comerciante, total, reais, proximo, divida, RN, quadro, novo, novoPreco, escrever, apagar, resgatar, responder, guardarCap, premio, palco, mover, soltar, REAL_POR_REAL };
+    return { E, S, NOME: T.NOME, fechada, caro, comerciante, total, reais, proximo, divida, RN, novo, novoPreco, escrever, apagar, resgatar, responder, guardarCap, premio, REAL_POR_REAL };
   },
   template: `
   <section class="tv">
     <div class="tv-cab"><span class="tj-et">{{ proximo ? 'PRÓXIMO PRÊMIO: ' + proximo.nome.toUpperCase() + ' · FALTAM ' + (proximo.preco - total) : 'O QUADRO É TODO SEU' }}</span>
       <div class="tv-bolsa" :aria-label="'Bolsa: ' + total + ' recursos'"><small>BOLSA</small><b>{{ total }}</b></div></div>
 
-    <div class="tv-cena" :class="{ fechada }" :style="palco" @pointermove="mover" @pointerleave="soltar">
-      <div class="tv-c tv-parede"></div>
-      <div class="tv-c tv-prat" aria-hidden="true">
-        <div><svg width="120" height="34" viewBox="0 0 120 34"><rect x="8" y="6" width="9" height="28" rx="3" fill="#2f6b4f"/><rect x="22" y="12" width="10" height="22" rx="3" fill="#7a3b22"/><rect x="38" y="2" width="8" height="32" rx="3" fill="#c9a24a" opacity=".85"/><rect x="54" y="14" width="18" height="20" rx="4" fill="#9b8a6e"/><rect x="80" y="8" width="9" height="26" rx="3" fill="#3d5a7a"/><rect x="95" y="16" width="14" height="18" rx="3" fill="#6b2f2f"/></svg></div>
-        <div><svg width="120" height="30" viewBox="0 0 120 30"><circle cx="18" cy="18" r="12" fill="#8a6a3e"/><rect x="38" y="6" width="10" height="24" rx="3" fill="#2f6b4f"/><rect x="54" y="10" width="26" height="20" rx="3" fill="#a08c6a"/><rect x="88" y="4" width="9" height="26" rx="3" fill="#c9a24a" opacity=".85"/></svg></div></div>
-      <div class="tv-c tv-espelho" aria-hidden="true"><span></span></div>
-      <button class="tv-c tv-giz" :aria-expanded="quadro" aria-label="Quadro de giz: mostrar ou esconder o cardápio" @click="quadro = !quadro">
-        <b>Cardápio</b><span v-for="r in reais.slice(0, 3)" :key="r.id">{{ r.nome.slice(0, 14) }} … {{ r.preco }}</span></button>
-      <div class="tv-c tv-lareira" aria-hidden="true"><div><i></i></div></div>
-      <div class="tv-c tv-brilho" aria-hidden="true"></div>
-      <div class="tv-c tv-tiao">
-        <svg width="170" height="240" viewBox="0 0 170 240" role="img" :aria-label="NOME + ' atrás do balcão, limpando uma caneca'">
-          <path d="M40 240 C40 170 50 140 85 132 C120 140 130 170 130 240Z" fill="#4a3a5a"/>
-          <path d="M60 150 L110 150 L116 240 L54 240Z" fill="#cbb791"/>
-          <rect x="74" y="112" width="22" height="22" rx="6" fill="#98704f"/>
-          <ellipse cx="85" cy="86" rx="30" ry="34" fill="#a87a58"/>
-          <path d="M55 88 C56 122 72 132 85 132 C98 132 114 122 115 88 C108 110 96 116 85 116 C74 116 62 110 55 88Z" fill="#d8d4cc"/>
-          <path d="M53 74 C55 50 70 44 85 44 C102 44 116 52 117 74 C104 64 66 64 53 74Z" fill="#6a6a6a"/>
-          <rect x="52" y="66" width="66" height="10" rx="5" fill="#2f5a7a"/><path d="M116 70 l14 6 l-12 6z" fill="#2f5a7a"/>
-          <ellipse cx="74" cy="88" rx="3" ry="3.4" fill="#2a1a10"/><ellipse cx="96" cy="88" rx="3" ry="3.4" fill="#2a1a10"/>
-          <path d="M68 80 l12 -2 M90 78 l12 2" stroke="#4a4a4a" stroke-width="3" stroke-linecap="round"/>
-          <path d="M77 104 q8 5 16 0" stroke="#5a3a2a" stroke-width="3" fill="none" stroke-linecap="round"/>
-          <g class="tv-pano"><rect x="112" y="150" width="34" height="40" rx="6" fill="#d8c9a6" stroke="#8a7a5c" stroke-width="2"/><path d="M146 160 q10 6 0 18" stroke="#8a7a5c" stroke-width="4" fill="none"/><path d="M104 176 q18 -14 30 4" stroke="#efe6d2" stroke-width="9" fill="none" stroke-linecap="round"/></g>
-        </svg></div>
-      <div class="tv-c tv-balcao" aria-hidden="true"><svg width="80" height="46" viewBox="0 0 80 46"><rect x="6" y="10" width="26" height="34" rx="5" fill="#c9a24a" opacity=".9"/><rect x="6" y="6" width="26" height="8" rx="4" fill="#f4efe3"/><path d="M32 18 q12 4 0 16" stroke="#c9a24a" stroke-width="5" fill="none"/><circle cx="60" cy="38" r="7" fill="#d9b25a"/><circle cx="68" cy="40" r="6" fill="#c99a3e"/></svg></div>
-      <div class="tv-c tv-frente" aria-hidden="true"></div>
-      <div v-if="fechada" class="tv-porta"><b>FECHADO</b><small>Os Ocos cercam a torre.</small></div>
-    </div>
-
-    <section v-if="fechada" class="tv-fala"><b>{{ NOME }}</b><p>(pela fresta da porta) "Hoje não abro. Tem coisa lá fora. Defende a torre e amanhã a gente conversa."</p></section>
+    <section v-if="fechada" class="tv-fala principal"><h3>A Taverna está fechada</h3><b>{{ NOME }}</b><p>(pela fresta da porta) "Hoje não abro. Tem coisa lá fora. Defende a torre e amanhã a gente conversa."</p><button class="tj-btn" @click="$emit('ir', 'radio')">Defender a torre no Rádio</button></section>
     <template v-else-if="S">
-      <section class="tv-fala">
+      <section class="tv-fala principal">
         <div class="tv-nome"><b>{{ NOME }}</b><span class="tv-canecas" :aria-label="'Confiança: ' + S.canecas + ' de 5 canecas'"><i v-for="n in 5" :key="n" :class="{ on: n <= S.canecas }"></i></span></div>
         <p>"{{ S.fala }}"</p>
         <p v-if="S.pedOntem" class="tv-ped">"{{ S.pedOntem.ok ? S.pedOntem.p.ok : S.pedOntem.p.nao }}"</p>
@@ -114,7 +76,7 @@ export default {
       <section v-if="S.premio" class="tv-cap"><span class="tj-et">CINCO CANECAS</span><p>"Essa é por conta da casa. Você mereceu."</p><button class="tj-btn" @click="premio">Aceitar a rodada (+150 recursos)</button></section>
     </template>
 
-    <section v-if="quadro" class="tv-quadro" aria-label="Quadro de giz: recompensas reais">
+    <section class="tv-quadro" aria-label="Quadro de giz: recompensas reais">
       <p v-if="comerciante && !caro" class="tv-aviso">Comerciante viajante no Vale: tudo 25% mais barato esta semana.</p>
       <p v-if="caro" class="tv-aviso ruim">Um limite de Finanças estourou: tudo 25% mais caro este mês.</p>
       <div v-for="r in reais" :key="r.id" class="tv-it" :class="{ pode: r.custo || r.fiado }">

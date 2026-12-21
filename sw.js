@@ -1,120 +1,81 @@
-// Service Worker: rede primeiro (sempre a versão mais nova quando online),
-// cache como reserva (funciona offline). Não precisa mudar versão a cada edição.
-const CACHE = 'organizador';
+// Service Worker. Código: rede primeiro (sempre a versão mais nova quando online), cache como reserva offline.
+// Imagens: cache primeiro (não mudam dentro de uma versão). Trocou uma imagem mantendo o nome? Mude o CACHE.
+const CACHE = 'depois-da-queda-2.37.0';
+// Sem estes o app não abre offline: se um falhar, a instalação falha.
 const ARQUIVOS = [
-  './', './index.html', './manifest.json', './css/estilo.css', './js/app.js', './js/db.js', './js/sync.js', './js/ui.js', './js/servicos/estoque-servico.js',
-  './js/modulos/estoque.js', './js/modulos/compras.js', './js/modulos/config.js', './js/servicos/rotina-servico.js', './js/modulos/rotina.js', './js/modulos/rotina-semana.js',
-  './js/modulos/rotina-form.js', './js/modulos/agua.js', './js/modulos/rotina-atividades.js', './js/modulos/rotina-viagem.js', './js/modulos/estoque-itemform.js',
-  './js/modulos/compras-ajustes.js', './js/modulos/compras-analise.js', './js/modulos/lua.js', './js/modulos/lua-abas.js', './js/modulos/lua-estado.js',
-  './js/modulos/lua-flutuante.js', './js/modulos/lua-ficha.js', './js/servicos/lua-servico.js', './js/servicos/lavinia-servico.js', './js/modulos/lavinia.js', './js/modulos/trabalho-agenda.js', './js/modulos/fin-contas.js', './js/modulos/fin-gasto.js', './js/modulos/fin-fixas.js', './js/modulos/checar-rotina.js', './js/servicos/estudos-servico.js', './js/modulos/estudos.js',
-  './js/modulos/cron-flutuante.js', './js/modulos/estudos-curso.js', './js/modulos/estudos-disciplina.js', './js/modulos/estudos-cursos.js', './js/modulos/unidades.js',
-  './js/servicos/fin-servico.js', './js/modulos/financas.js', './js/modulos/fin-resumo.js', './js/modulos/fin-listas.js', './js/modulos/fin-lancar.js',
-  './js/modulos/fin-config.js', './js/servicos/online-servico.js', './js/servicos/precos-servico.js', './js/servicos/backup-servico.js', './js/modulos/busca.js',
-  './js/modulos/fin-assinaturas.js', './js/servicos/pessoal-servico.js', './js/modulos/estudos-metas.js', './js/modulos/estudos-leituras.js', './js/servicos/extras-servico.js',
-  './js/servicos/pluggy-servico.js', './js/modulos/fin-banco.js', './js/modulos/fin-cartoes.js', './js/servicos/dia-servico.js', './js/modulos/dia-plano.js',
-  './js/modulos/dia-ajustes.js', './js/servicos/limpeza-servico.js', './js/modulos/plano-campos.js', './js/modulos/dia-revisao.js', './js/servicos/casa-servico.js',
-  './js/modulos/casa.js', './js/modulos/passos.js', './js/modulos/casa-duplicadas.js', './js/servicos/historico-compras-servico.js',
-  './js/servicos/cdi-servico.js', './js/modulos/compras-historico.js', './js/modulos/fin-catpicker.js', './js/servicos/sono-servico.js', './js/modulos/sono.js',
-  './js/modulos/saude.js', './js/servicos/idiomas-servico.js', './js/modulos/duo-comum.js', './js/modulos/duo-alemao.js', './js/dica-grafico.js', './lib/chess.mjs',
-  './js/servicos/xadrez-servico.js', './js/modulos/xadrez-tabuleiro.js', './js/modulos/xadrez.js', './js/cripto-nucleo.js', './js/servicos/cripto-servico.js',
-  './js/modulos/fin-senha.js', './js/modulos/fin-seguranca.js', './lib/noble/chacha.js', './lib/noble/arx.js', './lib/noble/poly1305.js', './lib/noble/utils.js',
-  './js/modulos/online.js', './fontes/fraunces-latin-wght-normal.woff2', './fontes/inter-latin-400-normal.woff2', './fontes/inter-latin-500-normal.woff2',
-  './fontes/inter-latin-600-normal.woff2', './fontes/inter-latin-700-normal.woff2', './fontes/ibm-plex-mono-latin-500-normal.woff2',
-  './fontes/ibm-plex-mono-latin-600-normal.woff2', './lib/vue.esm-browser.prod.js', './lib/dexie.mjs', './lib/geo.js', './js/modulos/viagens.js', './js/modulos/viagens-globo.js',
-  './js/servicos/viagens-servico.js', './js/servicos/migracoes.js', './js/servicos/frentes-servico.js', './js/modulos/trabalho.js', './js/servicos/trabalho-servico.js',
-  './js/servicos/compras-jogo.js', './js/jogo/semana-servico.js', './js/modulos/prioridades.js', './js/modulos/lore.js', './js/jogo/momentos.js', './js/modulos/splash.js',
-  './img/postos/p0.webp', './img/postos/p1.webp', './img/postos/p2.webp', './img/postos/p3.webp', './img/postos/p4.webp', './img/postos/p5.webp', './img/postos/p6.webp',
-  './img/postos/p7.webp', './img/postos/p8.webp', './img/postos/p9.webp', './img/postos/p10.webp', './img/postos/p11.webp', './img/postos/p12.webp', './img/postos/p13.webp',
-  './img/postos/p14.webp', './img/postos/p15.webp', './img/postos/p16.webp', './img/postos/p17.webp', './img/postos/p18.webp', './img/postos/p19.webp', './img/postos/p20.webp',
-  './img/postos/p21.webp', './img/postos/p22.webp', './img/postos/p23.webp', './img/postos/p24.webp', './img/postos/p25.webp', './img/postos/p26.webp', './img/postos/p27.webp',
-  './img/postos/p28.webp', './img/postos/p29.webp', './img/postos/p30.webp', './img/postos/p31.webp', './img/postos/p32.webp', './img/postos/p33.webp', './img/postos/p34.webp',
-  './img/postos/p35.webp', './img/postos/p36.webp', './img/postos/p37.webp', './img/postos/p38.webp', './img/postos/p39.webp', './img/postos/p40.webp', './img/postos/p41.webp',
-  './img/postos/p42.webp', './img/postos/p43.webp', './img/postos/p44.webp', './img/postos/p45.webp', './img/postos/p46.webp', './img/postos/p47.webp', './img/postos/p48.webp',
-  './img/postos/p49.webp', './img/postos/p50.webp', './img/postos/p51.webp', './img/postos/p52.webp', './img/postos/p53.webp', './img/postos/p54.webp', './img/postos/p55.webp',
-  './img/postos/p56.webp', './img/postos/p57.webp', './img/postos/p58.webp', './img/postos/p59.webp', './img/postos/p60.webp', './img/postos/p61.webp', './img/postos/p62.webp',
-  './img/postos/p63.webp', './img/postos/p64.webp', './img/postos/p65.webp', './img/postos/p66.webp', './img/postos/p67.webp', './img/postos/p68.webp', './img/postos/p69.webp',
-  './img/postos/p70.webp', './img/postos/p71.webp', './img/postos/p72.webp', './img/postos/p73.webp', './img/postos/p74.webp', './img/postos/p75.webp', './img/postos/p76.webp',
-  './img/postos/p77.webp', './img/postos/p78.webp', './img/postos/p79.webp', './img/postos/p80.webp', './img/postos/p81.webp', './img/postos/p82.webp', './img/postos/p83.webp',
-  './img/postos/p84.webp', './img/postos/p85.webp', './img/postos/p86.webp', './img/postos/p87.webp', './img/postos/p88.webp', './img/postos/p89.webp', './img/postos/p90.webp',
-  './img/postos/p91.webp', './img/postos/p92.webp', './img/postos/p93.webp', './img/postos/p94.webp', './img/postos/p95.webp', './img/postos/p96.webp', './img/postos/p97.webp',
-  './img/postos/p98.webp', './img/postos/p99.webp', './img/jogo/cena-r1-amanhecer.webp', './img/jogo/cena-r1-amanhecer-borrado.webp', './img/jogo/cena-r1-dia.webp',
-  './img/jogo/cena-r1-dia-borrado.webp', './img/jogo/cena-r1-entardecer.webp', './img/jogo/cena-r1-entardecer-borrado.webp', './img/jogo/cena-r1-noite.webp',
-  './img/jogo/cena-r1-noite-borrado.webp', './img/jogo/cena-r2-amanhecer.webp', './img/jogo/cena-r2-amanhecer-borrado.webp', './img/jogo/cena-r2-dia.webp',
-  './img/jogo/cena-r2-dia-borrado.webp', './img/jogo/cena-r2-entardecer.webp', './img/jogo/cena-r2-entardecer-borrado.webp', './img/jogo/cena-r2-noite.webp',
-  './img/jogo/cena-r2-noite-borrado.webp', './img/jogo/cena-r3-amanhecer.webp', './img/jogo/cena-r3-amanhecer-borrado.webp', './img/jogo/cena-r3-dia.webp',
-  './img/jogo/cena-r3-dia-borrado.webp', './img/jogo/cena-r3-entardecer.webp', './img/jogo/cena-r3-entardecer-borrado.webp', './img/jogo/cena-r3-noite.webp',
-  './img/jogo/cena-r3-noite-borrado.webp', './img/jogo/cena-r4-amanhecer.webp', './img/jogo/cena-r4-amanhecer-borrado.webp', './img/jogo/cena-r4-dia.webp',
-  './img/jogo/cena-r4-dia-borrado.webp', './img/jogo/cena-r4-entardecer.webp', './img/jogo/cena-r4-entardecer-borrado.webp', './img/jogo/cena-r4-noite.webp',
-  './img/jogo/cena-r4-noite-borrado.webp', './img/jogo/cena-r5-amanhecer.webp', './img/jogo/cena-r5-amanhecer-borrado.webp', './img/jogo/cena-r5-dia.webp',
-  './img/jogo/cena-r5-dia-borrado.webp', './img/jogo/cena-r5-entardecer.webp', './img/jogo/cena-r5-entardecer-borrado.webp', './img/jogo/cena-r5-noite.webp',
-  './img/jogo/cena-r5-noite-borrado.webp', './img/jogo/cena-r6-amanhecer.webp', './img/jogo/cena-r6-amanhecer-borrado.webp', './img/jogo/cena-r6-dia.webp',
-  './img/jogo/cena-r6-dia-borrado.webp', './img/jogo/cena-r6-entardecer.webp', './img/jogo/cena-r6-entardecer-borrado.webp', './img/jogo/cena-r6-noite.webp',
-  './img/jogo/cena-r6-noite-borrado.webp', './img/jogo/cena-r7-amanhecer.webp', './img/jogo/cena-r7-amanhecer-borrado.webp', './img/jogo/cena-r7-dia.webp',
-  './img/jogo/cena-r7-dia-borrado.webp', './img/jogo/cena-r7-entardecer.webp', './img/jogo/cena-r7-entardecer-borrado.webp', './img/jogo/cena-r7-noite.webp',
-  './img/jogo/cena-r7-noite-borrado.webp', './img/jogo/cena-r8-amanhecer.webp', './img/jogo/cena-r8-amanhecer-borrado.webp', './img/jogo/cena-r8-dia.webp',
-  './img/jogo/cena-r8-dia-borrado.webp', './img/jogo/cena-r8-entardecer.webp', './img/jogo/cena-r8-entardecer-borrado.webp', './img/jogo/cena-r8-noite.webp',
-  './img/jogo/cena-r8-noite-borrado.webp', './img/jogo/cena-r9-amanhecer.webp', './img/jogo/cena-r9-amanhecer-borrado.webp', './img/jogo/cena-r9-dia.webp',
-  './img/jogo/cena-r9-dia-borrado.webp', './img/jogo/cena-r9-entardecer.webp', './img/jogo/cena-r9-entardecer-borrado.webp', './img/jogo/cena-r9-noite.webp',
-  './img/jogo/cena-r9-noite-borrado.webp', './img/jogo/cena-r10-amanhecer.webp', './img/jogo/cena-r10-amanhecer-borrado.webp', './img/jogo/cena-r10-dia.webp',
-  './img/jogo/cena-r10-dia-borrado.webp', './img/jogo/cena-r10-entardecer.webp', './img/jogo/cena-r10-entardecer-borrado.webp', './img/jogo/cena-r10-noite.webp',
-  './img/jogo/cena-r10-noite-borrado.webp', './img/abertura/r1-amanhecer.webp', './img/abertura/r1-dia.webp', './img/abertura/r1-entardecer.webp', './img/abertura/r1-noite.webp',
-  './img/abertura/r1-pc-amanhecer.webp', './img/abertura/r1-pc-dia.webp', './img/abertura/r1-pc-entardecer.webp', './img/abertura/r1-pc-noite.webp', './js/jogo/logbook.js',
-  './img/jogo/cena-r2.webp', './img/jogo/cena-r3.webp', './img/jogo/cena-r4.webp', './img/jogo/cena-r5.webp', './img/jogo/cena-r6.webp',
-  './img/jogo/cena-r7.webp', './img/jogo/cena-r8.webp', './img/jogo/cena-r9.webp', './img/jogo/cena-r10.webp', './img/jogo/cena-r2-borrado.webp',
-  './img/jogo/cena-r3-borrado.webp', './img/jogo/cena-r4-borrado.webp', './img/jogo/cena-r5-borrado.webp', './img/jogo/cena-r6-borrado.webp', './img/jogo/cena-r7-borrado.webp',
-  './img/jogo/cena-r8-borrado.webp', './img/jogo/cena-r9-borrado.webp', './img/jogo/cena-r10-borrado.webp', './img/abertura/r2-amanhecer.webp', './img/abertura/r2-dia.webp',
-  './img/abertura/r2-entardecer.webp', './img/abertura/r2-noite.webp', './img/abertura/r2-pc-amanhecer.webp', './img/abertura/r2-pc-dia.webp',
-  './img/abertura/r2-pc-entardecer.webp', './img/abertura/r2-pc-noite.webp', './img/abertura/r3-amanhecer.webp', './img/abertura/r3-dia.webp', './img/abertura/r3-entardecer.webp',
-  './img/abertura/r3-noite.webp', './img/abertura/r3-pc-amanhecer.webp', './img/abertura/r3-pc-dia.webp', './img/abertura/r3-pc-entardecer.webp',
-  './img/abertura/r3-pc-noite.webp', './img/abertura/r4-amanhecer.webp', './img/abertura/r4-dia.webp', './img/abertura/r4-entardecer.webp', './img/abertura/r4-noite.webp',
-  './img/abertura/r4-pc-amanhecer.webp', './img/abertura/r4-pc-dia.webp', './img/abertura/r4-pc-entardecer.webp', './img/abertura/r4-pc-noite.webp',
-  './img/abertura/r5-amanhecer.webp', './img/abertura/r5-dia.webp', './img/abertura/r5-entardecer.webp', './img/abertura/r5-noite.webp', './img/abertura/r5-pc-amanhecer.webp',
-  './img/abertura/r5-pc-dia.webp', './img/abertura/r5-pc-entardecer.webp', './img/abertura/r5-pc-noite.webp', './img/abertura/r6-amanhecer.webp', './img/abertura/r6-dia.webp',
-  './img/abertura/r6-entardecer.webp', './img/abertura/r6-noite.webp', './img/abertura/r6-pc-amanhecer.webp', './img/abertura/r6-pc-dia.webp',
-  './img/abertura/r6-pc-entardecer.webp', './img/abertura/r6-pc-noite.webp', './img/abertura/r7-amanhecer.webp', './img/abertura/r7-dia.webp', './img/abertura/r7-entardecer.webp',
-  './img/abertura/r7-noite.webp', './img/abertura/r7-pc-amanhecer.webp', './img/abertura/r7-pc-dia.webp', './img/abertura/r7-pc-entardecer.webp',
-  './img/abertura/r7-pc-noite.webp', './img/abertura/r8-amanhecer.webp', './img/abertura/r8-dia.webp', './img/abertura/r8-entardecer.webp', './img/abertura/r8-noite.webp',
-  './img/abertura/r8-pc-amanhecer.webp', './img/abertura/r8-pc-dia.webp', './img/abertura/r8-pc-entardecer.webp', './img/abertura/r8-pc-noite.webp',
-  './img/abertura/r9-amanhecer.webp', './img/abertura/r9-dia.webp', './img/abertura/r9-entardecer.webp', './img/abertura/r9-noite.webp', './img/abertura/r9-pc-amanhecer.webp',
-  './img/abertura/r9-pc-dia.webp', './img/abertura/r9-pc-entardecer.webp', './img/abertura/r9-pc-noite.webp', './img/abertura/r10-amanhecer.webp', './img/abertura/r10-dia.webp',
-  './img/abertura/r10-entardecer.webp', './img/abertura/r10-noite.webp', './img/abertura/r10-pc-amanhecer.webp', './img/abertura/r10-pc-dia.webp',
-  './img/abertura/r10-pc-entardecer.webp', './img/abertura/r10-pc-noite.webp', './js/dados/lore-regioes.js', './css/inicio.css', './css/tema.css', './css/rotina.css',
-  './css/evolucao.css', './js/icones.js', './js/jogo/config.js', './js/jogo/fontes.js', './js/jogo/motor.js', './js/jogo/jogo-servico.js', './js/jogo/turno.js',
-  './js/jogo/radio.js', './js/jogo/radio-proximos.js', './js/jogo/radio-prazos.js', './js/jogo/chamados-servico.js', './js/jogo/chamados-lista.js', './js/jogo/radio-gerenciar.js', './js/modulos/notificacoes.js',
-  './js/modulos/duo-ofensiva.js', './js/modulos/duo-hoje.js', './js/servicos/notif-servico.js', './js/jogo/lore.js',
-  './js/jogo/rotina-2027-ui.js', './js/jogo/desafios-servico.js', './js/jogo/desafios-ui.js', './js/jogo/refugio.js', './js/jogo/taverna.js', './js/jogo/taverneiro.js', './js/dados/taverneiro.js', './js/dados/desafios.js',
-  './js/dados/tome.js', './js/servicos/estudos-hub.js', './js/dados/transmissoes.js', './js/jogo/arquivo.js', './js/modulos/no-jogo.js', './js/modulos/saude-fase7.js',
-  './js/modulos/treino.js', './js/servicos/saude-servico.js', './js/servicos/treino-servico.js', './js/servicos/metas-vivas.js', './css/jogo.css', './css/jogo-tema.css',
-  './css/jogo-areas.css', './css/taverna.css', './fontes/caveat-latin-700-normal.woff2', './js/jogo/telas.js', './js/jogo/mapa.js', './js/jogo/ficha.js', './js/jogo/conquistas.js', './js/jogo/triagem.js', './js/modulos/fin-fase3.js',
-  './js/modulos/rotina-cal.js', './js/modulos/diario-detox.js', './js/servicos/detox-servico.js', './js/servicos/fin-plano.js', './js/servicos/imagens-servico.js',
-  './js/modulos/areas.js', './js/dados/lore-postos.js', './img/jogo/mapa-vale.webp', './img/jogo/mapa-r2.webp', './img/jogo/mapa-r3.webp', './img/jogo/mapa-r4.webp',
-  './img/jogo/mapa-r5.webp', './img/jogo/mapa-r6.webp', './img/jogo/mapa-r7.webp', './img/jogo/mapa-r8.webp', './img/jogo/mapa-r9.webp', './img/jogo/mapa-r10.webp',
-  './img/jogo/vale-borrado.webp', './fontes/oswald-latin-600-normal.woff2', './fontes/oswald-latin-700-normal.woff2', './img/jogo/vale.webp', './img/jogo/lua.webp',
-  './img/jogo/lavinia.webp', './img/jogo/bernardo.webp', './img/fundo/amanhecer.webp', './img/fundo/dia.webp', './img/fundo/entardecer.webp', './img/fundo/noite.webp',
-  './img/fundo/pc-amanhecer.webp', './img/fundo/pc-dia.webp', './img/fundo/pc-entardecer.webp', './img/fundo/pc-noite.webp', './js/modulos/abertura.js', './icones/icone-192.png',
-  './icones/icone-512.png', './js/dicas.js', './js/jogo/mapa3d-kit.js', './js/jogo/mapa3d.js', './js/modulos/aj-ui.js', './js/modulos/avisos-topo.js', './js/modulos/cadeado.js',
-  './js/modulos/clima.js', './js/modulos/futebol.js', './js/modulos/refugio-lazer.js',
-  './js/modulos/rotina-painel.js', './js/modulos/viagens-roteiro.js', './js/servicos/clima-servico.js', './js/servicos/futebol-servico.js'
+  './', './index.html', './manifest.json',
+  './css/estilo.css', './css/evolucao.css', './css/inicio.css', './css/jogo-areas.css', './css/jogo-tema.css', './css/jogo.css', './css/pixel.css', './css/rotina.css',
+  './css/taverna.css', './css/tema.css', './fontes/fraunces-latin-wght-normal.woff2', './fontes/ibm-plex-mono-latin-500-normal.woff2',
+  './fontes/ibm-plex-mono-latin-600-normal.woff2', './fontes/inter-latin-400-normal.woff2', './fontes/inter-latin-500-normal.woff2',
+  './fontes/inter-latin-600-normal.woff2', './fontes/inter-latin-700-normal.woff2', './js/app.js', './js/cripto-nucleo.js', './js/dados/desafios.js',
+  './js/dados/lore-postos.js', './js/dados/lore-regioes.js', './js/dados/mapas-pos.js', './js/dados/taverneiro.js', './js/dados/tome.js', './js/dados/transmissoes.js',
+  './js/db.js', './js/dica-grafico.js', './js/dicas.js', './js/icones.js', './js/jogo/arquivo.js', './js/jogo/cena.js', './js/jogo/chamados-lista.js',
+  './js/jogo/chamados-servico.js', './js/jogo/config.js', './js/jogo/conquistas.js', './js/jogo/desafios-servico.js', './js/jogo/desafios-ui.js', './js/jogo/ficha.js',
+  './js/jogo/fontes.js', './js/jogo/jogo-servico.js', './js/jogo/logbook.js', './js/jogo/lore.js', './js/jogo/mapa.js', './js/jogo/momentos.js', './js/jogo/motor.js',
+  './js/jogo/radio-gerenciar.js', './js/jogo/radio-prazos.js', './js/jogo/radio-proximos.js', './js/jogo/radio.js', './js/jogo/refugio.js', './js/jogo/rotina-2027-ui.js',
+  './js/jogo/semana-servico.js', './js/jogo/taverna.js', './js/jogo/taverneiro.js', './js/jogo/telas.js', './js/jogo/triagem.js', './js/jogo/turno.js',
+  './js/modulos/abertura.js', './js/modulos/agua.js', './js/modulos/aj-ui.js', './js/modulos/areas.js', './js/modulos/avisos-topo.js', './js/modulos/busca.js',
+  './js/modulos/cadeado.js', './js/modulos/casa-duplicadas.js', './js/modulos/casa.js', './js/modulos/checar-rotina.js', './js/modulos/clima.js',
+  './js/modulos/compras-ajustes.js', './js/modulos/compras-analise.js', './js/modulos/compras-historico.js', './js/modulos/compras.js', './js/modulos/config.js',
+  './js/modulos/cron-flutuante.js', './js/modulos/dia-ajustes.js', './js/modulos/dia-plano.js', './js/modulos/dia-revisao.js', './js/modulos/diario-detox.js',
+  './js/modulos/duo-alemao.js', './js/modulos/duo-comum.js', './js/modulos/duo-hoje.js', './js/modulos/duo-ofensiva.js', './js/modulos/estoque-itemform.js',
+  './js/modulos/estoque.js', './js/modulos/estudos-curso.js', './js/modulos/estudos-cursos.js', './js/modulos/estudos-disciplina.js', './js/modulos/estudos-leituras.js',
+  './js/modulos/estudos-metas.js', './js/modulos/estudos.js', './js/modulos/fin-assinaturas.js', './js/modulos/fin-banco.js', './js/modulos/fin-cartoes.js',
+  './js/modulos/fin-catpicker.js', './js/modulos/fin-config.js', './js/modulos/fin-contas.js', './js/modulos/fin-fase3.js', './js/modulos/fin-fixas.js',
+  './js/modulos/fin-gasto.js', './js/modulos/fin-lancar.js', './js/modulos/fin-listas.js', './js/modulos/fin-resumo.js', './js/modulos/fin-seguranca.js',
+  './js/modulos/fin-senha.js', './js/modulos/financas.js', './js/modulos/futebol.js', './js/modulos/lavinia.js', './js/modulos/lore.js', './js/modulos/lua-abas.js',
+  './js/modulos/lua-estado.js', './js/modulos/lua-ficha.js', './js/modulos/lua-flutuante.js', './js/modulos/lua.js', './js/modulos/no-jogo.js',
+  './js/modulos/notificacoes.js', './js/modulos/online.js', './js/modulos/passos.js', './js/modulos/plano-campos.js', './js/modulos/prioridades.js',
+  './js/modulos/refugio-lazer.js', './js/modulos/rotina-atividades.js', './js/modulos/rotina-cal.js', './js/modulos/rotina-form.js', './js/modulos/rotina-painel.js',
+  './js/modulos/rotina-semana.js', './js/modulos/rotina-viagem.js', './js/modulos/rotina.js', './js/modulos/saude-fase7.js', './js/modulos/saude.js',
+  './js/modulos/sono.js', './js/modulos/splash.js', './js/modulos/trabalho-agenda.js', './js/modulos/trabalho.js', './js/modulos/treino.js', './js/modulos/unidades.js',
+  './js/modulos/viagens-globo.js', './js/modulos/viagens-roteiro.js', './js/modulos/viagens.js', './js/modulos/xadrez-tabuleiro.js', './js/modulos/xadrez.js',
+  './js/servicos/backup-servico.js', './js/servicos/casa-servico.js', './js/servicos/cdi-servico.js', './js/servicos/clima-servico.js', './js/servicos/compras-jogo.js',
+  './js/servicos/cripto-servico.js', './js/servicos/detox-servico.js', './js/servicos/dia-servico.js', './js/servicos/estoque-servico.js', './js/servicos/estudos-hub.js',
+  './js/servicos/estudos-servico.js', './js/servicos/extras-servico.js', './js/servicos/fin-plano.js', './js/servicos/fin-servico.js', './js/servicos/frentes-servico.js',
+  './js/servicos/futebol-servico.js', './js/servicos/historico-compras-servico.js', './js/servicos/idiomas-servico.js', './js/servicos/imagens-servico.js',
+  './js/servicos/lavinia-servico.js', './js/servicos/limpeza-servico.js', './js/servicos/lua-servico.js', './js/servicos/metas-vivas.js', './js/servicos/migracoes.js',
+  './js/servicos/notif-servico.js', './js/servicos/online-servico.js', './js/servicos/pessoal-servico.js', './js/servicos/pluggy-servico.js',
+  './js/servicos/precos-servico.js', './js/servicos/rotina-servico.js', './js/servicos/saude-servico.js', './js/servicos/sono-servico.js',
+  './js/servicos/trabalho-servico.js', './js/servicos/treino-servico.js', './js/servicos/viagens-servico.js', './js/servicos/xadrez-servico.js', './js/sync.js',
+  './js/ui.js', './lib/chess.mjs', './lib/dexie.mjs', './lib/geo.js', './lib/noble/arx.js', './lib/noble/chacha.js', './lib/noble/poly1305.js', './lib/noble/utils.js',
+  './lib/vue.esm-browser.prod.js'
+];
+// Essenciais do visual: se uma falhar, a instalação continua. Postos, mapas, névoa e o resto entram no cache quando aparecem na tela.
+const IMAGENS = [
+  './img/cena/refugio-base-amanhecer.webp', './img/cena/refugio-base-dia.webp', './img/cena/refugio-base-entardecer.webp', './img/cena/refugio-base-noite.webp',
+  './img/jogo/bernardo-feliz.webp', './img/jogo/bernardo.webp', './img/jogo/lavinia-feliz.webp', './img/jogo/lavinia.webp', './img/jogo/lua.webp',
+  './img/lua/alerta.webp', './img/lua/correndo.webp', './img/lua/curiosa.webp', './img/lua/deitada.webp', './img/lua/dormindo.webp', './img/lua/sentada.webp',
+  './img/ui/ia-alemao.png', './img/ui/ia-casa.png', './img/ui/ia-clima.png', './img/ui/ia-cursos.png', './img/ui/ia-detox.png', './img/ui/ia-financas.png',
+  './img/ui/ia-futebol.png', './img/ui/ia-hobbies.png', './img/ui/ia-lavinia.png', './img/ui/ia-lore.png', './img/ui/ia-lua.png', './img/ui/ia-mais.png',
+  './img/ui/ia-metas.png', './img/ui/ia-pos.png', './img/ui/ia-rotina.png', './img/ui/ia-saude.png', './img/ui/ia-trabalho.png', './img/ui/ia-treino.png',
+  './img/ui/ia-viagens.png', './img/ui/ia-xadrez.png', './img/ui/ic-agua.png', './img/ui/ic-combustivel.png', './img/ui/ic-comida.png', './img/ui/ic-conhecimento.png',
+  './img/ui/ic-ficha.png', './img/ui/ic-laco.png', './img/ui/ic-mapa.png', './img/ui/ic-mochila.png', './img/ui/ic-radio.png', './img/ui/ic-refugio.png',
+  './img/ui/ic-sucata.png', './img/ui/ic-taverna.png', './img/ui/moldura-madeira.png', './icones/apple-180.png', './icones/favicon-32.png', './icones/icone-192.png',
+  './icones/icone-512.png', './icones/icone-maskable-192.png', './icones/icone-maskable-512.png'
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(async (c) => { await c.addAll(ARQUIVOS); await Promise.allSettled(IMAGENS.map((f) => c.add(f))); }).then(() => self.skipWaiting()));
 });
-self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+// apaga só o cache antigo do app; o cache 'notif' (lembretes) fica
+self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k === 'organizador' || (k.startsWith('depois-da-queda-') && k !== CACHE)).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  const imagem = /\/(img|icones)\//.test(url.pathname);
   e.respondWith((async () => {
-    const cache = await caches.open(CACHE);
+    const cache = await caches.open(CACHE), guardado = () => cache.match(e.request, { ignoreSearch: true });
+    if (imagem) { const g = await guardado(); if (g) return g; }
+    const rede = fetch(e.request, { cache: 'no-cache' }).then((r) => { if (r.ok) cache.put(e.request, r.clone()); return r; });
+    rede.catch(() => { /* tratado abaixo */ });
     try {
-      // espera a rede no máximo 2,5 s; depois usa o cache
-      const rede = fetch(e.request, { cache: 'no-cache' }); // sempre confere com o servidor se há versão nova
-      const resp = await Promise.race([rede, new Promise((_, rej) => setTimeout(() => rej('lento'), 2500))]);
-      if (resp.ok) cache.put(e.request, resp.clone());
-      return resp;
+      // código: espera a rede no máximo 2,5 s; depois usa o cache
+      return await (imagem ? rede : Promise.race([rede, new Promise((_, rej) => setTimeout(() => rej('lento'), 2500))]));
     } catch {
-      return (await cache.match(e.request, { ignoreSearch: true })) || (await cache.match('./index.html')) || Response.error();
+      const g = await guardado(); if (g) return g;
+      try { return await rede; } catch { return (e.request.mode === 'navigate' && await cache.match('./index.html')) || Response.error(); }
     }
   })());
 });

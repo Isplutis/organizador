@@ -8,6 +8,17 @@ URL = 'http://localhost:8766/'
 APP = pathlib.Path(__file__).resolve().parent.parent / 'js' / 'app.js'
 ROTAS = re.findall(r"^\s*(\w+):\s*\{", APP.read_text(encoding='utf-8').split('const MODULOS')[1].split('\n};')[0], re.M)
 
+RAIZ = APP.parent.parent
+def conferir_arquivos():
+    sw = (RAIZ / 'sw.js').read_text(encoding='utf-8'); lista = set(re.findall(r"'\./([^']+)'", sw.split('self.addEventListener')[0]))
+    faltam = [f for f in lista if not (RAIZ / f).exists()]
+    fora = [str(f.relative_to(RAIZ)).replace('\\', '/') for d in ('js', 'css') for f in (RAIZ / d).rglob('*.*') if str(f.relative_to(RAIZ)).replace('\\', '/') not in lista]
+    citadas = {m for d in ('js', 'css') for f in (RAIZ / d).rglob('*.*') for m in re.findall(r"img/[\w/-]+\.(?:webp|png)", f.read_text(encoding='utf-8'))}
+    quebradas = [i for i in citadas if not (RAIZ / i).exists()]
+    for t, l in (('no sw.js mas não existe', faltam), ('fora do sw.js', fora), ('imagem citada que não existe', quebradas)):
+        for x in l: print(f'FALHOU {t}: {x}')
+    return len(faltam) + len(fora) + len(quebradas)
+
 async def main(exe=None):
     async with async_playwright() as p:
         b = await p.chromium.launch(**({'executable_path': exe} if exe else {}), args=['--no-sandbox'])
@@ -24,6 +35,6 @@ async def main(exe=None):
             if erros or vazio: falhas += 1; print(f'FALHOU {r}: {"tela vazia " if vazio else ""}{erros[:3]}')
             else: print(f'ok     {r}')
         await b.close()
-        print(f'\n{len(ROTAS) - falhas} de {len(ROTAS)} telas sem erro'); sys.exit(1 if falhas else 0)
+        print(f'\n{len(ROTAS) - falhas} de {len(ROTAS)} telas sem erro'); sys.exit(1 if falhas + conferir_arquivos() else 0)
 
 asyncio.run(main(sys.argv[1] if len(sys.argv) > 1 else None))

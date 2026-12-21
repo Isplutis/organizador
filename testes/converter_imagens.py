@@ -134,7 +134,7 @@ for f in sorted((SRC / 'mapa-figuras/recortadas').glob('*.png')):
 # ---------- interface e ícones do app ----------
 for sub, dest in [('icones', 'ui'), ('nevoa', 'nevoa')]:
     (IMG / dest).mkdir(exist_ok=True)
-    for f in (UI / sub).glob('*.png'): shutil.copy(f, IMG / dest / f.name)
+    for f in (UI / sub).glob('*.png'): shutil.copy(f, IMG / dest / f.name.replace('nevoa-', 'r1-'))
 ic = ler(SRC / 'icone/icone_torre_vigia_1024.png')
 def png(nome, i): assert cv2.imwrite(str(ICO / nome), i, [cv2.IMWRITE_PNG_COMPRESSION, 9])
 for lado, nome in [(512, 'icone-512'), (192, 'icone-192'), (180, 'apple-180'), (32, 'favicon-32')]:

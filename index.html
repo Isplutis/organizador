@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#121413">
+  <meta name="theme-color" content="#12100e">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval' 'sha256-ghWUbDsCz8lB0qDjND3nRwUhT49F/ZCL13dOOdjYTCc=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https:; frame-src https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <title>Depois da Queda</title>
   <meta name="apple-mobile-web-app-title" content="Depois da Queda">
   <meta name="application-name" content="Depois da Queda">
   <link rel="manifest" href="manifest.json">
-  <link rel="icon" href="icones/icone-192.png">
-  <link rel="apple-touch-icon" href="icones/icone-192.png">
+  <link rel="icon" href="icones/favicon-32.png">
+  <link rel="apple-touch-icon" href="icones/apple-180.png">
   <link rel="stylesheet" href="css/estilo.css">
   <link rel="stylesheet" href="css/tema.css">
   <link rel="stylesheet" href="css/rotina.css">
@@ -20,15 +20,16 @@
   <link rel="stylesheet" href="css/jogo-tema.css">
   <link rel="stylesheet" href="css/jogo-areas.css">
   <link rel="stylesheet" href="css/taverna.css">
+  <link rel="stylesheet" href="css/pixel.css">
 </head>
 <body>
-  <div id="app"><p style="padding:24px">Carregando…</p></div>
+  <div id="app"><p style="padding:24px;color:#B3AA9C">Carregando…</p></div>
   <script>
     // Se algum arquivo faltar, mostra o erro em vez de "Carregando…" para sempre
     function falhaCarga(msg) {
       var el = document.getElementById('app');
-      if (el && !document.querySelector('.casca')) el.innerHTML = '<div style="padding:24px;font-family:system-ui;max-width:560px">' +
-        '<h2>Não foi possível abrir o app</h2><p>' + msg + '</p><p>Confira se as pastas <b>css, js, lib e icones</b> estão no GitHub e recarregue.</p></div>';
+      if (el && !document.querySelector('.casca')) el.innerHTML = '<div class="falha vz"><img src="img/lua/curiosa.webp" alt="">' +
+        '<h2 style="margin:0">Não foi possível abrir o app</h2><p>' + msg + '</p><p>Confira se as pastas <b>css, js, lib e icones</b> estão no GitHub e recarregue.</p></div>';
     }
     window.addEventListener('error', function (e) { if (e.target && e.target.src) falhaCarga('Arquivo não encontrado: ' + e.target.src + (/app\.js$/.test(e.target.src) ? ' (ou algum arquivo que ele usa)' : '')); else falhaCarga(e.message || 'Erro desconhecido'); }, true);
     window.addEventListener('unhandledrejection', function (e) { falhaCarga(String(e.reason && e.reason.message || e.reason)); });
