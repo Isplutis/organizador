@@ -38,8 +38,8 @@ export default {
     const rodando = computed(() => !!est.cron.value.inicio);
     const seg = computed(() => est.cronSeg.value);
     const mostra = computed(() => (p.modo === 'reg' ? Math.max(0, p.alvo * 60 - seg.value) : seg.value));
-    const digitos = computed(() => { const s = Math.floor(mostra.value), z = (n) => String(n).padStart(2, '0'); return (s >= 3600 ? z(Math.floor(s / 3600)) + z(Math.floor(s / 60) % 60) : z(Math.floor(s / 60)) + z(s % 60)).split(''); });
-    const formato = computed(() => (mostra.value >= 3600 ? 'horas : minutos' : 'minutos : segundos'));
+    const digitos = computed(() => { const s = Math.floor(mostra.value), z = (n) => String(n).padStart(2, '0'); return (z(Math.floor(s / 3600)) + z(Math.floor(s / 60) % 60) + z(s % 60)).split(''); });
+    const formato = 'horas : minutos : segundos';
     // regressivo chegou a zero: pausa (o tempo fica na sessão aberta, para concluir)
     watch(mostra, (v) => { if (p.modo === 'reg' && v <= 0 && rodando.value) { est.cron.value = E.pausarCron(); avisar('⏰ Tempo! Conclua a sessão ou continue no progressivo.'); } });
     function alternar() {
@@ -66,7 +66,7 @@ export default {
       <button class="pf-b pf-x" aria-label="Fechar (o cronômetro continua)" @click="fechar">✕</button>
       <div class="pf-l"><button class="pf-b" :class="{ sel: p.modo==='prog' }" :aria-pressed="p.modo==='prog'" @click="p.modo='prog'">Progressivo</button><button class="pf-b" :class="{ sel: p.modo==='reg' }" :aria-pressed="p.modo==='reg'" @click="p.modo='reg'">Regressivo</button></div>
       <div class="pf-l" :style="{ visibility: p.modo==='reg' ? 'visible' : 'hidden' }"><button v-for="m in [25, 50, 90]" :key="m" class="pf-b mini" :class="{ sel: p.alvo===m }" :aria-pressed="p.alvo===m" @click="p.alvo=m">{{ m }} min</button></div>
-      <div class="pf-flip" aria-hidden="true"><Digito :v="digitos[0]"></Digito><Digito :v="digitos[1]"></Digito><span class="pf-sep">:</span><Digito :v="digitos[2]"></Digito><Digito :v="digitos[3]"></Digito></div>
+      <div class="pf-flip" aria-hidden="true"><Digito :v="digitos[0]"></Digito><Digito :v="digitos[1]"></Digito><span class="pf-sep">:</span><Digito :v="digitos[2]"></Digito><Digito :v="digitos[3]"></Digito><span class="pf-sep">:</span><Digito :v="digitos[4]"></Digito><Digito :v="digitos[5]"></Digito></div>
       <p class="pf-info">{{ disc ? disc.ordem + '. ' + disc.nome : 'Pós' }} · {{ formato }}{{ p.modo==='reg' ? ' · faltam' : '' }}{{ rodando ? '' : ' · pausado' }}</p>
       <div class="pf-l"><button class="pf-b pri" @click="alternar">{{ rodando ? 'Pausar' : seg ? 'Continuar' : 'Iniciar' }}</button><button class="pf-b" :disabled="!seg" @click="concluir">Concluir sessão</button></div>
       <div class="pf-l"><button class="pf-b mini" :class="{ sel: p.tema==='pb' }" @click="p.tema='pb'">Preto e branco</button><button class="pf-b mini" :class="{ sel: p.tema==='jg' }" @click="p.tema='jg'">Paleta do jogo</button><button class="pf-b mini" @click="telaCheia">Tela cheia</button></div>

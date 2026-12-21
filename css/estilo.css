@@ -1764,9 +1764,10 @@ button.rd2-ch { cursor: pointer; }
 .pf-b.pri { background: currentColor; } .pf.pb .pf-b.pri { background: #eee; color: #000; border-color: #eee; } .pf.jg .pf-b.pri { background: #F2A24A; color: #14100A; border-color: #F2A24A; }
 .pf-b:disabled { opacity: .4; }
 .pf-x { position: absolute; top: 14px; right: 14px; }
-.pf-flip { display: flex; gap: 8px; align-items: center; }
-.pf-sep { font: 700 min(12vw, 64px) var(--f-texto); }
-.pf-d { width: min(19vw, 130px); height: min(29vw, 196px); position: relative; perspective: 500px; font: 700 min(21vw, 146px)/1 var(--f-texto); font-variant-numeric: tabular-nums; }
+.pf-flip { --w: min(12.5vw, 13vh, 110px); display: flex; gap: calc(var(--w) * .07); align-items: center; }
+.pf:fullscreen .pf-flip { --w: min(13.5vw, 40vh); }
+.pf-sep { font: 700 calc(var(--w) * .6) var(--f-texto); }
+.pf-d { width: var(--w); height: calc(var(--w) * 1.5); position: relative; perspective: 500px; font: 700 calc(var(--w) * 1.12)/1 var(--f-texto); font-variant-numeric: tabular-nums; }
 .pf-h { position: absolute; left: 0; right: 0; height: 50%; overflow: hidden; backface-visibility: hidden; }
 .pf-h.up { top: 0; border-radius: 10px 10px 0 0; transform-origin: bottom; }
 .pf-h.dn { bottom: 0; border-radius: 0 0 10px 10px; transform-origin: top; }
