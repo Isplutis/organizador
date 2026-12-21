@@ -45,7 +45,7 @@ export default {
       const i = sel.value, p = postos.value[i], v = LORES[regMapa.value][i], aberto = p.st === 'feito' || p.st === 'atual';
       const extras = desafiosPosto(regMapa.value, i).map((s) => DESAFIO[s]?.nome).filter(Boolean);
       const dias = diasPosto(regMapa.value, i), lim = POSTO_MORAL.base + POSTO_MORAL.porRegiao * regMapa.value; // o limite sobe +2 por região
-      const naFrente = i === real.value && !P.value?.chegou && regMapa.value === regAtual.value;
+      const naFrente = p.st === 'atual' && i === real.value && !P.value?.chegou && regMapa.value === regAtual.value;
       return { ...p, aberto, txt: TXT[p.st], titulo: aberto ? p.nome : 'Posto ' + (i + 1), img: aberto ? `img/postos/p${regMapa.value * 10 + i}.webp` : null,
         diario: aberto ? v.diario : p.st === 'pronto' ? 'A névoa abriu. Dá para seguir viagem.' : 'O rádio não pega nada daqui. Só se revela quando vocês chegarem.',
         radio: aberto ? v.radio : '', trad: aberto ? v.trad : '',
@@ -55,7 +55,9 @@ export default {
     const tocar = (i) => { sel.value = sel.value === i ? null : i; };
     const trad = ref(false); watch(sel, () => { trad.value = false; });
     function viajar() {
-      const g = regMapa.value * 10 + atual.value + 1; visto.value = g; gravar('mapaVisto', g); sel.value = Math.min(9, g % 10);
+      const g = regMapa.value * 10 + atual.value + 1; visto.value = g; gravar('mapaVisto', g);
+      // celular: o cartão sai da frente enquanto a névoa se abre
+      if (matchMedia('(max-width: 899px)').matches) { sel.value = null; setTimeout(() => { if (sel.value == null) sel.value = g % 10; }, 2600); } else sel.value = g % 10;
       avisar('Vocês chegaram ao posto ' + (g % 10 + 1));
     }
     // PC: o cartão do posto fica sempre aberto ao lado do mapa

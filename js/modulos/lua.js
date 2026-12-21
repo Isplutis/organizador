@@ -185,7 +185,6 @@ const Hoje = {
     <div class="lua-col lua-col-e">
     <section class="lfz">
       <div class="lfz-foto" :style="perfil.foto ? { backgroundImage: 'linear-gradient(180deg,rgba(25, 22, 19, 0) 30%,rgba(25, 22, 19, 0.9)),url(' + perfil.foto + ')' } : null">
-        <span v-if="!perfil.foto" class="lfz-pata" aria-hidden="true">🐾</span>
         <span class="lfz-tag">A FAREJADORA</span>
         <span v-if="jogoLua" class="lua-humor lfz-humor" :class="jogoLua.humor">{{ jogoLua.humor }}</span>
         <div class="lfz-nome"><b>{{ perfil.nome || 'Lua' }}</b><small>{{ [perfil.raca, D.idade, D.pesoAtual != null ? fmtNum(D.pesoAtual) + ' kg' : ''].filter(Boolean).join(' · ') || 'complete o perfil' }}</small></div>
