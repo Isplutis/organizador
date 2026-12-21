@@ -18,3 +18,16 @@ const sala=m.salaDe(r.trofeus,L,'2027');
 assert.equal(sala[0].total,1); assert.equal(sala[0].cartoes[0].repete,true); assert.ok(sala[0].cartoes[0].ganhos.has(1));
 assert.equal(m.salaDe([],L,'2026')[0].total,0);
 console.log('regras ok');
+// v2.40.0: passo a passo do dia e lembretes por horário
+{ const { montarPassos, passoAgora, proximoPasso, rechavear, avisoDe, nomeDe, duracao } = await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(new URL('../js/servicos/passos-servico.js', import.meta.url), 'utf8')));
+  const p = (id, hora, pronto = false) => ({ k: id + hora, id, hora, dur: duracao({ id }, hora), pronto });
+  const dia = (feitos = []) => montarPassos([['r27-pos', '06:30'], ['r27-pos', '07:05'], ['r27-cafe', '08:00'], ['r27-ronda', '09:25'], ['r27-abrir', '09:30'], ['r27-cafe', '12:30'], ['r27-abrir', '19:30']].map(([i, h]) => p(i, h, feitos.includes(i + h))), { util: true });
+  const L = dia();
+  const livre = L.find((x) => x.livre); assert.deepEqual([livre.ini, livre.fim], [510, 565]);
+  assert.equal(L.find((x) => x.k === 'r27-abrir09:30').fim, 1170);
+  assert.equal(passoAgora(L, 425).k, 'r27-pos07:05'); assert.equal(passoAgora(L, 760).k, 'r27-cafe12:30');
+  assert.equal(passoAgora(dia(['r27-abrir09:30']), 700).andamento, true); assert.equal(passoAgora(L, 1300), null);
+  assert.equal(proximoPasso(L, 1000).hora, '19:30'); assert.equal(nomeDe({ id: 'r27-cafe' }, '16:00'), 'Café da tarde');
+  assert.deepEqual(rechavear({ '19:00': { t: 'x' } }, ['08:00', '19:00'], ['08:00', '20:00']), { '20:00': { t: 'x' } });
+  assert.deepEqual(rechavear({ '19:00': { t: 'x' } }, ['19:00'], ['19:00', '20:00']), { '19:00': { t: 'x' } }); assert.equal(avisoDe({ '': { t: '' } }, ''), null);
+  console.log('passos ok'); }

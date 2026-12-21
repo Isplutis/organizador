@@ -6,6 +6,7 @@ import { avisar, Modal, confirmar } from '../ui.js';
 import * as L from '../servicos/lua-servico.js';
 import * as F from '../servicos/fin-servico.js';
 import { podeDose } from './checar-rotina.js';
+import { rechavear } from '../servicos/passos-servico.js';
 import { hojeStr, somaDias, marcarDia, marcar as marcarRotina, MOTIVOS_FORCA } from '../servicos/rotina-servico.js';
 import { passeio, iniciarPasseio, pararPasseio, pedirFim } from './lua-estado.js';
 import { LuaSaude, LuaRotina, LuaVet } from './lua-abas.js';
@@ -39,7 +40,7 @@ const Ajustes = {
       const meta = Math.max(1, Math.min(6, parseInt(c.meta, 10) || 1)), porDia = {};
       // exceções por dia da semana: campo vazio = usa o padrão
       c.porDia.forEach((x, d) => { const m = String(x.meta).trim() === '' ? null : Math.max(1, Math.min(6, parseInt(x.meta, 10) || 1)), mi = String(x.minutos).trim() === '' ? null : Math.max(0, parseInt(x.minutos, 10) || 0); if (m != null || mi != null) porDia[d] = { ...(m != null ? { meta: m } : {}), ...(mi != null ? { minutos: mi } : {}) }; });
-      await L.salvarCfg({ passeios: { meta, minutos: parseInt(c.minutos, 10) || 0, horarios: [], porDia }, refeicoes: { horarios: horas(c.refeicoes), gDia: c.gDia ? lerNumero(String(c.gDia)) : 0, racao: c.racao.trim() }, pessoas: c.pessoas.split(',').map((x) => x.trim()).filter(Boolean) });
+      await L.salvarCfg({ passeios: { meta, minutos: parseInt(c.minutos, 10) || 0, horarios: [], porDia }, refeicoes: { ...(cfg.value.refeicoes.avisos ? { avisos: rechavear(JSON.parse(JSON.stringify(cfg.value.refeicoes.avisos)), cfg.value.refeicoes.horarios || [], horas(c.refeicoes)) } : {}), horarios: horas(c.refeicoes), gDia: c.gDia ? lerNumero(String(c.gDia)) : 0, racao: c.racao.trim() }, pessoas: c.pessoas.split(',').map((x) => x.trim()).filter(Boolean) });
       salvo(); // v2.19.0: salva ao sair de cada campo
     }
     async function escolherFoto(ev) {

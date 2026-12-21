@@ -1,5 +1,6 @@
 // Regras da Rotina + Água (sem interface).
 import { db, uid, agora } from '../db.js';
+import { rechavear } from './passos-servico.js';
 
 // ---------- Datas (sempre texto 'AAAA-MM-DD', no fuso local) ----------
 const z = (n) => String(n).padStart(2, '0');
@@ -282,13 +283,25 @@ export async function salvarAtividade(dados) {
   if (dados.id) {
     const a = await db.atividades.get(dados.id);
     const versoes = (a.versoes || []).filter((v) => v.desde !== hoje).concat(a.agua ? [] : [versao]);
-    await db.atividades.update(a.id, { nome: dados.nome.trim(), modoHora: dados.modoHora, outraPessoa, aguaMl, versoes: a.agua ? a.versoes : versoes, ...jogo, atualizadoEm: agora() });
+    const horasDe = (h) => [...new Set(Object.values(h || {}).flatMap((l) => (l.length ? l : [''])))];
+    const avisos = a.avisos && dados.horarios ? { avisos: rechavear(a.avisos, horasDe(versaoEm(a.versoes, hoje)?.horarios), horasDe(dados.horarios)) } : {};
+    await db.atividades.update(a.id, { ...avisos, nome: dados.nome.trim(), modoHora: dados.modoHora, outraPessoa, aguaMl, versoes: a.agua ? a.versoes : versoes, ...jogo, atualizadoEm: agora() });
   } else {
     await db.atividades.add({
       id: uid(), nome: dados.nome.trim(), tipo: dados.tipo, modoHora: dados.modoHora || 'ate', agua: false, outraPessoa, aguaMl,
       versoes: [versao], criadoEm: hoje, desativadoEm: null, atualizadoEm: agora(), excluido: false, ...jogo
     });
   }
+}
+// Lembrete de um item, por horário (v2.40.0). alvo: { tabela: 'atividades' | 'casaTarefas' | 'luaPlanos' | 'luaCfg', id?, hora }
+export async function salvarAviso(alvo, { t = '', q = false }) {
+  const v = { t: String(t).trim().slice(0, 120), q: !!q && !!String(t).trim() }, k = alvo.hora || '';
+  if (alvo.tabela === 'luaCfg') {
+    const c = await db.meta.get('luaCfg') || { chave: 'luaCfg' }, { CFG_PADRAO } = await import('./lua-servico.js'), rf = { ...CFG_PADRAO.refeicoes, ...(c.refeicoes || {}) };
+    return db.meta.put({ ...c, refeicoes: { ...rf, avisos: { ...(rf.avisos || {}), [k]: v } }, atualizadoEm: agora() });
+  }
+  const x = await db.table(alvo.tabela).get(alvo.id); if (!x) return;
+  await db.table(alvo.tabela).update(alvo.id, { avisos: { ...(x.avisos || {}), [k]: v }, atualizadoEm: agora() });
 }
 // Ordem manual (Ajustes da Rotina): grava a posição sem criar nova versão
 export async function ordenarAtividades(ids) {

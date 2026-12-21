@@ -12,10 +12,11 @@ import { AjCab } from './aj-ui.js';
 import Viagem from './rotina-viagem.js';
 import { RotDia } from './rotina-cal.js';
 import { Painel } from './rotina-painel.js';
+import RotSem7 from './rotina-sem7.js';
 
 export default {
   emits: ['ir'],
-  components: { AjCab, Form, Ajustes, Viagem, RotDia, Painel },
+  components: { AjCab, Form, Ajustes, Viagem, RotDia, RotSem7, Painel },
   setup(_, { emit }) {
     const atividades = vivo(() => db.atividades.toArray(), []);
     const marcacoes = vivo(() => db.marcacoes.toArray(), []);
@@ -42,8 +43,8 @@ export default {
     const viagem = ref(null); // null = fechado; { inicio } = nova; viagem = editar
     provide('rot', { contasHoje, calc, atividades, agua, cfg, hoje, editar: (a) => { form.value = a || {}; window.scrollTo(0, 0); }, abrirViagem: (v) => { viagem.value = v; }, irAba });
 
-    const abas = [['semana', 'Dia'], ['mes', 'Mês']]; // v2.21.0: Semanas e Diário saíram
-    const comp = { semana: 'RotDia', mes: 'Painel' };
+    const abas = [['semana', 'Dia'], ['sem7', 'Semana'], ['mes', 'Mês']]; // v2.40.0: Semana voltou, com gráficos e mapa de horários
+    const comp = { semana: 'RotDia', sem7: 'RotSem7', mes: 'Painel' };
     const alerta = computed(() => false); // bolinha no ícone de ajustes quando algo precisar de atenção
     return { deAj, calc, aba, irAba, abas, comp, form, viagem, ajustes, abrirAjustes, alerta, editar: (a) => { form.value = a || {}; window.scrollTo(0, 0); } };
   },
@@ -63,7 +64,7 @@ export default {
       <button class="btn-engr rot-aj-btn" @click="abrirAjustes(true)" aria-label="Ajustes da Rotina"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="7" cy="18" r="2"/></svg><span v-if="alerta" class="dot-aviso"></span></button>
     </div>
     <component v-if="calc" :is="comp[aba]"></component>
-    <button v-if="aba !== 'semana'" class="fab" @click="editar()" aria-label="Nova atividade">+</button>
+    <button v-if="aba === 'mes'" class="fab" @click="editar()" aria-label="Nova atividade">+</button>
     <Viagem v-if="viagem" :viagem="viagem" @fechar="viagem=null"></Viagem>
   </section>`
 };

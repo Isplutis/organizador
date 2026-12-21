@@ -24,6 +24,9 @@ export const excluirTarefa = (id) => db.wTarefas.update(id, { excluido: true, at
 export const replanejar = (t, prazo) => salvarTarefa({ ...t, prazo, replanejadaEm: hojeStr(), vezesReplanejada: (t.vezesReplanejada || 0) + 1 });
 export const atrasadas = (tarefas, hoje = hojeStr()) => tarefas.filter((t) => vivo(t) && t.status !== 'feito' && t.status !== 'caixa' && t.prazo && t.prazo < hoje).sort((a, b) => a.prazo.localeCompare(b.prazo));
 
+// vencem até o próximo dia útil (na sexta, inclui o fim de semana e a segunda)
+export const prazosDeAmanha = (tarefas, hoje = hojeStr()) => tarefas.filter((t) => vivo(t) && !['feito', 'caixa'].includes(t.status) && t.prazo > hoje && t.prazo <= proximoDiaUtil(hoje)).sort((a, b) => a.prazo.localeCompare(b.prazo));
+
 // ---------- missões do dia: as 3 escolhidas no "Encerrar o dia" anterior ----------
 export const planoDe = (planos, dia) => planos.find((p) => vivo(p) && p.id === dia) || null;
 export async function planejarAmanha({ ids, ondeParei = '', paraHoje = false }, hoje = hojeStr()) {
@@ -62,7 +65,7 @@ export function planejadoNo(blocos, dia, a0, a1) {
   return r;
 }
 // ---------- check-ins (v2.26.0): almoço registra a manhã; encerrar registra a tarde ----------
-export const PERIODOS = { manha: { n: 'de manhã', ini: 9 * 60 + 30, fim: 13 * 60 }, tarde: { n: 'à tarde', ini: 14 * 60, fim: null } };
+export const PERIODOS = { manha: { n: 'de manhã', ini: 9 * 60 + 30, fim: 12 * 60 + 30 }, tarde: { n: 'à tarde', ini: 13 * 60 + 30, fim: null } };
 export const checkinFeito = (horas, dia, per) => horas.some((h) => vivo(h) && h.data === dia && h.origem === 'checkin-' + per);
 export async function registrarCheckin(dia, per, itens) { for (const x of itens) await lancarHoras({ data: dia, tipo: x.tipo, minutos: x.minutos, tarefaId: x.tarefaId, origem: 'checkin-' + per }); }
 // urgência: troca uma missão por outra sem mexer em quando o plano foi escolhido (o XP continua valendo)

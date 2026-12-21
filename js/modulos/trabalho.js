@@ -7,6 +7,9 @@ import * as W from '../servicos/trabalho-servico.js';
 import { estadoHabito } from '../servicos/detox-servico.js';
 import { hojeStr, somaDias } from '../servicos/rotina-servico.js';
 import Agenda, { hhmm } from './trabalho-agenda.js';
+import * as N from '../servicos/notif-servico.js';
+import { marcar, versaoEm } from '../servicos/rotina-servico.js';
+import { podeConcluir } from './checar-rotina.js';
 
 const fd = (s) => (s ? s.slice(8, 10) + '/' + s.slice(5, 7) : '');
 const hm = (min) => `${Math.floor(min / 60)}h ${String(min % 60).padStart(2, '0')}`;
@@ -40,8 +43,6 @@ export default {
     async function alternarFeita(t) { await W.moverTarefa(t, t.status === 'feito' ? 'afazer' : 'feito'); if (t.status !== 'feito') avisar('✓ ' + t.titulo); }
 
     // ---------- caixa de entrada ----------
-    const cx = reactive({ aberto: false, txt: '' });
-    async function salvarCx() { if (!cx.txt.trim()) return; await W.anotar(cx.txt); cx.txt = ''; cx.aberto = false; avisar('Na caixa de entrada: triar no fim do dia'); }
     const virarTarefa = (t) => editar({ ...t, status: 'afazer' });
     const virarRapido = (t) => W.moverTarefa(t, 'afazer'); // dentro do Encerrar o dia: sem abrir outro modal
     async function descartar(t) { await W.excluirTarefa(t.id); }
@@ -78,20 +79,19 @@ export default {
     }
 
     // aviso das 18h30 (avisos-topo.js): abre o Encerrar o dia depois que as tarefas carregarem
-    const pedirEnc = () => { let v; try { v = sessionStorage.getItem('abrirEncerrar'); if (!['1', 'hoje', 'checkin-manha', 'checkin-tarde'].includes(v)) return; sessionStorage.removeItem('abrirEncerrar'); } catch { return; }
-      setTimeout(() => (v === 'checkin-manha' ? abrirCk('manha') : v === 'checkin-tarde' ? abrirCk('tarde', true) : abrirEnc(v === 'hoje')), 700); }; // 'hoje': trocar as missões de hoje (Refúgio)
+    const pedirEnc = () => { let v; try { v = sessionStorage.getItem('abrirEncerrar'); if (!['1', 'hoje', 'checkin-manha', 'checkin-tarde', 'revisao'].includes(v)) return; sessionStorage.removeItem('abrirEncerrar'); } catch { return; }
+      setTimeout(() => (v === 'revisao' ? abrirRv() : v === 'checkin-manha' ? abrirCk('manha') : v === 'checkin-tarde' ? abrirCk('tarde', true) : abrirEnc(v === 'hoje')), 700); }; // 'hoje': trocar as missões de hoje (Refúgio)
     onMounted(() => { pedirEnc(); window.addEventListener('abrir-encerrar', pedirEnc); }); onUnmounted(() => window.removeEventListener('abrir-encerrar', pedirEnc));
 
     // ---------- agenda no Hoje ----------
-    const minAgora = () => new Date().getHours() * 60 + new Date().getMinutes();
-    const agoraAg = computed(() => { const m = minAgora(), b = agenda.value.filter((x) => !x.excluido && x.data === hoje && x.ini + x.dur > m).sort((a, b) => a.ini - b.ini)[0];
+    const minAgora = () => new Date().getHours() * 60 + new Date().getMinutes(), relogio = ref(minAgora());
+    const tRel = setInterval(() => { relogio.value = minAgora(); }, 30000); onUnmounted(() => clearInterval(tRel));
+    const agoraAg = computed(() => { const m = relogio.value, b = agenda.value.filter((x) => !x.excluido && x.data === hoje && x.ini + x.dur > m).sort((a, b) => a.ini - b.ini)[0];
       const t = b && tarefas.value.find((x) => x.id === b.tarefaId); return t ? { ...b, t, agora: b.ini <= m } : null; });
 
     // ---------- check-ins (almoço = manhã; encerrar = tarde) ----------
     const ck = reactive({ aberto: false, per: 'manha', sel: [], plan: {}, total: 0, nova: '', tipoNova: 'analise', encerrar: false });
     const ckItens = computed(() => tarefas.value.filter((t) => t.status === 'afazer' || t.status === 'fazendo' || (t.status === 'feito' && t.feitoEm === hoje)).sort(ordem));
-    const ckPend = computed(() => { const d = new Date().getDay(), m = minAgora(); if (![1, 2, 3, 4, 5].includes(d)) return null;
-      if (m >= 12 * 60 + 30 && !W.checkinFeito(horas.value, hoje, 'manha')) return 'manha'; return null; });
     function abrirCk(per, encerrar = false) {
       const P = W.PERIODOS[per], fim = P.fim ?? Math.min(23 * 60, minAgora()), total = Math.max(0, fim - P.ini);
       if (!total) { avisar('A tarde ainda não começou: nada para registrar'); if (encerrar) abrirEnc(false); return; }
@@ -112,11 +112,12 @@ export default {
       if (ck.encerrar) setTimeout(() => abrirEnc(false), 400);
     }
 
-    // ---------- + Demanda (urgente troca uma missão sem perder XP) ----------
-    const dm = reactive({ aberto: false, titulo: '', origem: 'superior', prazo: '', tipo: 'analise', urgente: false, novaId: '', trocar: false });
-    const abrirDm = () => Object.assign(dm, { aberto: true, titulo: '', origem: 'superior', prazo: '', tipo: 'analise', urgente: false, novaId: '', trocar: false });
+    // ---------- + Anotar (v2.40.0): sem detalhes vai para a caixa de entrada; com detalhes vira demanda (urgente troca uma missão sem perder XP) ----------
+    const dm = reactive({ aberto: false, titulo: '', origem: 'superior', prazo: '', tipo: 'analise', urgente: false, novaId: '', trocar: false, det: false });
+    const abrirDm = () => Object.assign(dm, { aberto: true, titulo: '', origem: 'superior', prazo: '', tipo: 'analise', urgente: false, novaId: '', trocar: false, det: false });
     async function salvarDm() {
-      if (!dm.titulo.trim()) return avisar('O que é a demanda?');
+      if (!dm.titulo.trim()) return avisar('O que chegou?');
+      if (!dm.det) { await W.anotar(dm.titulo); dm.aberto = false; return avisar('Anotado: você organiza ao fechar o dia'); }
       const id = await W.salvarTarefa({ titulo: dm.titulo, status: 'afazer', origem: dm.origem, prazo: dm.prazo, tipo: dm.tipo, prioridade: dm.urgente ? 'urgente' : 'importante' });
       if (dm.urgente && plano.value?.ids?.length) { dm.novaId = id; dm.trocar = true; return; }
       if (dm.urgente && !plano.value) await W.planejarAmanha({ ids: [id], paraHoje: true }, hoje);
@@ -140,14 +141,58 @@ export default {
     const revAtual = computed(() => revisoes.value.find((r) => !r.excluido && r.id === W.sextaDe(hoje)) || null);
     const rv = reactive({ aberto: false, entreguei: '', travou: '', proxima: '' });
     const abrirRv = () => Object.assign(rv, { aberto: true, entreguei: revAtual.value?.entreguei || tarefas.value.filter((t) => t.status === 'feito' && t.feitoEm >= dom).map((t) => t.titulo).join(', '), travou: revAtual.value?.travou || '', proxima: revAtual.value?.proxima || '' });
-    async function salvarRv() { if (!rv.entreguei.trim() && !rv.travou.trim()) return avisar('Preencha pelo menos o que entregou'); await W.salvarRevisao({ entreguei: rv.entreguei.trim(), travou: rv.travou.trim(), proxima: rv.proxima.trim() }, hoje); rv.aberto = false; avisar('Revisão da semana feita: baú 🎁'); }
+    async function salvarRv() { if (!rv.entreguei.trim() && !rv.travou.trim()) return avisar('Preencha pelo menos o que entregou'); await W.salvarRevisao({ entreguei: rv.entreguei.trim(), travou: rv.travou.trim(), proxima: rv.proxima.trim() }, hoje); rv.aberto = false; if (await db.atividades.get('r27-revisao')) await marcar(hoje, 'r27-revisao', horaDe('r27-revisao'), 'f'); avisar('Revisão da semana feita: baú 🎁'); }
     const ehFimSemana = new Date(hoje + 'T12:00').getDay() >= 5 || new Date(hoje + 'T12:00').getDay() === 0;
     const metasProf = computed(() => metas.value.filter((m) => !m.excluido && !m.concluidaEm && /promo|aumento|certifica|portf|carreira|trabalho|power ?bi|consult|youtube|tiktok/i.test(m.nome || '')));
     const irMetas = () => { location.hash = 'metas'; };
 
-    return { hoje, aba, irAba, tarefas, plano, mis, valeXp, podeTrocar, atrasadas, fazendo, caixa, horasHoje, totHoje, detox, planoAmanha, definidoTxt, alternarFeita, cx, salvarCx, virarTarefa, virarRapido, descartar,
+    // ---------- Hoje: uma ação principal conforme a hora (v2.40.0) ----------
+    const util = ![0, 6].includes(new Date(hoje + 'T12:00').getDay()), sexta = new Date(hoje + 'T12:00').getDay() === 5;
+    const ativs = vivo(() => db.atividades.toArray(), []), marcs = vivo(() => db.marcacoes.where('data').equals(hoje).toArray(), []);
+    const horasDe = (id) => { const a = ativs.value.find((x) => x.id === id && !x.excluido && !x.desativadoEm); return (a && versaoEm(a.versoes, hoje)?.horarios?.[new Date(hoje + 'T12:00').getDay()]) || []; };
+    const horaDe = (id) => horasDe(id)[0] || '';
+    const hIni = computed(() => horasDe('r27-abrir').find((h) => h < '12:00') || ''), hFim = computed(() => horasDe('r27-abrir').find((h) => h >= '12:00') || '');
+    const marcada = (h) => !!h && marcs.value.some((m) => m.atividadeId === 'r27-abrir' && m.hora === h && m.valor);
+    const paraMin = (h) => +h.slice(0, 2) * 60 + +h.slice(3, 5);
+    const vistos = reactive((() => { try { const v = JSON.parse(localStorage.getItem('trabVistos')); return v?.d === hoje ? v : { d: hoje }; } catch { return { d: hoje }; } })());
+    const visto = (k) => { vistos[k] = true; try { localStorage.setItem('trabVistos', JSON.stringify(vistos)); } catch { /* ok */ } };
+    const prazosAm = computed(() => W.prazosDeAmanha(tarefas.value, hoje).filter((t) => !(planoAmanha.value?.ids || []).includes(t.id)));
+    const missaoAgora = computed(() => (mis.value?.its || []).find((t) => t.status !== 'feito') || null);
+    const acao = computed(() => {
+      const m = relogio.value, fim = paraMin(hFim.value || '19:30'), ini = paraMin(hIni.value || '09:30'), mi = missaoAgora.value;
+      if (!util) return { k: 'folga', c: '#8FC27A', t: 'Hoje não tem trabalho', s: 'Sem lembretes no fim de semana. O Quadro continua à mão.' };
+      if (sexta && m >= 20 * 60 + 30 && !revAtual.value) return { k: 'revisao', c: '#8FC27A', t: 'Revisão da semana', s: '5 minutos: o que entregou, o que travou e o que vem. Feita = baú.' };
+      const ckT = W.checkinFeito(horas.value, hoje, 'tarde');
+      if (ckT && planoAmanha.value) return { k: 'fim', c: '#8FC27A', t: 'Dia encerrado', s: 'Amanhã já está planejado. Bom descanso.' };
+      if (m < ini - 5 && !marcada(hIni.value)) return { k: 'antes', c: '#B3AA9C', t: 'O trabalho começa às ' + (hIni.value || '09:30'), s: plano.value ? 'As missões de hoje já foram escolhidas.' : 'Nenhuma missão escolhida ainda.' };
+      if (m >= fim) return { k: 'fechar', c: '#F2A24A', t: 'Fechar o dia', s: ckT ? 'Falta escolher as 3 missões de amanhã e anotar onde parou.' : 'Diga o que fez à tarde, escolha as 3 missões de amanhã e anote onde parou.' };
+      if (!plano.value) return { k: 'escolher', c: '#F2A24A', t: 'Escolha as missões de hoje', s: podeTrocar() ? 'Até as 11h elas valem XP.' : 'Depois das 11h não valem XP, mas ajudam a manter o foco.' };
+      if (hIni.value && !marcada(hIni.value) && m < 12 * 60 + 30) return { k: 'confirmar', c: '#F2A24A', t: 'Confirme as missões de hoje', s: 'Troque se algo mudou desde ontem.' };
+      if (m >= 12 * 60 + 30 && !W.checkinFeito(horas.value, hoje, 'manha')) return { k: 'manha', c: '#E2B6C4', t: 'O que você fez de manhã?', s: 'Check-in de 1 minuto, das 09:30 às 12:30. As horas entram sozinhas. +10 XP.' };
+      if (m >= 16 * 60 && m < 17 * 60 && mi && !vistos.cafe) return { k: 'cafe', c: '#6FB7E0', t: 'Pausa para o café. A missão andou?', s: mi.titulo };
+      if (m >= 17 * 60 && prazosAm.value.length && !vistos['pz' + prazosAm.value[0].id]) return { k: 'prazo', c: '#F3A39A', t: prazosAm.value.length === 1 ? '1 prazo vence amanhã' : prazosAm.value.length + ' prazos vencem amanhã', s: prazosAm.value[0].titulo, tarefa: prazosAm.value[0] };
+      if (mi) return { k: 'missao', c: '#B08AD8', t: mi.titulo, s: 'Sua missão agora. ' + (W.TIPOS[mi.tipo]?.n || '') + '.', tarefa: mi };
+      return { k: 'livre', c: '#8FC27A', t: 'Missões do dia prontas', s: 'O que vier agora é lucro. Veja o Quadro se quiser adiantar algo.' };
+    });
+    async function confirmarMis() { if (await podeConcluir('r27-abrir', hIni.value, hoje, false)) { await marcar(hoje, 'r27-abrir', hIni.value, 'f'); avisar('Bom trabalho'); } }
+    async function fecharDia() {
+      if (hFim.value && !marcada(hFim.value)) { if (!(await podeConcluir('r27-abrir', hFim.value, hoje, false))) return; await marcar(hoje, 'r27-abrir', hFim.value, 'f'); }
+      if (W.checkinFeito(horas.value, hoje, 'tarde')) abrirEnc(false); else abrirCk('tarde', true);
+    }
+    async function andou() { const t = missaoAgora.value; visto('cafe'); if (t?.status === 'afazer') await W.moverTarefa(t, 'fazendo'); avisar('Boa, segue nela'); }
+    const tv = reactive({ aberto: false, t: null, txt: '' });
+    const travou = () => Object.assign(tv, { aberto: true, t: missaoAgora.value, txt: '' });
+    async function salvarTv() { if (!tv.txt.trim()) return avisar('Escreva o que travou'); await W.salvarTarefa({ ...tv.t, notas: [tv.t.notas, fd(hoje) + ' travou: ' + tv.txt.trim()].filter(Boolean).join('\n') }); visto('cafe'); tv.aberto = false; avisar('Anotado na tarefa'); }
+    function prazoAmanha() { const id = acao.value.tarefa.id; abrirEnc(false); if (!enc.ids.includes(id) && enc.ids.length < 3) enc.ids.push(id); }
+    // lembretes do dia (os mesmos de Ajustes › Notificações)
+    const notif = vivo(() => N.lerCfg(), null), notifAqui = N.inscrito();
+    const lembretes = computed(() => (!notif.value || !util ? [] : ['missoes', 'checkin', 'cafe', 'prazos', 'encerrar', ...(sexta ? ['revisao'] : [])].map((k) => { const h = N.horaNoDia(k, notif.value.itens[k].h, hoje); return { k, h, n: N.LEMBRETES.find((l) => l.k === k).n, on: notif.value.itens[k].on, foi: paraMin(h) <= relogio.value }; }).sort((a, b) => a.h.localeCompare(b.h))));
+    async function alternarLem(l) { const c = JSON.parse(JSON.stringify(notif.value)); c.itens[l.k].on = !l.on; await N.salvarCfg(c); avisar(l.on ? 'Lembrete desligado' : 'Lembrete ligado'); }
+    const irNotif = () => { sessionStorage.setItem('cfgSec', 'notif'); location.hash = 'mais'; };
+
+    return { util, acao, confirmarMis, fecharDia, andou, tv, travou, salvarTv, prazoAmanha, visto, lembretes, alternarLem, notifAqui, irNotif, hoje, aba, irAba, tarefas, plano, mis, valeXp, podeTrocar, atrasadas, fazendo, caixa, horasHoje, totHoje, detox, planoAmanha, definidoTxt, alternarFeita, virarTarefa, virarRapido, descartar,
       ed, nova, editar, salvarEd, excluirEd, mover, rp, abrirRp, salvarRp, filtro, colunas, enc, candidatas, abrirEnc, marcarEnc, addNova, salvarEnc,
-      agoraAg, hhmm, ck, ckItens, ckPend, abrirCk, ckHoras, ckMarcar, ckAdd, salvarCk, dm, abrirDm, salvarDm, trocarPor, ORIGENS: W.ORIGENS, diasLongos, mediaSem, topTarefas,
+      agoraAg, hhmm, ck, ckItens, abrirCk, ckHoras, ckMarcar, ckAdd, salvarCk, dm, abrirDm, salvarDm, trocarPor, ORIGENS: W.ORIGENS, diasLongos, mediaSem, topTarefas,
       semanaDias, porTipoSem, mxSem, hr, abrirHr, salvarHr, revAtual, rv, abrirRv, salvarRv, ehFimSemana, metasProf, irMetas,
       P: W.PRIORIDADES, TIPOS: W.TIPOS, STATUS: W.STATUS, fd, hm, DS };
   },
@@ -156,45 +201,42 @@ export default {
     <div class="seg-visao fz-abas of-abas" role="tablist" aria-label="Seções do Trabalho"><button v-for="[k, n] in [['hoje','Hoje'],['agenda','Agenda'],['quadro','Quadro'],['semana','Semana']]" :key="k" role="tab" :aria-selected="String(aba===k)" :class="{ ativo: aba===k }" @click="irAba(k)">{{ n }}</button></div>
 
     <!-- HOJE -->
-    <template v-if="aba==='hoje'">
-      <section class="fz-hero of">
-        <div class="fz-tl"><span class="tj-et">OFICINA DO POSTO · MISSÕES DE HOJE</span><span v-if="detox" class="fz-fogo of-detox" :title="'recorde ' + detox.recorde">📵 {{ detox.atual }} {{ detox.atual === 1 ? 'DIA' : 'DIAS' }}</span></div>
-        <div class="fz-big"><b>{{ mis ? mis.feitas + '/' + mis.total : '—' }}</b><span><b>{{ valeXp ? 'valem XP' : plano ? 'sem XP hoje' : 'sem missões' }}</b><small>{{ plano ? definidoTxt : 'escolha no Encerrar o dia' }}</small></span></div>
-        <span class="fz-bar"><i :style="{ width: (mis ? mis.feitas / mis.total * 100 : 0) + '%' }"></i></span>
-        <small class="fz-mut">{{ valeXp ? 'Cumprir todas: +60 XP de Disciplina · sexta: baú.' : plano ? 'Escolhidas depois das 11h: não valem XP.' : 'Nenhuma missão escolhida ontem. ' }}<button v-if="!plano || podeTrocar()" class="fz-link" @click="abrirEnc(true)">{{ podeTrocar() ? (plano ? 'trocar até as 11h (sem perder XP)' : 'escolher agora (vale XP até as 11h)') : 'escolher para hoje (sem XP)' }}</button></small>
+    <div v-if="aba==='hoje'" class="tb-grid">
+      <div class="tb-col">
+        <section class="pdia-agora" :style="{ '--c': acao.c }">
+          <h2>{{ acao.t }}</h2><p>{{ acao.s }}</p>
+          <div v-if="!['folga','fim','antes','livre'].includes(acao.k)" class="pdia-bts">
+            <template v-if="acao.k==='confirmar'"><button class="btn primario" @click="confirmarMis">Confirmar e começar</button><button class="btn" @click="abrirEnc(true)">Trocar</button></template>
+            <button v-else-if="acao.k==='escolher'" class="btn primario" @click="abrirEnc(true)">Escolher</button>
+            <button v-else-if="acao.k==='manha'" class="btn primario" @click="abrirCk('manha')">Fazer o check-in</button>
+            <template v-else-if="acao.k==='cafe'"><button class="btn primario" @click="andou">Andou</button><button class="btn" @click="travou">Travou</button></template>
+            <template v-else-if="acao.k==='prazo'"><button class="btn primario" @click="prazoAmanha">Pôr nas missões de amanhã</button><button class="btn" @click="abrirRp(acao.tarefa)">Mudar o prazo</button><button class="btn" @click="visto('pz' + acao.tarefa.id)">Está no controle</button></template>
+            <button v-else-if="acao.k==='fechar'" class="btn primario" @click="fecharDia">Fechar o dia</button>
+            <button v-else-if="acao.k==='revisao'" class="btn primario" @click="abrirRv">Fazer a revisão</button>
+            <button v-else-if="acao.k==='missao'" class="btn primario" @click="alternarFeita(acao.tarefa)">Concluir</button>
+          </div>
+          <p v-if="agoraAg">{{ agoraAg.agora ? 'Agora na agenda' : 'Na agenda' }}: <b>{{ agoraAg.t.titulo }}</b>, {{ hhmm(agoraAg.ini) }} às {{ hhmm(agoraAg.ini + agoraAg.dur) }}</p>
+        </section>
+        <section v-if="atrasadas.length" class="fz-card of-atraso">
+          <h2 class="tb-h">Atrasadas</h2>
+          <div v-for="t in atrasadas" :key="t.id" class="fz-it of-at"><span class="fz-vn"><b>{{ t.titulo }}</b><small>prazo {{ fd(t.prazo) }}{{ t.vezesReplanejada ? ' · replanejada ' + t.vezesReplanejada + '×' : '' }}</small></span><button class="fz-btn" @click="abrirRp(t)">Replanejar</button></div>
+        </section>
+        <section v-if="util || mis" class="fz-card">
+          <div class="fz-tl"><h2 class="tb-h">Missões de hoje</h2><b class="pdia-n">{{ mis ? mis.feitas + '/' + mis.total : '0' }}</b></div>
+          <p v-if="!mis || !mis.its.length" class="fz-mut">Sem missões para hoje.</p>
+          <div v-for="t in (mis ? mis.its : [])" :key="t.id" class="fz-t" :class="{ ok: t.status==='feito' }"><button class="fz-ck" :aria-pressed="String(t.status==='feito')" :aria-label="(t.status==='feito' ? 'Desmarcar ' : 'Marcar ') + t.titulo" @click="alternarFeita(t)">{{ t.status==='feito' ? '✓' : '' }}</button><button class="fz-vn tb-ed" @click="editar(t)"><b>{{ t.titulo }}</b><small>{{ TIPOS[t.tipo] ? TIPOS[t.tipo].n : '' }}{{ t.prazo ? ' · prazo ' + fd(t.prazo) : '' }}</small></button></div>
+          <small v-if="plano && plano.ondeParei" class="fz-mut">Onde parei: {{ plano.ondeParei }}</small>
+          <small v-if="plano" class="fz-mut">{{ definidoTxt }}. {{ valeXp ? 'Cumprir todas: +60 XP.' : 'Não valem XP.' }} <button v-if="podeTrocar()" class="fz-link" @click="abrirEnc(true)">trocar</button></small>
+          <small v-if="caixa.length" class="fz-mut">{{ caixa.length }} {{ caixa.length === 1 ? 'anotação esperando' : 'anotações esperando' }}. Você organiza ao fechar o dia.</small>
+          <small v-if="detox" class="fz-mut">📵 {{ detox.atual }} {{ detox.atual === 1 ? 'dia' : 'dias' }} sem celular no trabalho</small>
+        </section>
+      </div>
+      <section v-if="lembretes.length" class="fz-card"><h2 class="tb-h">Lembretes de hoje</h2>
+        <div v-for="l in lembretes" :key="l.k" class="tb-lem" :class="{ foi: l.foi }"><span class="pdia-n">{{ l.h }}</span><span>{{ l.n }}</span><label class="ap-sw"><input type="checkbox" :checked="l.on" @change="alternarLem(l)" :aria-label="'Lembrete das ' + l.h + ': ' + l.n"><i></i></label></div>
+        <p v-if="!notifAqui" class="tb-aviso">As notificações não estão ativas neste aparelho. <button class="fz-link" @click="irNotif">Ativar em Ajustes › Notificações</button></p>
+        <p v-else class="fz-mut">Chegam em todos os aparelhos com notificação ativa. Horários em Ajustes › Notificações.</p>
       </section>
-      <section v-if="atrasadas.length" class="fz-card of-atraso">
-        <span class="tj-et" style="color:#F3A39A">ATRASADAS · CHAMADOS URGENTES NO RÁDIO</span>
-        <div v-for="t in atrasadas" :key="t.id" class="fz-it of-at"><span class="fz-vn"><b>{{ t.titulo }}</b><small>prazo {{ fd(t.prazo) }}{{ t.vezesReplanejada ? ' · replanejada ' + t.vezesReplanejada + '×' : '' }}</small></span><button class="fz-btn of-sec" @click="abrirRp(t)">Replanejar</button><button class="fz-btn" @click="alternarFeita(t)">Feita</button></div>
-      </section>
-      <button v-if="ckPend" class="fz-card of-enc" style="text-align:left" @click="abrirCk(ckPend)"><span class="tj-et" style="color:#F2A24A">CHECK-IN DO ALMOÇO</span><small class="fz-mut">O que você fez de manhã? 1 minuto · +10 XP</small></button>
-      <section v-if="agoraAg" class="fz-card tb-agora" :style="{ '--c': TIPOS[agoraAg.t.tipo] ? TIPOS[agoraAg.t.tipo].cor : '#B3AA9C' }">
-        <div class="fz-tl"><span class="tj-et of">{{ agoraAg.agora ? 'AGORA NA AGENDA' : 'PRÓXIMO NA AGENDA' }}</span><small>{{ hhmm(agoraAg.ini) }}–{{ hhmm(agoraAg.ini + agoraAg.dur) }}</small></div>
-        <b>{{ agoraAg.t.titulo }}</b><button class="fz-link" @click="irAba('agenda')">ver agenda ›</button>
-      </section>
-      <section class="fz-card">
-        <div class="fz-tl"><span class="tj-et of">AS MISSÕES DE HOJE</span><small v-if="plano">{{ valeXp ? 'valem XP' : 'sem XP' }}</small></div>
-        <p v-if="!mis || !mis.its.length" class="fz-mut">Sem missões para hoje. No fim do expediente, use <b>Encerrar o dia</b> para escolher as de amanhã.</p>
-        <div v-for="t in (mis ? mis.its : [])" :key="t.id" class="fz-t" :class="{ ok: t.status==='feito' }"><button class="fz-ck" :aria-pressed="String(t.status==='feito')" :aria-label="(t.status==='feito' ? 'Desmarcar ' : 'Marcar ') + t.titulo" @click="alternarFeita(t)">{{ t.status==='feito' ? '✓' : '' }}</button><span @click="editar(t)"><b>{{ t.titulo }}</b><small>{{ TIPOS[t.tipo] ? TIPOS[t.tipo].n : '' }}{{ t.prazo ? ' · prazo ' + fd(t.prazo) : '' }}</small></span><span v-if="t.prioridade==='urgente'" class="of-pr u">URGENTE</span></div>
-        <small v-if="plano && plano.ondeParei" class="fz-mut">📌 Onde parei: {{ plano.ondeParei }}</small>
-      </section>
-      <section v-if="fazendo.length || caixa.length" class="fz-card">
-        <div class="fz-tl"><span class="tj-et of">TAMBÉM NO QUADRO</span><button class="fz-link" @click="irAba('quadro')">ver quadro ›</button></div>
-        <button v-for="t in fazendo.slice(0, 4)" :key="t.id" class="fz-it" @click="editar(t)"><span class="fz-vn"><b>{{ t.titulo }}</b><small>fazendo{{ t.prazo ? ' · prazo ' + fd(t.prazo) : '' }}</small></span></button>
-        <div v-if="caixa.length" class="fz-l"><span>⚡ {{ caixa.length }} na caixa de entrada</span><b class="fz-mut">triar no fim do dia</b></div>
-      </section>
-      <section class="fz-card">
-        <div class="fz-tl"><span class="tj-et of">HORAS DE HOJE</span><b class="fz-num">{{ hm(totHoje) }}</b></div>
-        <div class="of-bar"><i v-for="(v, k) in horasHoje" :key="k" :style="{ flex: v, background: TIPOS[k] ? TIPOS[k].cor : '#B3AA9C' }"></i><i v-if="!totHoje" style="flex:1;background:rgba(236,230,220,.1)"></i></div>
-        <small class="fz-mut">{{ totHoje ? Object.entries(horasHoje).map(([k, v]) => (TIPOS[k] ? TIPOS[k].n : k) + ' ' + hm(v)).join(' · ') : 'Os check-ins do almoço e do fim do dia lançam as horas sozinhos.' }}</small>
-      </section>
-      <div class="of-bts"><button class="btn" @click="cx.aberto = true">⚡ Caixa de entrada</button><button class="btn primario" @click="abrirDm">+ Demanda</button></div>
-      <section class="fz-card of-enc">
-        <div class="fz-tl"><span class="tj-et" style="color:#F2A24A">ENCERRAR O DIA</span><small>{{ planoAmanha ? 'amanhã já planejado ✓' : 'até as 21h vale missão do Turno' }}</small></div>
-        <small class="fz-mut">Triar a caixa de entrada, escolher as 3 missões do próximo dia útil e anotar onde parou.</small>
-        <button class="btn primario" @click="abrirEnc(false)">{{ planoAmanha ? 'Rever o plano de amanhã' : 'Planejar amanhã' }}</button>
-      </section>
-    </template>
+    </div>
 
     <!-- AGENDA -->
     <Agenda v-else-if="aba==='agenda'" :tarefas="tarefas"></Agenda>
@@ -233,12 +275,8 @@ export default {
         <span class="tj-et of">TAREFAS QUE MAIS TOMARAM TEMPO</span>
         <div v-for="x in topTarefas" :key="x.id" class="fz-l"><span>{{ x.t }}</span><b>{{ hm(x.m) }}</b></div>
       </section>
-      <section class="fz-card of-enc">
-        <div class="fz-tl"><span class="tj-et" style="color:#F2A24A">ENCERRAR O DIA</span><small>{{ planoAmanha ? 'amanhã já planejado ✓' : 'até as 21h' }}</small></div>
-        <button class="btn primario" @click="abrirEnc(false)">{{ planoAmanha ? 'Rever o plano de amanhã' : 'Planejar amanhã' }}</button>
-      </section>
       <section class="fz-card">
-        <div class="fz-tl"><span class="tj-et of">REVISÃO DA SEMANA · SEXTA</span><small>{{ revAtual ? 'feita ✓' : ehFimSemana ? 'hoje' : 'na sexta' }}</small></div>
+        <div class="fz-tl"><span class="tj-et of">REVISÃO DA SEMANA</span><small>{{ revAtual ? 'feita ✓' : 'sexta às 20:30' }}</small></div>
         <template v-if="revAtual"><div class="fz-l"><span>Entreguei</span><b class="of-txt">{{ revAtual.entreguei || '—' }}</b></div><div class="fz-l"><span>Travou</span><b class="of-txt">{{ revAtual.travou || '—' }}</b></div><div class="fz-l"><span>Semana que vem</span><b class="of-txt">{{ revAtual.proxima || '—' }}</b></div></template>
         <small v-else class="fz-mut">5 minutos: o que entregou, o que travou e o que vem. Feita = baú.</small>
         <button class="btn" :class="{ primario: !revAtual && ehFimSemana }" @click="abrirRv">{{ revAtual ? 'Editar a revisão' : 'Fazer a revisão' }}</button>
@@ -250,22 +288,26 @@ export default {
       </section>
     </template>
 
-    <button v-if="aba !== 'agenda'" class="fab of-fab" aria-label="Nova demanda" @click="abrirDm">+</button>
+    <button v-if="aba !== 'agenda'" class="fab of-fab" aria-label="Anotar algo do trabalho" @click="abrirDm">+</button>
 
     <Modal v-if="ck.aberto" :titulo="ck.per === 'manha' ? 'O que você fez de manhã?' : 'O que você fez à tarde?'" @fechar="ck.aberto=false">
-      <p class="suave">{{ ck.per === 'manha' ? '09:30–13:00' : '14:00–agora' }} · {{ hm(ck.total) }}. O que estava na agenda já vem marcado; o tempo que sobra é dividido entre o que você acrescentar.</p>
+      <p class="suave">{{ ck.per === 'manha' ? '09:30 às 12:30' : 'das 13:30 até agora' }} · {{ hm(ck.total) }}. O que estava na agenda já vem marcado; o tempo que sobra é dividido entre o que você acrescentar.</p>
       <button v-for="t in ckItens" :key="t.id" class="ck-it" :class="{ on: ck.sel.includes(t.id) }" :aria-pressed="ck.sel.includes(t.id)" @click="ckMarcar(t.id)"><span class="fz-ck">{{ ck.sel.includes(t.id) ? '✓' : '' }}</span><span><b>{{ t.titulo }}</b><small>{{ TIPOS[t.tipo] ? TIPOS[t.tipo].n : '' }}{{ ck.plan[t.id] ? ' · estava na agenda' : '' }}</small></span><span v-if="ck.sel.includes(t.id)" class="ck-h">{{ hm(ckHoras[t.id] || 0) }}</span></button>
       <form class="dx-gat-add" style="margin-top:8px" @submit.prevent="ckAdd"><input v-model="ck.nova" placeholder="Outra coisa (fora do quadro)" aria-label="Outra coisa"><button class="btn" type="submit">Pôr</button></form>
       <div class="fz-sub"><button v-for="(t, k) in TIPOS" :key="k" class="chip" :class="{ ativo: ck.tipoNova===k }" @click="ck.tipoNova = k">{{ t.n }}</button></div>
       <div class="acoes"><span class="espaco"></span><button class="btn" @click="ck.aberto=false">Depois</button><button class="btn primario" :disabled="!ck.sel.length" @click="salvarCk">Registrar {{ hm(ck.total) }}</button></div>
     </Modal>
-    <Modal v-if="dm.aberto" :titulo="dm.trocar ? 'Sai qual missão?' : 'Nova demanda'" @fechar="dm.aberto=false">
+    <Modal v-if="dm.aberto" :titulo="dm.trocar ? 'Sai qual missão?' : 'Anotar'" @fechar="dm.aberto=false">
       <template v-if="!dm.trocar">
-        <label class="campo">O quê <input v-model="dm.titulo" autofocus placeholder="ex.: atualizar a base de clientes"></label>
+        <label class="campo">O que chegou? <input v-model="dm.titulo" autofocus placeholder="ex.: atualizar a base de clientes" @keyup.enter="salvarDm"></label>
+        <label class="pdia-op"><input type="checkbox" v-model="dm.det"> Já sei o prazo ou de quem veio</label>
+        <p v-if="!dm.det" class="dica">Fica guardado para organizar ao fechar o dia.</p>
+        <template v-if="dm.det">
         <span class="rotulo">De onde veio</span>
         <div class="fz-sub"><button v-for="k in ['superior','email','teams','reuniao']" :key="k" class="chip" :class="{ ativo: dm.origem===k }" @click="dm.origem = k">{{ ORIGENS[k] }}</button></div>
         <div class="grade-2"><label class="campo">Prazo <input type="date" v-model="dm.prazo"></label><label class="campo">Tipo <select v-model="dm.tipo"><option v-for="(t, k) in TIPOS" :key="k" :value="k">{{ t.n }}</option></select></label></div>
         <button class="ck-it" :class="{ on: dm.urgente }" :aria-pressed="dm.urgente" @click="dm.urgente = !dm.urgente"><span class="fz-ck">{{ dm.urgente ? '✓' : '' }}</span><span><b>Urgente</b><small>entra hoje no lugar de uma missão, sem perder XP</small></span></button>
+        </template>
         <div class="acoes"><span class="espaco"></span><button class="btn" @click="dm.aberto=false">Cancelar</button><button class="btn primario" @click="salvarDm">Guardar</button></div>
       </template>
       <template v-else>
@@ -274,10 +316,10 @@ export default {
         <div class="acoes"><span class="espaco"></span><button class="btn" @click="dm.aberto=false">Agora não (fica no Quadro)</button></div>
       </template>
     </Modal>
-    <Modal v-if="cx.aberto" titulo="Caixa de entrada" @fechar="cx.aberto=false">
-      <label class="campo">Anote sem organizar <input v-model="cx.txt" placeholder="ideia, pendência, pedido…" autofocus @keyup.enter="salvarCx"></label>
-      <p class="dica ajuda">No Encerrar o dia você decide: vira tarefa ou é descartada.</p>
-      <div class="acoes"><span class="espaco"></span><button class="btn" @click="cx.aberto=false">Cancelar</button><button class="btn primario" @click="salvarCx">Anotar</button></div>
+    <Modal v-if="tv.aberto" titulo="O que travou?" @fechar="tv.aberto=false">
+      <p class="suave">{{ tv.t.titulo }}</p>
+      <label class="campo">Em uma frase <input v-model="tv.txt" autofocus placeholder="ex.: falta o acesso à base" @keyup.enter="salvarTv"></label>
+      <div class="acoes"><span class="espaco"></span><button class="btn" @click="tv.aberto=false">Cancelar</button><button class="btn primario" @click="salvarTv">Anotar</button></div>
     </Modal>
     <Modal v-if="ed.aberto" :titulo="ed.v.id ? 'Editar tarefa' : 'Nova tarefa'" @fechar="ed.aberto=false">
       <label class="campo">Tarefa <input v-model="ed.v.titulo" autofocus></label>

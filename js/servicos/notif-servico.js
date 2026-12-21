@@ -5,18 +5,26 @@
 import { db, agora } from '../db.js';
 import { hojeStr, somaDias, criarCalc, lerCfgAgua, versaoEm } from './rotina-servico.js';
 import * as DS from './dia-servico.js';
-import { lerCfg as lerCfgCasa } from './casa-servico.js';
-import { cuidadosVencidos } from './lua-servico.js';
+import { lerCfg as lerCfgCasa, paraRotina } from './casa-servico.js';
+import { cuidadosVencidos, itensRotina, lerCfg as lerCfgLua } from './lua-servico.js';
+import { avisoLua } from './lavinia-servico.js';
+import { avisoDe, nomeDe } from './passos-servico.js';
 import { DUO_IDS } from './estudos-servico.js';
 import * as EH from './estudos-hub.js';
-import { planoDe, proximoDiaUtil } from './trabalho-servico.js';
+import { planoDe, proximoDiaUtil, prazosDeAmanha } from './trabalho-servico.js';
 import { ultimaPrevisao, horasDeChuva } from './clima-servico.js';
 
 export const LEMBRETES = [
   { k: 'xadrez', n: 'Desafio diário de xadrez', s: 'todo dia · chess.com e Duolingo · some se já fez', h: '21:00' },
-  { k: 'alemao', n: 'Alemão e Xadrez (22h15)', s: 'se a missão ainda estiver pendente', h: '22:00' },
-  { k: 'encerrar', n: 'Encerrar o dia (Trabalho)', s: 'dias úteis · se ainda não planejou amanhã', h: '20:30' },
-  { k: 'checkin', n: 'Check-in do almoço (Trabalho)', s: 'dias úteis · o que você fez de manhã · some se já registrou', h: '13:05' }, // v2.26.0
+  { k: 'alemao', n: 'Alemão e Xadrez', s: 'se a missão ainda estiver pendente', h: '22:00' },
+  // v2.40.0: o dia de trabalho por hora (também ligados e desligados em Trabalho › Hoje)
+  { k: 'missoes', n: 'Confirmar as 3 missões', s: 'Trabalho · dias úteis · some se já começou', h: '09:25' },
+  { k: 'checkin', n: 'Check-in da manhã', s: 'Trabalho · dias úteis · some se já registrou', h: '12:30' }, // v2.26.0
+  { k: 'cafe', n: 'Café e "a missão 1 andou?"', s: 'Trabalho · dias úteis', h: '16:00' },
+  { k: 'prazos', n: 'Prazos que vencem amanhã', s: 'Trabalho · só se houver algum', h: '17:00' },
+  { k: 'encerrar', n: 'Check-in da tarde e planejar amanhã', s: 'Trabalho · quarta às 19:00, por causa do futebol', h: '19:30' },
+  { k: 'revisao', n: 'Revisão da semana', s: 'Trabalho · sexta · some se já fez', h: '20:30' },
+  { k: 'gastos', n: 'Anotar os gastos do dia', s: 'todo dia · quarta às 19:15 · some se já marcou', h: '19:45' },
   { k: 'chamados', n: 'Chamados pendentes', s: 'Chamados do Rádio de hoje ainda abertos', h: '19:00' },
   { k: 'ocos', n: 'Defender a torre', s: 'Ocos em Cerco e a defesa de hoje ainda aberta', h: '19:00' }, // v2.23.0
   { k: 'expedicao', n: 'Expedição da semana', s: 'sábado, se faltar alguma etapa', h: '10:00' },
@@ -28,8 +36,12 @@ export const LEMBRETES = [
   { k: 'dormir', n: 'Hora de dormir', s: 'antes do horário de dormir (o mesmo da Água)', h: '', min: 30, minTxt: 'antes' },
   { k: 'tela', n: 'Tempo de tela', s: 'se ainda não registrou o do dia no Detox', h: '21:30' }, // v2.21.0: no lugar do Diário
   { k: 'chuva', n: 'Chuva no dia', s: 'de manhã, se a previsão der chuva (pela localização do celular)', h: '07:00' }, // v2.10.0
+  { k: 'luaDia', n: 'Remédios e refeições da Lua', s: 'depois do horário · só se não marcou', h: '', min: 10, minTxt: 'depois' }, // v2.40.0
   { k: 'lua', n: 'Cuidados da Lua', s: 'vacina, vermífugo e afins no dia em que vencem', h: '09:00' }
 ];
+// horário do lembrete no dia (d = 'AAAA-MM-DD'): na quarta, os do fim do dia vêm antes do futebol das 20:00
+const QUARTA = { encerrar: ['19:30', '19:00'], gastos: ['19:45', '19:15'] };
+export const horaNoDia = (k, h, d) => (new Date(d + 'T12:00').getDay() === 3 && QUARTA[k]?.[0] === h ? QUARTA[k][1] : h);
 export const MINUTOS = [0, 5, 10, 15, 30, 45, 60];
 const PADRAO = () => ({ ativo: false, itens: Object.fromEntries(LEMBRETES.map((l) => [l.k, { on: !l.off, h: l.h, ...(l.min != null ? { min: l.min } : {}) }])), silencio: { on: true, de: '23:00', ate: '07:00' }, viagem: true });
 export async function lerCfg() {
@@ -95,22 +107,32 @@ const noSilencio = (ms, s) => {
   return de <= ate ? m >= de && m < ate : m >= de || m < ate;
 };
 const DIAUTIL = (d) => ![0, 6].includes(new Date(d + 'T12:00').getDay());
+const PROPRIOS = ['r27-abrir', 'r27-gastos', 'r27-revisao']; // já têm lembrete próprio acima
 export async function planejar(cfg) {
   cfg ||= await lerCfg();
   const hoje = hojeStr(), dias = [hoje, somaDias(hoje, 1)], agoraMs = Date.now(), I = cfg.itens, r = [];
   const [viagens, desafios, telaHoje, planos, tarefasW, datas, marc, horasHoje] = await Promise.all([
-    db.viagens.toArray(), db.eDesafio.toArray(), db.dTela.get(hoje), db.wPlanos.toArray(), db.wTarefas.count(),
+    db.viagens.toArray(), db.eDesafio.toArray(), db.dTela.get(hoje), db.wPlanos.toArray(), db.wTarefas.toArray(),
     db.meta.get('datasEspeciais'), db.marcacoes.where('data').equals(hoje).toArray(), db.wHoras.where('data').equals(hoje).toArray()]);
+  const feitaHoje = (id) => marc.some((m) => m.atividadeId === id && m.valor), revisoesW = await db.wRevisao.toArray();
   const feitosDesafio = EH.diasDesafio(desafios), jogo = LS('notifJogo') || {};
   const emViagem = (d) => viagens.some((v) => !v.excluido && v.inicio <= d && d <= v.fim);
-  const add = (k, d, titulo, corpo, url) => { if (!I[k]?.on || !I[k].h) return; const q = quando(d, I[k].h); if (q > agoraMs) r.push({ id: k + '|' + d, quando: q, titulo, corpo, url }); };
+  const add = (k, d, titulo, corpo, url) => { if (!I[k]?.on || !I[k].h) return; const q = quando(d, horaNoDia(k, I[k].h, d)); if (q > agoraMs) r.push({ id: k + '|' + d, quando: q, titulo, corpo, url }); };
   for (const d of dias) {
     if (cfg.viagem && emViagem(d)) continue;
     const eHoje = d === hoje;
     if (!feitosDesafio.has(d)) add('xadrez', d, 'Desafio diário de xadrez', 'chess.com e Duolingo: o desafio de hoje ainda está aberto.', 'xadrez');
-    if (!eHoje || !marc.some((m) => DUO_IDS.includes(m.atividadeId) && m.valor === 'f')) add('alemao', d, 'Alemão e Xadrez', 'A missão das 22h15 ainda está pendente.', 'rotina');
-    if (DIAUTIL(d) && !(d === hoje && horasHoje.some((h) => !h.excluido && h.origem === 'checkin-manha'))) add('checkin', d, 'Check-in do almoço', 'O que você fez de manhã? 1 minuto no Trabalho.', 'trabalho');
-    if (tarefasW && DIAUTIL(d) && !planoDe(planos, proximoDiaUtil(d))) add('encerrar', d, 'Encerrar o dia', 'Escolha as 3 missões de amanhã na Oficina antes de dormir.', 'trabalho');
+    if (!eHoje || !marc.some((m) => DUO_IDS.includes(m.atividadeId) && m.valor === 'f')) add('alemao', d, 'Alemão e Xadrez', 'A de hoje ainda está pendente.', 'rotina');
+    if (DIAUTIL(d) && !(d === hoje && horasHoje.some((h) => !h.excluido && h.origem === 'checkin-manha'))) add('checkin', d, 'Check-in da manhã', 'O que você fez de manhã? 1 minuto no Trabalho.', 'trabalho');
+    if (tarefasW.length && DIAUTIL(d) && !planoDe(planos, proximoDiaUtil(d))) add('encerrar', d, 'Fechar o dia', 'Diga o que fez à tarde e escolha as 3 missões de amanhã.', 'trabalho');
+    if (DIAUTIL(d)) {
+      const mis = (planoDe(planos, d)?.ids || []).map((id) => tarefasW.find((t) => t.id === id && !t.excluido && t.status !== 'feito')).filter(Boolean);
+      if (!eHoje || !feitaHoje('r27-abrir')) add('missoes', d, 'As 3 missões de hoje', mis.length ? mis.map((t) => t.titulo).join(' · ') : 'Nenhuma escolhida ainda: escolha antes de começar.', 'trabalho');
+      add('cafe', d, 'Pausa para o café', mis.length ? 'A missão andou? ' + mis[0].titulo : 'Levante da cadeira um pouco.', 'trabalho');
+      const pz = prazosDeAmanha(tarefasW, d); if (pz.length) add('prazos', d, pz.length === 1 ? '1 prazo vence amanhã' : pz.length + ' prazos vencem amanhã', pz.map((t) => t.titulo).join(' · '), 'trabalho');
+      if (new Date(d + 'T12:00').getDay() === 5 && !revisoesW.some((x) => !x.excluido && x.id === d)) add('revisao', d, 'Revisão da semana', '5 minutos: o que entregou, o que travou e o que vem.', 'trabalho');
+    }
+    if (!eHoje || !feitaHoje('r27-gastos')) add('gastos', d, 'Gastos do dia', 'Anote o que gastou hoje. 2 minutos.', 'financas');
     if (eHoje && jogo.data === hoje && jogo.radioPend > 0) add('chamados', d, 'Chamados no rádio', jogo.radioPend === 1 ? '1 Chamado de hoje ainda está aberto.' : jogo.radioPend + ' Chamados de hoje ainda estão abertos.', 'radio');
     if (eHoje && jogo.data === hoje && jogo.cerco && jogo.radioPend > 0) add('ocos', d, 'Os Ocos cercam a torre', 'Cumpra os Chamados de hoje e feche o dia firme para defender a torre.', 'refugio');
     if (new Date(d + 'T12:00').getDay() === 6 && !(jogo.expDom === somaDias(d, -6) && jogo.expFalta === 0)) add('expedicao', d, 'Expedição da semana', 'Último dia útil da expedição: confira as etapas que faltam no Rádio.', 'radio');
@@ -124,10 +146,10 @@ export async function planejar(cfg) {
   const rec = cfgA.recipientes?.[0] || { nome: 'Garrafa', ml: 500 }, agoraMin = new Date().getHours() * 60 + new Date().getMinutes();
   const aguaHoje = (await db.agua.where('data').equals(hoje).toArray()).filter((x) => !x.excluido).reduce((a, x) => a + (+x.ml || 0), 0) / 1000;
   const fmtL = (l) => String(Math.round(l * 10) / 10).replace('.', ',');
-  const precisaCalc = I.rotina?.on;
+  const precisaCalc = I.rotina?.on, cfgCasa = await lerCfgCasa(); // paraRotina: sem as tarefas de "Lavinia fora" quando ela está em casa
   const calc = precisaCalc ? criarCalc({ atividades: await db.atividades.toArray(), marcacoes: await db.marcacoes.where('data').anyOf(dias).toArray(), agua: await db.agua.where('data').anyOf(dias).toArray(),
-    cfg: cfgA, hoje, viagens, planos: await DS.lerPlanos(), diaCfg: await DS.lerCfg(), casa: { tarefas: (await db.casaTarefas.toArray()).filter((t) => !t.excluido), pessoas: (await lerCfgCasa()).pessoas || [] } }) : null;
-  const luaPlanos = I.lua?.on ? await db.luaPlanos.toArray() : [];
+    cfg: cfgA, hoje, viagens, planos: await DS.lerPlanos(), diaCfg: await DS.lerCfg(), casa: { tarefas: paraRotina(await db.casaTarefas.toArray(), cfgCasa), pessoas: cfgCasa.pessoas || [] } }) : null;
+  const luaPlanos = I.lua?.on || I.luaDia?.on ? await db.luaPlanos.toArray() : [], luaRegs = I.luaDia?.on ? await db.luaReg.where('data').anyOf(dias).toArray() : [], cfgLua = await lerCfgLua();
   for (const d of dias) {
     if (cfg.viagem && emViagem(d)) continue;
     const eHoje = d === hoje;
@@ -141,10 +163,17 @@ export async function planejar(cfg) {
     }
     // Atividades da Rotina com horário ainda não marcadas
     if (calc) for (const o of calc.ocorrencias(d)) {
-      if (!o.hora || o.a.agua || DUO_IDS.includes(o.a.id)) continue;
+      if (!o.hora || o.a.agua || DUO_IDS.includes(o.a.id) || PROPRIOS.includes(o.a.id)) continue;
       const st = calc.status(o, d); if (eHoje ? st !== 'p' : st !== 'x') continue;
       const ate = o.a.modoHora === 'ate', m = I.rotina.min ?? 10;
-      addEm('rotina', d, hm(o.hora) + (ate ? -m : m), o.a.nome.replace(/\s*[\u{1F300}-\u{1FAFF}\u2600-\u27BF]+/gu, '').trim() || o.a.nome, ate ? `Prazo às ${o.hora} e ainda não foi marcada.` : m ? `Era às ${o.hora} e ainda não foi marcada.` : `Hora marcada: ${o.hora}.`, 'rotina', '|' + o.a.id + '|' + o.hora);
+      const av = avisoDe(o.a.avisos, o.horaOrig ?? o.hora);
+      addEm('rotina', d, hm(o.hora) + (ate ? -m : m), nomeDe(o.a, o.horaOrig ?? o.hora).replace(/\s*[\u{1F300}-\u{1FAFF}\u2600-\u27BF]+/gu, '').trim() || o.a.nome, (ate ? `Prazo às ${o.hora} e ainda não foi marcada.` : m ? `Era às ${o.hora} e ainda não foi marcada.` : `Hora marcada: ${o.hora}.`) + (av ? ' 🔔 ' + av.t : ''), 'rotina', '|' + o.a.id + '|' + o.hora);
+    }
+    // Remédios e refeições da Lua (v2.40.0)
+    if (I.luaDia?.on) for (const x of itensRotina(d, { regs: luaRegs, planos: luaPlanos, cfg: cfgLua, hoje })) {
+      if (!x.hora || x.feito || !['dose', 'refeicao'].includes(x.lua?.acao)) continue;
+      const av = avisoLua(x), m = I.luaDia.min ?? 10;
+      addEm('luaDia', d, hm(x.hora) + m, x.titulo, (m ? `Era às ${x.hora} e ainda não foi marcado.` : `Hora marcada: ${x.hora}.`) + (av ? ' 🔔 ' + av.t : ''), 'rotina', '|' + x.k);
     }
     // Hora de dormir
     if (I.dormir?.on) addEm('dormir', d, fimA - (I.dormir.min ?? 30), 'Hora de dormir', `Dormir às ${cfgA.dorme || '22:00'}. Hora de desacelerar e largar as telas.`, 'saude');

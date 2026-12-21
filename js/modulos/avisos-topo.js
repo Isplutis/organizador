@@ -1,6 +1,6 @@
 // Avisos no topo (v2.6.0, pedidos de 13/12):
 // 1) lembrete que chega por notificação com o app aberto também aparece aqui dentro;
-// 2) fim do expediente: seg a sex, a partir das 18h30 e até as 23h, chama o "Encerrar o dia" do Trabalho
+// 2) fim do expediente: seg a sex, a partir das 19h30 (quarta 19h, por causa do futebol; v2.40.0) e até as 23h, chama o "Encerrar o dia" do Trabalho
 //    enquanto as missões do próximo dia útil não forem escolhidas. "Depois" esconde até a próxima vez que o app abrir.
 import { ref, onMounted, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
 import { db } from '../db.js';
@@ -24,7 +24,7 @@ export default {
       const pedeAlmoco = !questionario && ss.get('almocoDepois') !== hoje && [1, 2, 3, 4, 5].includes(d.getDay()) && m >= 12 * 60 + 30 && m < 18 * 60 + 30
         && !checkinFeito(await db.wHoras.where('data').equals(hoje).toArray(), hoje, 'manha');
       if (almoco.value !== pedeAlmoco) almoco.value = pedeAlmoco; // some sozinho depois que a manhã é registrada
-      if (fimExp.value || questionario || ss.get('fimExpDepois') === hoje || ![1, 2, 3, 4, 5].includes(d.getDay()) || m < 18 * 60 + 30 || m >= 23 * 60) return;
+      if (fimExp.value || questionario || ss.get('fimExpDepois') === hoje || ![1, 2, 3, 4, 5].includes(d.getDay()) || m < (d.getDay() === 3 ? 19 * 60 : 19 * 60 + 30) || m >= 23 * 60) return;
       if (planoDe(await db.wPlanos.toArray(), proximoDiaUtil(hoje))) return; // já planejou
       fimExp.value = true;
     }

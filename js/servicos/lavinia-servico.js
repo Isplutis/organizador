@@ -3,6 +3,7 @@
 // - "Fiz uma tarefa da casa" com os últimos passos; bônus "Casa em ordem" no fechamento do dia
 // - tempo juntos (1 toque) e conversas/combinados: fora do jogo
 import { db, uid, agora } from '../db.js';
+import { avisoDe } from './passos-servico.js';
 import { hojeStr, somaDias, inicioSemana, pd, semanalFeito, semanalDesfazer } from './rotina-servico.js';
 
 // Tarefas extras da casa e o último passo de cada uma (lista aprovada em 15/12)
@@ -34,8 +35,13 @@ export function perguntasDe(atividadeId, hora, data) {
     default: return null;
   }
 }
-// Refeição da noite da Lua (lembrete da Lua, não é atividade da Rotina): o ômega 3 vai na comida
-export const perguntasLua = (item) => (item?.lua?.acao === 'refeicao' && (item.lua.hora || '') >= '17:00' ? { titulo: 'Refeição da Lua (noite)', perguntas: ['Colocou o ômega 3?'] } : null);
+// Lembrete de um remédio ou refeição da Lua. Sem nada escrito, a refeição da noite já vem com o do ômega 3 (dá para trocar ou apagar)
+export function avisoLua(item) {
+  const L = item?.lua; if (!L || !['dose', 'refeicao'].includes(L.acao)) return null;
+  const av = L.acao === 'dose' ? L.plano.avisos : L.avisos, k = L.hora || '';
+  return av?.[k] ? avisoDe(av, k) : L.acao === 'refeicao' && k >= '17:00' ? { t: 'Colocou o ômega 3?', q: true } : null;
+}
+export const perguntasLua = (item) => { const a = avisoLua(item); return a?.q ? { titulo: item.lua.acao === 'dose' ? item.lua.plano.nome : 'Refeição da Lua', perguntas: [a.t] } : null; };
 
 // ---------- Gravação (tabela lvReg: tipo 'tarefa' | 'juntos' | 'conversa') ----------
 const hhmm = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };

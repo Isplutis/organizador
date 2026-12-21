@@ -1,6 +1,6 @@
 // Service Worker. Código: rede primeiro (sempre a versão mais nova quando online), cache como reserva offline.
 // Imagens: cache primeiro (não mudam dentro de uma versão). Trocou uma imagem mantendo o nome? Mude o CACHE.
-const CACHE = 'depois-da-queda-2.39.0';
+const CACHE = 'depois-da-queda-2.40.0';
 // Sem estes o app não abre offline: se um falhar, a instalação falha.
 const ARQUIVOS = [
   './', './index.html', './manifest.json',
@@ -27,7 +27,7 @@ const ARQUIVOS = [
   './js/modulos/lua-estado.js', './js/modulos/lua-ficha.js', './js/modulos/lua-flutuante.js', './js/modulos/lua.js', './js/modulos/no-jogo.js',
   './js/modulos/notificacoes.js', './js/modulos/online.js', './js/modulos/passos.js', './js/modulos/plano-campos.js', './js/modulos/prioridades.js',
   './js/modulos/refugio-lazer.js', './js/modulos/rotina-atividades.js', './js/modulos/rotina-cal.js', './js/modulos/rotina-form.js', './js/modulos/rotina-painel.js',
-  './js/modulos/rotina-semana.js', './js/modulos/rotina-viagem.js', './js/modulos/rotina.js', './js/modulos/saude-fase7.js', './js/modulos/saude.js',
+  './js/modulos/rotina-semana.js', './js/modulos/rotina-sem7.js', './js/servicos/passos-servico.js', './js/modulos/rotina-viagem.js', './js/modulos/rotina.js', './js/modulos/saude-fase7.js', './js/modulos/saude.js',
   './js/modulos/sono.js', './js/modulos/splash.js', './js/modulos/trabalho-agenda.js', './js/modulos/trabalho.js', './js/modulos/treino.js', './js/modulos/unidades.js',
   './js/modulos/viagens-globo.js', './js/modulos/viagens-roteiro.js', './js/modulos/viagens.js', './js/modulos/xadrez-tabuleiro.js', './js/modulos/xadrez.js',
   './js/servicos/backup-servico.js', './js/servicos/casa-servico.js', './js/servicos/cdi-servico.js', './js/servicos/clima-servico.js', './js/servicos/compras-jogo.js',

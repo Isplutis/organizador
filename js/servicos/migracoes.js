@@ -206,6 +206,41 @@ export async function ajustesUnicos() {
       if (novas.length) await db.meta.put({ ...m, chave: 'jogoMercador', reais: [...(m.reais || []), ...novas], atualizadoEm: agora() }); }
     // 21/12 (v2.39.0): a atividade única de cada unidade da Pós vira item (dá para ter várias, em seções e subseções)
     await (await import('./estudos-servico.js')).migrarAtividadesUnidade();
+    // 21/12 (v2.40.0): rotina por dia da semana (docs do projeto, 29). Vale a partir de AMANHÃ: o que já foi marcado hoje fica nos horários de hoje.
+    { const DESDE = somaDias(hojeStr(), 1), U = [1, 2, 3, 4, 5], T = [0, 1, 2, 3, 4, 5, 6];
+      const de = (...pares) => { const h = {}; for (const [dias, hs] of pares) for (const d of dias) h[d] = [...hs]; return h; };
+      const mudar = async (id, horarios, nome) => {
+        const a = await db.atividades.get(id);
+        if (!a || a.excluido || a.desativadoEm || a.aj2112) return;
+        const hs = typeof horarios === 'function' ? horarios(versaoEm(a.versoes, DESDE)?.horarios || {}) : horarios;
+        await db.atividades.update(id, { ...(nome ? { nome } : {}), versoes: [...a.versoes.filter((v) => v.desde < DESDE), { desde: DESDE, horarios: hs }], aj2112: true, atualizadoEm: agora() });
+      };
+      const nova = async (id, nome, versao, jogoNome, jogoLore, jogoArea) => { if (!(await db.atividades.get(id))) await db.atividades.put({ id, nome, tipo: versao.vezes ? 'semanal' : 'fixo', modoHora: versao.vezes ? 'ate' : 'as', agua: false, outraPessoa: '', aguaMl: 0,
+        versoes: [{ desde: DESDE, ...versao }], criadoEm: DESDE, desativadoEm: null, atualizadoEm: agora(), excluido: false, jogoNome, jogoLore, jogoArea, noite: '' }); };
+      // só para quem usa a rotina combinada (o r27-abrir é dela)
+      const usa = await db.atividades.get('r27-abrir');
+      if (usa && !usa.excluido) {
+        await mudar('r27-acordar', de([U, ['06:00']], [[6], ['06:15']], [[0], ['07:00']]));
+        await mudar('r27-cama', de([T, []]));
+        await mudar('r27-pos', de([U, ['06:30', '07:05']], [[6], ['10:00']]));
+        await mudar('r27-cafe', Object.fromEntries(T.map((d) => [d, [d === 6 ? '08:45' : '08:00', '12:30', '16:00']]))); // o jantar passa a ser o tempo com a Lavinia
+        await mudar('r27-fogueira', (h) => h, 'Jantar e tempo com a Lavinia');
+        await mudar('r27-ronda', de([U, ['09:25']], [[0, 6], []])); // a da noite saiu
+        await mudar('r27-duo', de([T, ['13:15']]));
+        await mudar('r27-abrir', de([[1, 2, 4, 5], ['09:30', '19:30']], [[3], ['09:30', '19:00']])); // quarta: futebol às 20:00
+        await nova('r27-gastos', 'Anotar os gastos do dia', { horarios: de([[0, 1, 2, 4, 5, 6], ['19:45']], [[3], ['19:15']]) }, 'Conferir o tambor', 'Quem mede o combustível toda noite nunca fica parado na estrada.', 'comercio');
+        await nova('r27-financas', 'Revisão das finanças', { horarios: de([[0], ['18:20']]) }, 'Contar o Combustível', 'Quem não conta o combustível fica parado na estrada.', 'comercio');
+        await nova('r27-revisao', 'Revisão da semana', { horarios: de([[5], ['20:30']]) }, 'Balanço da oficina', 'Quem anota o que consertou sabe quanto vale.', 'disciplina');
+        await nova('r27-amigos', 'Noite com os amigos', { vezes: 1, aleatoria: false }, 'Noite no posto de troca', 'Rádios cruzados, conversa fiada, risada.', 'laco');
+      }
+      // lembretes que ainda estavam no horário antigo de fábrica
+      const n = await db.meta.get('notifCfg');
+      if (n?.itens && !n.aj2112) {
+        const it = { ...n.itens };
+        if (it.checkin?.h === '13:05') it.checkin = { ...it.checkin, h: '12:30' };
+        if (it.encerrar?.h === '20:30') it.encerrar = { ...it.encerrar, h: '19:30' };
+        await db.meta.put({ ...n, itens: it, aj2112: true, atualizadoEm: agora() });
+      } }
   } catch (e) { console.error('ajustesUnicos', e); }
 }
 

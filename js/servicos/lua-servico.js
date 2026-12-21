@@ -129,7 +129,7 @@ export function itensRotina(dia, { regs, planos, cfg, hoje = hojeStr() }) {
   for (const a of R.filter((r) => r.tipo === 'aplicacao' && r.data === dia)) out.push({ k: `lua-a-${a.id}`, hora: '', titulo: `${CATS[a.cat]?.ic || '🐾'} ${a.nome} da Lua`, sub: a.quem ? a.quem + ' fez' : 'feito', feito: true, podeFeito: true, lua: { acao: 'desfazer', reg: a } });
   (cfg.refeicoes.horarios || []).forEach((h, i) => {
     const feito = R.find((r) => r.tipo === 'refeicao' && r.data === dia && r.slot === i);
-    out.push({ k: `lua-r-${dia}-${i}`, hora: h, titulo: `🥣 Refeição da Lua`, sub: (cfg.refeicoes.racao || 'alimentação') + (feito?.quem ? ' · ' + feito.quem + ' deu' : ''), feito: !!feito, podeFeito: true, lua: { acao: 'refeicao', slot: i, hora: h, reg: feito } });
+    out.push({ k: `lua-r-${dia}-${i}`, hora: h, titulo: `🥣 Refeição da Lua`, sub: (cfg.refeicoes.racao || 'alimentação') + (feito?.quem ? ' · ' + feito.quem + ' deu' : ''), feito: !!feito, podeFeito: true, lua: { acao: 'refeicao', slot: i, hora: h, reg: feito, avisos: cfg.refeicoes.avisos } });
   });
   return out;
 }
