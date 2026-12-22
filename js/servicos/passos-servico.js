@@ -3,8 +3,11 @@ const min = (h) => +h.slice(0, 2) * 60 + +h.slice(3, 5);
 export const hhmm = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 export const durTxt = (m) => (m < 60 ? m + ' min' : Math.floor(m / 60) + 'h' + (m % 60 ? String(m % 60).padStart(2, '0') : ''));
 
-// ---------- lembretes por atividade: avisos = { 'HH:MM' ou '' (sem horário): { t: texto, q: perguntar antes de concluir } } ----------
-export const avisoDe = (avisos, hora) => { const a = avisos?.[hora || '']; return a?.t ? a : null; };
+// ---------- checklist por atividade: avisos = { 'HH:MM' ou '' (sem horário): { i: [itens] } }. Só conclui com tudo marcado ----------
+// o texto de lembrete da v2.40.0 ({ t }) vira o primeiro item
+export const itensDe = (a) => a?.i ?? (a?.t ? [a.t] : []);
+export const chaveItens = ({ tabela, id, hora }) => `${tabela}:${id || ''}|${hora || ''}`;
+export const avisoDe = (avisos, hora) => { const i = itensDe(avisos?.[hora || '']); return i.length ? { i } : null; };
 // mudou só um horário: o lembrete acompanha o horário novo
 export function rechavear(avisos, antes, depois) {
   if (!avisos) return avisos;

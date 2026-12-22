@@ -167,13 +167,13 @@ export async function planejar(cfg) {
       const st = calc.status(o, d); if (eHoje ? st !== 'p' : st !== 'x') continue;
       const ate = o.a.modoHora === 'ate', m = I.rotina.min ?? 10;
       const av = avisoDe(o.a.avisos, o.horaOrig ?? o.hora);
-      addEm('rotina', d, hm(o.hora) + (ate ? -m : m), nomeDe(o.a, o.horaOrig ?? o.hora).replace(/\s*[\u{1F300}-\u{1FAFF}\u2600-\u27BF]+/gu, '').trim() || o.a.nome, (ate ? `Prazo às ${o.hora} e ainda não foi marcada.` : m ? `Era às ${o.hora} e ainda não foi marcada.` : `Hora marcada: ${o.hora}.`) + (av ? ' 🔔 ' + av.t : ''), 'rotina', '|' + o.a.id + '|' + o.hora);
+      addEm('rotina', d, hm(o.hora) + (ate ? -m : m), nomeDe(o.a, o.horaOrig ?? o.hora).replace(/\s*[\u{1F300}-\u{1FAFF}\u2600-\u27BF]+/gu, '').trim() || o.a.nome, (ate ? `Prazo às ${o.hora} e ainda não foi marcada.` : m ? `Era às ${o.hora} e ainda não foi marcada.` : `Hora marcada: ${o.hora}.`) + (av ? ' ☐ ' + av.i.join(', ') : ''), 'rotina', '|' + o.a.id + '|' + o.hora);
     }
     // Remédios e refeições da Lua (v2.40.0)
     if (I.luaDia?.on) for (const x of itensRotina(d, { regs: luaRegs, planos: luaPlanos, cfg: cfgLua, hoje })) {
       if (!x.hora || x.feito || !['dose', 'refeicao'].includes(x.lua?.acao)) continue;
       const av = avisoLua(x), m = I.luaDia.min ?? 10;
-      addEm('luaDia', d, hm(x.hora) + m, x.titulo, (m ? `Era às ${x.hora} e ainda não foi marcado.` : `Hora marcada: ${x.hora}.`) + (av ? ' 🔔 ' + av.t : ''), 'rotina', '|' + x.k);
+      addEm('luaDia', d, hm(x.hora) + m, x.titulo, (m ? `Era às ${x.hora} e ainda não foi marcado.` : `Hora marcada: ${x.hora}.`) + (av ? ' ☐ ' + av.i.join(', ') : ''), 'rotina', '|' + x.k);
     }
     // Hora de dormir
     if (I.dormir?.on) addEm('dormir', d, fimA - (I.dormir.min ?? 30), 'Hora de dormir', `Dormir às ${cfgA.dorme || '22:00'}. Hora de desacelerar e largar as telas.`, 'saude');

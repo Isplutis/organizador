@@ -51,8 +51,8 @@ export const Confirmacao = {
 // Checagem antes de concluir (v2.24.0): todas as perguntas marcadas liberam "Sim, concluir"; não há "pular".
 // Uso: if (!(await checar({ titulo, perguntas }))) return;  — "Ainda não" (ou tocar fora) devolve false e o item fica aberto.
 // alternativa: texto de um botão que conclui sem as perguntas (ex.: "A Lavinia deu"); devolve 'alt'
-export function checar({ titulo = 'Antes de concluir', perguntas = [], alternativa = '' } = {}) {
-  return new Promise((res) => { ui.check = { titulo, perguntas, alternativa, marc: perguntas.map(() => false), res: (v) => { ui.check = null; if (!v) avisar('Fica aberta. Volte quando terminar.'); res(v); } }; });
+export function checar({ titulo = 'Antes de concluir', perguntas = [], alternativa = '', marc = null, aoMarcar = null } = {}) {
+  return new Promise((res) => { ui.check = { titulo, perguntas, alternativa, marc: marc || perguntas.map(() => false), aoMarcar, res: (v) => { ui.check = null; if (!v) avisar('Fica aberta. Volte quando terminar.'); res(v); } }; });
 }
 export const Checagem = {
   setup() { return { ui }; },
@@ -61,7 +61,7 @@ export const Checagem = {
     <div class="modal conf chk" role="alertdialog" aria-modal="true" :aria-label="ui.check.titulo">
       <h2>{{ ui.check.titulo }}</h2>
       <p class="conf-txt">Só conclui com tudo marcado.</p>
-      <button v-for="(q, i) in ui.check.perguntas" :key="i" class="chk-q" :class="{ on: ui.check.marc[i] }" role="checkbox" :aria-checked="ui.check.marc[i]" @click="ui.check.marc[i] = !ui.check.marc[i]"><i>{{ ui.check.marc[i] ? '✓' : '' }}</i>{{ q }}</button>
+      <button v-for="(q, i) in ui.check.perguntas" :key="i" class="chk-q" :class="{ on: ui.check.marc[i] }" role="checkbox" :aria-checked="ui.check.marc[i]" @click="ui.check.marc[i] = !ui.check.marc[i]; ui.check.aoMarcar?.(i, ui.check.marc[i])"><i>{{ ui.check.marc[i] ? '✓' : '' }}</i>{{ q }}</button>
       <div class="chk-acoes"><button class="btn primario" :disabled="!ui.check.marc.every(Boolean)" @click="ui.check.res(true)">Sim, concluir</button>
         <button v-if="ui.check.alternativa" class="btn" @click="ui.check.res('alt')">{{ ui.check.alternativa }}</button>
         <button class="btn" @click="ui.check.res(false)">Ainda não, vou fazer agora</button></div>

@@ -293,15 +293,23 @@ export async function salvarAtividade(dados) {
     });
   }
 }
-// Lembrete de um item, por horário (v2.40.0). alvo: { tabela: 'atividades' | 'casaTarefas' | 'luaPlanos' | 'luaCfg', id?, hora }
-export async function salvarAviso(alvo, { t = '', q = false }) {
-  const v = { t: String(t).trim().slice(0, 120), q: !!q && !!String(t).trim() }, k = alvo.hora || '';
+// Checklist de um item, por horário (v2.41.0). alvo: { tabela: 'atividades' | 'casaTarefas' | 'luaPlanos' | 'luaCfg', id?, hora }
+export async function salvarAviso(alvo, itens) {
+  const v = { i: [...new Set(itens.map((t) => String(t).trim().slice(0, 120)).filter(Boolean))] }, k = alvo.hora || '';
   if (alvo.tabela === 'luaCfg') {
     const c = await db.meta.get('luaCfg') || { chave: 'luaCfg' }, { CFG_PADRAO } = await import('./lua-servico.js'), rf = { ...CFG_PADRAO.refeicoes, ...(c.refeicoes || {}) };
     return db.meta.put({ ...c, refeicoes: { ...rf, avisos: { ...(rf.avisos || {}), [k]: v } }, atualizadoEm: agora() });
   }
   const x = await db.table(alvo.tabela).get(alvo.id); if (!x) return;
   await db.table(alvo.tabela).update(alvo.id, { avisos: { ...(x.avisos || {}), [k]: v }, atualizadoEm: agora() });
+}
+// itens marcados no dia (meta 'itens-AAAA-MM-DD', sincronizada): no dia seguinte começam desmarcados
+export async function marcarItemLista(data, chave, texto, on) {
+  await db.transaction('rw', db.meta, async () => {
+    const k = 'itens-' + data, x = await db.meta.get(k) || { chave: k, m: {} }, l = new Set(x.m[chave] || []);
+    if (on) l.add(texto); else l.delete(texto);
+    await db.meta.put({ ...x, m: { ...x.m, [chave]: [...l] }, atualizadoEm: agora() });
+  });
 }
 // Ordem manual (Ajustes da Rotina): grava a posição sem criar nova versão
 export async function ordenarAtividades(ids) {

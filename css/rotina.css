@@ -102,3 +102,4 @@
 .tb-ed { border: 0; background: none; color: inherit; font: inherit; text-align: left; padding: 6px 0; min-height: 44px; cursor: pointer; }
 .tb-lem { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 48px; font-size: 14px; } .tb-lem.foi > span { color: #B3AA9C; }
 .modal .rs-linha.cresce { flex: none; min-height: 0; }
+.pdia-it { display: flex; align-items: center; gap: 8px; } .pdia-it > .pdia-op, .pdia-it > input { flex: 1; min-width: 0; } .pdia-it > .btn { flex: none; }

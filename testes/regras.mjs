@@ -30,4 +30,5 @@ console.log('regras ok');
   assert.equal(proximoPasso(L, 1000).hora, '19:30'); assert.equal(nomeDe({ id: 'r27-cafe' }, '16:00'), 'Café da tarde');
   assert.deepEqual(rechavear({ '19:00': { t: 'x' } }, ['08:00', '19:00'], ['08:00', '20:00']), { '20:00': { t: 'x' } });
   assert.deepEqual(rechavear({ '19:00': { t: 'x' } }, ['19:00'], ['19:00', '20:00']), { '19:00': { t: 'x' } }); assert.equal(avisoDe({ '': { t: '' } }, ''), null);
+  assert.deepEqual(avisoDe({ '': { t: 'x', q: true } }, ''), { i: ['x'] }); assert.equal(avisoDe({ '': { i: [] } }, ''), null);
   console.log('passos ok'); }

@@ -35,13 +35,13 @@ export function perguntasDe(atividadeId, hora, data) {
     default: return null;
   }
 }
-// Lembrete de um remédio ou refeição da Lua. Sem nada escrito, a refeição da noite já vem com o do ômega 3 (dá para trocar ou apagar)
+// Checklist de um remédio ou refeição da Lua. Sem nada salvo, a refeição da noite já vem com o ômega 3 (dá para trocar ou remover)
 export function avisoLua(item) {
   const L = item?.lua; if (!L || !['dose', 'refeicao'].includes(L.acao)) return null;
   const av = L.acao === 'dose' ? L.plano.avisos : L.avisos, k = L.hora || '';
-  return av?.[k] ? avisoDe(av, k) : L.acao === 'refeicao' && k >= '17:00' ? { t: 'Colocou o ômega 3?', q: true } : null;
+  return av?.[k] ? avisoDe(av, k) : L.acao === 'refeicao' && k >= '17:00' ? { i: ['Colocar o ômega 3'] } : null;
 }
-export const perguntasLua = (item) => { const a = avisoLua(item); return a?.q ? { titulo: item.lua.acao === 'dose' ? item.lua.plano.nome : 'Refeição da Lua', perguntas: [a.t] } : null; };
+export const alvoLua = (item) => { const L = item?.lua; return L?.acao === 'dose' ? { tabela: 'luaPlanos', id: L.plano.id, hora: L.hora } : L?.acao === 'refeicao' ? { tabela: 'luaCfg', hora: L.hora } : null; };
 
 // ---------- Gravação (tabela lvReg: tipo 'tarefa' | 'juntos' | 'conversa') ----------
 const hhmm = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
