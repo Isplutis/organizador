@@ -179,7 +179,7 @@ input:not([type=checkbox], [type=radio], [type=range], [type=color]), select, te
 
 .com-lua { padding: 16px 12px; text-align: center; background: rgba(27, 23, 20, .9); border: 2px dashed #62391f; border-radius: 4px; } .com-lua::before { content: ''; display: block; height: 90px; margin-bottom: 8px; background: url(../img/lua/deitada.webp) center / contain no-repeat; }
 .ap-cab { padding: 12px 14px; background: rgba(27, 23, 20, .92); border: 2px solid #4a2a16; border-radius: 4px; }
-.fz-hero, .sn-hero, .lfz { background-color: rgba(27, 23, 20, .95) !important; }
+.fz-hero, .lfz { background-color: rgba(27, 23, 20, .95) !important; }
 .lfz-foto:not([style*=url]) { background: #231e1a url(../img/lua/sentada.webp) center 20% / auto 88% no-repeat !important; }
 .tl-over { background: linear-gradient(180deg, rgba(18, 16, 14, .35) 0, rgba(18, 16, 14, .85) 330px, #12100e 520px), var(--tl-img) center top / cover no-repeat, #12100e !important; image-rendering: pixelated; }
 @media (min-width: 900px) { .tl-over { left: var(--menu-pc) !important; } }

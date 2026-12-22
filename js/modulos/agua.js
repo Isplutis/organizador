@@ -172,7 +172,7 @@ export default {
         <div class="ag-linha"><span v-for="x in diaDet.regs" :key="x.id" class="ag-reg" :class="{ auto: x.origem }"><i></i><small>{{ x.hora }}</small><b>{{ x.ml }} ml</b></span></div>
       </template>
       <p v-else class="suave">Nenhum registro neste dia.</p>
-      <p class="dica ajuda">Somente visualização: registros só podem ser alterados no próprio dia.</p>
+      <p class="dica ajuda">Para mudar um dia que já passou, escolha a data no alto da Saúde.</p>
     </Modal>
     <Modal v-if="ed.aberto" :titulo="ed.id ? 'Editar recipiente' : 'Novo recipiente'" @fechar="ed.aberto=false">
       <div class="grade-2">

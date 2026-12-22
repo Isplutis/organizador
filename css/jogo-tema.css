@@ -276,6 +276,26 @@ main > .nj { margin-top: 16px; margin-bottom: 8px; }
 
 /* ===== Fase 7 · Saúde e Treino ===== */
 .sd-abas { overflow-x: auto; } .sd-abas button { min-width: 64px; }
+/* ===== Saúde com os números do relógio (v2.48.0) ===== */
+.sd-abas { display: flex !important; } .sd-abas button { flex: 1 0 auto; padding: 0 12px; }
+.rl-barra { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .rl-barra > .btn { flex: none; }
+.rl-dia { display: flex; gap: 4px; flex: 1 1 280px; max-width: 430px; } .rl-dia label { position: relative; flex: 1; display: grid; place-items: center; min-height: 44px; border: 2px solid #62391f; border-radius: 4px; background: rgba(27, 23, 20, .92); font-weight: 600; } .rl-dia input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; } .rl-dia label:focus-within { outline: 2px solid #ffd98a; } .rl-dia .btn-icone:disabled { opacity: .4; }
+.rl-per { display: flex; margin-left: auto; border: 2px solid #62391f; border-radius: 4px; background: rgba(27, 23, 20, .92); } .rl-per button { min-height: 42px; padding: 0 10px; border: 0; background: none; color: #B3AA9C; font: 600 13.5px var(--f-texto); cursor: pointer; } .rl-per button[aria-pressed=true] { background: rgba(242, 162, 74, .2); color: #FFD9A8; }
+.rl-g { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); } @media (min-width: 900px) { .rl-g { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rl-largo { grid-column: 1 / -1; } }
+.saude .f3-card { background: rgba(25, 22, 19, .94); min-width: 0; gap: 12px; } .saude .f3-card h3 { margin: 0; font: 600 16px/1.3 var(--f-texto); } .saude .f3-card > .btn { justify-content: center; }
+.rl-cab { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; }
+.rl-n { font-family: 'IBM Plex Mono', monospace !important; font-weight: 600; font-size: 20px; letter-spacing: -.02em; } .rl-gr { font-size: 40px; line-height: 1.1; }
+.rl-cards { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); } @media (min-width: 700px) { .rl-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } } .rl-cards .sd-num .rl-n { font-size: 25px; color: #ECE6DC; }
+.rl-graf svg { display: block; width: 100%; overflow: visible; } .rl-graf text { fill: #B3AA9C; font: 500 12px var(--f-texto); } .rl-graf text.sel { fill: #ffd98a; font-weight: 700; } .rl-graf text.val { fill: #ECE6DC; font-weight: 700; paint-order: stroke; stroke: #1b1714; stroke-width: 4px; } .rl-graf rect[data-dia] { cursor: pointer; }
+.rl-leg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: #B3AA9C; } .rl-leg i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; }
+.rl-anel { display: grid; grid-template-columns: minmax(110px, 180px) minmax(0, 1fr); gap: 18px; align-items: center; } .rl-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 12px; } .rl-nums.um { grid-template-columns: 1fr; } .rl-nums > div { display: grid; }
+.rl-regua { position: relative; display: flex; gap: 4px; margin: 8px 0 12px; } .rl-regua i { flex: 1; height: 14px; } .rl-regua b { position: absolute; top: -6px; width: 6px; height: 26px; margin-left: -3px; background: #ECE6DC; border: 1px solid #1d1922; }
+.rl-comp { display: flex; height: 32px; gap: 2px; } .rl-pc { display: grid; grid-template-columns: 74px minmax(0, 1fr) 52px; gap: 10px; align-items: center; } .rl-pc span { height: 18px; background: #302a25; } .rl-pc i { display: block; height: 100%; } .rl-pc b { font-size: 15px; text-align: right; }
+.rl-solta { display: grid; gap: 12px; justify-items: start; padding: 18px 14px; border: 2px dashed #62391f; } .rl-solta.on { background: rgba(242, 162, 74, .1); } .rl-fila { display: flex; flex-wrap: wrap; gap: 8px; }
+.rl-calor { display: grid; gap: 2px; } .rl-calor > div { display: grid; grid-template-columns: 44px repeat(24, minmax(0, 1fr)); gap: 2px; align-items: center; font-size: 12px; color: #B3AA9C; } .rl-calor i { height: 22px; background: #241f1b; } .rl-calor button { min-height: 22px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; } .rl-calor button.sel { color: #ffd98a; font-weight: 700; }
+.rl-quad { display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 3px; } .rl-quad i { aspect-ratio: 1; background: #2b2521; }
+.rl-form { display: grid; gap: 14px; } .rl-form fieldset { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: 10px 12px; align-items: end; margin: 0; padding: 10px 0 0; border: 0; border-top: 1px solid var(--borda); } .rl-form legend { padding-right: 8px; font-weight: 600; } .rl-form em { min-height: 17px; font: 500 12.5px/1.35 var(--f-texto); } .rl-form [aria-invalid=true] { border-color: #E8695C; } .rl-form .acoes { position: sticky; bottom: -20px; padding: 10px 0; background: var(--opaco); }
+.rl-erro { color: #ff9b8e !important; }
 .sd-num { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 4px; background: rgba(25, 22, 19, 0.9); border: 1px solid rgba(178, 125, 68, .3); color: inherit; text-align: left; cursor: pointer; }
 .sd-num b { font: 700 17px 'Fraunces', Georgia, serif; color: #F2A24A; } .sd-num small { font-size: 11.5px; color: #B3AA9C; }
 .sd-mis { display: flex; flex-direction: column; gap: 5px; width: 100%; padding: 10px 0; border: 0; border-bottom: 1px solid rgba(178, 125, 68, .3); background: none; color: inherit; text-align: left; cursor: pointer; font: inherit; }
@@ -436,8 +456,8 @@ html body main[class][class] .hobbies .rotulo { color: #F2A24A !important; }
 .hob-ico-b i { font: 600 10px inherit; font-style: normal; color: #FFD9A8; font-family: inherit; }
 .hobbies .hob-topo { align-items: flex-start; }
 
-/* ===== 07/12 · Água (azul do Vigor) e Sono (brasa da fogueira) no visual do jogo ===== */
-html body main[class][class] :is(.agua-s, .sono) :is(.cartao, .caixa, .ag-topo, .ag-ritmo, .sn-kpi, .sn-sem) { background: rgba(25, 22, 19, 0.9) !important; border: 1px solid rgba(178, 125, 68, .3) !important; border-radius: 4px !important; }
+/* ===== 07/12 · Água (azul do Vigor) no visual do jogo ===== */
+html body main[class][class] .agua-s :is(.cartao, .caixa, .ag-topo, .ag-ritmo) { background: rgba(25, 22, 19, 0.9) !important; border: 1px solid rgba(178, 125, 68, .3) !important; border-radius: 4px !important; }
 html body main[class][class] .agua-s .ag-topo { border-color: rgba(111, 183, 224, .35) !important; background: linear-gradient(135deg, rgba(111, 183, 224, .12), rgba(25, 22, 19, 0.9)) !important; }
 html body main[class][class] .agua-s .recip { background: rgba(25, 22, 19, 0.9) !important; border-color: rgba(111, 183, 224, .35) !important; }
 html body main[class][class] .agua-s .recip.tracejado { border-color: rgba(236, 230, 220, .25) !important; background: transparent !important; }
@@ -447,18 +467,6 @@ html body main[class][class] .agua-s .ag-prox { background: rgba(111, 183, 224, 
 html body main[class][class] .agua-s .ag-col i { background: rgba(236, 230, 220, .12) !important; } html body main[class][class] .agua-s .ag-col.ok i { background: linear-gradient(180deg, #9CD3E4, #4F9BC4) !important; }
 html body main[class][class] .agua-s :is(a, .btn-link) { color: #9CD3E4 !important; }
 html body main[class][class] .agua-s .ag-pilulas > * { background: rgba(111, 183, 224, .12) !important; border-color: rgba(111, 183, 224, .3) !important; }
-html body main[class][class] .sono .sn-hero { background: linear-gradient(135deg, rgba(242, 162, 74, .14), rgba(25, 22, 19, 0.9)) !important; border: 1px solid rgba(242, 162, 74, .4) !important; }
-html body main[class][class] .sono .sn-btn { background: #F2A24A !important; color: #14100A !important; font-weight: 700; }
-html body main[class][class] .sono :is(.estrelas, .sn-est) { color: #F2A24A !important; }
-html body main[class][class] .sono :is(a, .btn-link) { color: #FFD9A8 !important; }
-html body main[class][class] .sono .sn-seg button.on, html body main[class][class] .sono .sn-seg button.ativo { background: #F2A24A !important; color: #14100A !important; }
-html body main[class][class] .sono :is(.sn-area, .sn-hc, .sn-leg) i.q1 { background: #5A3A32 !important; } html body main[class][class] .sono :is(.sn-area, .sn-hc, .sn-leg) i.q2 { background: #8A5A3A !important; }
-html body main[class][class] .sono :is(.sn-area, .sn-hc, .sn-leg) i.q3 { background: #C07A3A !important; } html body main[class][class] .sono :is(.sn-area, .sn-hc, .sn-leg) i.q4 { background: #F2A24A !important; } html body main[class][class] .sono :is(.sn-area, .sn-hc, .sn-leg) i.q5 { background: #FFD08A !important; }
-html body main[class][class] .sono .sn-area i.vazio { background: repeating-linear-gradient(45deg, transparent 0 4px, rgba(236, 230, 220, .08) 4px 6px) !important; }
-html body main[class][class] .sono :is(.sn-est, .sn-est-p) { color: #F2A24A !important; }
-html body main[class][class] .sono .sn-centro b { color: #ECE6DC !important; } html body main[class][class] .sono .sn-centro small { color: #FFD9A8 !important; }
-html body main[class][class] .sono .sn-hora { color: #ECE6DC !important; }
-html body main[class][class] .sono .sn-insc { background: rgba(242, 162, 74, .08) !important; border-color: rgba(242, 162, 74, .3) !important; }
 html body main[class][class] .agua-s .ag-rec-ed { background: rgba(111, 183, 224, .16) !important; color: #9CD3E4 !important; }
 html body main[class][class] .agua-s .ag-reg { background: rgba(111, 183, 224, .1) !important; border-color: rgba(111, 183, 224, .32) !important; }
 html body main[class][class] .agua-s .ag-reg i { background: #6FB7E0 !important; } html body main[class][class] .agua-s .ag-reg small { color: #9CD3E4 !important; }

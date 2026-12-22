@@ -1,10 +1,9 @@
-// Saúde (Fase 7): Hoje (resumo + missões de saúde + próximas consultas), Corpo (peso, IMC, medidas, fotos) e
+// Saúde (Fase 7): Hoje (missões de saúde e próximas consultas; o resumo fica em saude-relogio.js), Corpo (peso, IMC, medidas, fotos) e
 // Médico (ficha SOS e privada, consultas, sintomas, exames). Fotos, sintomas, exames e a ficha privada são cifrados.
-import { ref, reactive, computed, inject, onMounted } from '../../lib/vue.esm-browser.prod.js';
+import { ref, reactive, computed, onMounted } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo, lerNumero } from '../db.js';
 import { Modal, avisar, confirmar } from '../ui.js';
 import * as S from '../servicos/saude-servico.js';
-import * as SN from '../servicos/sono-servico.js';
 import * as C from '../servicos/cripto-servico.js';
 import { hojeStr } from '../servicos/rotina-servico.js';
 import { reduzir } from '../servicos/imagens-servico.js';
@@ -21,25 +20,10 @@ export const SaudeHoje = {
   components: { Modal },
   emits: ['aba'],
   setup(_, { emit }) {
-    const hoje = hojeStr(), r = inject('rot');
+    const hoje = hojeStr();
     onMounted(() => S.garantirMissoes());
     const missoes = vivo(async () => (await db.sMissoes.toArray()).filter((m) => !m.excluido), []);
     const consultas = vivo(async () => (await db.sConsultas.toArray()).filter((c) => !c.excluido && !c.feita && c.data >= hoje).sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora)), []);
-    const pesos = vivo(async () => (await db.sPeso.toArray()).filter((p) => !p.excluido).sort((a, b) => b.data.localeCompare(a.data)), []);
-    const cfg = vivo(() => S.lerCfg(), { altura: null });
-    const noites = vivo(async () => (await db.sSono.toArray()).filter((n) => !n.excluido && n.levantou).sort((a, b) => b.levantou.localeCompare(a.levantou)), []);
-    const agua = computed(() => { const c = r?.calc?.value; if (!c) return null; try { return { l: c.litros(hoje), meta: c.cfgEm(hoje)?.meta || 0 }; } catch { return null; } });
-    const sono = computed(() => { const n = noites.value[0]; return n ? { dur: SN.fmtDur(SN.minutosEntre(n.deitou, n.levantou)), q: n.qualidade } : null; });
-    const peso = computed(() => { const p = pesos.value[0]; return p ? { kg: p.kg, imc: S.imc(p.kg, cfg.value?.altura) } : null; });
-    // contadores do dia (v2.6.0)
-    const contDb = vivo(async () => (await db.sDia.where('data').equals(hoje).toArray()).filter((x) => !x.excluido), []);
-    const conts = computed(() => Object.entries(S.CONTADORES).map(([k, c]) => ({ k, ...c, v: contDb.value.find((x) => x.tipo === k)?.n || 0 })));
-    const cfgS = vivo(() => S.lerCfg(), {}), dose = reactive({ aberto: false, g: '' });
-    async function salvarDose() { const g = lerNumero(String(dose.g)); if (!(g > 0)) return avisar('Informe a dose em gramas'); await S.salvarCfg({ creatinaG: g }); dose.aberto = false; avisar('Dose salva'); }
-    async function alternar(c) { await S.somarDia(c.k, c.v ? -1 : 1); if (!c.v) avisar('✓ ' + c.n + (c.dose && cfgS.value.creatinaG ? ' · ' + num(cfgS.value.creatinaG) + ' g' : '') + ' hoje'); }
-    async function somar(c, d) { const n = await S.somarDia(c.k, d); if (d > 0) avisar(n >= c.meta ? (n === c.meta ? '✓ ' + c.n + ': meta do dia batida' : c.ico + ' ' + n + ' hoje') : c.ico + ' ' + n + ' de ' + c.meta); }
-    const fruta = reactive({ aberto: false, n: '' });
-    async function salvarFruta() { const n = parseInt(fruta.n, 10); if (!(n >= 1 && n <= 20)) return avisar('De 1 a 20 porções'); await S.salvarMetaFruta(n); fruta.aberto = false; avisar('Meta de frutas: ' + n); }
     const aberta = ref(null), ed = ref(null);
     const pct = (m) => (m.etapas.length ? Math.round(m.etapas.filter((e) => e.feito).length / m.etapas.length * 100) : 0);
     const prox = (m) => m.etapas.find((e) => !e.feito);
@@ -48,29 +32,11 @@ export const SaudeHoje = {
     function editar(m) { ed.value = JSON.parse(JSON.stringify(m)); }
     async function salvar() { if (!ed.value.nome.trim()) return avisar('Dê um nome à missão'); await S.salvarMissao(ed.value); ed.value = null; aberta.value = null; avisar('Missão salva'); }
     async function excluir() { if (await confirmar({ titulo: 'Excluir missão?', texto: ed.value.nome, ok: 'Excluir', perigo: true })) { await db.sMissoes.update(ed.value.id, { excluido: true, atualizadoEm: new Date().toISOString() }); ed.value = null; aberta.value = null; } }
-    return { fruta, salvarFruta, hoje, conts, somar, alternar, cfgS, dose, salvarDose, missoes, consultas, agua, sono, peso, aberta, ed, pct, prox, tocarEtapa, nova, editar, salvar, excluir, ddmm, fd, num, diasAte, irAba: (k) => emit('aba', k) };
+    return { hoje, missoes, consultas, aberta, ed, pct, prox, tocarEtapa, nova, editar, salvar, excluir, ddmm, fd, diasAte, irAba: (k) => emit('aba', k) };
   },
   template: `
   <div class="f3">
     <template v-if="!aberta">
-      <div class="ra-nums">
-        <button class="sd-num" @click="irAba('agua')"><b>{{ agua ? num(agua.l) + ' / ' + num(agua.meta) + ' L' : '–' }}</b><small>água hoje</small></button>
-        <button class="sd-num" @click="irAba('sono')"><b>{{ sono ? sono.dur : '–' }}</b><small>{{ sono && sono.q ? 'última noite · nota ' + sono.q : 'última noite' }}</small></button>
-        <button class="sd-num" @click="irAba('corpo')"><b>{{ peso ? num(peso.kg) + ' kg' : '–' }}</b><small>{{ peso && peso.imc ? 'IMC ' + num(peso.imc) : 'peso' }}</small></button></div>
-      <section class="f3-card"><div class="f3-cab"><span class="tj-et">HOJE</span></div>
-        <div v-for="c in conts" :key="c.k" class="sd-cont">
-          <span class="sd-cont-n"><b>{{ c.ico }} {{ c.n }}</b><small v-if="c.meta > 1">{{ c.v }} de {{ c.meta }} {{ c.un }}{{ c.v >= c.meta ? ' ✓' : '' }}<button v-if="c.k === 'fruta'" class="fc-link" @click="fruta.n = c.meta; fruta.aberto = true"> · alterar meta</button></small><small v-else-if="c.k === 'fruta'"><button class="fc-link" @click="fruta.n = c.meta; fruta.aberto = true">1× ao dia · alterar meta</button></small><small v-else-if="c.dose"><button class="fc-link" @click="dose.g = cfgS.creatinaG || ''; dose.aberto = true">{{ cfgS.creatinaG ? num(cfgS.creatinaG) + ' g por dia · alterar' : 'definir a dose (g)' }}</button></small><small v-else>1× ao dia</small></span>
-          <template v-if="c.meta > 1"><button class="btn-icone" :aria-label="'Desfazer ' + c.n" :disabled="!c.v" @click="somar(c, -1)">↶</button>
-          <button class="btn primario" :aria-label="'Somar ' + c.n" @click="somar(c, 1)">+1</button></template>
-          <button v-else class="btn" :class="{ primario: !c.v }" :aria-pressed="!!c.v" :aria-label="(c.v ? 'Desmarcar ' : 'Marcar ') + c.n" @click="alternar(c)">{{ c.v ? '✓ feito' : 'Tomei' }}</button></div></section>
-    <Modal v-if="fruta.aberto" titulo="Meta de frutas" @fechar="fruta.aberto = false">
-      <label class="campo">Porções por dia <input v-model="fruta.n" inputmode="numeric" @keyup.enter="salvarFruta"></label>
-      <div class="acoes"><span class="espaco"></span><button class="btn" @click="fruta.aberto = false">Cancelar</button><button class="btn primario" @click="salvarFruta">Salvar</button></div>
-    </Modal>
-    <Modal v-if="dose.aberto" titulo="Dose de creatina" @fechar="dose.aberto = false">
-      <label class="campo">Gramas por dia <input v-model="dose.g" inputmode="decimal" placeholder="ex.: 5" autofocus></label>
-      <div class="acoes"><span class="espaco"></span><button class="btn" @click="dose.aberto = false">Cancelar</button><button class="btn primario" @click="salvarDose">Salvar</button></div>
-    </Modal>
       <section class="f3-card"><div class="f3-cab"><span class="tj-et">MISSÕES DE SAÚDE</span><button class="fc-link" @click="nova">+ missão</button></div>
         <button v-for="m in missoes" :key="m.id" class="sd-mis" @click="aberta = m">
           <span class="f3-cab"><b>{{ m.ico }} {{ m.nome }}</b><small>{{ m.concluidaEm ? 'concluída ✓' : 'etapa ' + (m.etapas.filter((e) => e.feito).length + 1) + ' de ' + m.etapas.length }}</small></span>

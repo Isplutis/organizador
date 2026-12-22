@@ -51,3 +51,24 @@ console.log('regras ok');
   const vence = new Function(fn(ler('sync.js'), 'const venceDrive', 'let aplicando') + ';return venceDrive')();
   assert.deepEqual([vence({ atualizadoEm: '2' }, { atualizadoEm: '1' }), vence({ atualizadoEm: '1' }, { atualizadoEm: '2' }), vence({ atualizadoEm: '1', a: 1 }, { atualizadoEm: '1', a: 2 }), vence({ atualizadoEm: '1', a: 1 }, { atualizadoEm: '1', a: 1 }), vence({}, undefined)], [true, false, true, false, true]);
   console.log('revisão 2.47 ok'); }
+
+// v2.48.0: números do relógio e leitura do print do estresse
+{ const url = (t) => 'data:text/javascript,' + encodeURIComponent(t), ler = (p) => fs.readFileSync(new URL('../js/servicos/' + p, import.meta.url), 'utf8');
+  const banco = new Map(); globalThis.__sDia = { get: async (k) => banco.get(k), put: async (r) => banco.set(r.id, r) };
+  const G = await import(url(ler('relogio-servico.js').replace(/^import .*db\.js';$/m, "const db = { sDia: globalThis.__sDia }, agora = () => 'x';").replace(/^import .*sono-servico\.js';$/m, 'const minutosEntre = (a, b) => Math.round((new Date(b) - new Date(a)) / 60000);')));
+  assert.deepEqual(['7h12', '7:12', '432', '7h', '45 min', ''].map(G.lerTempo), [432, 432, 432, 420, 45, null]); assert.ok(Number.isNaN(G.lerTempo('7h75')) && Number.isNaN(G.lerTempo('abc')));
+  assert.deepEqual(['7.152', '7152', '5,29', '5.29', ''].map(G.lerValor), [7152, 7152, 5.29, 5.29, null]); assert.ok(Number.isNaN(G.lerValor('-3')));
+  assert.deepEqual([59, 60, 74, 75, 85, 100].map((v) => G.faixa('score', v)[1]), ['Precisa de atenção', 'Razoável', 'Razoável', 'Boa', 'Excelente', 'Excelente']); assert.equal(G.faixa('ages', 400)[1], 'Alto'); assert.equal(G.faixa('antiox', 80)[1], 'Adequado');
+  assert.ok(G.conferir({ real: '6h', prof: '5h', rem: '2h' }).erros.real); assert.ok(G.conferir({ score: '101' }).erros.score); assert.deepEqual(G.conferir({ real: '6h47', prof: '1h25', rem: '1h13' }).erros, {});
+  await G.salvarDia('2026-12-22', { passos: 7000, score: 80 }); await G.salvarDia('2026-12-22', { score: null, real: 400 });
+  const D = G.porDia([...banco.values(), { data: '2026-12-22', tipo: 'fruta', n: 2 }], [{ deitou: '2026-12-20T23:00', levantou: '2026-12-21T06:30' }, { deitou: '2026-12-21T23:00', levantou: '2026-12-22T06:30' }]);
+  assert.deepEqual(D, { '2026-12-22': { passos: 7000, real: 400, fruta: 2 }, '2026-12-21': { real: 450, antigo: true } });
+  await G.salvarDia('2026-12-22', { passos: null, real: null }); assert.equal(banco.get('2026-12-22|relogio').excluido, true);
+  // print sintético com as medidas do Samsung Health: 10/20/60/10 % e a curva das 6h às 18h
+  const { lerEstresse } = await import(url(ler('estresse-leitor.js'))), W = 1080, H = 1300, data = new Uint8ClampedArray(W * H * 4), C = [[10, 157, 255], [71, 208, 18], [255, 238, 62], [255, 118, 24]];
+  const ret = (x, y, w, h, c) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) data.set([...c, 255], (j * W + i) * 4); };
+  ret(0, 0, W, H, [23, 24, 26]); assert.ok(lerEstresse({ width: W, height: H, data }).erro);
+  ret(74, 564, 933, 3, [72, 72, 74]); for (let x = 307; x < 773; x++) ret(x, x === 540 ? 280 : 400, 1, 10, C[2]);
+  [10, 20, 60, 10].forEach((v, i) => { ret(74, 729 + i * 134, 933, 62, [58, 58, 60]); ret(82, 737 + i * 134, Math.round(918 * v / 100), 46, C[i]); });
+  const r = lerEstresse({ width: W, height: H, data }); assert.deepEqual(r.pct, [10, 20, 60, 10]); assert.ok(Math.abs(r.pontos[0].h - 6) < .2 && Math.abs(r.pontos.at(-1).h - 18) < .2 && Math.abs(r.pico - 12) < .1, JSON.stringify([r.pontos[0], r.pontos.at(-1), r.pico]));
+  console.log('relógio 2.48 ok'); }

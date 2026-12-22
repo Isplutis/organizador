@@ -133,7 +133,7 @@ export default {
     const abrirRevisao = () => window.dispatchEvent(new CustomEvent('abrir-revisao'));
     const noite = computed(() => sel.value === r.hoje.value && new Date().getHours() >= 18);
     async function feitoComp(x) { if (x.lua) { if (!R.podeEditar(sel.value)) return avisar('Só hoje e ontem podem ser alterados'); let quem = null; if (!x.feito) { const ok = await podeDose(x, sel.value); if (!ok) return; if (ok === 'alt') quem = 'Lavinia'; } await LU.marcarRotina(x, sel.value, !x.feito, quem); return; } if (x.comp && x.podeFeito) await A.marcarFeito(x.comp, sel.value, !x.feito); }
-    const irAgua = () => { sessionStorage.setItem('saudeAba', 'agua'); location.hash = 'saude'; };
+    const irAgua = () => { sessionStorage.setItem('saudeAba', 'nutri'); location.hash = 'saude'; };
     const cfgDia = computed(() => c.value.cfgEm(sel.value));
     const litros = computed(() => c.value.litros(sel.value));
     const semanaisTodas = computed(() => c.value.semanaisAtivas(sel.value).map((a) => ({ a, ...c.value.semanaAtual(a, sel.value) })));

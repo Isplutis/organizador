@@ -10,12 +10,12 @@ body { color: var(--texto); }
 .topo h1, .modal h2 { font-weight: 800; letter-spacing: -.01em; }
 .marca { font-family: 'Fraunces', Georgia, serif; }
 /* cartões e blocos: arredondados e com sombra suave */
-.cartao, .caixa, .cartao-disc, .on-card, .on-grafico, .on-etapas, .on-rastreio, .hob-card, .sn-sem, .ag-ritmo, .cur-card, .sn-kpi, .x-pl, .pos-ses, .mini-cartao, .on-resumo button, .pz {
+.cartao, .caixa, .cartao-disc, .on-card, .on-grafico, .on-etapas, .on-rastreio, .hob-card, .ag-ritmo, .cur-card, .x-pl, .pos-ses, .mini-cartao, .on-resumo button, .pz {
   border-radius: 4px; border-color: var(--borda); box-shadow: 0 8px 24px rgba(0, 0, 0, .22);
 }
 .cartao, .caixa, .on-card, .hob-card, .ag-ritmo { padding: 16px; }
 .linha { border-radius: 4px; }
-.mini-cartao, .sn-kpi, .x-pl, .pos-ses, .on-resumo button { border-radius: 4px; box-shadow: none; }
+.mini-cartao, .x-pl, .pos-ses, .on-resumo button { border-radius: 4px; box-shadow: none; }
 .btn, .btn-st, .btn-engr, .btn-icone, .recip { border-radius: 4px; }
 .btn.primario { border-radius: 4px; }
 input, select, textarea { border-radius: 4px; }

@@ -68,7 +68,7 @@ const MODULOS = {
   metas:      { titulo: 'Metas', jogo: 'Juramentos', comp: Ficha, props: { aba: 'jur' } }, // v2.32.0: Metas mora na Ficha
   hobbies:    { titulo: 'Hobbies', jogo: 'Projetor da vila', comp: Estudos, props: { fixa: 'leit' } },
   estudos:    { titulo: 'Estudos', jogo: 'Registro do sobrevivente', comp: Estudos }, // módulo completo (busca, cronômetro e endereços antigos)
-  saude:      { titulo: 'Saúde', jogo: 'Enfermaria', comp: Saude }, // Água e Sono
+  saude:      { titulo: 'Saúde', jogo: 'Enfermaria', comp: Saude },
   treino:     { titulo: 'Treino', jogo: 'Campo de treino', comp: Treino },
   lua:        { titulo: 'Lua', jogo: 'Canil da Farejadora', comp: Lua }, // pet: passeios, saúde, rotina, vet
   lore:       { titulo: 'Lore', jogo: 'Logbook do batedor', comp: Lore }, // tudo o que foi desbloqueado, para reler

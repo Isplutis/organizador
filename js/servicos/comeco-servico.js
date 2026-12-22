@@ -16,7 +16,7 @@ export const GRUPOS = [
   { k: 'rotina', n: 'Rotina', d: 'Dias marcados, compromissos, Bom dia e Revisão da noite. As atividades e a ofensiva do Duolingo ficam.', t: ['aCompromissos', 'viagens'],
     n1: () => db.marcacoes.filter((m) => m.valor != null && m.data < CORTE).count(), antes: () => limpar(CORTE, ['rotina', 'casa']),
     depois: async () => { for (const m of await metasDe(/^(itens|radio)-/).toArray()) await db.meta.put({ chave: m.chave, m: {}, ids: [], apagado: true, atualizadoEm: agora() }); } },
-  { k: 'saude', n: 'Saúde', d: 'Água, sono, frutas, creatina, peso, medidas e fotos.', t: ['agua', 'sDia', 'sSono', 'sCochilos', 'sPeso', 'sMedidas', 'sFotos'] },
+  { k: 'saude', n: 'Saúde', d: 'Números do relógio, estresse, água, sono, frutas, creatina, peso, medidas e fotos.', t: ['agua', 'sDia', 'sSono', 'sCochilos', 'sPeso', 'sMedidas', 'sFotos'] },
   { k: 'medico', n: 'Saúde: parte médica', d: 'Ficha SOS e privada, consultas, exames e sintomas. As missões de saúde voltam ao começo.', t: ['sFicha', 'sConsultas', 'sSintomas', 'sExames'],
     depois: async () => { for (const m of await db.sMissoes.toArray()) if (velho(m)) await db.sMissoes.put({ ...m, etapas: (m.etapas || []).map((e) => ({ ...e, feito: false, feitoEm: null })), concluidaEm: null, atualizadoEm: agora() }); } },
   { k: 'treino', n: 'Treino', d: 'Treinos feitos. As fichas de treino ficam.', t: ['tTreinos'] },

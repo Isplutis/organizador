@@ -1,6 +1,6 @@
 // Service Worker. Código: rede primeiro (sempre a versão mais nova quando online), cache como reserva offline.
 // Imagens: cache primeiro (não mudam dentro de uma versão). Trocou uma imagem mantendo o nome? Mude o CACHE.
-const CACHE = 'depois-da-queda-2.47.1';
+const CACHE = 'depois-da-queda-2.48.0';
 // Sem estes o app não abre offline: se um falhar, a instalação falha.
 const ARQUIVOS = [
   './', './index.html', './manifest.json',
@@ -28,7 +28,7 @@ const ARQUIVOS = [
   './js/modulos/notificacoes.js', './js/modulos/online.js', './js/modulos/passos.js', './js/modulos/plano-campos.js', './js/modulos/prioridades.js',
   './js/modulos/refugio-lazer.js', './js/modulos/rotina-atividades.js', './js/modulos/rotina-cal.js', './js/modulos/rotina-form.js', './js/modulos/rotina-painel.js',
   './js/modulos/rotina-semana.js', './js/modulos/rotina-sem7.js', './js/servicos/passos-servico.js', './js/modulos/rotina-viagem.js', './js/modulos/rotina.js', './js/modulos/saude-fase7.js', './js/modulos/saude.js',
-  './js/modulos/sono.js', './js/modulos/splash.js', './js/modulos/trabalho-agenda.js', './js/modulos/trabalho.js', './js/modulos/treino.js', './js/modulos/unidades.js',
+  './js/modulos/saude-relogio.js', './js/modulos/graf-saude.js', './js/modulos/splash.js', './js/modulos/trabalho-agenda.js', './js/modulos/trabalho.js', './js/modulos/treino.js', './js/modulos/unidades.js',
   './js/modulos/viagens-globo.js', './js/modulos/viagens-roteiro.js', './js/modulos/viagens.js', './js/modulos/xadrez-tabuleiro.js', './js/modulos/xadrez.js',
   './js/servicos/backup-servico.js', './js/servicos/casa-servico.js', './js/servicos/cdi-servico.js', './js/servicos/clima-servico.js', './js/servicos/comeco-servico.js', './js/servicos/compras-jogo.js',
   './js/servicos/cripto-servico.js', './js/servicos/detox-servico.js', './js/servicos/dia-servico.js', './js/servicos/estoque-servico.js', './js/servicos/estudos-hub.js',
@@ -36,7 +36,7 @@ const ARQUIVOS = [
   './js/servicos/folgas.js', './js/servicos/futebol-servico.js', './js/servicos/historico-compras-servico.js', './js/servicos/idiomas-servico.js', './js/servicos/imagens-servico.js',
   './js/servicos/lavinia-servico.js', './js/servicos/limpeza-servico.js', './js/servicos/lua-servico.js', './js/servicos/metas-vivas.js', './js/servicos/migracoes.js',
   './js/servicos/notif-servico.js', './js/servicos/online-servico.js', './js/servicos/pessoal-servico.js', './js/servicos/pluggy-servico.js',
-  './js/servicos/precos-servico.js', './js/servicos/rotina-servico.js', './js/servicos/saude-servico.js', './js/servicos/sono-servico.js',
+  './js/servicos/precos-servico.js', './js/servicos/rotina-servico.js', './js/servicos/saude-servico.js', './js/servicos/sono-servico.js', './js/servicos/relogio-servico.js', './js/servicos/estresse-leitor.js',
   './js/servicos/trabalho-servico.js', './js/servicos/treino-servico.js', './js/servicos/viagens-servico.js', './js/servicos/xadrez-servico.js', './js/sync.js',
   './js/ui.js', './lib/chess.mjs', './lib/dexie.mjs', './lib/geo.js', './lib/noble/arx.js', './lib/noble/chacha.js', './lib/noble/poly1305.js', './lib/noble/utils.js',
   './lib/vue.esm-browser.prod.js'

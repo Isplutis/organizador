@@ -430,13 +430,14 @@ export function estatAgua(calc, hoje, registros) {
 }
 export const fmtIntervalo = (m) => m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}` : `${m} min`;
 
-export async function beber(ml) {
-  const d = new Date();
-  await db.agua.add({ id: uid(), data: ds(d), hora: `${z(d.getHours())}:${z(d.getMinutes())}`, ml, atualizadoEm: agora(), excluido: false });
+// data: um dia que já passou (Saúde › Nutrição); entra ao meio-dia
+export async function beber(ml, data = null) {
+  const d = new Date(), hj = ds(d), dia = data || hj;
+  await db.agua.add({ id: uid(), data: dia, hora: dia === hj ? `${z(d.getHours())}:${z(d.getMinutes())}` : '12:00', ml, atualizadoEm: agora(), excluido: false });
 }
-export async function desfazerAgua() {
+export async function desfazerAgua(data = hojeStr()) {
   // registros automáticos (de atividades da Rotina) só saem desmarcando a atividade na Rotina
-  const ult = (await db.agua.where('data').equals(hojeStr()).filter((r) => !r.excluido && !String(r.id).startsWith('auto|')).toArray())
+  const ult = (await db.agua.where('data').equals(data).filter((r) => !r.excluido && !String(r.id).startsWith('auto|')).toArray())
     .sort((a, b) => a.atualizadoEm.localeCompare(b.atualizadoEm)).pop();
   if (ult) await db.agua.update(ult.id, { excluido: true, atualizadoEm: agora() });
   return ult;
