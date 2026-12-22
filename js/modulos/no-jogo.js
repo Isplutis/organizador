@@ -79,7 +79,7 @@ T.casa = [
 T.trabalho = [
   ['📋', '#C9A27A', 'Missões do dia', 'Escolhidas no Encerrar o dia anterior; cumprir todas: +60 XP de Disciplina. Sexta com todas cumpridas: baú.'],
   ['🌙', '#F2A24A', 'Encerrar o dia', 'Planejar o próximo dia útil até as 21h conta como missão do Turno (pesa na moral).'],
-  ['⏱', '#C9A27A', 'Blocos de foco', 'Cada bloco completo: +15 XP de Disciplina; 4 no dia: baú.'],
+  ['⏱', '#C9A27A', 'Check-ins', 'Manhã e tarde: +10 XP cada. Todos os dias úteis da semana: baú na sexta. Folgas e feriados não contam.'],
   ['⏰', '#E8695C', 'Tarefa atrasada', 'Vira Chamado urgente no Rádio até ser feita ou replanejada.'],
   ['🗓', '#C9A27A', 'Revisão da semana', 'Na sexta: entreguei, travou, próxima semana. Feita = baú.'],
   ['📵', '#8FC27A', 'Celular fora no trabalho', 'Hábito do Detox: a cada 7 dias limpos, um baú.']
@@ -92,7 +92,7 @@ T.viagens = [
   ['⏸', '#6FB3C8', 'Viagem pausa o jogo', 'Com "pausar" marcado, os dias de viagem não contam para a moral nem chamam a Névoa.']
 ];
 T.lua = [
-  ['🐾', '#E2B6C4', 'Cuidados do dia', 'Refeições, remédios e preventivos marcados contam como missões de Laço (+Laço) e entram na moral.'],
+  ['🐾', '#E2B6C4', 'Cuidados do dia', 'Refeições, remédios e preventivos marcados rendem XP e Laço. Não pesam na moral nem no % do dia; o passeio pesa.'],
   ['💉', '#8FC27A', 'Vacina no prazo', 'Aplicada até a data marcada: +40 XP de Laço e +15 Laço.'],
   ['🛁', '#6FB3C8', 'Chamados da Farejadora', 'Banho, unhas ou tártaro vencidos aparecem no rádio. Resolver rende +30 XP de Laço.'],
   ['🏆', '#F2A24A', 'Guardião da Lua', 'Um mês inteiro com remédios e preventivos sem atraso: baú, +100 XP de Laço e o troféu.'],

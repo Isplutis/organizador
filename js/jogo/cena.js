@@ -20,7 +20,7 @@ export function imagemDaCena(aba, periodo, pc) {
   const p = pc ? '-pc' : '';
   if (aba === 'refugio') return `img/cena/refugio-${cena.nivel}-${periodo}${p}.webp`;
   if (aba === 'taverna') return `img/cena/taverna${cena.nivel === 'cerco' ? '-cerco' : ''}${p}.webp`;
-  if (aba === 'radio' || aba === 'triagem' || aba === 'reserva') return `img/cena/radio${p}.webp`;
+  if (aba === 'radio') return `img/cena/radio${p}.webp`;
   if (aba === 'ficha') return `img/cena/ficha${p}.webp`;
   if (aba === 'areas') return `img/cena/mochila${p}.webp`;
   if (aba === 'mapa') return `img/jogo/mapa-r${(cena.posto?.regiao ?? 0) + 1}.webp`;

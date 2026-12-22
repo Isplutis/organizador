@@ -1,7 +1,7 @@
 # Teste rápido antes de publicar: abre todas as telas do app num Chrome sem janela e lista erros de JavaScript.
 # Uso (na pasta do app):  python -m http.server 8766  e, em outro terminal,  python testes/telas.py
 # Precisa de: pip install playwright && playwright install chromium
-import asyncio, re, sys, pathlib
+import asyncio, base64, hashlib, re, sys, pathlib
 from playwright.async_api import async_playwright
 
 URL = 'http://localhost:8766/'
@@ -15,9 +15,14 @@ def conferir_arquivos():
     fora = [str(f.relative_to(RAIZ)).replace('\\', '/') for d in ('js', 'css') for f in (RAIZ / d).rglob('*.*') if str(f.relative_to(RAIZ)).replace('\\', '/') not in lista]
     citadas = {m for d in ('js', 'css') for f in (RAIZ / d).rglob('*.*') for m in re.findall(r"img/[\w/-]+\.(?:webp|png)", f.read_text(encoding='utf-8'))}
     quebradas = [i for i in citadas if not (RAIZ / i).exists()]
-    for t, l in (('no sw.js mas não existe', faltam), ('fora do sw.js', fora), ('imagem citada que não existe', quebradas)):
+    # a política de segurança só libera o script embutido no index.html pelo hash: mudou o script, muda o hash
+    html = (RAIZ / 'index.html').read_text(encoding='utf-8')
+    semhash = ['script do index.html fora da política: use sha256-' + h for x in re.findall(r'<script>(.*?)</script>', html, re.S) if (h := base64.b64encode(hashlib.sha256(x.encode()).digest()).decode()) not in html]
+    versoes = {re.search(r"VERSAO = '([^']+)'", (RAIZ / 'js/modulos/config.js').read_text(encoding='utf-8'))[1], re.search(r"CACHE = 'depois-da-queda-([^']+)'", sw)[1]}
+    if len(versoes) > 1: semhash.append('VERSAO e CACHE diferentes: ' + str(versoes))
+    for t, l in (('no sw.js mas não existe', faltam), ('fora do sw.js', fora), ('imagem citada que não existe', quebradas), ('index.html / versão', semhash)):
         for x in l: print(f'FALHOU {t}: {x}')
-    return len(faltam) + len(fora) + len(quebradas)
+    return len(faltam) + len(fora) + len(quebradas) + len(semhash)
 
 async def main(exe=None):
     async with async_playwright() as p:

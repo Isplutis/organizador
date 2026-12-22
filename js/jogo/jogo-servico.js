@@ -1,5 +1,5 @@
 // DEPOIS DA QUEDA — leitura/gravação do jogo e estado ao vivo para as telas.
-import { computed, watch, shallowRef } from '../../lib/vue.esm-browser.prod.js';
+import { computed, watch, shallowRef, effect, stop, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
 import { publicarEstado } from './cena.js';
 import { db, vivo, uid, agora } from '../db.js';
 import { criarCalc, hojeStr, lerCfgAgua } from '../servicos/rotina-servico.js';
@@ -58,6 +58,7 @@ export function custoConserto(E, k) {
 // calcExterno: o computed criarCalc que a tela já tem (evita carregar tudo de novo)
 // v2.35.0: último estado do jogo calculado em qualquer tela aberta (Refúgio, Ficha…); as metas do jogo leem daqui
 export const jogoAtual = shallowRef(null);
+const LUA_ID = { dose: (r) => `lua-d-${r.planoId}-${r.data}-${r.hora}`, refeicao: (r) => `lua-r-${r.data}-${r.slot}`, aplicacao: (r) => 'lua-a-' + r.id };
 export function jogoVivo(calcExterno = null) {
   const hoje = hojeStr();
   const jogo = vivo(() => lerJogo(), null);
@@ -71,6 +72,7 @@ export function jogoVivo(calcExterno = null) {
   // minutos de Pós por semana (segunda-feira), para a trava da passagem de região
   const sessoesPos = vivo(async () => (await db.sessoes.toArray()).filter((x) => !x.excluido && x.cursoId === 'pos-puc'), []);
   const posSemanas = computed(() => { const r = {}; for (const x of sessoesPos.value) { const d = new Date(x.data + 'T12:00'); d.setDate(d.getDate() - d.getDay()); const k = d.toISOString().slice(0, 10); r[k] = (r[k] || 0) + (x.minutos || 0); } return r; }); // domingo a sábado
+  const posDias = computed(() => sessoesPos.value.reduce((r, x) => { r[x.data] = (r[x.data] || 0) + (+x.minutos || 0); return r; }, {}));
   // Pós concluída (todas as disciplinas cadastradas e todas as aulas feitas): a trava da Pós deixa de existir
   const posConcluida = vivo(async () => {
     const c = await db.cursos.get('pos-puc'); if (!c) return false;
@@ -81,7 +83,8 @@ export function jogoVivo(calcExterno = null) {
     return au.length > 0 && au.every((a) => a.concluida);
   }, false);
   // aba Lua (remédios, refeições, cuidados) e Hobbies
-  const luaRegs = vivo(() => db.luaReg.toArray(), []), luaPlanos = vivo(() => db.luaPlanos.toArray(), []), luaCfg = vivo(() => LU.lerCfg(), LU.CFG_PADRAO);
+  const luaRegs = vivo(() => db.luaReg.toArray(), []), luaPlanos = vivo(() => db.luaPlanos.toArray(), []);
+  const luaPorDia = computed(() => { const r = {}; for (const x of luaRegs.value) (r[x.data] ||= []).push(x); return r; });
   const leituras = vivo(() => db.pLeituras.toArray(), []);
   const calc = calcExterno || calcProprio(hoje);
   const habitos = vivo(async () => (await db.dHabitos.toArray()).filter((h) => !h.excluido), []);
@@ -101,22 +104,28 @@ export function jogoVivo(calcExterno = null) {
   const hobDes = vivo(async () => (await db.meta.get('hobDesafios'))?.lista || [], []);
   const finJogo = vivo(() => db.meta.get('finJogo'), null);
   const lvReg = vivo(() => db.lvReg.toArray(), []), lvMarc = vivo(() => db.marcacoes.filter((m) => m.atividadeId === 'r27-abrir').toArray(), []); // Lavinia (v2.24.0) // dias/meses dentro do "posso gastar" (sem valores)
+  // desafios e níveis da Máquina valem dentro da jornada atual: recomeçar traz os desafios de volta
+  const regsJornada = computed(() => { const ini = jogo.value?.inicio || ''; return registros.value.filter((r) => (r.data || '') >= ini); });
   let ultimoCtx = null;
-  const base = computed(() => {
+  // o estado refaz a jornada inteira: ao abrir, ~40 consultas chegam uma a uma; junta tudo e calcula uma vez
+  const base = shallowRef(null); let espera = null;
+  const calcular = effect(() => { base.value = montar(); }, { scheduler: () => { clearTimeout(espera); espera = setTimeout(calcular, 30); } });
+  onUnmounted(() => { clearTimeout(espera); stop(calcular); });
+  function montar() {
     const j = jogo.value;
     if (!j?.inicio || !calc.value) return null;
     try {
       const dias = diasDoJogo(calc.value, { inicio: j.inicio, hoje, descansos: new Set(j.descansos || []), bonus: juntarBonus(bonusFinancas(lancDatas.value, finJogo.value), marcosDetox(habitos.value, recaidas.value, hoje), bonusEstudos(aulasC.value, eDesafio.value, hoje), bonusSaude({ missoes: sMiss.value, consultas: sCons.value, exames: sExa.value, pesos: sPeso.value, medidas: sMed.value, fotos: sFot.value }, hoje), bonusTreino(tTre.value, hoje), bonusViagens({ paises: vPai.value, viagens: vVia.value }, j.inicio, hoje), bonusTrabalho({ tarefas: wTar.value, planos: wPla.value, horas: wHor.value, revisoes: wRev.value, agenda: wAg.value }, j.inicio, hoje), bonusCompras({ itens: cItens.value, movimentos: cMovs.value, compJogo: compJogo.value }, j.inicio, hoje), LU.bonusLua({ regs: luaRegs.value, planos: luaPlanos.value }, j.inicio, hoje), bonusLavinia({ regs: lvReg.value, marcacoes: lvMarc.value }, j.inicio, hoje)), radios: radios.value, chamados: chamados.value.filter((c) => !c.excluido), registros: registros.value, metas: metas.value, leituras: leituras.value,
-        luaDia: (d) => LU.itensRotina(d, { regs: luaRegs.value, planos: luaPlanos.value, cfg: luaCfg.value, hoje }) });
+        luaDia: (d) => (luaPorDia.value[d] || []).filter((r) => !r.excluido && LUA_ID[r.tipo]).map((r) => ({ k: LUA_ID[r.tipo](r) })) });
       const ctxSemana = { dias, aguaDias: new Set(aguaDias.value), listas: compJogo.value?.listas || {}, planos: diaPlanos.value,
-        posMin: (d) => sessoesPos.value.filter((x) => x.data === d).reduce((a, x) => a + (+x.minutos || 0), 0),
-        focoTrab: wHor.value.filter((h) => !h.excluido && h.origem === 'foco').reduce((m, h) => { m[h.data] = (m[h.data] || 0) + 1; return m; }, {}) };
+        posMin: (d) => posDias.value[d] || 0,
+        checkins: Object.fromEntries(Object.entries(wHor.value.reduce((m, h) => { if (!h.excluido && /^checkin-/.test(h.origem || '')) (m[h.data] ||= new Set()).add(h.origem); return m; }, {})).map(([d, s]) => [d, s.size])) };
       juntarNosDias(dias, bonusSemana(dias, ctxSemana, hoje)); ultimoCtx = ctxSemana;
       // dia especial (aniversários etc.): baú garantido no fim do dia (conta só a partir do dia em que a data foi cadastrada)
       for (const d of dias) for (const x of datasEsp.value) if (!x.excluido && x.md === d.data.slice(5) && d.data >= (x.desde || '') && d.data < hoje) d.itens.push({ feito: true, bonus: true, id: 'especial|' + x.id + '|' + d.data, area: 'laco', xp: 30, rec: 10, bau: true }); // Expedição, Desafio do pilar fraco, eventos com prêmio, 3 prioridades
-      return simular(dias, livro.value, { evento: eventoEm, desafios: desafiosResolvidos(registros.value), posSemanas: posSemanas.value, maquina: niveisMaquina(registros.value), posConcluida: posConcluida.value, fichaCompleta: fichaCompleta(sSos.value) });
+      return simular(dias, livro.value, { evento: eventoEm, desafios: desafiosResolvidos(regsJornada.value), posSemanas: posSemanas.value, maquina: niveisMaquina(regsJornada.value), posConcluida: posConcluida.value, fichaCompleta: fichaCompleta(sSos.value) });
     } catch (e) { console.error('[jogo]', e); return null; }
-  });
+  }
   // ---------- conquistas (troféus): calculadas dos registros; a data de cada uma fica gravada por jornada ----------
   const duoDias = vivo(async () => (await db.marcacoes.where('atividadeId').anyOf('duolingo', 'r27-duo').toArray()).filter((m) => m.valor === 'f' || m.valor === 'o').map((m) => m.data), []);
   const salvas = vivo(async () => (await db.meta.get('jConquistas')) || null, 'carregando'); // 'carregando' até ler: nunca gravar por cima antes disso
@@ -125,14 +134,16 @@ export function jogoVivo(calcExterno = null) {
     const r = []; try { for (let d = ini; d <= hoje; d = somaDiaJ(d, 1)) { const m = c.cfgEm(d)?.meta; if (m && c.litros(d) >= m) r.push(d); } } catch { /* sem dados de água */ }
     return r;
   });
+  // o rating fica guardado, mas os troféus dele só saem depois da primeira partida registrada na jornada
+  const jogouXadrez = (ini) => xPart.value.some((p) => !p.excluido && p.data >= ini);
   const conquistas = computed(() => {
     const E = base.value, ini = jogo.value?.inicio; if (!E || !ini) return [];
     const L = avaliarConquistas({ E, inicio: ini, hoje, registros: registros.value, chamados: chamados.value, radios: radios.value, lancDatas: lancDatas.value.filter((l) => !l.excluido).map((l) => l.data),
-      sessoesPos: sessoesPos.value, posSemanas: posSemanas.value, posConcluida: posConcluida.value, leituras: leituras.value, luaRegs: luaRegs.value, metas: metas.value, duoDias: duoDias.value, aguaDias: aguaDias.value, desafios: desafiosResolvidos(registros.value),
-      detoxRecorde: Math.max(0, ...habitos.value.map((h) => estadoHabito(h, recaidas.value, hoje).recorde)),
+      sessoesPos: sessoesPos.value, posSemanas: posSemanas.value, posConcluida: posConcluida.value, leituras: leituras.value, luaRegs: luaRegs.value, metas: metas.value, duoDias: duoDias.value, aguaDias: aguaDias.value, desafios: desafiosResolvidos(regsJornada.value),
+      detoxRecorde: Math.max(0, ...habitos.value.map((h) => estadoHabito(h.inicio < ini ? { ...h, inicio: ini } : h, recaidas.value.filter((r) => r.data >= ini), hoje).recorde)),
       aulasDatas: aulasC.value.map((a) => a.data), hobDesafios: hobDes.value, treinos: tTre.value, missoesSaude: sMiss.value, semanasPeso: semanasPeso(sPeso.value, hoje), desafioRecorde: recordeSeq(diasDesafio(eDesafio.value)),
       viagens: vVia.value, paises: vPai.value,
-      ratingMax: Math.max(0, ...xPart.value.filter((p) => !p.excluido && p.meuRating).map((p) => +p.meuRating), ...['rapida', 'blitz', 'bullet'].map((k) => +(ccCache.value?.[k] || 0))), luaGuardiao: LU.mesesGuardiao(luaRegs.value, luaPlanos.value, hoje).map(LU.dataGuardiao) });
+      ratingMax: jogouXadrez(ini) ? Math.max(0, ...xPart.value.filter((p) => !p.excluido && p.data >= ini && p.meuRating).map((p) => +p.meuRating), ...['rapida', 'blitz', 'bullet'].map((k) => +(ccCache.value?.[k] || 0))) : 0, luaGuardiao: LU.mesesGuardiao(luaRegs.value, luaPlanos.value, hoje).map(LU.dataGuardiao) });
     const sv = salvas.value === 'carregando' ? null : salvas.value;
     const g = sv?.inicio === ini ? sv.lista || {} : {};
     return L.map((k) => ({ ...k, data: g[k.id] || k.data || (k.pct >= 1 ? hoje : ''), feita: !!g[k.id] || k.pct >= 1 }));

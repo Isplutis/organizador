@@ -8,10 +8,13 @@ O GitHub Pages publica a branch `main`. O app baixa a versão nova sozinho quand
 Seus dados nunca são apagados ao atualizar: ficam no navegador (IndexedDB) e no arquivo do Drive.
 
 ## Antes de publicar
-Teste rápido de todas as telas (precisa de Python e do Playwright):
+Regras de cálculo (precisa do Node) e todas as telas (precisa de Python e do Playwright):
 
+    node testes/regras.mjs
     python -m http.server 8766
     python testes/telas.py
+
+Mude a versão nos dois lugares: `VERSAO` em `js/modulos/config.js` e `CACHE` em `sw.js`.
 
 ## Onde mexer
 | O quê | Onde |

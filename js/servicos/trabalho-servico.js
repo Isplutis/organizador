@@ -1,14 +1,15 @@
 // Trabalho (Fase 11 · "Oficina do Posto"): quadro de tarefas e caixa de entrada, missões do dia (escolhidas na noite anterior),
-// horas por tipo de atividade, blocos de foco, distrações e revisão da semana. Tabelas claras (sincronizam); não entra na Rotina.
+// horas por tipo de atividade e revisão da semana. Tabelas claras (sincronizam); não entra na Rotina.
 import { db, uid, agora } from '../db.js';
 import { hojeStr, somaDias } from './rotina-servico.js';
+import { ehUtil } from './folgas.js';
 
 const vivo = (x) => x && !x.excluido;
 export const PRIORIDADES = { urgente: { n: 'Urgente', cor: '#E8695C' }, importante: { n: 'Importante', cor: '#F2A24A' }, espera: { n: 'Pode esperar', cor: '#B3AA9C' } };
 export const STATUS = { afazer: 'A fazer', fazendo: 'Fazendo', feito: 'Feito' };
 export const TIPOS = { analise: { n: 'Análise', cor: '#C9A27A' }, dev: { n: 'Desenvolvimento', cor: '#6FB3C8' }, reuniao: { n: 'Reuniões', cor: '#E2B6C4' }, comunicacao: { n: 'Comunicação', cor: '#8FC27A' }, outro: { n: 'Outro', cor: '#B3AA9C' } };
 export const ORIGENS = { superior: 'Superior', email: 'E-mail', teams: 'Teams', reuniao: 'Reunião', eu: 'Eu' };
-export const DISTRACOES = ['Celular', 'Mensagem', 'Ideia de outra tarefa', 'Fome ou sede', 'Barulho', 'Outra'];
+
 
 // ---------- tarefas e caixa de entrada (status 'caixa') ----------
 export async function salvarTarefa(t) {
@@ -31,27 +32,29 @@ export const prazosDeAmanha = (tarefas, hoje = hojeStr()) => tarefas.filter((t) 
 export const planoDe = (planos, dia) => planos.find((p) => vivo(p) && p.id === dia) || null;
 export async function planejarAmanha({ ids, ondeParei = '', paraHoje = false }, hoje = hojeStr()) {
   const dia = paraHoje ? hoje : proximoDiaUtil(hoje);
-  await db.wPlanos.put({ id: dia, ids: ids.slice(0, 3), definidoEm: new Date().toISOString(), definidoDia: hoje, ondeParei: ondeParei.trim(), excluido: false, atualizadoEm: agora() });
+  // trocar de manhã não apaga que o plano foi feito na véspera: o encerramento de ontem continua valendo
+  const p = paraHoje ? await db.wPlanos.get(dia) : null, vespera = !!p && !p.excluido && !!p.definidoDia && p.definidoDia < dia, ja = new Date().toISOString();
+  await db.wPlanos.put({ id: dia, ids: ids.slice(0, 3), definidoEm: vespera ? p.definidoEm : ja, definidoDia: vespera ? p.definidoDia : hoje, trocadoEm: vespera ? ja : null, ondeParei: ondeParei.trim() || (vespera ? p.ondeParei || '' : ''), excluido: false, atualizadoEm: agora() });
   return dia;
 }
-export function proximoDiaUtil(d) { let x = somaDias(d, 1); while ([0, 6].includes(new Date(x + 'T12:00').getDay())) x = somaDias(x, 1); return x; }
+export function proximoDiaUtil(d) { let x = somaDias(d, 1); while (!ehUtil(x)) x = somaDias(x, 1); return x; }
 const horaLocal = (iso) => { const d = new Date(iso); return d.getHours() * 60 + d.getMinutes(); };
 // valem XP: escolhidas na véspera ou trocadas de manhã, até as 11h (v2.23.0)
 export const TROCA_ATE = 11 * 60;
-export const valeXpPlano = (p) => !!p && !!p.definidoDia && (p.definidoDia < p.id || (p.definidoDia === p.id && horaLocal(p.definidoEm) < TROCA_ATE));
+export const valeXpPlano = (p) => !!p?.definidoDia && (p.trocadoEm ? horaLocal(p.trocadoEm) < TROCA_ATE : p.definidoDia < p.id || (p.definidoDia === p.id && horaLocal(p.definidoEm) < TROCA_ATE));
 export function missoesStatus(plano, tarefas) {
   if (!plano) return null;
   const its = plano.ids.map((id) => tarefas.find((t) => t.id === id)).filter(Boolean);
   return { its, feitas: its.filter((t) => t.status === 'feito').length, total: plano.ids.length };
 }
 
-// ---------- horas e blocos de foco ----------
+// ---------- horas ----------
 export async function lancarHoras({ data = hojeStr(), tipo = 'analise', minutos, tarefaId = '', origem = 'manual', nota = '' }) {
   const m = Math.round(+minutos || 0); if (m < 1) return null;
   const id = uid(); await db.wHoras.put({ id, data, tipo, minutos: m, tarefaId, origem, nota, excluido: false, atualizadoEm: agora() }); return id;
 }
 export function horasPorTipo(horas, de, ate) { const r = {}; for (const h of horas.filter((x) => vivo(x) && x.data >= de && x.data <= ate)) r[h.tipo] = (r[h.tipo] || 0) + h.minutos; return r; }
-export const registrarDistracao = (tipo, texto = '') => db.wDistr.put({ id: uid(), data: hojeStr(), tipo, texto, excluido: false, atualizadoEm: agora() });
+
 
 // ---------- agenda (v2.26.0): blocos na grade, ini/dur em minutos ----------
 export async function salvarBloco(b) {
@@ -78,7 +81,7 @@ export const sextaDe = (d) => { const dow = new Date(d + 'T12:00').getDay(); ret
 export async function salvarRevisao(v, hoje = hojeStr()) { const id = sextaDe(hoje); await db.wRevisao.put({ ...JSON.parse(JSON.stringify(v)), id, feitoEm: hoje, excluido: false, atualizadoEm: agora() }); return id; }
 
 // ---------- jogo ----------
-// missões do dia cumpridas: +60 XP de Disciplina (sexta: baú) · bloco de foco: +15 XP (4 no dia: baú) · revisão da semana: baú
+// missões do dia cumpridas: +60 XP de Disciplina (sexta: baú) · revisão da semana: baú
 // encerrar o dia até as 21h (dias úteis): missão do Turno (pesa na moral, a partir do primeiro planejamento)
 // v2.26.0: check-in da manhã e da tarde +10 XP cada · dia planejado na agenda (2+ blocos criados até as 09:30) +15 XP Foco ·
 // semana com os 10 check-ins dos dias úteis: baú na sexta
@@ -88,21 +91,19 @@ export function bonusTrabalho({ tarefas = [], planos = [], horas = [], revisoes 
   for (const [d, s] of Object.entries(chk)) add(d, { id: 'trabchk|' + d, area: 'disciplina', xp: 10 * s.size, rec: 2 * s.size });
   const ag = {}; for (const b of agenda.filter((x) => vivo(x) && x.criadoEm && new Date(x.criadoEm) <= new Date(x.data + 'T09:30'))) ag[b.data] = (ag[b.data] || 0) + 1;
   for (const [d, n] of Object.entries(ag)) if (n >= 2) add(d, { id: 'trabagenda|' + d, area: 'foco', xp: 15, rec: 3 });
-  for (const d of Object.keys(chk)) { if (new Date(d + 'T12:00').getDay() !== 5) continue; let ok = true; for (let i = 0; i < 5; i++) if ((chk[somaDias(d, -i)]?.size || 0) < 2) ok = false; if (ok) add(d, { id: 'trabsemchk|' + d, area: 'disciplina', xp: 30, rec: 10, bau: true }); }
+  for (const d of Object.keys(chk)) { if (new Date(d + 'T12:00').getDay() !== 5) continue; let ok = true; for (let i = 0; i < 5; i++) if (ehUtil(somaDias(d, -i)) && (chk[somaDias(d, -i)]?.size || 0) < 2) ok = false; if (ok) add(d, { id: 'trabsemchk|' + d, area: 'disciplina', xp: 30, rec: 10, bau: true }); }
   for (const p of planos.filter(vivo)) {
     if (!valeXpPlano(p)) continue; // só vale o que foi escolhido na véspera ou até as 11h do dia
     const st = missoesStatus(p, tarefas); if (!st || !st.total) continue;
     const ok = st.its.length === st.total && st.its.every((t) => t.status === 'feito' && t.feitoEm && t.feitoEm <= p.id);
     if (ok) add(p.id, { id: 'trabmis|' + p.id, area: 'disciplina', xp: 60, rec: 12, bau: new Date(p.id + 'T12:00').getDay() === 5 });
   }
-  const blocos = {}; for (const h of horas.filter((x) => vivo(x) && x.origem === 'foco')) blocos[h.data] = (blocos[h.data] || 0) + 1;
-  for (const [d, n] of Object.entries(blocos)) add(d, { id: 'trabfoco|' + d, area: 'disciplina', xp: 15 * Math.min(n, 8), rec: 3 * Math.min(n, 8), bau: n >= 4 });
   for (const v of revisoes.filter(vivo)) add(v.feitoEm, { id: 'trabrev|' + v.id, area: 'disciplina', xp: 40, rec: 10, bau: true });
   // encerrar o dia como missão (dias úteis desde o primeiro planejamento)
   const vivos = planos.filter(vivo); if (vivos.length) {
     const prim = vivos.map((p) => p.definidoDia || p.id).sort()[0];
     for (let d = prim; d < hoje; d = somaDias(d, 1)) {
-      if ([0, 6].includes(new Date(d + 'T12:00').getDay())) continue;
+      if (!ehUtil(d)) continue;
       const p = vivos.find((x) => x.definidoDia === d);
       add(d, { id: 'trabenc|' + d, area: 'disciplina', bonus: false, feito: !!p && horaLocal(p.definidoEm) <= 21 * 60 });
     }

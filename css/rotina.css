@@ -1,9 +1,7 @@
 /* Rotina no padrão de widgets do Início (cartões escuros translúcidos, rótulos com bolinha, azul da Rotina). */
 .tela-rotina { --w: rgba(22, 19, 17, 0.9); --wb: rgba(255, 255, 255, .08); --az: #7FB3FF; --trilho: rgba(255, 255, 255, .09); }
 /* rótulos de seção como no Início */
-.tela-rotina .rs-et { display: flex; align-items: center; gap: 7px; margin: 10px 0 2px; font-size: 12px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--az); }
-.tela-rotina .rs-et::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
-.tela-rotina .rs-et small { font-size: 11px; font-weight: 600; letter-spacing: .02em; text-transform: none; color: var(--suave); } .tela-rotina .rs-et.c-lil { color: #B58CFF; }
+
 /* faixa da semana */
 .tela-rotina .rs-dia { border-radius: 4px !important; background: var(--w) !important; border: 1px solid var(--wb) !important; }
 .tela-rotina .rs-dia.sel { border-color: var(--az) !important; background: rgba(127, 179, 255, .14) !important; }

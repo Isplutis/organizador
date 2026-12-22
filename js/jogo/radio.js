@@ -37,11 +37,3 @@ export function sortearRadio(dia, chamados, { feitos = [], radios = {}, adiadosP
   const n = Math.max(0, Math.min(RADIO.max - adiadosPara.length, Math.max(base, obrig, Math.round(demanda))));
   return [...adiadosPara, ...cand.slice(0, n).map((x) => x.id)];
 }
-
-// Candidatos para trocar um Chamado de hoje (os que não estão no rádio e ainda faltam no período)
-export function opcoesTroca(dia, chamados, ids, feitos = []) {
-  return chamados.filter((c) => c.ativo !== false && !c.excluido && !ids.includes(c.id)).filter((c) => {
-    const [ini, fim] = periodoDe(c, dia);
-    return feitos.filter((f) => f.chamadoId === c.id && f.data >= ini && f.data <= fim).length < (c.vezes || 1);
-  });
-}

@@ -34,11 +34,11 @@ const COR_ID = { 'r27-acordar': '#FFD3A0', 'r27-cama': '#F7DDB0', 'r27-cafe': '#
   'r27-abrir': '#F3C7A0', 'r27-foco': '#CBBEF4', 'r27-patrulha': '#A7E1DF', 'r27-noite': '#E3CBF2', 'r27-futebol': '#A3D9C2', 'r27-fogueira': '#F5C3D2', 'lua-passeio': '#F2D0DD',
   'r27-lixo': '#E0CDB6', 'r27-duo': '#D9CEF6', 'r27-luzes': '#F0D4B8', 'r27-ler': '#E8C5EA', 'r27-mapa': '#EBCBA4', 'r27-xadrez': '#DCD3F0', 'r27-lixo3': '#E0CDB6', 'r27-ronda': '#EAD5BE' };
 export const corDe = (a) => a.cor || COR_ID[a.id] || (a.agua ? '#A9D8F2' : PASTEIS[[...String(a.id)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % PASTEIS.length]);
-export const fmtHora = (a, h) => (h ? (a.modoHora === 'as' ? 'às ' : 'até ') + h : 'sem horário');
 
 // ---------- Cálculo (a partir dos dados carregados) ----------
 // inicio: "Início da contagem" — dias antes dele aparecem e podem ser marcados, mas não contam em % nem falhas
 import { aplicarPlano } from './dia-servico.js';
+import { ehFolga, DO_TRABALHO } from './folgas.js';
 import * as CA from './casa-servico.js';
 export function criarCalc({ atividades, marcacoes, agua, cfg, hoje, viagens = [], estudoDias = new Set(), inicio = '', planos = {}, diaCfg = null, casa = null }) {
   const antesDoInicio = (s) => !!inicio && s < inicio;
@@ -92,9 +92,9 @@ export function criarCalc({ atividades, marcacoes, agua, cfg, hoje, viagens = []
   }
 
   function ocorrencias(s) {
-    const dow = pd(s).getDay(), r = [], trip = viagemEm(s);
+    const dow = pd(s).getDay(), r = [], trip = viagemEm(s), folga = ehFolga(s);
     for (const a of fixas) {
-      if (!ativaEm(a, s)) continue;
+      if (!ativaEm(a, s) || (folga && DO_TRABALHO.includes(a.id))) continue;
       const hs = versaoEm(a.versoes, s)?.horarios?.[dow];
       if (!hs) continue;
       (hs.length ? hs : [null]).forEach((h) => r.push({ a, hora: h || '', id: `${s}|${a.id}|${h || ''}` }));
@@ -360,23 +360,6 @@ export async function migracoes() {
   await db.meta.put({ chave: 'mig-lavinia', feito: agora() });
 }
 // Sugestões (lista do usuário). Só adiciona as que ainda não existem pelo nome.
-export const SUGESTOES = [
-  { nome: 'Jogar lixo fora', tipo: 'fixo', modoHora: 'ate', horarios: { 1: [], 3: [], 5: [] } },
-  { nome: 'Levantar', tipo: 'fixo', modoHora: 'ate', horarios: TODOS(['06:15']) },
-  { nome: 'Remédios da Lua', tipo: 'fixo', modoHora: 'as', horarios: TODOS(['07:00', '08:00', '19:00', '20:00']), outraPessoa: 'Lavinia' },
-  { nome: 'Sem celular ao acordar', tipo: 'fixo', modoHora: 'ate', horarios: TODOS([]) },
-  { nome: 'Sem celular antes de dormir', tipo: 'fixo', modoHora: 'ate', horarios: TODOS([]) },
-  { nome: 'Ler 30 min', tipo: 'fixo', modoHora: 'ate', horarios: TODOS([]) },
-  { nome: 'Deitar', tipo: 'fixo', modoHora: 'ate', horarios: TODOS(['22:00']) },
-  { nome: 'Organizar e limpar o escritório', tipo: 'semanal', vezes: 2 },
-  { nome: 'Lavar louça do almoço', tipo: 'fixo', modoHora: 'ate', horarios: TODOS([]) },
-  { nome: 'Lavar louça da janta', tipo: 'fixo', modoHora: 'ate', horarios: TODOS([]) },
-  { nome: 'Não dormir com louça na pia', tipo: 'fixo', modoHora: 'ate', horarios: TODOS([]) }
-];
-export async function adicionarSugestoes(nomes) {
-  const existentes = new Set((await db.atividades.filter((a) => !a.excluido && !a.desativadoEm).toArray()).map((a) => a.nome.toLowerCase()));
-  for (const s of SUGESTOES) if (nomes.includes(s.nome) && !existentes.has(s.nome.toLowerCase())) await salvarAtividade(s);
-}
 
 // ---------- Viagens ----------
 // v: { id?, inicio, fim, atividades: [ids] }. Datas a partir de ontem.

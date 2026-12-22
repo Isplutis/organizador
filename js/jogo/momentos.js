@@ -15,7 +15,7 @@ export default {
     const vistosM = vivo(async () => (await db.meta.get('momentosVistos')) || null, undefined); // undefined = carregando; null = nunca gravado
     const L = LORES();
     const lista = computed(() => {
-      const e = E.value, j = jogo.value; if (!e || !j?.inicio) return [];
+      const e = E.value, j = jogo.value; if (!e || !j?.inicio || (hoje >= INICIO_REAL && j.inicio < INICIO_REAL)) return []; // 01/01: espera a jornada recomeçar
       const r = [], perto = (d) => d >= j.inicio;
       if (j.inicio >= INICIO_REAL && hoje >= j.inicio) r.push({ id: 'inicio|' + j.inicio, tipo: 'inicio' });
       for (const ev of e.eventos) {

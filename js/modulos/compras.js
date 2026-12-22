@@ -196,7 +196,7 @@ export default {
     }
     async function apagarReg(r) { if (await confirmar({ titulo: 'Apagar preço', texto: 'Apagar este registro de preço?', ok: 'Apagar', perigo: true })) await PR.excluir(r.id); }
     const fd = (s) => s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(2, 4);
-    return { soLocal, alternarSoLocal, ocultosLocal, optCats, altLocal, UNIDADES, mudarUn, busca, pcKg, fmtCont: PR.fmtCont, porKg: PR.porKg, locais, carrinho, loc, trocarLocal, salvarNovoLocal, fz, abrirFinalizar, fzTotal, finalizar, corredores, compradosHoje, tops, campoNovo, focarNovo, corCat, emoCat, acabando, adicionarAcabando, linhas, total, novoBase, novoHist, pc, pcSub, confirmarCompra, gastoHoje, ph, abrirHist, phH, grafico, salvarPrev, apagarReg, fd, fmtR: PR.fmtR, lancarGasto, lista, cats, novo, adicionar, mudarQtd, remover, comprar, perg, responder, compartilhar, fmtNum, UNIDADES };
+    return { soLocal, alternarSoLocal, ocultosLocal, optCats, altLocal, UNIDADES, mudarUn, busca, pcKg, fmtCont: PR.fmtCont, porKg: PR.porKg, locais, carrinho, loc, trocarLocal, salvarNovoLocal, fz, abrirFinalizar, fzTotal, finalizar, corredores, compradosHoje, tops, campoNovo, focarNovo, corCat, emoCat, acabando, adicionarAcabando, linhas, total, novoBase, novoHist, pc, pcSub, confirmarCompra, gastoHoje, ph, abrirHist, phH, grafico, salvarPrev, apagarReg, fd, fmtR: PR.fmtR, lancarGasto, lista, cats, novo, adicionar, mudarQtd, remover, comprar, perg, responder, compartilhar, fmtNum };
   },
   template: `
   <section class="pilha">

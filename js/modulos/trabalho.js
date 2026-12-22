@@ -1,5 +1,5 @@
 // Trabalho (Fase 11 · "Oficina do Posto"): Hoje | Agenda | Quadro | Semana (v2.26.0: Agenda estilo Teams, check-ins no almoço e no encerramento, + Demanda; o Foco/Pomodoro saiu). Desde a v2.6.0, Começar/Encerrar o trabalho estão na Rotina (seg a sex).
-// As 3 missões do dia são escolhidas no "Encerrar o dia" anterior e são as que valem XP. Pomodoro com tempos ajustáveis (os mesmos do estudo).
+// As 3 missões do dia são escolhidas no "Encerrar o dia" anterior e são as que valem XP.
 import { ref, reactive, computed, onMounted, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
 import { avisar, confirmar, Modal } from '../ui.js';
@@ -10,6 +10,7 @@ import Agenda, { hhmm } from './trabalho-agenda.js';
 import * as N from '../servicos/notif-servico.js';
 import { marcar, versaoEm } from '../servicos/rotina-servico.js';
 import { podeConcluir } from './checar-rotina.js';
+import { ehUtil, nomeFolga, marcarFolga, proximasFolgas } from '../servicos/folgas.js';
 
 const fd = (s) => (s ? s.slice(8, 10) + '/' + s.slice(5, 7) : '');
 const hm = (min) => `${Math.floor(min / 60)}h ${String(min % 60).padStart(2, '0')}`;
@@ -35,8 +36,6 @@ export default {
     const atrasadas = computed(() => W.atrasadas(tarefas.value, hoje));
     const fazendo = computed(() => tarefas.value.filter((t) => t.status === 'fazendo' && !(plano.value?.ids || []).includes(t.id)));
     const caixa = computed(() => tarefas.value.filter((t) => t.status === 'caixa').sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || '')));
-    const horasHoje = computed(() => W.horasPorTipo(horas.value, hoje, hoje));
-    const totHoje = computed(() => Object.values(horasHoje.value).reduce((a, b) => a + b, 0));
     const detox = computed(() => (habito.value && !habito.value.excluido ? estadoHabito(habito.value, recaidas.value, hoje) : null));
     const planoAmanha = computed(() => W.planoDe(planos.value, W.proximoDiaUtil(hoje)));
     const definidoTxt = computed(() => { const p = plano.value; if (!p) return ''; const d = new Date(p.definidoEm); return (p.definidoDia === hoje ? 'escolhidas hoje' : 'escolhidas em ' + fd(p.definidoDia)) + ' às ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); });
@@ -147,7 +146,11 @@ export default {
     const irMetas = () => { location.hash = 'metas'; };
 
     // ---------- Hoje: uma ação principal conforme a hora (v2.40.0) ----------
-    const util = ![0, 6].includes(new Date(hoje + 'T12:00').getDay()), sexta = new Date(hoje + 'T12:00').getDay() === 5;
+    const diaSem = ![0, 6].includes(new Date(hoje + 'T12:00').getDay()), util = computed(() => ehUtil(hoje));
+    async function folgaHoje() { const on = util.value; await marcarFolga(hoje, on); avisar(on ? 'Folga: o trabalho saiu do dia' : 'O trabalho voltou para hoje'); }
+    const folgas = computed(() => proximasFolgas(hoje)), nf = reactive({ d: '', nome: '' });
+    async function porFolga() { if (!nf.d || nf.d < hoje) return avisar('Escolha uma data de hoje em diante'); await marcarFolga(nf.d, true, nf.nome.trim()); Object.assign(nf, { d: '', nome: '' }); avisar('Folga marcada'); }
+    const sexta = new Date(hoje + 'T12:00').getDay() === 5;
     const ativs = vivo(() => db.atividades.toArray(), []), marcs = vivo(() => db.marcacoes.where('data').equals(hoje).toArray(), []);
     const horasDe = (id) => { const a = ativs.value.find((x) => x.id === id && !x.excluido && !x.desativadoEm); return (a && versaoEm(a.versoes, hoje)?.horarios?.[new Date(hoje + 'T12:00').getDay()]) || []; };
     const horaDe = (id) => horasDe(id)[0] || '';
@@ -160,7 +163,7 @@ export default {
     const missaoAgora = computed(() => (mis.value?.its || []).find((t) => t.status !== 'feito') || null);
     const acao = computed(() => {
       const m = relogio.value, fim = paraMin(hFim.value || '19:30'), ini = paraMin(hIni.value || '09:30'), mi = missaoAgora.value;
-      if (!util) return { k: 'folga', c: '#8FC27A', t: 'Hoje não tem trabalho', s: 'Sem lembretes no fim de semana. O Quadro continua à mão.' };
+      if (!util.value) return { k: 'folga', c: '#8FC27A', t: 'Hoje não tem trabalho', s: (diaSem ? nomeFolga(hoje) + ': sem missões e sem lembretes do trabalho.' : 'Sem lembretes no fim de semana.') + ' O Quadro continua à mão.' };
       if (sexta && m >= 20 * 60 + 30 && !revAtual.value) return { k: 'revisao', c: '#8FC27A', t: 'Revisão da semana', s: '5 minutos: o que entregou, o que travou e o que vem. Feita = baú.' };
       const ckT = W.checkinFeito(horas.value, hoje, 'tarde');
       if (ckT && planoAmanha.value) return { k: 'fim', c: '#8FC27A', t: 'Dia encerrado', s: 'Amanhã já está planejado. Bom descanso.' };
@@ -186,15 +189,15 @@ export default {
     function prazoAmanha() { const id = acao.value.tarefa.id; abrirEnc(false); if (!enc.ids.includes(id) && enc.ids.length < 3) enc.ids.push(id); }
     // lembretes do dia (os mesmos de Ajustes › Notificações)
     const notif = vivo(() => N.lerCfg(), null), notifAqui = N.inscrito();
-    const lembretes = computed(() => (!notif.value || !util ? [] : ['missoes', 'checkin', 'cafe', 'prazos', 'encerrar', ...(sexta ? ['revisao'] : [])].map((k) => { const h = N.horaNoDia(k, notif.value.itens[k].h, hoje); return { k, h, n: N.LEMBRETES.find((l) => l.k === k).n, on: notif.value.itens[k].on, foi: paraMin(h) <= relogio.value }; }).sort((a, b) => a.h.localeCompare(b.h))));
+    const lembretes = computed(() => (!notif.value || !util.value ? [] : ['missoes', 'checkin', 'cafe', 'prazos', 'encerrar', ...(sexta ? ['revisao'] : [])].map((k) => { const h = N.horaNoDia(k, notif.value.itens[k].h, hoje); return { k, h, n: N.LEMBRETES.find((l) => l.k === k).n, on: notif.value.itens[k].on, foi: paraMin(h) <= relogio.value }; }).sort((a, b) => a.h.localeCompare(b.h))));
     async function alternarLem(l) { const c = JSON.parse(JSON.stringify(notif.value)); c.itens[l.k].on = !l.on; await N.salvarCfg(c); avisar(l.on ? 'Lembrete desligado' : 'Lembrete ligado'); }
     const irNotif = () => { sessionStorage.setItem('cfgSec', 'notif'); location.hash = 'mais'; };
 
-    return { util, acao, confirmarMis, fecharDia, andou, tv, travou, salvarTv, prazoAmanha, visto, lembretes, alternarLem, notifAqui, irNotif, hoje, aba, irAba, tarefas, plano, mis, valeXp, podeTrocar, atrasadas, fazendo, caixa, horasHoje, totHoje, detox, planoAmanha, definidoTxt, alternarFeita, virarTarefa, virarRapido, descartar,
+    return { util, diaSem, folgaHoje, folgas, nf, porFolga, marcarFolga, acao, confirmarMis, fecharDia, andou, tv, travou, salvarTv, prazoAmanha, visto, lembretes, alternarLem, notifAqui, irNotif, hoje, aba, irAba, tarefas, plano, mis, valeXp, podeTrocar, atrasadas, fazendo, caixa, detox, definidoTxt, alternarFeita, virarTarefa, virarRapido, descartar,
       ed, nova, editar, salvarEd, excluirEd, mover, rp, abrirRp, salvarRp, filtro, colunas, enc, candidatas, abrirEnc, marcarEnc, addNova, salvarEnc,
       agoraAg, hhmm, ck, ckItens, abrirCk, ckHoras, ckMarcar, ckAdd, salvarCk, dm, abrirDm, salvarDm, trocarPor, ORIGENS: W.ORIGENS, diasLongos, mediaSem, topTarefas,
       semanaDias, porTipoSem, mxSem, hr, abrirHr, salvarHr, revAtual, rv, abrirRv, salvarRv, ehFimSemana, metasProf, irMetas,
-      P: W.PRIORIDADES, TIPOS: W.TIPOS, STATUS: W.STATUS, fd, hm, DS };
+      P: W.PRIORIDADES, TIPOS: W.TIPOS, STATUS: W.STATUS, fd, hm};
   },
   template: `
   <section class="pilha fz of">
@@ -217,6 +220,7 @@ export default {
           </div>
           <p v-if="agoraAg">{{ agoraAg.agora ? 'Agora na agenda' : 'Na agenda' }}: <b>{{ agoraAg.t.titulo }}</b>, {{ hhmm(agoraAg.ini) }} às {{ hhmm(agoraAg.ini + agoraAg.dur) }}</p>
         </section>
+        <button v-if="diaSem" class="fz-link" @click="folgaHoje">{{ util ? 'Hoje é folga' : 'Vou trabalhar hoje' }}</button>
         <section v-if="atrasadas.length" class="fz-card of-atraso">
           <h2 class="tb-h">Atrasadas</h2>
           <div v-for="t in atrasadas" :key="t.id" class="fz-it of-at"><span class="fz-vn"><b>{{ t.titulo }}</b><small>prazo {{ fd(t.prazo) }}{{ t.vezesReplanejada ? ' · replanejada ' + t.vezesReplanejada + '×' : '' }}</small></span><button class="fz-btn" @click="abrirRp(t)">Replanejar</button></div>
@@ -280,6 +284,13 @@ export default {
         <template v-if="revAtual"><div class="fz-l"><span>Entreguei</span><b class="of-txt">{{ revAtual.entreguei || '—' }}</b></div><div class="fz-l"><span>Travou</span><b class="of-txt">{{ revAtual.travou || '—' }}</b></div><div class="fz-l"><span>Semana que vem</span><b class="of-txt">{{ revAtual.proxima || '—' }}</b></div></template>
         <small v-else class="fz-mut">5 minutos: o que entregou, o que travou e o que vem. Feita = baú.</small>
         <button class="btn" :class="{ primario: !revAtual && ehFimSemana }" @click="abrirRv">{{ revAtual ? 'Editar a revisão' : 'Fazer a revisão' }}</button>
+      </section>
+      <section class="fz-card">
+        <span class="tj-et of">FOLGAS E FERIADOS</span>
+        <small class="fz-mut">Nos dias ligados o trabalho sai da Rotina e os lembretes dele não tocam.</small>
+        <div v-for="x in folgas.slice(0, 3)" :key="x.d" class="tb-lem"><span class="pdia-n">{{ fd(x.d) }}</span><span>{{ x.nome }}</span><label class="ap-sw"><input type="checkbox" :checked="x.on" @change="marcarFolga(x.d, !x.on)" :aria-label="x.nome + ', ' + fd(x.d) + ': sem trabalho'"><i></i></label></div>
+        <details v-if="folgas.length > 3"><summary class="fz-mut">Ver as outras {{ folgas.length - 3 }}</summary><div v-for="x in folgas.slice(3)" :key="x.d" class="tb-lem"><span class="pdia-n">{{ fd(x.d) }}</span><span>{{ x.nome }}</span><label class="ap-sw"><input type="checkbox" :checked="x.on" @change="marcarFolga(x.d, !x.on)" :aria-label="x.nome + ', ' + fd(x.d) + ': sem trabalho'"><i></i></label></div></details>
+        <form class="dx-gat-add" @submit.prevent="porFolga"><input type="date" v-model="nf.d" :min="hoje" aria-label="Dia da folga"><input v-model="nf.nome" placeholder="Motivo (opcional)" aria-label="Motivo da folga"><button class="btn" type="submit">Pôr</button></form>
       </section>
       <section class="fz-card">
         <div class="fz-tl"><span class="tj-et of">METAS PROFISSIONAIS</span><button class="fz-link" @click="irMetas">Metas ›</button></div>

@@ -12,7 +12,7 @@ import { AjCab, salvo } from './aj-ui.js';
 import { inscrito as notifInscrito } from '../servicos/notif-servico.js';
 import { sync, conectar, resolverPrimeira, desconectar, sincronizar, carregarLogin, ID_FIXO } from '../sync.js';
 
-export const VERSAO = '2.46.0';
+export const VERSAO = '2.47.0';
 
 export default {
   components: { Modal, Notificacoes, AjCab },
@@ -116,7 +116,8 @@ export default {
         await contarLp();
       } catch (e) { avisar(e.message); } finally { lp.ocupado = false; }
     }
-    return { AJ_LISTA, icone, lp, GRUPOS: LP.GRUPOS, fmtD, finAberta, totalLp, alternarLp, pedirLimpeza, executarLimpeza, sec, irSec, secoes, tituloSec, abrirAjustes, bkUlt, bk, baixar, escolherArquivo, restaurar, fmtData, inicioData, salvarInicio, ID_FIXO, persistente, VERSAO, sync, clientId, ocupado, pergunta, ligar, escolher, agora, sair, ultimoTxt, estadoTxt };
+    const antesDeFev = hojeStr() < '2027-02-01', verComeco = () => window.dispatchEvent(new CustomEvent('ver-comeco-2027'));
+    return { antesDeFev, verComeco, AJ_LISTA, icone, lp, GRUPOS: LP.GRUPOS, fmtD, finAberta, totalLp, alternarLp, pedirLimpeza, executarLimpeza, sec, irSec, secoes, tituloSec, abrirAjustes, bkUlt, bk, baixar, escolherArquivo, restaurar, fmtData, inicioData, salvarInicio, ID_FIXO, persistente, VERSAO, sync, clientId, ocupado, pergunta, ligar, escolher, agora, sair, ultimoTxt, estadoTxt };
   },
   template: `
   <section class="pilha cfg ap">
@@ -171,6 +172,10 @@ export default {
       <section class="ap-sec"><h3>Início da contagem</h3>
         <div class="ap-card"><label class="ap-l"><span class="ap-t"><b>O app passa a valer em</b></span><input type="date" v-model="inicioData" @change="salvarInicio"></label></div>
         <p class="ap-nota">Vale para tudo: Rotina, Constância, Início, metas e sequência. Antes dessa data é período de teste: dá para marcar tudo, mas não conta nos percentuais.</p>
+      </section>
+      <section v-if="antesDeFev" class="ap-sec"><h3>Começar 2027</h3>
+        <div class="ap-card"><button class="ap-l ap-acao" @click="verComeco">Ver o que sai e o que fica em 01/01/2027…</button></div>
+        <p class="ap-nota">A tela aparece sozinha na primeira abertura de 2027 e pede sua confirmação antes de apagar.</p>
       </section>
       <section class="ap-sec"><h3>Apagar histórico</h3>
         <div class="ap-card">

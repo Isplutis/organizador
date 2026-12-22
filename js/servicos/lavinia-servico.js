@@ -1,4 +1,4 @@
-// Lavinia (v2.24.0, 15/12): controle pessoal do Bernardo para melhorar como noivo. Ela não usa esta área.
+// Área Lavinia (v2.24.0).
 // - confirmações antes de concluir itens da Rotina (sem "pular": sem marcar tudo, não conclui)
 // - "Fiz uma tarefa da casa" com os últimos passos; bônus "Casa em ordem" no fechamento do dia
 // - tempo juntos (1 toque) e conversas/combinados: fora do jogo

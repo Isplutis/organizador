@@ -1,12 +1,11 @@
 // Chamados do rádio: lista, rádio do dia, feito, troca, adiamento e lazer.
 import { db, uid, agora } from '../db.js';
 import { hojeStr } from '../servicos/rotina-servico.js';
-import { CHAMADOS_SUGERIDOS, CHAMADOS_NOVOS, NEGOC, RECURSOS } from './config.js';
+import { CHAMADOS_SUGERIDOS, CHAMADOS_NOVOS } from './config.js';
 import { sortearRadio, segundaDe } from './radio.js';
 import { loreSugerida } from './lore.js';
 import { areaDe } from './fontes.js';
 import { desativar, versaoEm } from '../servicos/rotina-servico.js';
-import { gastar } from './jogo-servico.js';
 
 const somaDias = (s, n) => { const d = new Date(s + 'T12:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 
@@ -33,12 +32,13 @@ export async function usarListaCombinada() {
 }
 
 // Chamados novos de 06/12: entram uma vez (id fixo; se você excluir, não voltam)
+const SEMENTE = '2026-12-01T00:00:00.000Z'; // data antiga: num aparelho novo, o que vem do Drive vence
 export async function garantirChamadosNovos() {
   if (await db.meta.get('mig-chamadosNovos-1')) return 0;
   const atuais = await db.jChamados.toArray(); let n = 0;
   for (const c of CHAMADOS_NOVOS) {
     if (atuais.some((x) => x.id === c.id || (!x.excluido && x.nome.toLowerCase() === c.nome.toLowerCase()))) continue;
-    await db.jChamados.put({ ...c, ativo: true, excluido: false, atualizadoEm: agora() }); n++;
+    await db.jChamados.put({ ...c, ativo: true, excluido: false, atualizadoEm: SEMENTE }); n++;
   }
   await db.meta.put({ chave: 'mig-chamadosNovos-1', valor: true, atualizadoEm: agora() });
   return n;
@@ -92,34 +92,6 @@ export async function marcarChamado(dia, chamadoId, feito) {
   const ex = regs.find((r) => r.tipo === 'chamado' && r.chamadoId === chamadoId && !r.excluido);
   if (feito && !ex) await registrar({ tipo: 'chamado', data: dia, chamadoId, ref: dia + '|' + chamadoId });
   if (!feito && ex) await db.jRegistros.update(ex.id, { excluido: true, atualizadoEm: agora() });
-}
-
-// ---------- negociação ----------
-export function negociacoesUsadas(registros, dia) {
-  const seg = segundaDe(dia), dom = somaDias(seg, 6);
-  const neg = registros.filter((r) => !r.excluido && (r.tipo === 'troca' || r.tipo === 'adiar'));
-  return { dia: neg.filter((r) => r.data === dia).length, semana: neg.filter((r) => r.data >= seg && r.data <= dom).length };
-}
-// Custo em Combustível; sem Combustível, paga o dobro com o recurso que mais tiver.
-export function custoNegociacao(E, tipo) {
-  const v = tipo === 'troca' ? NEGOC.trocar : NEGOC.adiar;
-  if ((E.recursos.combustivel || 0) >= v) return { combustivel: v };
-  const maior = RECURSOS.filter((r) => r !== 'combustivel').sort((a, b) => E.recursos[b] - E.recursos[a])[0];
-  return (E.recursos[maior] || 0) >= v * 2 ? { [maior]: v * 2 } : null;
-}
-export async function trocarChamado(dia, deId, paraId, custo) {
-  const r = await db.meta.get(chaveRadio(dia)); if (!r) return;
-  await db.meta.put({ ...r, ids: r.ids.map((x) => (x === deId ? paraId : x)), atualizadoEm: agora() });
-  await registrar({ tipo: 'troca', data: dia, de: deId, para: paraId });
-  await gastar(custo, 'troca de Chamado');
-}
-export async function adiarChamado(dia, chamadoId, custo) {
-  // se este Chamado já foi adiado uma vez para hoje, não pode adiar de novo (vira obrigatório)
-  const regs = await db.jRegistros.toArray();
-  if (regs.some((r) => !r.excluido && r.tipo === 'adiar' && r.chamadoId === chamadoId && r.para === dia)) return false;
-  await registrar({ tipo: 'adiar', data: dia, chamadoId, para: somaDias(dia, 1) });
-  await gastar(custo, 'adiar Chamado');
-  return true;
 }
 
 // ---------- lazer ----------

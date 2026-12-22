@@ -1,6 +1,6 @@
 // DEPOIS DA QUEDA — motor do jogo. Puro e determinístico: o mesmo histórico gera o mesmo estado em qualquer aparelho.
 // Entrada: dias (de fontes.js) + livro (eventos exclusivos do jogo: gastos, construções, consertos, descansos).
-import { AREAS, RECURSOS, XP, NIVEL, ATRIB, REC, MORAL, faixaMoral, NEGOC, FALHA, ESTRUTURAS, CUSTO_NIVEL, custoEstrutura, CONSERTO, EFEITO,
+import { AREAS, RECURSOS, XP, NIVEL, ATRIB, REC, MORAL, faixaMoral, FALHA, ESTRUTURAS, CUSTO_NIVEL, custoEstrutura, CONSERTO, EFEITO,
   diasPosto, desafiosPosto, POSTO_MORAL, BAU, DESCANSO_SEMANA, REGIOES, NOMES_POSTOS, DESAFIO, OCOS, nivelOcos } from './config.js';
 
 // Número 0–1 estável a partir de um texto (mesmo sorteio em qualquer aparelho)
@@ -125,6 +125,7 @@ export function simular(dias, livro = [], opcoes = {}) {
       if (area === 'foco' && evDia === 'sinal') x *= 2; // Sinal fraco
       let r = i.rec ?? (i.chamado ? REC.chamado[i.chamado] : i.passeio ? REC.passeio : REC.rotina);
       if (area === 'vigor' && evDia === 'tempestade') r *= 2; // Tempestade de cinzas
+      if (i.chamado) r *= 1 + ef('radio');
       x = Math.round(x); r = Math.round(r);
       xpDia += x; E.atributos[area] += x; ganhar(rec, r); areaDia[area] = (areaDia[area] || 0) + x;
       const chance = i.bau ? 1 : i.chamado ? BAU[i.chamado] : i.passeio ? BAU.passeio : BAU.rotina;
@@ -232,21 +233,6 @@ export function simular(dias, livro = [], opcoes = {}) {
     const ch = hj && hj.fechado === false ? hj.itens.filter((i) => i.chamado && !i.bonus) : [];
     E.ocosHoje = { v, ...n, cerco: v >= OCOS.cerco, ult, defesa: { feitos: ch.filter((i) => i.feito).length, total: ch.length, moral: E.moralHoje } }; }
   E.maquina = maquina.reduce((m, x) => Math.max(m, x.nivel || 0), 0);
-  E.negociacao = limitesNegociacao(E);
   E.luaHumor = E.nevoa ? 'abatida' : E.faixaSemana === 'firme' ? 'animada' : E.faixaSemana === 'critica' ? 'preocupada' : 'tranquila';
   return E;
-}
-
-// ---------- Negociação de Chamados ----------
-export function limitesNegociacao(E) {
-  const radio = E.estruturas?.radio?.danificada ? 0 : (E.estruturas?.radio?.nivel || 0);
-  let dia = radio >= 3 ? NEGOC.radio4 : radio >= 2 ? NEGOC.radio2 : NEGOC.dia;
-  // semanas fechadas (segunda a domingo) a partir do histórico
-  const semanas = {};
-  for (const h of E.historico || []) if (h.moral != null && !h.descanso && !h.aberto) (semanas[segunda(h.data)] ||= []).push(h.moral);
-  const faixas = Object.keys(semanas).sort().map((k) => faixaMoral(Math.round(semanas[k].reduce((a, b) => a + b, 0) / semanas[k].length)));
-  if (faixas[faixas.length - 1] === 'critica') dia = Math.max(0, dia - 1);
-  let firmes = 0; for (let i = faixas.length - 1; i >= 0 && faixas[i] === 'firme'; i--) firmes++;
-  const semana = NEGOC.semana + Math.min(NEGOC.bonusFirmeMax, Math.floor(firmes / 2));
-  return { dia, semana, trocar: NEGOC.trocar, adiar: NEGOC.adiar };
 }

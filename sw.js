@@ -1,6 +1,6 @@
 // Service Worker. Código: rede primeiro (sempre a versão mais nova quando online), cache como reserva offline.
 // Imagens: cache primeiro (não mudam dentro de uma versão). Trocou uma imagem mantendo o nome? Mude o CACHE.
-const CACHE = 'depois-da-queda-2.46.0';
+const CACHE = 'depois-da-queda-2.47.0';
 // Sem estes o app não abre offline: se um falhar, a instalação falha.
 const ARQUIVOS = [
   './', './index.html', './manifest.json',
@@ -13,10 +13,10 @@ const ARQUIVOS = [
   './js/jogo/chamados-servico.js', './js/jogo/config.js', './js/jogo/conquistas.js', './js/jogo/desafios-servico.js', './js/jogo/desafios-ui.js', './js/jogo/ficha.js',
   './js/jogo/fontes.js', './js/jogo/jogo-servico.js', './js/jogo/logbook.js', './js/jogo/lore.js', './js/jogo/mapa.js', './js/jogo/momentos.js', './js/jogo/motor.js',
   './js/jogo/radio-gerenciar.js', './js/jogo/radio-prazos.js', './js/jogo/radio-proximos.js', './js/jogo/radio.js', './js/jogo/refugio.js', './js/jogo/rotina-2027-ui.js',
-  './js/jogo/semana-servico.js', './js/jogo/taverna.js', './js/jogo/taverneiro.js', './js/jogo/telas.js', './js/jogo/triagem.js', './js/jogo/turno.js',
+  './js/jogo/semana-servico.js', './js/jogo/taverna.js', './js/jogo/taverneiro.js', './js/jogo/telas.js', './js/jogo/turno.js',
   './js/modulos/abertura.js', './js/modulos/agua.js', './js/modulos/aj-ui.js', './js/modulos/areas.js', './js/modulos/avisos-topo.js', './js/modulos/busca.js',
   './js/modulos/cadeado.js', './js/modulos/casa-duplicadas.js', './js/modulos/casa.js', './js/modulos/checar-rotina.js', './js/modulos/clima.js',
-  './js/modulos/compras-ajustes.js', './js/modulos/compras-analise.js', './js/modulos/compras-historico.js', './js/modulos/compras.js', './js/modulos/config.js',
+  './js/modulos/comeco-2027.js', './js/modulos/compras-ajustes.js', './js/modulos/compras-analise.js', './js/modulos/compras-historico.js', './js/modulos/compras.js', './js/modulos/config.js',
   './js/modulos/cron-flutuante.js', './js/modulos/dia-ajustes.js', './js/modulos/dia-plano.js', './js/modulos/dia-revisao.js', './js/modulos/diario-detox.js',
   './js/modulos/duo-alemao.js', './js/modulos/duo-comum.js', './js/modulos/duo-hoje.js', './js/modulos/duo-ofensiva.js', './js/modulos/estoque-itemform.js',
   './js/modulos/estoque.js', './js/modulos/estudos-curso.js', './js/modulos/estudos-cursos.js', './js/modulos/estudos-disciplina.js', './js/modulos/pos-foco.js', './js/modulos/pos-grafico.js', './js/modulos/estudos-leituras.js',
@@ -30,10 +30,10 @@ const ARQUIVOS = [
   './js/modulos/rotina-semana.js', './js/modulos/rotina-sem7.js', './js/servicos/passos-servico.js', './js/modulos/rotina-viagem.js', './js/modulos/rotina.js', './js/modulos/saude-fase7.js', './js/modulos/saude.js',
   './js/modulos/sono.js', './js/modulos/splash.js', './js/modulos/trabalho-agenda.js', './js/modulos/trabalho.js', './js/modulos/treino.js', './js/modulos/unidades.js',
   './js/modulos/viagens-globo.js', './js/modulos/viagens-roteiro.js', './js/modulos/viagens.js', './js/modulos/xadrez-tabuleiro.js', './js/modulos/xadrez.js',
-  './js/servicos/backup-servico.js', './js/servicos/casa-servico.js', './js/servicos/cdi-servico.js', './js/servicos/clima-servico.js', './js/servicos/compras-jogo.js',
+  './js/servicos/backup-servico.js', './js/servicos/casa-servico.js', './js/servicos/cdi-servico.js', './js/servicos/clima-servico.js', './js/servicos/comeco-servico.js', './js/servicos/compras-jogo.js',
   './js/servicos/cripto-servico.js', './js/servicos/detox-servico.js', './js/servicos/dia-servico.js', './js/servicos/estoque-servico.js', './js/servicos/estudos-hub.js',
   './js/servicos/estudos-servico.js', './js/servicos/extras-servico.js', './js/servicos/fin-plano.js', './js/servicos/fin-servico.js', './js/servicos/frentes-servico.js',
-  './js/servicos/futebol-servico.js', './js/servicos/historico-compras-servico.js', './js/servicos/idiomas-servico.js', './js/servicos/imagens-servico.js',
+  './js/servicos/folgas.js', './js/servicos/futebol-servico.js', './js/servicos/historico-compras-servico.js', './js/servicos/idiomas-servico.js', './js/servicos/imagens-servico.js',
   './js/servicos/lavinia-servico.js', './js/servicos/limpeza-servico.js', './js/servicos/lua-servico.js', './js/servicos/metas-vivas.js', './js/servicos/migracoes.js',
   './js/servicos/notif-servico.js', './js/servicos/online-servico.js', './js/servicos/pessoal-servico.js', './js/servicos/pluggy-servico.js',
   './js/servicos/precos-servico.js', './js/servicos/rotina-servico.js', './js/servicos/saude-servico.js', './js/servicos/sono-servico.js',
@@ -56,7 +56,7 @@ const IMAGENS = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then(async (c) => { await c.addAll(ARQUIVOS); await Promise.allSettled(IMAGENS.map((f) => c.add(f))); }).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(async (c) => { await c.addAll(ARQUIVOS.map((u) => new Request(u, { cache: 'no-cache' }))); await Promise.allSettled(IMAGENS.map((f) => c.add(f))); }).then(() => self.skipWaiting()));
 });
 // apaga só o cache antigo do app; o cache 'notif' (lembretes) fica
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k === 'organizador' || (k.startsWith('depois-da-queda-') && k !== CACHE)).map((k) => caches.delete(k)))).then(() => self.clients.claim())));

@@ -1,6 +1,6 @@
 // Finanças · Fase 3: plano do mês, "quanto posso gastar hoje", saúde financeira, análises e investimentos.
-// Regras combinadas (06/12): posso gastar hoje = (renda prevista − contas fixas − o que já saiu no dia a dia) ÷ dias que faltam.
-// Caixinhas NÃO entram na conta. Limites por categoria = campo "orcamento" das categorias (alerta em 80% e ao passar).
+// Regras combinadas (06/12): posso gastar hoje = (renda prevista − contas fixas − o que é para guardar − o que já saiu no dia a dia) ÷ dias que faltam.
+// O saldo das caixinhas NÃO entra na conta. Limites por categoria = campo "orcamento" das categorias (alerta em 80% e ao passar).
 import { db, uid, agora } from '../db.js';
 import * as F from './fin-servico.js';
 
@@ -23,11 +23,13 @@ export function sugestao(finDe, mes) {
   return { renda: ent.length ? Math.round(ent.reduce((a, x) => a + x, 0) / ent.length) : 0, fixas: r2(fixas), cats };
 }
 
+// o que já tem dono no mês: contas fixas e o que é para guardar (v2.47.0)
+const comprometido = (fin, plano) => fin.fixas.filter((f) => f.tipo === 'desp').reduce((a, f) => a + valorFixa(f, fin.cot), 0) + (+plano?.guardar || 0);
 // quanto posso gastar hoje (mês corrente)
 export function calcHoje(fin, plano, hoje, rendaPadrao = 0) {
   if (fin.mes !== F.mesDe(hoje)) return null;
   const renda = plano?.renda || rendaPadrao || 0;
-  const fixas = fin.fixas.filter((f) => f.tipo === 'desp').reduce((a, f) => a + valorFixa(f, fin.cot), 0);
+  const fixas = comprometido(fin, plano);
   const varDesp = fin.lancsMes.filter((l) => l.tipo === 'desp' && !l.fixaId);
   const ateOntem = varDesp.filter((l) => l.data < hoje).reduce((a, l) => a + l.mostra, 0);
   const deHoje = varDesp.filter((l) => l.data === hoje).reduce((a, l) => a + l.mostra, 0);
@@ -97,8 +99,8 @@ export function resumoInvest(lista, mes) {
 }
 
 // plano: salvar (renda do mês; limites vão para as categorias) e marcar em claro só QUE o mês tem plano (para o lembrete)
-export async function salvarPlano({ mes, visao, renda, limites: lim }) {
-  await db.fPlanos.put({ id: idPlano(mes, visao), mes, visao, renda: +renda || 0, atualizadoEm: agora(), excluido: false });
+export async function salvarPlano({ mes, visao, renda, guardar, limites: lim }) {
+  await db.fPlanos.put({ id: idPlano(mes, visao), mes, visao, renda: +renda || 0, guardar: +guardar || 0, atualizadoEm: agora(), excluido: false });
   for (const [id, v] of Object.entries(lim || {})) { const c = await db.fCategorias.get(id); if (c && (c.orcamento || 0) !== (+v || 0)) await db.fCategorias.put({ ...c, orcamento: +v || 0, atualizadoEm: agora() }); }
   const m = (await db.meta.get('finPlanos')) || { chave: 'finPlanos', meses: [] };
   if (!m.meses.includes(mes)) m.meses = [...m.meses, mes].sort().slice(-24);
@@ -108,7 +110,7 @@ export async function salvarPlano({ mes, visao, renda, limites: lim }) {
 // o jogo só enxerga se cada dia/mês ficou dentro do "posso gastar" (sem valores): meta 'finJogo' em claro
 export async function registrarJogo(fin, plano, hoje, rendaPadrao) {
   const renda = plano?.renda || rendaPadrao; if (fin.mes !== F.mesDe(hoje)) return;
-  const dias = F.diasNoMes(fin.mes), fixas = fin.fixas.filter((f) => f.tipo === 'desp').reduce((a, f) => a + valorFixa(f, fin.cot), 0);
+  const dias = F.diasNoMes(fin.mes), fixas = comprometido(fin, plano);
   const varDesp = fin.lancsMes.filter((l) => l.tipo === 'desp' && !l.fixaId);
   const m = (await db.meta.get('finJogo')) || { chave: 'finJogo', dias: {}, meses: {} };
   let acum = 0, mudou = false;
@@ -138,7 +140,7 @@ export async function registrarMes(finAnt, plano, saudeMes = null) {
   if (alvo.length) { const dep = new Set(finAnt.lancsMes.filter((l) => l.tipo === 'transf' && l.para?.caixinhaId).map((l) => l.para.caixinhaId)), okM = alvo.every((x) => dep.has(x.id));
     m.metasMes ||= {}; if (!!m.metasMes[finAnt.mes] !== okM) { m.metasMes[finAnt.mes] = okM; mudou = true; } }
   if (!plano?.renda) { if (mudou) await db.meta.put({ ...m, chave: 'finJogo', atualizadoEm: agora() }); return; }
-  const ok = limites(finAnt).every((x) => x.pct <= 100) && finAnt.despesas <= plano.renda;
+  const ok = limites(finAnt).every((x) => x.pct <= 100) && finAnt.despesas <= plano.renda - (+plano.guardar || 0);
   if (m.meses[finAnt.mes] !== ok) { m.meses[finAnt.mes] = ok; mudou = true; }
   // Fase 6: saúde financeira 70+ no mês fechado = bônus de moral no 1º dia do mês seguinte (o jogo só recebe sim/não)
   if (saudeMes) { m.saude70 ||= {}; const s70 = saudeMes >= 70; if (!!m.saude70[finAnt.mes] !== s70) { m.saude70[finAnt.mes] = s70; mudou = true; } }

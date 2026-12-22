@@ -6,6 +6,7 @@ import { ref, onMounted, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
 import { db } from '../db.js';
 import { hojeStr } from '../servicos/rotina-servico.js';
 import { planoDe, proximoDiaUtil, checkinFeito } from '../servicos/trabalho-servico.js';
+import { ehUtil } from '../servicos/folgas.js';
 
 const ss = { get: (k) => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch { /* ok */ } } };
 
@@ -21,10 +22,10 @@ export default {
     async function conferir() {
       const d = new Date(), m = d.getHours() * 60 + d.getMinutes(), hoje = hojeStr();
       // v2.26.0: check-in do almoço (seg a sex, 12:30–18:29) enquanto a manhã não for registrada
-      const pedeAlmoco = !questionario && ss.get('almocoDepois') !== hoje && [1, 2, 3, 4, 5].includes(d.getDay()) && m >= 12 * 60 + 30 && m < 18 * 60 + 30
+      const pedeAlmoco = !questionario && ss.get('almocoDepois') !== hoje && ehUtil(hoje) && m >= 12 * 60 + 30 && m < 18 * 60 + 30
         && !checkinFeito(await db.wHoras.where('data').equals(hoje).toArray(), hoje, 'manha');
       if (almoco.value !== pedeAlmoco) almoco.value = pedeAlmoco; // some sozinho depois que a manhã é registrada
-      if (fimExp.value || questionario || ss.get('fimExpDepois') === hoje || ![1, 2, 3, 4, 5].includes(d.getDay()) || m < (d.getDay() === 3 ? 19 * 60 : 19 * 60 + 30) || m >= 23 * 60) return;
+      if (fimExp.value || questionario || ss.get('fimExpDepois') === hoje || !ehUtil(hoje) || m < (d.getDay() === 3 ? 19 * 60 : 19 * 60 + 30) || m >= 23 * 60) return;
       if (planoDe(await db.wPlanos.toArray(), proximoDiaUtil(hoje))) return; // já planejou
       fimExp.value = true;
     }

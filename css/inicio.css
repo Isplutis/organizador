@@ -1,8 +1,6 @@
 /* ===== Fundo borrado global (paisagem do horário) ===== */
 .fundo-app { position: fixed; inset: 0; z-index: -1; background: #151210 center / cover no-repeat; pointer-events: none; }
 .fundo-app::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(14, 12, 11, 0.38), rgba(14, 12, 11, 0.9)); }
-@media (min-width: 900px) {
-}
 body { background: #151210; }
 .topo { background: rgba(18, 16, 14, 0.9); border-bottom-color: rgba(255, 255, 255, .07); }
 .menu { background: rgba(18, 16, 14, 0.9); }

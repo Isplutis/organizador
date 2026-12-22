@@ -31,8 +31,8 @@ export default {
       await R.marcar(hoje, 'casa:' + x.t.id, x.t.hora || '', x.quem === 'lavinia' ? 'o' : 'f', x.quem === 'lavinia' ? 'Lavinia' : null);
       avisar('✓ ' + x.t.nome);
     }
-    async function setFora(v) { const c = await CA.lerCfg(); await CA.salvarCfg({ ...c, fora: { ...(c.fora || {}), on: v, modo: c.fora?.modo || 'uteis', desde: v ? hoje : c.fora?.desde } }); avisar(v ? 'Lavinia fora: as tarefas entraram na sua Rotina' : 'Desligado: tudo volta para ela'); }
-    async function setModo(m) { const c = await CA.lerCfg(); await CA.salvarCfg({ ...c, fora: { ...(c.fora || {}), modo: m } }); }
+    async function setFora(v) { await CA.mudarFora({ on: v }); avisar(v ? 'Lavinia fora: as tarefas entraram na sua Rotina' : 'Desligado: tudo volta para ela'); }
+    const setModo = (m) => CA.mudarFora({ on: ligado.value, modo: m });
 
     // editar / adicionar / remover
     const ed = reactive({ aberto: false, v: null });

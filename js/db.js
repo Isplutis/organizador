@@ -1,6 +1,6 @@
 // Banco local (IndexedDB) + utilitários compartilhados.
 import Dexie, { liveQuery } from '../lib/dexie.mjs';
-import { ref, onUnmounted, watch, toRaw } from '../lib/vue.esm-browser.prod.js';
+import { shallowRef, onUnmounted, watch, toRaw } from '../lib/vue.esm-browser.prod.js';
 import { middlewareCripto, versao as versaoCripto } from './cripto-nucleo.js';
 
 // db: uso normal (Finanças cifrada/decifrada automaticamente) · dbCru: dados como estão gravados (sincronização e backup)
@@ -112,6 +112,9 @@ function semProxy(v) {
 const middlewareSemProxy = { stack: 'dbcore', name: 'semProxy', level: 100, create: (down) => ({ ...down, table: (nome) => { const t = down.table(nome); return { ...t, mutate: (req) => t.mutate(req.values && (req.type === 'add' || req.type === 'put') ? { ...req, values: req.values.map(semProxy) } : req) }; } }) };
 db.use(middlewareSemProxy); dbCru.use(middlewareSemProxy);
 
+export { liveQuery };
+// avisa quando algo é gravado, por qualquer das duas conexões (db ou dbCru) ou por outra aba: f(tabelas mudadas)
+export const aoGravar = (f) => Dexie.on('storagemutated', (p) => f(new Set(Object.keys(p).map((k) => k.split('/')[3]))));
 export const uid = () => crypto.randomUUID();
 export const agora = () => new Date().toISOString();
 export const r3 = (n) => Math.round(n * 1000) / 1000;
@@ -126,7 +129,7 @@ export const fmtNum = (n) => Number(n).toLocaleString('pt-BR', { maximumFraction
 
 // Consulta reativa: atualiza a tela sempre que o banco muda.
 export function vivo(consulta, inicial) {
-  const r = ref(inicial);
+  const r = shallowRef(inicial); // raso: cada consulta devolve dados novos; reatividade em cada registro deixava o jogo lento
   let sub = null;
   const assinar = () => { sub?.unsubscribe(); sub = liveQuery(consulta).subscribe({ next: (v) => { r.value = v; }, error: (e) => console.error('[vivo]', e) }); };
   assinar();

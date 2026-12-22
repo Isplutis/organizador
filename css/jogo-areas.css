@@ -1,5 +1,5 @@
 /* GERADO por ferr/areas_css.py (Fase 6): troca o roxo/azul antigo pelo âmbar do jogo nas áreas da Mochila. Não editar à mão. */
-main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .duo-hist span.feito.x { background: #F2A24A !important; color: #14100A !important; }
+
 main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .cx.dica { box-shadow: inset 0 0 0 4px #F2A24A !important; }
 main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .rs-dia.sel { background: rgba(242, 162, 74,.10) !important; }
 main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .mini-anel.teste { background: conic-gradient(rgba(242, 162, 74,.55) calc(var(--p) * 1%), #37312b 0) !important; }
@@ -29,20 +29,16 @@ main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras,
 main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .pos-continuar { background: rgba(242, 162, 74, .08) !important; border: 1px solid rgba(242, 162, 74, .2) !important; }
 main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .pos-continuar small { color: #F2A24A !important; }
 main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .pos-cont-ico { background: #F2A24A !important; color: #14100A !important; }
-main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .pos-dia.ok .pos-col i { background: #F2A24A !important; }
-main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .pos-dia.hoje small { color: #F2A24A !important; }
+
 main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .pos-bar.pb-c i { background: #F2A24A !important; }
 main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .estpos .status-plano.em-dia { background: rgba(242, 162, 74, .14) !important; color: #F2A24A !important; }
 main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .estpos .cartao-disc.atual { border-color: #F2A24A !important; background: rgba(242, 162, 74, .08) !important; }
 main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .pos-pend { border: 1px dashed rgba(242, 162, 74, .2) !important; }
 main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .disc-cab { background: linear-gradient(135deg, rgba(242, 162, 74, .14), #1c1916) !important; border: 1px solid rgba(242, 162, 74, .2) !important; }
-main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .aula-q.on { background: #F2A24A !important; border-color: #F2A24A !important; color: #14100A !important; }
-main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .aula-q.prox { border-color: #F2A24A !important; color: #FFE9CC !important; box-shadow: 0 0 0 2px rgba(242, 162, 74,.3) !important; }
+
 main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .duo { --acento: #F2A24A !important; --acento-texto: #14100A !important; --azul: #F2A24A !important; --c-xz: #F2A24A !important; }
 main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .duo .seg-visao button.ativo { background: #F2A24A !important; color: #14100A !important; }
-main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .duo-fogo { border: 1px solid rgba(242, 162, 74, .2) !important; }
-main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .duo-concluir.feito { background: rgba(242, 162, 74, .14) !important; }
-main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .duo-anel { background: conic-gradient(var(--c-al) calc(var(--p) * 1%), rgba(236, 230, 220, .08) 0) !important; }
+
 main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .xadrez { --acento: var(--c-xz, #F2A24A) !important; --azul: var(--c-xz, #F2A24A) !important; }
 main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .xadrez .chip.ativo { border-color: var(--c-xz, #F2A24A) !important; color: var(--c-xz, #F2A24A) !important; }
 main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .xadrez .btn.primario { background: var(--c-xz, #F2A24A) !important; border-color: var(--c-xz, #F2A24A) !important; }
@@ -52,7 +48,7 @@ main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras,
 main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .x-prox.hoje { background: var(--c-xz, #F2A24A) !important; }
 main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .x-cont { color: var(--c-xz, #F2A24A) !important; }
 main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .x-pl.t b { color: var(--c-xz, #F2A24A) !important; }
-main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .p-duo { fill: #F2A24A !important; }
+
 main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .x-leg .duo { background: #F2A24A !important; }
 main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .x-sem-c i { background: var(--c-xz, #F2A24A) !important; }
 main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .cursos { --acento: #F2A24A !important; --acento-texto: #14100A !important; }
@@ -64,7 +60,7 @@ main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras,
 main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .metas { --acento: #F2A24A !important; --acento-texto: #14100A !important; }
 main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .metas .fab { background: #F2A24A !important; color: #14100A !important; }
 main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .metas .seg-visao button.ativo { background: #F2A24A !important; color: #14100A !important; }
-main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .met-card { border: 1px solid rgba(242, 162, 74, .2) !important; }
+
 main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .met-est.ritmo, main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .met-est.concluida { background: rgba(242, 162, 74, .14) !important; color: #F2A24A !important; }
 main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .met-barra i { background: #F2A24A !important; }
 main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .hobbies { --acento: #F2A24A !important; --acento-texto: #14100A !important; }
@@ -81,7 +77,7 @@ main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras,
 main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .dp-chips button.on { background: linear-gradient(135deg, #F2A24A, #D98A35) !important; color: #14100A !important; }
 main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .pz-nota { background: rgba(242, 162, 74,.12) !important; }
 main.tela-rotina { --az: #F2A24A !important; }
-main.tela-rotina .rs-et.c-lil { color: #F2A24A !important; }
+
 main.tela-rotina .rs-dia.sel { background: rgba(242, 162, 74, .14) !important; }
 main.tela-rotina .mini-anel.teste { background: conic-gradient(rgba(242, 162, 74, .55) calc(var(--p) * 1%), var(--trilho) 0) !important; }
 main.tela-rotina .btn-st.f { border-color: rgba(242, 162, 74, .7) !important; }
@@ -94,4 +90,4 @@ main.tela-estudos .pos-hoje { border-color: rgba(242, 162, 74, .32) !important; 
 main.tela-estudos .pos-play.rodando { background: rgba(242, 162, 74, .14) !important; }
 main.tela-estudos .cur-sit.ok, main.tela-estudos .met-est.ritmo, main.tela-estudos .met-est.concluida, main.tela-estudos .estpos .status-plano.em-dia { background: rgba(242, 162, 74, .16) !important; }
 main.tela-estudos .hob-tipos button.ativo { background: rgba(242, 162, 74, .16) !important; }
-main.tela-estudos .duo-concluir.feito { background: rgba(242, 162, 74, .16) !important; }
+

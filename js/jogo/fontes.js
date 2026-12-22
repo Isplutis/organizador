@@ -32,7 +32,7 @@ export function itemDe(o, st) {
 
 // dias: de inicio até hoje (inclusive). descansos: Set de datas marcadas como descanso.
 // bonus: { 'AAAA-MM-DD': [{ id, area }] } — ações que dão XP/recursos mas não pesam na moral (ex.: dia com Finanças registrada)
-// luaDia(s): itens da aba Lua no dia (remédios, refeições, cuidados) [{ k, feito }] · leituras: Hobbies (concluídos dão bônus)
+// luaDia(s): remédios, refeições e cuidados da Lua FEITOS no dia [{ k }]: dão XP de Laço, mas não pesam na moral (v2.47.0) · leituras: Hobbies (concluídos dão bônus)
 export function diasDoJogo(calc, { inicio, hoje, descansos = new Set(), bonus = {}, radios = {}, chamados = [], registros = [], metas = [], luaDia = null, leituras = [] }) {
   const extras = itensDoJogo({ radios, chamados, registros, metas, leituras });
   const r = [];
@@ -42,7 +42,7 @@ export function diasDoJogo(calc, { inicio, hoje, descansos = new Set(), bonus = 
     const itens = calc.ocorrencias(s).map((o) => [o, calc.status(o, s)]).filter(([, st]) => st !== 'j').map(([o, st]) => itemDe(o, st)); // força maior não conta
     for (const b of bonus[s] || []) itens.push({ feito: true, bonus: true, ...b });
     itens.push(...(extras[s] || []));
-    if (luaDia) for (const x of luaDia(s)) itens.push({ id: x.k, area: 'laco', feito: !!x.feito, pendente: !x.feito && s === hoje });
+    if (luaDia) for (const x of luaDia(s)) itens.push({ id: x.k, area: 'laco', feito: true, bonus: true });
     r.push({ data: s, itens, descanso: descansos.has(s), fechado: s < hoje });
   }
   return r;

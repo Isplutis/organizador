@@ -13,6 +13,8 @@ import { DUO_IDS } from './estudos-servico.js';
 import * as EH from './estudos-hub.js';
 import { planoDe, proximoDiaUtil, prazosDeAmanha } from './trabalho-servico.js';
 import { ultimaPrevisao, horasDeChuva } from './clima-servico.js';
+import { ehUtil } from './folgas.js';
+import { sync } from '../sync.js';
 
 export const LEMBRETES = [
   { k: 'xadrez', n: 'Desafio diário de xadrez', s: 'todo dia · chess.com e Duolingo · some se já fez', h: '21:00' },
@@ -29,7 +31,6 @@ export const LEMBRETES = [
   { k: 'ocos', n: 'Defender a torre', s: 'Ocos em Cerco e a defesa de hoje ainda aberta', h: '19:00' }, // v2.23.0
   { k: 'expedicao', n: 'Expedição da semana', s: 'sábado, se faltar alguma etapa', h: '10:00' },
   { k: 'datas', n: 'Data especial', s: 'no próprio dia', h: '08:00' },
-  { k: 'pomodoro', n: 'Fim do Pomodoro', s: 'quando o app está em segundo plano', h: '' },
   // v2.5.2
   { k: 'agua', n: 'Água', s: 'antes de ficar abaixo do ritmo · repete a cada 1 h enquanto estiver abaixo', h: '', min: 15, minTxt: 'antes' },
   { k: 'rotina', n: 'Atividades da Rotina com horário', s: '"às": depois do horário · "até": antes do prazo · só se não marcou', h: '', min: 10, minTxt: 'depois/antes' },
@@ -43,7 +44,7 @@ export const LEMBRETES = [
 const QUARTA = { encerrar: ['19:30', '19:00'], gastos: ['19:45', '19:15'] };
 export const horaNoDia = (k, h, d) => (new Date(d + 'T12:00').getDay() === 3 && QUARTA[k]?.[0] === h ? QUARTA[k][1] : h);
 export const MINUTOS = [0, 5, 10, 15, 30, 45, 60];
-const PADRAO = () => ({ ativo: false, itens: Object.fromEntries(LEMBRETES.map((l) => [l.k, { on: !l.off, h: l.h, ...(l.min != null ? { min: l.min } : {}) }])), silencio: { on: true, de: '23:00', ate: '07:00' }, viagem: true });
+const PADRAO = () => ({ ativo: false, itens: Object.fromEntries(LEMBRETES.map((l) => [l.k, { on: !l.off, h: l.h, ...(l.min != null ? { min: l.min } : {}) }])), silencio: { on: true, de: '23:00', ate: '06:00' }, viagem: true });
 export async function lerCfg() {
   const c = await db.meta.get('notifCfg'), p = PADRAO();
   return c ? { ...p, ...c, itens: Object.fromEntries(Object.entries(p.itens).map(([k, v]) => [k, { ...v, ...(c.itens?.[k] || {}) }])), silencio: { ...p.silencio, ...(c.silencio || {}) } } : p;
@@ -106,7 +107,6 @@ const noSilencio = (ms, s) => {
   const d = new Date(ms), m = d.getHours() * 60 + d.getMinutes(), de = +s.de.slice(0, 2) * 60 + +s.de.slice(3), ate = +s.ate.slice(0, 2) * 60 + +s.ate.slice(3);
   return de <= ate ? m >= de && m < ate : m >= de || m < ate;
 };
-const DIAUTIL = (d) => ![0, 6].includes(new Date(d + 'T12:00').getDay());
 const PROPRIOS = ['r27-abrir', 'r27-gastos', 'r27-revisao']; // já têm lembrete próprio acima
 export async function planejar(cfg) {
   cfg ||= await lerCfg();
@@ -123,9 +123,9 @@ export async function planejar(cfg) {
     const eHoje = d === hoje;
     if (!feitosDesafio.has(d)) add('xadrez', d, 'Desafio diário de xadrez', 'chess.com e Duolingo: o desafio de hoje ainda está aberto.', 'xadrez');
     if (!eHoje || !marc.some((m) => DUO_IDS.includes(m.atividadeId) && m.valor === 'f')) add('alemao', d, 'Alemão e Xadrez', 'A de hoje ainda está pendente.', 'rotina');
-    if (DIAUTIL(d) && !(d === hoje && horasHoje.some((h) => !h.excluido && h.origem === 'checkin-manha'))) add('checkin', d, 'Check-in da manhã', 'O que você fez de manhã? 1 minuto no Trabalho.', 'trabalho');
-    if (tarefasW.length && DIAUTIL(d) && !planoDe(planos, proximoDiaUtil(d))) add('encerrar', d, 'Fechar o dia', 'Diga o que fez à tarde e escolha as 3 missões de amanhã.', 'trabalho');
-    if (DIAUTIL(d)) {
+    if (ehUtil(d) && !(d === hoje && horasHoje.some((h) => !h.excluido && h.origem === 'checkin-manha'))) add('checkin', d, 'Check-in da manhã', 'O que você fez de manhã? 1 minuto no Trabalho.', 'trabalho');
+    if (tarefasW.length && ehUtil(d) && !planoDe(planos, proximoDiaUtil(d))) add('encerrar', d, 'Fechar o dia', 'Diga o que fez à tarde e escolha as 3 missões de amanhã.', 'trabalho');
+    if (ehUtil(d)) {
       const mis = (planoDe(planos, d)?.ids || []).map((id) => tarefasW.find((t) => t.id === id && !t.excluido && t.status !== 'feito')).filter(Boolean);
       if (!eHoje || !feitaHoje('r27-abrir')) add('missoes', d, 'As 3 missões de hoje', mis.length ? mis.map((t) => t.titulo).join(' · ') : 'Nenhuma escolhida ainda: escolha antes de começar.', 'trabalho');
       add('cafe', d, 'Pausa para o café', mis.length ? 'A missão andou? ' + mis[0].titulo : 'Levante da cadeira um pouco.', 'trabalho');
@@ -186,8 +186,6 @@ export async function planejar(cfg) {
       if (L.length) add('lua', d, 'Cuidados da Lua', L.length === 1 ? (L[0].proxima < d ? 'Atrasado: ' : 'Hoje: ') + L[0].nome + ' da Lua.' : L.length + ' cuidados da Lua para hoje: ' + L.map((x) => x.nome).join(', ') + '.', 'lua');
     }
   }
-  const p = EH.lerPomo();
-  if (I.pomodoro?.on && p && !p.pausado && p.inicio) { const fim = agoraMs + EH.restante(p) * 1000; if (fim > agoraMs + 20e3) r.push({ id: 'pomo|' + p.inicio + '|' + p.fase + p.ciclo, quando: fim, titulo: p.fase === 'foco' ? 'Fim do foco' : 'Fim da pausa', corpo: p.fase === 'foco' ? 'Bloco de foco concluído. Hora da pausa.' : 'Pausa encerrada. Bora para o próximo bloco.', url: p.alvo?.tipo === 'trabalho' ? 'trabalho' : 'evolucao' }); }
   return r.filter((x) => !noSilencio(x.quando, cfg.silencio)).sort((a, b) => a.quando - b.quando);
 }
 
@@ -198,6 +196,8 @@ export function sincronizar(forcar = false) { fila = fila.then(() => enviarPlano
 async function enviarPlano(forcar) {
   try {
     const cfg = await lerCfg(); if (!(await servidor())) return;
+    // a lista é uma só para todos os aparelhos: quem não recebe notificações só a atualiza se estiver com os dados em dia
+    if (!forcar && !inscrito() && !(cfg.ativo && sync.estado === 'ok')) return;
     const itens = cfg.ativo ? await planejar(cfg) : [];
     const assin = JSON.stringify(itens);
     if (!forcar && LS('notifEnviado') === assin) return;
@@ -211,5 +211,4 @@ export function iniciarNotificacoes() {
   setTimeout(() => sincronizar(), 6000);
   setInterval(() => { if (document.visibilityState === 'visible') sincronizar(); }, 10 * 60e3);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sincronizar(); });
-  window.addEventListener('pomo-mudou', () => setTimeout(() => sincronizar(), 300));
 }

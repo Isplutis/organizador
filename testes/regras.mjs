@@ -34,3 +34,20 @@ console.log('regras ok');
   const { horaPasseio: hp } = await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(new URL('../js/servicos/passos-servico.js', import.meta.url), 'utf8')));
   assert.deepEqual([0, 1, 2, 3, 4].map((feitos) => hp({ feitos, meta: 4 })), ['06:05', '12:00', '17:00', '20:00', '20:00']); assert.equal(hp({ feitos: 2, meta: 2, fds: true }), '12:00');
   console.log('passos ok'); }
+// v2.47.0: noite depois do trabalho estendido, folgas, "Lavinia fora" por período e quem vence na sincronização
+{ const ler = (p) => fs.readFileSync(new URL('../js/' + p, import.meta.url), 'utf8'), fn = (t, a, b) => t.slice(t.indexOf(a), t.indexOf(b, t.indexOf(a)));
+  const D = ler('servicos/dia-servico.js'), nh = new Function(fn(D, 'export const min =', '// Aplica').replace(/export /g, '') + fn(D, 'export function ajustarNoite', 'export async function trabalhoEstendeu').replace('export ', '') + ';return { ajustarNoite, acordarDe }')();
+  const o = (id, hora) => ({ a: { id }, hora }), noite = [o('r27-abrir', '09:30'), o('r27-abrir', '19:30'), o('r27-gastos', '19:45'), o('r27-futebol', '20:00'), o('r27-fogueira', '21:45'), o('r27-luzes', '22:30')];
+  assert.deepEqual(nh.ajustarNoite(noite, '20:30').map((x) => x.hora), ['09:30', '20:30', '20:45', '20:00', '22:00', '22:30']);
+  assert.equal(nh.ajustarNoite(noite, '19:00'), noite);
+  assert.equal(nh.acordarDe([{ a: { id: 'r27-acordar' }, hora: '06:30', horaOrig: '06:00' }], { acordar: '06:30' }), '06:00'); assert.equal(nh.acordarDe([], { acordar: '06:30' }), '06:30');
+  const Fg = ler('servicos/folgas.js'), fg = (cfg) => new Function('cfg', fn(Fg, 'export const FERIADOS', '// itens da Rotina').replace(/export /g, '') + fn(Fg, 'export const ehFolga', 'export const nomeFolga').replace(/export /g, '') + ';return { ehFolga, ehUtil }')({ value: { dias: {}, nomes: {}, tipo: {}, ...cfg } });
+  assert.deepEqual(['2026-12-24', '2026-12-25', '2026-12-26', '2027-02-09'].map(fg({}).ehUtil), [true, false, false, true]);
+  assert.equal(fg({ tipo: { '2026-12-23': true } }).ehUtil('2026-12-23'), false); assert.equal(fg({ dias: { '2026-12-25': false }, tipo: { '2026-12-25': true } }).ehUtil('2026-12-25'), true);
+  const C = ler('servicos/casa-servico.js'), cs = new Function(fn(C, 'export const periodosFora', 'export async function mudarFora').replace(/export /g, '') + 'const ehFixa = (t) => t.freq === "diaria" || t.freq === "semanal";' + fn(C, 'function naData', '// dados da Casa') + ';return { periodosFora, naData }')();
+  const per = cs.periodosFora({ fora: { on: true, desde: '2027-01-05' } }), louca = { fora: true, freq: 'diaria', quem: 'eu', periodos: per }, gel = { freq: 'mensal', quem: 'lavinia', quemFora: 'eu', periodos: per };
+  assert.equal(cs.naData(louca, '2027-01-04'), null); assert.ok(cs.naData(louca, '2027-01-05')); assert.equal(cs.naData(louca, '2027-01-09'), null);
+  assert.equal(cs.naData(gel, '2027-01-04').rotina, false); assert.equal(cs.naData(gel, '2027-01-05').rotina, undefined);
+  const vence = new Function(fn(ler('sync.js'), 'const venceDrive', 'let aplicando') + ';return venceDrive')();
+  assert.deepEqual([vence({ atualizadoEm: '2' }, { atualizadoEm: '1' }), vence({ atualizadoEm: '1' }, { atualizadoEm: '2' }), vence({ atualizadoEm: '1', a: 1 }, { atualizadoEm: '1', a: 2 }), vence({ atualizadoEm: '1', a: 1 }, { atualizadoEm: '1', a: 1 }), vence({}, undefined)], [true, false, true, false, true]);
+  console.log('revisão 2.47 ok'); }

@@ -12,6 +12,15 @@ export const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'
 export const ICDIA = ['💗', '🚿', '🍳', '🛋️', '🧺', '🪴', '🧹'];
 
 export async function lerCfg() { const c = await db.meta.get('casaCfg'); return { pessoas: [], ...(c || {}) }; }
+// períodos em que ela esteve fora: [{ de, ate (o dia da volta, não conta) | null, modo }]. Antes da v2.47.0 só existia "desde".
+export const periodosFora = (cfg) => cfg?.fora?.periodos || (cfg?.fora?.on ? [{ de: cfg.fora.desde || '', ate: null, modo: cfg.fora.modo || 'uteis' }] : []);
+const foraEm = (periodos, s) => periodos.find((p) => p.de <= s && (!p.ate || s < p.ate)) || null;
+export async function mudarFora({ on, modo }, hoje = hojeStr()) {
+  const c = await lerCfg(), m = modo || c.fora?.modo || 'uteis';
+  const periodos = periodosFora(c).map((p) => (p.ate ? p : { ...p, ate: hoje })).filter((p) => !p.ate || p.de < p.ate);
+  if (on) periodos.push({ de: hoje, ate: null, modo: m });
+  await salvarCfg({ ...c, fora: { on, modo: m, desde: on ? (c.fora?.on ? c.fora.desde : hoje) : c.fora?.desde, periodos } });
+}
 export async function salvarCfg(c) { await db.meta.put({ ...JSON.parse(JSON.stringify(c)), chave: 'casaCfg', atualizadoEm: agora() }); }
 export async function salvarTarefa(t) {
   const v = JSON.parse(JSON.stringify(t)), id = v.id || uid();
@@ -19,9 +28,7 @@ export async function salvarTarefa(t) {
   return id;
 }
 export const excluirTarefa = (id) => db.casaTarefas.update(id, { excluido: true, atualizadoEm: agora() });
-export const pausarTarefa = (t, pausar) => db.casaTarefas.update(t.id, { pausadaEm: pausar ? hojeStr() : null, atualizadoEm: agora() });
 export async function salvarNota(n) { const v = JSON.parse(JSON.stringify(n)); await db.casaNotas.put({ criadoEm: agora(), ...v, id: v.id || uid(), texto: (v.texto || '').trim(), atualizadoEm: agora(), excluido: false }); }
-export const excluirNota = (id) => db.casaNotas.update(id, { excluido: true, atualizadoEm: agora() });
 
 // datas em que cada tarefa foi feita (a partir das marcações)
 export function feitasPor(marcacoes) {
@@ -47,8 +54,10 @@ export function atividadeDe(t, pessoas) {
 // ocorrências de um dia: fixas no dia da semana; por intervalo no dia devido, hoje se atrasada, ou no dia em que foi feita
 export function ocorrencias(tarefas, pessoas, feitas, s, hoje = hojeStr(), soRotina = false) {
   const dow = new Date(s + 'T12:00').getDay(), r = [];
-  for (const t of tarefas) {
-    if (!ativa(t, s) || (soRotina && t.rotina === false)) continue;
+  for (const t0 of tarefas) {
+    if (!ativa(t0, s)) continue;
+    const t = t0.periodos ? naData(t0, s) : t0;
+    if (!t || (soRotina && t.rotina === false)) continue;
     let entra = false, atrasada = 0;
     if (t.freq === 'diaria') entra = !(t.dias?.length) || t.dias.includes(dow);
     else if (t.freq === 'semanal') entra = (t.dias || []).includes(dow);
@@ -98,14 +107,12 @@ export async function garantirCasa() {
 export const QUEM = { eu: 'Você', lavinia: 'Lavinia', nos: 'Nós dois' };
 export const foraLigado = (cfg) => !!cfg?.fora?.on;
 export const quemEfetivo = (t, cfg) => (foraLigado(cfg) && t.quemFora ? t.quemFora : t.quem || 'eu');
-export function paraRotina(tarefas, cfg) {
-  const ligado = foraLigado(cfg), uteis = cfg?.fora?.modo !== 'todos';
-  return tarefas.filter((t) => !t.excluido && (!t.fora || ligado)).map((t) => {
-    const minha = quemEfetivo(t, cfg) !== 'lavinia';
-    let dias = t.dias || [];
-    if (t.fora && uteis && (t.freq === 'diaria' || t.freq === 'semanal')) { dias = (dias.length ? dias : [1, 2, 3, 4, 5]).filter((d) => d >= 1 && d <= 5); if (!dias.length) return null; }
-    return { ...t, dias, rotina: minha && t.rotina !== false, noRadio: minha && !!t.noRadio };
-  }).filter(Boolean);
+export const paraRotina = (tarefas, cfg) => { const periodos = periodosFora(cfg); return tarefas.filter((t) => !t.excluido).map((t) => ({ ...t, periodos })); };
+// como a tarefa vale naquele dia: as "fora" só existem com a Lavinia fora; as dela passam para quem estiver em quemFora
+function naData(t, s) {
+  const p = foraEm(t.periodos, s), quem = p && t.quemFora ? t.quemFora : t.quem || 'eu';
+  if (t.fora && (!p || (p.modo !== 'todos' && ehFixa(t) && [0, 6].includes(new Date(s + 'T12:00').getDay())))) return null;
+  return quem === 'lavinia' ? { ...t, rotina: false, noRadio: false } : t;
 }
 // dados da Casa para o cálculo da Rotina (usar dentro de setup)
 export function casaVivo() {
@@ -125,13 +132,3 @@ export function proximas(tarefas, cfg, marcacoes, hoje = hojeStr()) {
 }
 
 // Cômodos: agrupam a tela Hoje. Tarefas sem cômodo definido são classificadas pelo nome.
-export const COMODOS = [
-  { k: 'banheiro', n: 'Banheiro', ic: '🚿' }, { k: 'cozinha', n: 'Cozinha', ic: '🍳' }, { k: 'sala', n: 'Sala', ic: '🛋️' },
-  { k: 'quarto', n: 'Quarto', ic: '🛏️' }, { k: 'lavanderia', n: 'Lavanderia', ic: '🧺' }, { k: 'pet', n: 'Lua / Pet', ic: '🐾' }, { k: 'geral', n: 'Casa toda', ic: '🏠' }
-];
-const REGRAS = [
-  ['pet', /\bpet\b|\blua\b|comedouro/i], ['banheiro', /banheiro|box|vaso|toalha/i], ['quarto', /guarda-roupa|sapato|\bcama\b|quarto/i], ['lavanderia', /roupa|lençol|lencol|passar|enxoval|máquina de lavar|cobertor/i],
-  ['cozinha', /cozinha|fogão|fogao|forno|geladeira|pia|louça|louca|micro|exaustor|armários da cozinha/i],
-  ['sala', /sala|tv|sofá|sofa|estante|decora|cortina|tapete/i], ['quarto', /guarda-roupa|sapato|cama|quarto/i]
-];
-export const comodoDe = (t) => t.comodo || REGRAS.find(([, r]) => r.test(t.nome))?.[0] || 'geral';

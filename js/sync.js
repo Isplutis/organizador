@@ -5,7 +5,7 @@
 // Movimentos do estoque nunca são editados: os dois lados são somados (nenhuma baixa se perde).
 import { reactive } from '../lib/vue.esm-browser.prod.js';
 // usa os dados como estão gravados (Finanças vai e volta cifrada; nada é decifrado aqui)
-import { dbCru as db, agora } from './db.js';
+import { dbCru as db, agora, aoGravar } from './db.js';
 import { iniciarCripto } from './servicos/cripto-servico.js';
 
 // Cole aqui o ID do cliente para não precisar digitar em cada aparelho (opcional).
@@ -21,7 +21,10 @@ const TABELAS = ['sDia', 'categorias', 'itens', 'lista', 'atividades', 'marcacoe
   'fContas', 'fCartoes', 'fCategorias', 'fLanc', 'fCaixinhas', 'fFixas', 'oDesejos', 'oPrecos', 'oPedidos', 'precosMercado', 'pMetas', 'pLeituras', 'aCompromissos', 'fImport', 'sSono', 'sCochilos', 'lUnidades', 'xPartidas', 'luaReg', 'casaTarefas', 'casaNotas', 'cmCompras', 'luaPlanos', 'luaVets', 'jLivro', 'jImagens', 'fPlanos', 'fInvest', 'dHabitos', 'dRecaidas', 'dTela', 'jChamados', 'jRegistros', 'eDesafio', 'sPeso', 'sMedidas', 'sFotos', 'sFicha', 'sConsultas', 'sSintomas', 'sExames', 'sMissoes', 'tTreinos', 'tFichas', 'vPaises', 'vViagens', 'lScore', 'wTarefas', 'wPlanos', 'wHoras', 'wDistr', 'wRevisao', 'lvReg', 'wAgenda']; // vence o mais recente
 // v2.37.0: a chave do servidor de avisos (onlineCfg) fica só no aparelho, fora do Drive e do backup
 // configurações que sincronizam (as demais, como 'mig-…', são do aparelho)
-const sincMeta = (k) => k === 'futCfg' || k === 'hobDesafios' || k === 'diaCfg' || k === 'areasOcultas' || k === 'jConquistas' || k === 'finJogo' || k === 'finPlanos' || k === 'fichaSonho' || k === 'fichaSemana' || k === 'fichaFoco' || k === 'focosAno' || k === 'frutaMeta' || k === 'casaCfg' || k === 'cmLocais' || k === 'casaDupIgnoradas' || k === 'casaSemente' || k.startsWith('diaPlano-') || k.startsWith('itens-') || k.startsWith('revisao-') || k === 'luaPerfil' || k === 'luaCfg' || k === 'cripto' || k === 'agua' || k === 'duoBase' || k === 'inicioContagem' || k === 'finInicio' || k === 'pluggyCfg' || k === 'sonoMeta' || k === 'idiomasCfg' || k === 'inicioCartoes' || k === 'inicioWidgets' || k === 'finCorte' || k === 'recomecoPerguntado' || k === 'jogo' || k === 'jogoMercador' || k === 'taverna' || k.startsWith('radio-') || k === 'chesscomCache' || k.startsWith('estudoMeta-');
+const META_SINC = new Set(['agua', 'areasOcultas', 'casa1512', 'casaCfg', 'casaDupIgnoradas', 'casaSemente', 'casaTriagem', 'chesscomCache', 'cmLocais', 'comeco2027', 'compJogo', 'cripto', 'datasEspeciais', 'diaCfg', 'duoBase',
+  'fichaFoco', 'fichaSemana', 'fichaSonho', 'filme1512', 'finCorte', 'finInicio', 'finJogo', 'finPlanos', 'focosAno', 'folgas', 'frutaMeta', 'futCfg', 'geracao', 'hobDesafios', 'idiomasCfg', 'inicioCartoes', 'inicioContagem', 'inicioWidgets',
+  'jConquistas', 'jogo', 'jogoMercador', 'luaCfg', 'luaPerfil', 'momentosVistos', 'notifCfg', 'pluggyCfg', 'recomecoPerguntado', 'saudeCfg', 'sonoMeta', 'taverna']);
+const sincMeta = (k) => META_SINC.has(k) || /^(diaPlano|itens|revisao|radio|estudoMeta)-/.test(k);
 
 const ls = {
   get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
@@ -43,6 +46,8 @@ export async function exportar() {
   return { formato: 1, geradoEm: agora(), tabelas };
 }
 
+// vence o mais recente; com a mesma data e conteúdo diferente (dados que cada aparelho cria sozinho), vale o do Drive: todos ficam iguais
+const venceDrive = (r, l) => { const a = r.atualizadoEm || '', b = l?.atualizadoEm || ''; return !l || a > b || (a === b && JSON.stringify(r) !== JSON.stringify(l)); };
 let aplicando = false; // evita que a própria sincronização dispare outra
 export async function mesclar(remoto) {
   const T = remoto?.tabelas || {};
@@ -52,16 +57,16 @@ export async function mesclar(remoto) {
     await db.transaction('rw', [...TABELAS, 'movimentos', 'meta'], async () => {
       for (const t of TABELAS) {
         const locais = new Map((await db.table(t).toArray()).map((r) => [r.id, r]));
-        const novos = (T[t] || []).filter((r) => { const l = locais.get(r.id); return !l || (r.atualizadoEm || '') > (l.atualizadoEm || ''); });
+        const novos = (T[t] || []).filter((r) => { return venceDrive(r, locais.get(r.id)); });
         if (novos.length) { await db.table(t).bulkPut(novos); mudou += novos.length; }
       }
       const ids = new Set(await db.movimentos.toCollection().primaryKeys());
       const movs = (T.movimentos || []).filter((m) => !ids.has(m.id));
       if (movs.length) { await db.movimentos.bulkAdd(movs); mudou += movs.length; }
       for (const m of T.meta || []) {
-        if (!sincMeta(m.chave)) continue;
+        if (!sincMeta(m.chave) || m.chave === 'geracao') continue; // a geração só muda em substituirPorRemoto
         const l = await db.meta.get(m.chave);
-        if (!l || (m.atualizadoEm || '') > (l.atualizadoEm || '')) { await db.meta.put(m); mudou++; }
+        if (venceDrive(m, l)) { await db.meta.put(m); mudou++; }
       }
       // Cada aparelho cria sua própria "Beber água": mantém só a mais antiga
       const aguas = (await db.atividades.filter((a) => a.agua && !a.excluido).toArray()).sort((a, b) => (a.criadoEm + a.id).localeCompare(b.criadoEm + b.id));
@@ -72,17 +77,33 @@ export async function mesclar(remoto) {
   return mudou;
 }
 
-export async function substituirPorRemoto(remoto) {
+// manterDesde: o que foi gravado aqui depois desse momento continua valendo
+export async function substituirPorRemoto(remoto, manterDesde = null) {
   const T = remoto?.tabelas || {};
   aplicando = true;
   try {
     await db.transaction('rw', [...TABELAS, 'movimentos', 'meta'], async () => {
+      const novos = {};
+      if (manterDesde) for (const t of [...TABELAS, 'movimentos', 'meta']) novos[t] = (await db.table(t).toArray()).filter((r) => (t === 'meta' ? sincMeta(r.chave) && r.chave !== 'geracao' : true) && ((t === 'movimentos' ? r.data : r.atualizadoEm) || '') > manterDesde);
       for (const t of [...TABELAS, 'movimentos']) { await db.table(t).clear(); if (T[t]?.length) await db.table(t).bulkAdd(T[t]); }
       for (const m of await db.meta.toArray()) if (sincMeta(m.chave)) await db.meta.delete(m.chave);
       for (const m of T.meta || []) if (sincMeta(m.chave)) await db.meta.put(m);
+      for (const [t, l] of Object.entries(novos)) for (const r of l) { const x = await db.table(t).get(r.id ?? r.chave); if (!x || (r.atualizadoEm || '') > (x.atualizadoEm || '')) await db.table(t).put(r); }
     });
   } finally { aplicando = false; }
   await iniciarCripto();
+}
+// Geração dos dados (v2.47.0): "Substituir pelo backup" e "Começar 2027" criam uma nova. Na sincronização, a geração mais nova
+// vale inteira (sem mesclar): sem isso, o Drive e os outros aparelhos trariam de volta o que foi trocado ou apagado.
+const geracaoDe = (dados) => (dados?.tabelas?.meta || []).find((m) => m.chave === 'geracao')?.em || '';
+const geracaoLocal = async () => (await db.meta.get('geracao'))?.em || '';
+export const novaGeracao = () => { const t = agora(); return db.meta.put({ chave: 'geracao', em: t, atualizadoEm: t }); };
+export async function restaurarSubstituindo(dados) { await substituirPorRemoto(dados); await novaGeracao(); agendar(500); }
+// o que vem da nuvem entra: mesclado, ou inteiro se a nuvem for de uma geração mais nova; se a mais nova é a daqui, não entra nada
+export async function receber(dados) {
+  const n = geracaoDe(dados), l = await geracaoLocal();
+  if (n > l) return substituirPorRemoto(dados, n);
+  if (n === l) return mesclar(dados);
 }
 
 // Dados criados pelo usuário neste aparelho (a "Beber água" automática não conta)
@@ -167,9 +188,9 @@ export async function sincronizar({ interativo = false } = {}) {
       if (!token) { sync.estado = 'reconectar'; return; }
       sync.estado = 'sincronizando';
       const remoto = await drive.baixar(token);
-      if (remoto) await mesclar(remoto.dados);
-      const id = await drive.enviar(token, remoto?.id, await exportar());
-      ls.set('sync.arquivoId', id);
+      if (remoto) await receber(remoto.dados);
+      const meus = await exportar(); // só envia se algo mudou em relação ao que está lá
+      if (!remoto || JSON.stringify(meus.tabelas) !== JSON.stringify(remoto.dados.tabelas)) ls.set('sync.arquivoId', await drive.enviar(token, remoto?.id, meus));
       sync.ultimo = agora(); ls.set('sync.ultimo', sync.ultimo);
       sync.estado = 'ok'; sync.msg = '';
     } catch (e) {
@@ -212,22 +233,20 @@ export function desconectar() {
 
 // ---------- Gatilhos automáticos ----------
 let timer = null;
-function agendar(ms = 4000) {
+function agendar(ms = 10000) {
   if (aplicando || !sync.conectado) return;
-  clearTimeout(timer); timer = setTimeout(() => sincronizar(), ms);
+  clearTimeout(timer); timer = setTimeout(() => { timer = null; sincronizar(); }, ms);
 }
 export function iniciarSync() {
-  for (const t of [...TABELAS, 'movimentos', 'meta']) {
-    const tab = db.table(t);
-    tab.hook('creating', () => { agendar(); });
-    tab.hook('updating', () => { agendar(); });
-    tab.hook('deleting', () => { agendar(); });
-  }
+  // v2.47.0: antes só as gravações da própria sincronização eram vistas; o que você marcava esperava até 5 min ou a próxima abertura
+  const minhas = new Set([...TABELAS, 'movimentos', 'meta']);
+  aoGravar((ts) => { if ([...ts].some((t) => minhas.has(t))) agendar(); });
   const preparar = () => { if (navigator.onLine && sync.clientId) carregarGIS().catch(() => {}); };
   preparar();
   addEventListener('online', () => { preparar(); agendar(500); });
   addEventListener('offline', () => { if (sync.conectado) sync.estado = 'offline'; });
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') agendar(300); });
+  // ao sair do app, envia na hora o que estava esperando
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') agendar(300); else if (timer) { clearTimeout(timer); timer = null; sincronizar(); } });
   setInterval(() => { if (document.visibilityState === 'visible') sincronizar(); }, 5 * 60000);
   if (sync.conectado) sincronizar();
 }

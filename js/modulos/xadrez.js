@@ -45,7 +45,7 @@ export default {
     // rating rápida do Chess.com (Pacto 1.000); sem cache, a última partida rápida
     const rapidas = computed(() => partidas.value.filter((p) => p.meuRating && (p.ritmo || 'rapid') === 'rapid').sort((a, b) => a.data.localeCompare(b.data)));
     const ratingAtual = computed(() => (cc.value?.rapida ? +cc.value.rapida : rapidas.value.length ? +rapidas.value[rapidas.value.length - 1].meuRating : null));
-    const pctMeta = computed(() => (ratingAtual.value ? Math.min(100, Math.round(ratingAtual.value / 800 * 100)) : 0));
+    const pctMeta = computed(() => (ratingAtual.value ? Math.min(100, Math.round(ratingAtual.value / 1000 * 100)) : 0));
     const graf = computed(() => {
       const L = rapidas.value.slice(-30); if (L.length < 2) return null;
       const W = 316, H = 90, vs = L.map((p) => +p.meuRating), v0 = Math.min(...vs) - 15, v1 = Math.max(...vs) + 15;
@@ -76,7 +76,7 @@ export default {
   <div v-else class="pilha fz">
     <Desafio></Desafio>
     <section class="fz-hero xad">
-      <div class="fz-tl"><span class="tj-et">LANCES DO SEU TOMÁS · RUMO A 800</span><button class="fz-link" aria-label="Ajustes do Xadrez" @click="abrirCfg">⚙</button></div>
+      <div class="fz-tl"><span class="tj-et">LANCES DO SEU TOMÁS · RUMO A 1.000</span><button class="fz-link" aria-label="Ajustes do Xadrez" @click="abrirCfg">⚙</button></div>
       <div class="fz-big"><b>{{ ratingAtual || '—' }}</b><span><b>Rating no Chess.com</b><small>{{ cfg.chesscom ? 'rápida · ' + cfg.chesscom + (cc && cc.quando ? ' · lido em ' + fd(cc.quando.slice(0, 10)) : '') : 'informe seu usuário do Chess.com' }}</small></span></div>
       <span class="fz-bar"><i :style="{ width: pctMeta + '%' }"></i></span>
       <svg v-if="graf" viewBox="0 0 316 90" class="fz-graf" role="img" aria-label="Rating do Chess.com nas partidas rápidas"><polyline :points="graf" fill="none" stroke="#8FC27A" stroke-width="3"/></svg>

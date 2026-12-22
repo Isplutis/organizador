@@ -1,17 +1,15 @@
 // DEPOIS DA QUEDA — telas do jogo na barra de baixo: secao='refugio' (tela inicial: Agora, Turno de hoje, a base, desafios, lazer)
-// e secao='radio' (Chamados do dia, lista, negociação). Construir abre em tela cheia por cima; a Taverna tem aba própria.
+// e secao='radio' (Chamados do dia e a semana no Vale). Construir abre em tela cheia por cima; a Taverna tem aba própria.
 import { ref, reactive, computed, watch, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
 import { avisar, confirmar, Modal } from '../ui.js';
 import { jogoVivo, iniciarJogo, alternarDescanso, salvarJogo, limparDuplicadasLua, lerMercador } from './jogo-servico.js';
 import { salvarLeitura } from '../servicos/pessoal-servico.js';
-import { AREAS, faixaMoral, MORAL, TAMANHOS, LAZER } from './config.js';
+import { AREAS, faixaMoral, MORAL, LAZER } from './config.js';
 import * as CH from './chamados-servico.js';
-import { opcoesTroca } from './radio.js';
 import ChamadosLista from './chamados-lista.js';
 import RadioGerenciar from './radio-gerenciar.js';
 import RadioProximos from './radio-proximos.js';
 import { usarPrazos, ORIGEM } from './radio-prazos.js';
-import { usarOfensiva } from '../modulos/duo-ofensiva.js';
 import RefugioLazer from '../modulos/refugio-lazer.js';
 import * as S from '../servicos/saude-servico.js';
 import * as LS from '../servicos/lua-servico.js';
@@ -36,6 +34,7 @@ import { ATIV_PASSEIO, cuidadosVencidos, CATS as LUA_CATS } from '../servicos/lu
 import { capituloPais } from '../servicos/viagens-servico.js';
 import { atrasadas as atrasadasTrab } from '../servicos/trabalho-servico.js';
 import { areaDe } from './fontes.js';
+import { ehUtil } from '../servicos/folgas.js';
 import { imagemDaCena } from './cena.js';
 import { periodo as periodoDe } from '../modulos/abertura.js';
 import * as EH from '../servicos/estudos-hub.js';
@@ -44,7 +43,6 @@ import { ESTRUTURAS } from './config.js';
 import { REGIOES_LORE, LORES } from '../dados/lore-postos.js';
 
 const FAIXA = { firme: ['Firme', '#8FC27A'], abalada: ['Abalada', '#F2C14A'], critica: ['Crítica', '#E8695C'] };
-const LUA = { animada: 'A Lua está animada', tranquila: 'A Lua cochila perto do fogo', preocupada: 'A Lua está inquieta', abatida: 'A Lua está abatida' };
 // O que a Lavinia está fazendo (depende da moral da semana; sorteada por dia)
 const FRASES_LAVI = {
   nevoa: ['Lavinia reforçou a porta da torre.', 'Lavinia passou a noite de vigia na janela.', 'Lavinia racionou a lenha: a Névoa está perto.'],
@@ -63,7 +61,6 @@ export default {
     const { estado, jogo, hoje, chamados, registros, radios, livro, calc, semana } = jogoVivo(props.calc ? computed(() => props.calc) : null);
     const E = estado;
     const diaN = computed(() => (jogo.value?.inicio ? difDias(hoje, jogo.value.inicio) + 1 : 0));
-    const faixaSem = computed(() => FAIXA[E.value?.faixaSemana] || null);
     const faixaHoje = computed(() => FAIXA[faixaMoral(E.value?.moralHoje)] || null);
     const lavinia = computed(() => {
       const e = E.value; if (!e) return '';
@@ -77,7 +74,6 @@ export default {
     const hojeH = computed(() => E.value?.historico.find((h) => h.data === hoje));
     const descansoHoje = computed(() => (jogo.value?.descansos || []).includes(hoje));
     const descansoValeu = computed(() => !!hojeH.value?.descanso);
-    const dash = computed(() => ((E.value?.moralHoje ?? 0) / 100 * 264).toFixed(0));
 
     async function comecar() { await iniciarJogo(hoje); avisar('A jornada começou. Boa sorte lá fora.'); }
     async function descansar() {
@@ -112,21 +108,6 @@ export default {
       return ids.map((id) => chamados.value.find((c) => c.id === id)).filter((c) => c && !c.excluido && (c.ativo !== false || feitos.has(c.id))).map((c) => ({ c, feito: feitos.has(c.id), adiado: adiados.has(c.id), obrigatorio: jaAdiadoParaHoje.has(c.id) }));
     });
     const marcarCh = async (x) => { await CH.marcarChamado(hoje, x.c.id, !x.feito); if (!x.feito) avisar('✓ ' + (x.c.jogoNome || x.c.nome)); };
-    const neg = ref(null); // { x, modo: 'menu' | 'troca' }
-    const usadas = computed(() => CH.negociacoesUsadas(registros.value, hoje));
-    const limiteNeg = computed(() => E.value?.negociacao || { dia: 1, semana: 4 });
-    const podeNegociar = computed(() => usadas.value.dia < limiteNeg.value.dia && usadas.value.semana < limiteNeg.value.semana);
-    const custoTxt = (tipo) => { const c = E.value && CH.custoNegociacao(E.value, tipo); if (!c) return 'sem recursos'; const [r, v] = Object.entries(c)[0]; return v + ' ' + (Object.values(AREAS).find((a) => a.recurso === r)?.rnome || r); };
-    const trocas = computed(() => (neg.value ? opcoesTroca(hoje, chamados.value, radios.value[hoje]?.ids || [], regsVivos.value.filter((r) => r.tipo === 'chamado').map((r) => ({ chamadoId: r.chamadoId, data: r.data }))) : []));
-    async function trocar(para) {
-      const custo = CH.custoNegociacao(E.value, 'troca'); if (!custo) { neg.value = null; return avisar('Recursos insuficientes para negociar'); }
-      await CH.trocarChamado(hoje, neg.value.x.c.id, para.id, custo); neg.value = null; avisar('O rádio mudou a transmissão');
-    }
-    async function adiar() {
-      const custo = CH.custoNegociacao(E.value, 'adiar'); if (!custo) { neg.value = null; return avisar('Recursos insuficientes para negociar'); }
-      const ok = await CH.adiarChamado(hoje, neg.value.x.c.id, custo); neg.value = null;
-      avisar(ok ? 'Adiado para amanhã (amanhã não dá para adiar de novo)' : 'Este já foi adiado uma vez: hoje é obrigatório');
-    }
     const lista = ref(false);
     // Rádio em abas (v2.5): Hoje · Semana · Gerenciar · Arquivo
     const radioAba = ref(((a) => (a === 'semana' ? 'prox' : a || 'hoje'))(sessionStorage.getItem('radioAba'))); // v2.31.0: Semana virou Próximos
@@ -134,7 +115,6 @@ export default {
     const gerenciando = computed(() => props.secao === 'radio' && radioAba.value === 'gerenciar');
     const rgDeAj = ref(sessionStorage.getItem('ajDe') === 'radio'); if (rgDeAj.value) sessionStorage.removeItem('ajDe');
     const sairGerenciar = () => { irRadio('hoje'); if (rgDeAj.value) { rgDeAj.value = false; emit('ir', 'mais'); } };
-    const editarNoGerenciar = () => { neg.value = null; sessionStorage.setItem('rgAba', 'chamados'); irRadio('gerenciar'); };
     // ---------- lazer ----------
     const lazerHoje = computed(() => { const r = {}; for (const l of regsVivos.value) if (l.tipo === 'lazer' && l.data === hoje) r[l.sub] = (r[l.sub] || 0) + 1; return r; });
     const comLavi = ref(false);
@@ -222,15 +202,6 @@ export default {
     };
     const ocsHoje = computed(() => (calc.value ? calc.value.ocorrencias(hoje).filter((o) => !o.a.agua).map((o) => ({ ...o, st: calc.value.status(o, hoje) })) : []));
     const missoes = computed(() => ocsHoje.value.map(missao));
-    const turnoHoje = computed(() => {
-      // sem horário no topo (organizadas por área e nome); com horário na linha do tempo
-      const g = [['Ao longo do dia', []], ['Manhã', []], ['Tarde', []], ['Noite', []]];
-      const ord = (a, b) => a.hora && b.hora ? a.hora.localeCompare(b.hora) : (a.area || '~').localeCompare(b.area || '~', 'pt') || a.real.localeCompare(b.real, 'pt');
-      for (const m of [...missoes.value].sort(ord)) {
-        const h = m.hora ? hm2(m.hora) : null; g[h == null ? 0 : h < 720 ? 1 : h < 1080 ? 2 : 3][1].push(m);
-      }
-      return g.filter((x) => x[1].length);
-    });
     const feitosHoje = computed(() => missoes.value.filter((m) => m.feito).length);
     // Casa: tarefas semanais/mensais ficam na Rotina e valem Chamado; o Rádio só mostra (marcar aqui = marcar na Rotina)
     const casaChamados = computed(() => missoes.value.filter((m) => m.o.a.casa && m.o.a.chamado));
@@ -245,18 +216,6 @@ export default {
       avisar(m.feito ? '↺ ' + m.nome + ' desmarcada' : '✓ ' + m.nome);
     }
     // Turno de hoje (v2.5.3): 1º toque = feito · 2º = não fiz · 3º = desmarca
-    async function ciclo(m) {
-      if (m.passeio && !m.feito && !m.falhou && !m.justo) return cumprir(m);
-      // ✓ fiz → (outra pessoa fez) → ✕ não fiz → ☂ força maior → desmarca
-      const outra = m.outraPessoa;
-      const prox = m.justo ? null : m.falhou ? 'j' : m.outro ? 'n' : m.feito ? (outra ? 'o' : 'n') : 'f';
-      const quem = prox === 'o' && m.o.t?.pessoas?.length === 1 ? m.o.t.pessoas[0] : null;
-      if (prox === 'f' && !(await podeConcluir(m.o.a.id, m.o.horaOrig ?? m.o.hora, hoje))) return;
-      const ok = await marcar(hoje, m.o.a.id, m.o.horaOrig ?? m.o.hora, prox, quem);
-      if (ok === false) return avisar('Esse dia não pode mais ser editado');
-      avisar(prox === 'f' ? '✓ ' + m.nome : prox === 'o' ? '✓ ' + outra + ' fez · ' + m.nome : prox === 'n' ? '✕ ' + m.nome + ' · não fiz' : prox === 'j' ? '☂ ' + m.nome + ' · força maior (não conta como falha). Motivo: na Rotina' : '↺ ' + m.nome + ' desmarcada');
-    }
-    const focar = () => emit('ir', 'pos');
     // ---------- a base ----------
     const obras = computed(() => Object.entries(ESTRUTURAS).map(([k, x]) => { const e = E.value?.estruturas?.[k] || {}; return { k, nome: x.nome, nivel: e.nivel || 0, dano: !!e.danificada }; }));
     const base = computed(() => Object.entries(E.value?.estruturas || {}).filter(([, x]) => x.nivel).map(([k, x]) => ({ k, nome: ESTRUTURAS[k]?.nome || k, nivel: x.nivel, dano: !!x.danificada })));
@@ -268,7 +227,7 @@ export default {
       if (LR) return { img: 'img/postos/p' + (p.regiao * 10 + p.idx) + '.webp', n: p.regiao * 10 + p.idx + 1, titulo: p.nome, texto: LR[p.idx]?.diario, radio: LR[p.idx]?.radio, trad: LR[p.idx]?.trad, prox: p.idx < 9 ? 'Próximo capítulo ao conquistar o posto ' + (p.idx + 2) + '.' : (p.regiao === 0 ? 'O próximo capítulo está depois da Passagem do Norte.' : 'O próximo capítulo está na próxima região.') };
       return { n: p.idx + 1, titulo: p.regiaoNome, texto: REGIOES_LORE[p.regiao], prox: '' };
     });
-    // ---------- Triagem da Casa e Reserva ----------
+    // ---------- plano do mês que vem ----------
     const proxMes = (() => { const d = new Date(hoje + 'T12:00'); d.setDate(1); d.setMonth(d.getMonth() + 1); return d.toISOString().slice(0, 7); })();
     const planoProx = vivo(async () => ((await db.meta.get('finPlanos'))?.meses || []).includes(proxMes), true);
     const lembrarPlano = computed(() => +hoje.slice(8, 10) >= 25 && !planoProx.value);
@@ -301,7 +260,7 @@ export default {
     const eDes = vivo(() => db.eDesafio.toArray(), []);
     const estudoPend = computed(() => ({ desafio: !EH.diasDesafio(eDes.value).has(hoje) }));
     const irEstudo = () => emit('ir', 'xadrez');
-    const casaInfo = vivo(async () => ({ triagem: !!(await db.meta.get('casaTriagem')), tarefas: (await db.casaTarefas.toArray()).filter((t) => !t.excluido).length, reserva: (await db.casaTarefas.toArray()).filter((t) => !t.excluido && t.reserva).length }), { triagem: true, tarefas: 0, reserva: 0 });
+
     // ---------- Rádio: pendentes (selo na barra de baixo) ----------
     watch(() => radioHoje.value.filter((x) => !x.feito && !x.adiado).length, (n) => window.dispatchEvent(new CustomEvent('radio-pendentes', { detail: n })), { immediate: true });
     // para as notificações (lembrete de Chamados e da Expedição): o que o Rádio sabe hoje
@@ -310,7 +269,6 @@ export default {
     // Ontem no Vale (v2.5.7): na primeira abertura do dia, o que você ganhou no último dia jogado
     const REC_INFO = { ...Object.fromEntries(Object.values(AREAS).map((a) => [a.recurso, { n: a.rnome, cor: a.cor }])), combustivel: { n: 'Combustível', cor: '#E07A5F' } };
     const DSEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
-    const ontemVisto = ref((() => { try { return localStorage.getItem('ontemVisto'); } catch { return null; } })());
     const ontem = computed(() => {
       const h = [...(E.value?.historico || [])].reverse().find((x) => x.data < hoje);
       if (!h) return null;
@@ -319,13 +277,8 @@ export default {
         areas: Object.entries(h.areas || {}).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ k, n: AREAS[k]?.nome || k, v, cor: AREAS[k]?.cor || '#B3AA9C' })),
         rec: Object.entries(h.rec || {}).filter(([, v]) => v).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ k, n: REC_INFO[k]?.n || k, v, cor: REC_INFO[k]?.cor || '#B3AA9C' })) };
     });
-    const mostrarOntem = computed(() => !!ontem.value && ontemVisto.value !== hoje);
-    const fecharOntem = () => { ontemVisto.value = hoje; try { localStorage.setItem('ontemVisto', hoje); } catch { /* */ } };
-    const duoOf = usarOfensiva(), ehDuoM = (m) => DUO_IDS.includes(m.o.a.id);
+    const ehDuoM = (m) => DUO_IDS.includes(m.o.a.id);
     // faixa da semana no Rádio: Chamados feitos / sorteados em cada dia (dom–sáb)
-    const semanaCh = computed(() => { const dom = new Date(hoje + 'T12:00'); dom.setDate(dom.getDate() - dom.getDay());
-      return 'DSTQQSS'.split('').map((l, i) => { const d = new Date(dom); d.setDate(dom.getDate() + i); const s = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-        return { s, l, n: d.getDate(), hoje: s === hoje, t: radios.value[s]?.ids?.length || 0, f: new Set(regsVivos.value.filter((r) => r.tipo === 'chamado' && r.data === s).map((r) => r.chamadoId)).size }; }); });
     // v2.31.1: Hoje do rádio no formato do protótipo — Atrasado / Hoje, com a origem de cada Chamado
     const prazosHoje = usarPrazos(0);
     const hojeLista = computed(() => {
@@ -347,7 +300,7 @@ export default {
     const proximas = computed(() => { const p = missoes.value.filter((m) => !m.feito && !m.falhou && !m.justo && !m.outro); return [...p.filter((m) => m.hora).sort((a, b) => a.hora.localeCompare(b.hora)), ...p.filter((m) => !m.hora)].slice(0, 3); });
     const wPlanos = vivo(() => db.wPlanos.toArray(), []);
     const oficina = computed(() => {
-      const p = W.planoDe(wPlanos.value, hoje), util = ![0, 6].includes(new Date(hoje + 'T12:00').getDay()); if (!p && !util) return null;
+      const p = W.planoDe(wPlanos.value, hoje), util = ehUtil(hoje); if (!p && !util) return null;
       const st = W.missoesStatus(p, wTarefas.value.filter((t) => !t.excluido));
       return { p, its: st?.its || [], feitas: st?.feitas || 0, total: st?.total || 0, vale: W.valeXpPlano(p), troca: agoraMin.value < W.TROCA_ATE };
     });
@@ -379,8 +332,8 @@ export default {
     const irTransmissao = () => { sessionStorage.setItem('radioAba', 'arquivo'); emit('ir', 'radio'); };
     // v2.37.3: a tela cheia de estruturas mostra a cena do Refúgio no horário atual
     const fundoTela = () => { const d = new Date(); return 'url(' + new URL(imagemDaCena('refugio', periodoDe(d.getHours() * 60 + d.getMinutes()), matchMedia('(min-width: 900px)').matches), document.baseURI).href + ')'; }; // URL absoluta: em var() a relativa seria lida a partir de css/
-    return { fundoTela, obras, hojeLista, estudoPend, irEstudo, corMoral, postoTxt, contadores, oc, ocosMotivo, proximas, oficina, alternarMissao, trocarMissoes, totalRec, proxPremio, aguaHoje, hist, irTransmissao, hm2, semanaCh, ontem, mostrarOntem, fecharOntem, agoraMin, duoOf, ehDuoM, ciclo, irNotif, radioAba, irRadio, editarNoGerenciar, radioTotal, radioFeitos, datasEsp, nd, addData, removerData, especialHoje, relatorios, semana, ensaio: hoje < '2027-01-01', urgTrab, irTrab, casaChamados, missoesSaude, estante, mapaViajante, chamadosLua, irLua, lembrarPlano, nomeProx, irPlanejar, casaInfo, agora, turnoHoje, feitosHoje, nMissoes: computed(() => missoes.value.filter((m) => !m.justo).length), cumprir, focar, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, radioHoje, marcarCh, neg, podeNegociar, usadas, limiteNeg, custoTxt, trocas, trocar, adiar, lista, chamados, ativos, TAMANHOS, AREAS, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
-      E, jogo, diaN, faixaSem, faixaHoje, lavinia, LUA, recursos, posto, ultimo, descansoHoje, descansoValeu, dash, comecar, descansar, gerenciando, rgDeAj, sairGerenciar, cfg, abrirCfg, fecharCfg, cfgDeAj, salvarCfg, voltarApresentacao, MORAL, fmtData };
+    return { fundoTela, obras, hojeLista, estudoPend, irEstudo, corMoral, postoTxt, contadores, oc, ocosMotivo, proximas, oficina, alternarMissao, trocarMissoes, totalRec, proxPremio, hist, irTransmissao, hm2, ontem, agoraMin, irNotif, radioAba, irRadio, radioTotal, radioFeitos, datasEsp, nd, addData, removerData, especialHoje, relatorios, semana, ensaio: hoje < '2027-01-01', missoesSaude, estante, mapaViajante, lembrarPlano, nomeProx, irPlanejar, agora, feitosHoje, nMissoes: computed(() => missoes.value.filter((m) => !m.justo).length), cumprir, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, lista, chamados, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
+      E, jogo, diaN, faixaHoje, lavinia, recursos, posto, ultimo, descansoHoje, descansoValeu, comecar, descansar, gerenciando, rgDeAj, sairGerenciar, cfg, abrirCfg, fecharCfg, cfgDeAj, salvarCfg, voltarApresentacao, MORAL, fmtData };
   },
   template: `
   <div class="tj" :class="{ 'so-ap': cfg || gerenciando }">
@@ -405,7 +358,7 @@ export default {
       </div><p class="ap-nota">Aniversários e datas importantes viram um cartão no Refúgio e rendem um baú garantido no fim do dia.</p></section>
     </section>
     <button v-if="secao === 'refugio' && lembrarPlano" class="tj-triagem tj-plano" @click="irPlanejar"><span class="tj-et">POSTO DE TROCA · PLANO DO MÊS</span><b>Planeje {{ nomeProx }} antes de começar</b><small>Leva 3 minutos: renda, contas fixas e limites por categoria.</small></button>
-    <button v-if="secao !== 'radio' && !casaInfo.triagem && casaInfo.tarefas" class="tj-triagem" @click="$emit('ir', 'triagem')"><span class="tj-et">TRIAGEM DA CASA · PENDENTE</span><b>Escolha o que é seu agora</b><small>{{ casaInfo.tarefas }} tarefas: o que for da Lavinia ou ficar para depois vai para a Reserva, sem cobrar nada.</small></button>
+
     <template v-if="jogo && !jogo.inicio">
       <div class="tj-hero"><div class="tj-hero-in">
         <span class="tj-et">DEPOIS DA QUEDA</span>
@@ -425,7 +378,7 @@ export default {
             <div class="rdp-topo"><span class="rdp-falante" aria-hidden="true"></span>
               <div class="rdp-visor"><small>CANAL 7 · FM {{ { hoje: '96.4', prox: '101.8', arquivo: '106.2' }[radioAba] }}</small><b>{{ posto.regiaoNome.toUpperCase() }} · POSTO {{ posto.idx + 1 }}/10</b><span>{{ ensaio ? 'ENSAIO · ' : '' }}DIA {{ diaN }} · MORAL {{ E.moralHoje ?? '–' }}</span></div>
               <button class="rdp-engr" aria-label="Gerenciar Chamados" @click="irRadio('gerenciar')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></div>
-            <div class="rdp-dial" aria-hidden="true"><span v-for="n in [88, 92, 96, 100, 104, 108]" :key="n" class="rdp-num" :style="{ left: 4 + (n - 88) / 20 * 92 + '%' }">{{ n }}</span><i v-for="t in 21" :key="t" class="rdp-tick" :class="{ g: (t - 1) % 4 === 0 }" :style="{ left: 4 + (t - 1) * 4.6 + '%' }"></i><span class="rdp-agulha" :style="{ left: { hoje: '22%', semana: '55%', arquivo: '86%' }[radioAba] }"></span></div>
+            <div class="rdp-dial" aria-hidden="true"><span v-for="n in [88, 92, 96, 100, 104, 108]" :key="n" class="rdp-num" :style="{ left: 4 + (n - 88) / 20 * 92 + '%' }">{{ n }}</span><i v-for="t in 21" :key="t" class="rdp-tick" :class="{ g: (t - 1) % 4 === 0 }" :style="{ left: 4 + (t - 1) * 4.6 + '%' }"></i><span class="rdp-agulha" :style="{ left: { hoje: '42.6%', prox: '67.5%', arquivo: '87.7%' }[radioAba] }"></span></div>
             <div class="rdp-leds">
               <span v-if="E.nevoa"><i class="led v"></i><span><b>A Névoa avançou.</b> 3 dias seguidos com moral {{ MORAL.resgateMin }}+ recuperam o posto.</span></span>
               <span><i class="led a"></i><span>Chamados de hoje: <b>{{ radioFeitos }}/{{ radioTotal }}</b></span></span>
@@ -541,6 +494,15 @@ export default {
                 <button v-else class="rd2-ck ir" :aria-label="'Resolver ' + x.t" @click="x.acao()">›</button>
               </div></template>
           </template>
+          <div v-if="semana" class="rd2-card sv-card" :style="{ '--c': semana.evento.cor }">
+            <b class="sv-ev">{{ semana.evento.ic }} {{ semana.evento.nome }}</b><small>{{ semana.evento.txt }}</small>
+            <div class="sv-cab"><b>Expedição da semana</b><span>{{ semana.expedicao.filter((e) => e.feito >= e.alvo).length }}/3</span></div>
+            <div v-for="e in semana.expedicao" :key="e.k" class="sv-l" :class="{ ok: e.feito >= e.alvo }"><span>{{ e.nome }}</span><b>{{ e.feito }}/{{ e.alvo }}{{ e.un ? ' ' + e.un : '' }}</b><i><u :style="{ width: e.feito / e.alvo * 100 + '%' }"></u></i></div>
+            <small>Até sábado. Cada etapa: +60 XP; as três: +300 XP e baú.</small>
+            <template v-if="semana.desafio"><div class="sv-cab"><b>Pilar fraco: {{ semana.desafio.nome }}</b></div>
+              <div class="sv-l" :class="{ ok: semana.desafio.feito >= semana.desafio.alvo }"><span>{{ semana.desafio.dica }}</span><b>{{ semana.desafio.feito }}/{{ semana.desafio.alvo }} XP</b><i><u :style="{ width: semana.desafio.feito / semana.desafio.alvo * 100 + '%' }"></u></i></div>
+              <small>É o pilar com menos XP na semana passada. Bater a meta: +100 XP e baú.</small></template>
+          </div>
           <p class="rd2-nota">Só aparece o que é de verdade: Casa, Lua, Finanças, Trabalho e Saúde com prazo. Lazer (colorir, ler e filme) continua sorteado pelo rádio.</p>
           <button v-if="semana" class="rd-linha rd-pri" @click="$emit('ir', 'rotina')"><span aria-hidden="true">★</span><span><b>3 prioridades de hoje</b> · {{ semana.prioridades.total ? (semana.prioridades.total === 3 ? 'as 3: +30 XP de Disciplina' : 'escolha 3 para valer o bônus') : 'sem atividades na Rotina hoje' }}</span><b>{{ semana.prioridades.feitas }}/{{ semana.prioridades.total }}</b></button>
         </section>
@@ -577,29 +539,10 @@ export default {
     <DesafioDecifrar v-if="dz === 'decifrar'" :regiao="posto.regiao" :posto="E.posto" @fechar="dz = null"/>
     <DesafioMaquina v-if="dz === 'maquina'" :nivel="maq.n + 1" @fechar="dz = null"/>
     <Modal v-if="trab" titulo="Trabalho estendeu" @fechar="trab = null">
-      <p class="dica ajuda">A noite se reorganiza a partir da hora em que você parou: o estudo da noite encolhe (abaixo de 20 min sai do dia, sem contar falha) e o tempo com a Lavinia fica protegido.</p>
+      <p class="dica ajuda">O que vem depois do trabalho (gastos, jantar e tempo com a Lavinia) anda junto, até as 22:00. Futebol e Apagar as luzes não mudam.</p>
       <label class="campo">Parei de trabalhar às <input type="time" v-model="trab.fim"></label>
       <div class="acoes"><button v-if="trabFim" class="btn" @click="salvarTrab(true)">Voltar ao normal</button><span class="espaco"></span><button class="btn" @click="trab = null">Cancelar</button><button class="btn primario" :disabled="!trab.fim" @click="salvarTrab()">Salvar</button></div>
     </Modal>
     <ChamadosLista v-if="lista" :chamados="chamados" @fechar="lista = false"/>
-    <Modal v-if="neg" :titulo="neg.x.c.jogoNome || neg.x.c.nome" @fechar="neg = null">
-      <template v-if="neg.modo === 'menu'">
-        <p class="dica">Negociações: {{ usadas.dia }}/{{ limiteNeg.dia }} hoje · {{ usadas.semana }}/{{ limiteNeg.semana }} na semana.</p>
-        <p v-if="!podeNegociar" class="dica">Limite de negociação atingido. Este Chamado fica para hoje.</p>
-        <p v-else-if="custoTxt('troca') === 'sem recursos'" class="dica">Sem recursos para negociar. Combustível vem dos dias com lançamento em Finanças.</p>
-        <p v-else-if="neg.x.obrigatorio" class="dica">Este já foi adiado uma vez: não dá para adiar de novo, só trocar.</p>
-        <div class="acoes" style="flex-wrap:wrap">
-          <button class="btn" :disabled="!podeNegociar || custoTxt('troca') === 'sem recursos'" @click="neg.modo = 'troca'">Trocar por outro ({{ custoTxt('troca') }})</button>
-          <button class="btn" :disabled="!podeNegociar || neg.x.obrigatorio || custoTxt('adiar') === 'sem recursos'" @click="adiar">Adiar para amanhã ({{ custoTxt('adiar') }})</button>
-        </div>
-        <div class="acoes"><button class="btn" @click="editarNoGerenciar">Editar Chamado</button><span class="espaco"></span><button class="btn" @click="neg = null">Cancelar</button></div>
-      </template>
-      <template v-else>
-        <p class="dica">Escolha o novo Chamado ({{ custoTxt('troca') }}).</p>
-        <button v-for="c in trocas" :key="c.id" class="chl-item chl-txt" style="width:100%" @click="trocar(c)"><b>{{ c.jogoNome || c.nome }}</b><span>{{ c.nome }}</span></button>
-        <p v-if="!trocas.length" class="dica">Nenhum outro Chamado disponível agora.</p>
-        <div class="acoes"><span class="espaco"></span><button class="btn" @click="neg.modo = 'menu'">Voltar</button></div>
-      </template>
-    </Modal>
   </div>`
 };

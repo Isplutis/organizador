@@ -54,7 +54,7 @@ export default {
     async function abrir() {
       dia.value = R.hojeStr(); passo.value = 1;
       const p = planos.value[amanha.value], c = cfg.value || DS.CFG_PADRAO;
-      Object.assign(f, { acordei: p?.acordei || c.acordar, tipo: p?.tipo || DS.tipoPadrao(c, amanha.value), pular: [...(p?.pular || [])], horas: { ...(p?.horas || {}) }, extras: [], nome: '', hora: '' });
+      Object.assign(f, { acordei: p?.acordei || DS.acordarDe(calc.value?.ocorrencias(amanha.value), c), tipo: p?.tipo || DS.tipoPadrao(c, amanha.value), pular: [...(p?.pular || [])], horas: { ...(p?.horas || {}) }, extras: [], nome: '', hora: '' });
       Object.assign(tl, { cel: '', red: '' }); try { const t = await db.dTela.get(dia.value); if (t) Object.assign(tl, { cel: t.celular ? hm(t.celular) : '', red: t.redes ? hm(t.redes) : '' }); } catch { /* ok */ }
       aberto.value = true;
     }

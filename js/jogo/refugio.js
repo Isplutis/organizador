@@ -28,7 +28,7 @@ export default {
         if (x.k === 'muralha') { const d = evs('dano', 28); p = d ? 40 + 15 * d : 8; motivo = d ? `Os Ocos danificaram estruturas ${d} vez(es) nas últimas 4 semanas. A muralha segura esses ataques.` : 'Nenhum ataque recente, mas uma muralha evita surpresas.'; }
         else if (x.k === 'enfermaria') { const f = evs('falha', 28); p = f ? 25 + 8 * f : 6; motivo = f ? `Você perdeu recursos em ${f} Chamado(s) não cumprido(s) nas últimas 4 semanas. A enfermaria reduz essas perdas.` : 'Poucas perdas recentes: pode esperar.'; }
         else if (x.k === 'gerador') { p = criticos ? 20 + 6 * criticos : 5; motivo = criticos ? `${criticos} dia(s) com moral crítica nas últimas 2 semanas. Descanso extra ajuda a respirar sem perder a semana.` : 'Sua moral está estável: descanso extra é luxo agora.'; }
-        else if (x.k === 'radio') { p = 12; motivo = 'Mais negociações por dia: trocar ou adiar um Chamado nos dias apertados.'; }
+        else if (x.k === 'radio') { p = 12; motivo = 'Cada Chamado cumprido passa a render mais recurso.'; }
         if (!x.n) p += 5; // estrutura nova vale mais que reforçar
         if (x.pode) p += 15;
         C.push({ x, p, motivo });
@@ -51,7 +51,7 @@ export default {
   template: `
   <div class="tl-pg">
     <section class="tl-hero"><span class="tj-et">O REFÚGIO · A TORRE DO VALE</span><h2>Refúgio</h2>
-      <p class="tj-txt">{{ construidas }} de {{ lista.length }} estruturas de pé. Cada uma muda algo que você sente no dia: descanso, negociação de Chamados e proteção contra perdas. Os Ocos podem danificar o que foi construído: conserte com Sucata.</p></section>
+      <p class="tj-txt">{{ construidas }} de {{ lista.length }} estruturas de pé. Cada uma muda algo que você sente no dia: descanso, recursos dos Chamados e proteção contra perdas. Os Ocos podem danificar o que foi construído: conserte com Sucata.</p></section>
     <section v-if="conselho" class="tl-conselho"><span class="tj-et">CONSELHO DA LAVINIA</span>
       <b>{{ conselho.x.danificada ? 'Conserte' : conselho.x.n ? 'Melhore' : 'Construa' }} {{ ['gerador', 'radio'].includes(conselho.x.k) ? 'o' : 'a' }} {{ conselho.x.nome }}</b>
       <p>{{ conselho.motivo }}</p>

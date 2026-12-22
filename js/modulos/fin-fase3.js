@@ -34,7 +34,6 @@ export const FinHoje = {
     const planoAnt = vivo(async () => (await db.fPlanos.get(P.idPlano(F.addMes(mesAtual, -1), visao.value))) || null, null);
     const sdAnt = computed(() => { const mA = F.addMes(mesAtual, -1); try { return P.saude({ fin: finAnt.value, finAnt: finDe(F.addMes(mesAtual, -2)), invest: invest.value, lancs: D.lancs.value, hoje: mA + '-' + String(F.diasNoMes(mA)).padStart(2, '0') }).total; } catch { return null; } });
     watch([finAnt, planoAnt, sdAnt], () => { P.registrarMes(finAnt.value, planoAnt.value, sdAnt.value).catch(() => {}); }, { immediate: true });
-    const anel = (v, max = 100) => (v / max * 264).toFixed(0) + ' 264';
     // v2.29.0 (protótipo aprovado em 15/12): Hoje = posso gastar + mês, banco para conferir, faturas, metas e saldos
     const mesBar = computed(() => { const x = h.value; if (!x || x.semRenda) return null; const lim = Math.max(1, x.renda - x.fixas), gasto = x.ateOntem + x.deHoje, dias = F.diasNoMes(mesAtual);
       return { gasto, lim, pct: Math.min(100, gasto / lim * 100), ritmo: +hoje.slice(8, 10) / dias * 100 }; });
@@ -91,17 +90,17 @@ export const FinPlanejar = {
     const temPlano = (m) => planos.value.some((p) => p.id === P.idPlano(m, visao.value));
     const alvo = ref(dia >= 20 ? prox : mesAtual);
     const sug = computed(() => P.sugestao(finDe, alvo.value));
-    const f = reactive({ renda: 0, lim: {} }); const carregado = ref('');
+    const f = reactive({ renda: 0, guardar: 0, lim: {} }); const carregado = ref('');
     watch([alvo, sug, planos], () => {
-      const k = alvo.value + visao.value + planos.value.length; if (carregado.value === k) return; carregado.value = k;
+      const k = alvo.value + visao.value + planos.value.length; if (carregado.value === k && (f.renda || !sug.value.renda)) return; carregado.value = k; // a sugestão pode chegar depois de a tela abrir
       const p = planos.value.find((x) => x.id === P.idPlano(alvo.value, visao.value));
-      f.renda = p?.renda || sug.value.renda; f.lim = Object.fromEntries(sug.value.cats.map((c) => [c.id, c.atual || c.sugerido || 0]));
+      f.renda = p?.renda || sug.value.renda; f.guardar = p?.guardar || 0; f.lim = Object.fromEntries(sug.value.cats.map((c) => [c.id, c.atual || c.sugerido || 0]));
     }, { immediate: true });
     const somaLim = computed(() => Object.values(f.lim).reduce((a, v) => a + (+v || 0), 0));
-    const livre = computed(() => (+f.renda || 0) - sug.value.fixas - somaLim.value);
+    const livre = computed(() => (+f.renda || 0) - sug.value.fixas - (+f.guardar || 0) - somaLim.value);
     const diasAlvo = computed(() => F.diasNoMes(alvo.value));
     async function salvar() {
-      await P.salvarPlano({ mes: alvo.value, visao: visao.value, renda: f.renda, limites: f.lim });
+      await P.salvarPlano({ mes: alvo.value, visao: visao.value, renda: f.renda, guardar: f.guardar, limites: f.lim });
       avisar('Plano de ' + F.nomeMes(alvo.value) + ' salvo');
     }
     // v2.30.0: 1 toque aplica a sugestão (renda média e limites sugeridos) e salva; os limites mostram só as 5 categorias mais usadas
@@ -117,8 +116,9 @@ export const FinPlanejar = {
     <section class="f3-card">
       <div class="f3-passo"><span>1</span><div><b>Renda prevista</b><small>média das entradas dos últimos 3 meses: {{ R(sug.renda) }}</small></div><input v-model.number="f.renda" type="number" inputmode="decimal" min="0" step="10" aria-label="Renda prevista"></div>
       <div class="f3-passo"><span>2</span><div><b>Contas fixas</b><small>as fixas de despesa cadastradas para o mês</small></div><b class="neg">− {{ R(sug.fixas) }}</b></div>
-      <div class="f3-passo"><span>3</span><div><b>Limites por categoria</b><small>abaixo · alerta em 80% e ao passar</small></div><b class="alerta">− {{ R(somaLim) }}</b></div>
-      <div class="f3-passo"><span>4</span><div><b>Livre para o dia a dia</b><small>sem categoria com limite</small></div><b :class="livre >= 0 ? 'ok' : 'neg'">{{ R(livre) }}<small> · {{ R(Math.max(0, livre) / diasAlvo) }}/dia</small></b></div>
+      <div class="f3-passo"><span>3</span><div><b>Guardar no mês</b><small>reserva e metas · sai antes do “posso gastar hoje”</small></div><input v-model.number="f.guardar" type="number" inputmode="decimal" min="0" step="10" aria-label="Guardar no mês"></div>
+      <div class="f3-passo"><span>4</span><div><b>Limites por categoria</b><small>abaixo · alerta em 80% e ao passar</small></div><b class="alerta">− {{ R(somaLim) }}</b></div>
+      <div class="f3-passo"><span>5</span><div><b>Livre para o dia a dia</b><small>sem categoria com limite</small></div><b :class="livre >= 0 ? 'ok' : 'neg'">{{ R(livre) }}<small> · {{ R(Math.max(0, livre) / diasAlvo) }}/dia</small></b></div>
     </section>
     <section class="f3-card"><span class="tj-et">LIMITES POR CATEGORIA</span>
       <div v-for="c in (todas ? sug.cats : top5)" :key="c.id" class="f3-cat"><span><b>{{ c.nome }}</b><small>{{ c.media ? 'média 3 meses: ' + R(c.media) : 'sem gastos recentes' }}</small></span><input v-model.number="f.lim[c.id]" type="number" inputmode="decimal" min="0" step="10" :aria-label="'Limite de ' + c.nome"></div>

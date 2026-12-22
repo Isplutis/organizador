@@ -1,6 +1,6 @@
 // Rotina › Dia (v2.40.0): resumo do dia, cartão Agora, Casa e Chamados, passo a passo, sem horário e Metas da semana.
 import { icone } from '../icones.js';
-import { ref, reactive, computed, inject, provide, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
+import { ref, computed, inject, provide, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
 import { CONTADORES, somarDia } from '../servicos/saude-servico.js';
 import { db, vivo, fmtNum } from '../db.js';
 import * as A from '../servicos/extras-servico.js';
@@ -8,7 +8,8 @@ import * as LU from '../servicos/lua-servico.js';
 import * as DS from '../servicos/dia-servico.js';
 import { avisar, Modal } from '../ui.js';
 import * as R from '../servicos/rotina-servico.js';
-import { duoIdioma, hm } from '../servicos/estudos-servico.js';
+import { ehUtil } from '../servicos/folgas.js';
+import { duoIdioma } from '../servicos/estudos-servico.js';
 import { podeConcluir, podeDose } from './checar-rotina.js';
 import * as P from '../servicos/passos-servico.js';
 import { avisoLua, alvoLua } from '../servicos/lavinia-servico.js';
@@ -80,7 +81,6 @@ export default {
     const ehSemanaAtual = computed(() => R.somaDias(seg.value, 7) > limite.value);
 
     const pct = (x) => (x == null ? '–' : x + '%');
-    const pDia = computed(() => { const d = c.value.dia(sel.value); return d.t ? Math.round(d.f / d.t * 100) + '%' : '–'; });
     // Semana e Mês só com dias completos (até ontem): o dia de hoje aparece no anel, sem misturar pendentes
     const ontem = computed(() => R.somaDias(r.hoje.value, -1));
     const ate = (fim) => (fim > ontem.value ? ontem.value : fim);
@@ -103,9 +103,6 @@ export default {
       ...LU.itensRotina(sel.value, { regs: luaRegs.value, planos: luaPlanos.value, cfg: luaCfg.value, hoje: r.hoje.value })]);
     // sem horário primeiro (para lembrar cedo); depois por horário, com os compromissos intercalados
     // Resolvidas (feitas, falhas e compromissos feitos) saem das listas e vão para o bloco no fim — só em dias editáveis
-    const resolvido = (x) => (x.passeio || x.comp?.pas ? false : x.comp ? !!x.comp.feito : x.o.a.agua ? x.o.st === 'f' : !!x.o.marca);
-    const separar = computed(() => R.podeEditar(sel.value, r.hoje.value));
-    const ordA = (a, b) => ((a.o?.a.ordem ?? 9999) - (b.o?.a.ordem ?? 9999));
     const ehTopo = (o) => o.a.id === 'estudar-pos' && o.st !== 'f' && o.st !== 'o';
     // Passeio da Lua: um item fixo (meta do dia, próximo horário previsto) + cada passeio salvo no horário real
     const ehPasseio = (o) => o.a.id === LU.ATIV_PASSEIO;
@@ -121,29 +118,15 @@ export default {
       const forca = justos.length ? { n: justos.length, motivo: c.value.motivoDe(justos[0].id), ocs: justos } : null;
       return { k: 'lua-passeio-fixo', h: prox || sl[sl.length - 1].hora || '23:59', passeio: { meta: LU.metaPasseio(luaCfg.value, sel.value).meta, feitos, prox, forca, atrasado: !!prox && sel.value === r.hoje.value && prox < agoraHM, min: passeiosDia.value.reduce((a, x) => a + (x.min || 0), 0) } };
     });
-    const passeiosComp = computed(() => passeiosDia.value.map((x) => ({ k: 'lua-pr-' + x.id, hora: x.inicio || '', titulo: `🐾 Passeio · ${x.min || 0} min${x.xixi ? ' 💧' : ''}${x.coco ? ' 💩' : ''}`, sub: (x.quem && x.quem !== 'Eu' ? x.quem + ' levou' : 'eu levei') + (x.obs ? ' · ' + x.obs : ''), feito: true, podeFeito: false, lua: true, pas: true })));
     function irPasseio() { if (!editavel.value) return avisar('Só hoje e ontem podem ser alterados'); sessionStorage.setItem('luaPasseioRotina', sel.value); location.hash = 'lua'; }
     const topo = computed(() => ocs.value.filter(ehTopo).map((o) => ({ k: o.id, o })));
-    const semHoraTodos = computed(() => [...ocs.value.filter((o) => !o.hora && !ehTopo(o) && !ehPasseio(o)).map((o) => ({ k: o.id, o })), ...compsDia.value.filter((x) => !x.hora).map((x) => ({ k: x.k, comp: x }))].sort(ordA));
-    const comHoraTodos = computed(() => [...ocs.value.filter((o) => o.hora && !ehTopo(o) && !ehPasseio(o)).map((o) => ({ k: o.id, o, h: o.hora })), ...(passeioIt.value ? [passeioIt.value] : []), ...passeiosComp.value.filter((x) => x.hora).map((x) => ({ k: x.k, comp: x, h: x.hora })), ...passeiosComp.value.filter((x) => !x.hora).map((x) => ({ k: x.k, comp: x, h: '23:58' })), ...compsDia.value.filter((x) => x.hora).map((x) => ({ k: x.k, comp: x, h: x.hora }))].sort((a, b) => a.h.localeCompare(b.h)));
-    const semHoraTudo = computed(() => (separar.value ? semHoraTodos.value.filter((x) => !resolvido(x)) : semHoraTodos.value));
     // tarefas da Casa ficam junto com o resto (07/12: só o degradê diferencia)
-    const semHora = semHoraTudo;
-    const casaSem = computed(() => semHoraTudo.value.filter((x) => x.o?.a.casa));
-    const semHoraSemCasa = computed(() => semHoraTudo.value.filter((x) => !x.o?.a.casa));
-    const casaTot = computed(() => ocs.value.filter((o) => o.a.casa && !o.hora));
-    const casaFeitas = computed(() => casaTot.value.filter((o) => o.st === 'f' || o.st === 'o').length);
-    const casaAberto = ref(sessionStorage.getItem('rsCasa') === '1');
-    const alternarCasa = () => { casaAberto.value = !casaAberto.value; sessionStorage.setItem('rsCasa', casaAberto.value ? '1' : '0'); };
-    const comHora = computed(() => (separar.value ? comHoraTodos.value.filter((x) => !resolvido(x)) : comHoraTodos.value));
-    const resolvidas = computed(() => (separar.value ? [...semHoraTodos.value.filter(resolvido).map((x) => ({ ...x, h: '—' })), ...comHoraTodos.value.filter(resolvido)] : []));
-    const resAberto = ref(false);
     // plano do dia (rotina adaptativa)
     const planosDia = vivo(() => DS.lerPlanos(), {}), diaCfgV = vivo(() => DS.lerCfg(), DS.CFG_PADRAO);
     const planoTxt = computed(() => {
       if (sel.value !== r.hoje.value) return null;
       const p = planosDia.value[sel.value]; if (!p || p.dispensado) return { vazio: true };
-      const t = diaCfgV.value.tipos.find((x) => x.id === p.tipo), d = DS.deslocamento(p, diaCfgV.value);
+      const t = diaCfgV.value.tipos.find((x) => x.id === p.tipo), d = DS.deslocamento(p, diaCfgV.value, DS.acordarDe(c.value.ocorrencias(sel.value), diaCfgV.value));
       return { txt: `${t ? t.ic + ' ' + t.nome : ''} · acordei ${p.acordei}${d ? ` (${d > 0 ? '+' : '−'}${Math.abs(d)} min)` : ''}${p.pular?.length ? ' · ' + p.pular.length + ' pulada(s)' : ''}` };
     });
     const abrirPlano = () => window.dispatchEvent(new CustomEvent('abrir-plano-dia'));
@@ -169,16 +152,6 @@ export default {
     const tm = setInterval(() => { const d = new Date(); agoraMin.value = d.getHours() * 60 + d.getMinutes(); }, 60000); onUnmounted(() => clearInterval(tm));
     const mins = (h) => +h.slice(0, 2) * 60 + +h.slice(3, 5);
     const ehHoje = computed(() => sel.value === r.hoje.value);
-    const linhaTempo = computed(() => {
-      const l = comHora.value.map((it) => {
-        const atraso = ehHoje.value && ((it.o && it.o.st === 'p') || (it.passeio && it.passeio.prox)) ? agoraMin.value - mins(it.h) : 0;
-        return { ...it, passou: ehHoje.value && mins(it.h) <= agoraMin.value, atrasada: atraso > 0, atrasoTxt: atraso >= 60 ? `atrasada há ${Math.floor(atraso / 60)}h${atraso % 60 ? String(atraso % 60).padStart(2, '0') : ''}` : `atrasada há ${atraso} min` };
-      });
-      const i = ehHoje.value ? l.findIndex((x) => mins(x.h) > agoraMin.value) : -1;
-      return { l, agora: ehHoje.value ? (i < 0 ? l.length : i) : -1 };
-    });
-    const agoraTxt = computed(() => `${String(Math.floor(agoraMin.value / 60)).padStart(2, '0')}:${String(agoraMin.value % 60).padStart(2, '0')}`);
-    const menu = ref(false);
     const vazioTxt = computed(() => {
       if (ocs.value.length || compsDia.value.length) return '';
       if (soAgua.value) return '';
@@ -212,7 +185,6 @@ export default {
       avisar('☂ Força maior registrada' + (x.motivo ? ' · ' + x.motivo : '') + ': não conta como falha');
     }
     const motivoDe = (id) => c.value.motivoDe(id);
-    async function sugerir() { await R.adicionarSugestoes(R.SUGESTOES.map((x) => x.nome)); avisar('Atividades carregadas. Toque no nome para editar.'); }
     const viagem = computed(() => c.value.viagemEm(sel.value));
     const podeViagem = computed(() => sel.value >= R.somaDias(r.hoje.value, -1));
     const fmtData = (x) => R.pd(x).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
@@ -271,7 +243,7 @@ export default {
       const pi = passeioIt.value;
       if (pi) { const ps = pi.passeio, ok = ps.feitos >= ps.meta && !ps.forca; b.push({ k: 'passeio', id: LU.ATIV_PASSEIO, hora: P.horaPasseio({ feitos: ps.feitos, meta: ps.meta, fds: [0, 6].includes(R.pd(sel.value).getDay()), horarios: luaCfg.value?.passeios?.horarios }), dur: 25, nome: 'Passear com a Lua', it: pi, passeio: true, cor: LACO, ok, justo: !!ps.forca, pronto: ok || !!ps.forca || fut, conta: true,
         sub: ps.forca ? 'força maior' : `${ps.feitos} de ${ps.meta} hoje` + (ps.min ? ` · ${ps.min} min` : ''), aviso: avisoIt(pi) }); }
-      return P.montarPassos(b, { util: ![0, 6].includes(R.pd(sel.value).getDay()) });
+      return P.montarPassos(b, { util: ehUtil(sel.value) });
     });
     const periodos = computed(() => [['Manhã', 0, 720], ['Tarde', 720, 1080], ['Noite', 1080, 1500]].map(([nome, a, b]) => { const l = passos.value.filter((p) => p.ini >= a && p.ini < b), c = l.filter((p) => p.conta); return { nome, l, f: c.filter((p) => p.ok).length, t: c.length }; }).filter((x) => x.l.length));
     const atrasado = (p) => ehHoje.value && !p.livre && !p.pronto && p.fim <= agoraMin.value;
@@ -339,8 +311,8 @@ export default {
     }
     provide('rsCtx', { lavFez, forca, forcaPasseio, motivoDe, irCasa: () => { location.hash = 'casa'; }, icone, r, sel, editavel, marcar, feitoComp, irPasseio, irAgua, litros, cfgDia, duoIdioma, fmtNum });
     const MOTIVOS = R.MOTIVOS_FORCA;
-    return { ciclo, simbolo, passos, periodos, atrasado, agoraP, posDia, nAtras, temaDia, fitaX, agoraMin, soltos, casaPend, semHoraDia, tocarPasso, irPos, irTrab, abrirOpc, opcIts, novoIt, addIt, salvarItens, marcado, marcaIt, cont, durTxt: P.durTxt, hhmm: P.hhmm, mais, cartoes, tocar, opc, fm, confirmarForca, MOTIVOS, icone, semHoraTudo, semHoraSemCasa, posTopo, topo, casaSem, casaTot, casaFeitas, casaAberto, alternarCasa, irCasa: () => { location.hash = 'casa'; }, planoTxt, abrirPlano, abrirRevisao, noite, resolvidas, resAberto, prog, pProg, emTeste, tituloDia, linhaTempo, agoraTxt, ehHoje, menu, vazioTxt, semHora, comHora, feitoComp, irAgua, r, sel, dias, mudarSemana, ehSemanaAtual, pDia, pSemana, pMes, editavel, aviso, ocs, cfgDia, litros, semanais, soAgua,
-      irLavinia: () => { location.hash = 'lavinia'; }, irEstudos: () => { sessionStorage.setItem('estudosAba', 'pos'); location.hash = 'estudos'; }, duoIdioma, hm, marcar, fizSemanal, lavFez, sugerir, viagem, podeViagem, fmtData, fmtHora: R.fmtHora, fmtNum, R };
+    return { ciclo, simbolo, passos, periodos, atrasado, agoraP, posDia, nAtras, temaDia, fitaX, agoraMin, soltos, casaPend, semHoraDia, tocarPasso, irPos, irTrab, abrirOpc, opcIts, novoIt, addIt, salvarItens, marcado, marcaIt, cont, durTxt: P.durTxt, hhmm: P.hhmm, mais, tocar, opc, fm, confirmarForca, MOTIVOS, posTopo, topo, planoTxt, abrirPlano, abrirRevisao, noite, prog, pProg, emTeste, tituloDia, ehHoje, vazioTxt, r, sel, dias, mudarSemana, ehSemanaAtual, pSemana, pMes, editavel, aviso, semanais, soAgua,
+      irLavinia: () => { location.hash = 'lavinia'; }, irEstudos: () => { sessionStorage.setItem('estudosAba', 'pos'); location.hash = 'estudos'; }, marcar, fizSemanal, lavFez, viagem, podeViagem, fmtData, R };
   },
   template: `
   <div class="rs">

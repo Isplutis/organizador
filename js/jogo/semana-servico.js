@@ -29,7 +29,7 @@ export function eventoDaSemana(dom) {
 export const eventoEm = (d) => eventoDaSemana(domingoDe(d));
 
 // ---------- Expedição da semana: 3 etapas ----------
-// ctx: { dias (diasDoJogo), aguaDias:Set, posMin(d):min, focoTrab:{dia:n}, listas:{dia:true} }
+// ctx: { dias (diasDoJogo), aguaDias:Set, posMin(d):min, checkins:{dia:n}, listas:{dia:true} }
 const feitos = (dias, f) => dias.reduce((a, d) => a + d.itens.filter((i) => i.feito && f(i)).length, 0);
 export const ETAPAS = {
   rotina80: { nome: 'Dias com 80% da Rotina', alvo: 4, conta: (ds) => ds.filter((d) => { const L = d.itens.filter((i) => !i.bonus && !i.chamado); return L.length && L.filter((i) => i.feito).length / L.length >= 0.8; }).length },
@@ -37,7 +37,7 @@ export const ETAPAS = {
   pos: { nome: 'Horas de Pós', alvo: 5, un: 'h', conta: (ds, c) => Math.floor(ds.reduce((a, d) => a + (c.posMin?.(d.data) || 0), 0) / 60) },
   treinos: { nome: 'Treinos', alvo: 3, conta: (ds) => feitos(ds, (i) => i.treino) },
   passeios: { nome: 'Passeios com a Lua', alvo: 4, conta: (ds) => feitos(ds, (i) => i.passeio) },
-  foco: { nome: 'Blocos de foco no trabalho', alvo: 3, conta: (ds, c) => ds.reduce((a, d) => a + (c.focoTrab?.[d.data] || 0), 0) },
+  checkins: { nome: 'Check-ins do Trabalho', alvo: 6, conta: (ds, c) => ds.reduce((a, d) => a + (c.checkins?.[d.data] || 0), 0) },
   lista: { nome: 'Lista de compras toda comprada', alvo: 1, conta: (ds, c) => ds.filter((d) => c.listas?.[d.data]).length },
   agua: { nome: 'Dias com a meta de água', alvo: 5, conta: (ds, c) => ds.filter((d) => c.aguaDias?.has(d.data)).length }
 };

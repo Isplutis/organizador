@@ -1,5 +1,5 @@
 // Backup manual: arquivo .json com todos os dados (fica no aparelho/onde você salvar). Lembrete mensal.
-import { exportar, mesclar, substituirPorRemoto } from '../sync.js';
+import { exportar, mesclar, restaurarSubstituindo } from '../sync.js';
 import { hojeStr } from './rotina-servico.js';
 
 const LS = 'backupUlt';
@@ -25,4 +25,4 @@ export async function lerArquivo(arquivo) {
   return { dados: d, total, geradoEm: d.geradoEm || '' };
 }
 // juntar: só acrescenta/atualiza (vence o mais recente). substituir: apaga os dados atuais e põe os do arquivo.
-export const restaurar = (dados, modo) => modo === 'substituir' ? substituirPorRemoto(dados) : mesclar(dados);
+export const restaurar = (dados, modo) => modo === 'substituir' ? restaurarSubstituindo(dados) : mesclar(dados);

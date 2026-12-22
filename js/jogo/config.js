@@ -20,7 +20,6 @@ export const REC = { rotina: 5, chamado: { rapido: 15, medio: 30, grande: 60 }, 
 export const MORAL = { pesoRotina: 0.7, firme: 70, abalada: 45, nevoaDias: 3, resgateDias: 3, resgateMin: 60 };
 export const faixaMoral = (m) => (m == null ? null : m >= MORAL.firme ? 'firme' : m >= MORAL.abalada ? 'abalada' : 'critica');
 
-export const NEGOC = { dia: 1, semana: 4, trocar: 10, adiar: 20, radio2: 2, radio4: 3, bonusFirmeMax: 3 };
 // Ameaça dos Ocos (v2.23.0): 0–100, nasce dos atrasos e cai quando você cumpre. Vale no fim de cada dia fechado.
 export const OCOS = {
   inicio: 10, rondando: 50, cerco: 75, perdaRondando: 1.5, calma: 7,
@@ -41,7 +40,7 @@ export const CUSTO_NIVEL = [60, 150, 300];
 export const custoEstrutura = (E, k, n) => Math.round(CUSTO_NIVEL[n] * (k === 'enfermaria' && E?.fichaCompleta ? 0.75 : 1));               // de cada um dos dois recursos
 export const CONSERTO = 0.3;                              // fração do custo do nível, em Sucata
 // Efeitos por nível (índice 0 = sem a estrutura)
-export const EFEITO = { enfermaria: [0, 0.25, 0.35, 0.5], muralha: [0, 1, 1, 2], gerador: [0, 1, 2, 3] };
+export const EFEITO = { enfermaria: [0, 0.25, 0.35, 0.5], muralha: [0, 1, 1, 2], gerador: [0, 1, 2, 3], radio: [0, 0.25, 0.5, 1] };
 
 export const REGIOES = ['O Vale', 'Rodovia Morta', 'Cidade Afundada', 'Floresta Silenciosa', 'O Hospital', 'Zona Ferrugem', 'Metrô', 'Deserto de Vidro', 'Porto Cinza', 'Serra do Sinal'];
 export const POSTOS_VALE = ['A Torre', 'Fogueira do Lago', 'Barco Afundado', 'Posto de Gasolina', 'Ponte Quebrada', 'Celeiro Queimado', 'Antena de Rádio', 'A Capela', 'Túnel da Serra', 'Passagem do Norte'];
@@ -108,7 +107,7 @@ export const TOME_REGIAO = (r) => (r < 3 ? ['m1', 'm1', 'm1'] : r < 6 ? ['m1', '
 export const ESTRUTURA_INFO = {
   gerador: { lore: 'Um motor velho que ainda gira. Energia é tempo livre.', efeito: (n) => `+${n} dia(s) de descanso extra por mês` },
   enfermaria: { lore: 'Gaze, álcool e remédios contados. Ninguém fica para trás.', efeito: (n) => `−${[0, 25, 35, 50][n]}% nas perdas quando os Ocos chegam` },
-  radio: { lore: 'Mais alcance, mais vozes, mais acordos com os outros refúgios.', efeito: (n) => (n >= 3 ? '3 negociações de Chamado por dia' : n >= 2 ? '2 negociações de Chamado por dia' : 'antena montada (nível 2 libera mais negociações)') },
+  radio: { lore: 'Mais alcance, mais vozes, mais acordos com os outros refúgios.', efeito: (n) => `+${[0, 25, 50, 100][n]}% de recurso em cada Chamado cumprido` },
   muralha: { lore: 'Tábuas, sucata e arame. Os Ocos batem e voltam.', efeito: (n) => `segura ${[0, 1, 1, 2][n]} dano(s) por semana` }
 };
 

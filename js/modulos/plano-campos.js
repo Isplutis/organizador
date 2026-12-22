@@ -19,23 +19,24 @@ export default {
     const deDia = computed(() => { const m = new Map(); for (const o of ocs.value) if (!m.has(o.a.id)) m.set(o.a.id, { id: o.a.id, nome: o.a.nome, hora: o.hora }); return [...m.values()]; });
     const tipoAtual = computed(() => props.cfg.tipos.find((t) => t.id === props.f.tipo));
     const ocultas = computed(() => new Set(tipoAtual.value?.ocultar || []));
-    const desloc = computed(() => DS.deslocamento({ acordei: props.f.acordei }, props.cfg));
+    const padrao = computed(() => DS.acordarDe(ocs.value, props.cfg));
+    const desloc = computed(() => DS.deslocamento({ acordei: props.f.acordei }, props.cfg, padrao.value));
     const horarios = computed(() => ocs.value.filter((o) => o.hora && !(props.f.pular || []).includes(o.a.id) && !ocultas.value.has(o.a.id)).map((o) => {
       const k = o.a.id + '|' + o.hora, auto = DS.horaPlanejada(o, desloc.value);
       return { k, nome: o.a.nome, orig: o.hora, auto, v: props.f.horas[k] || auto, manual: !!props.f.horas[k], outro: !!o.a.outraPessoa };
     }).sort((a, b) => a.v.localeCompare(b.v)));
     function mudarHora(h, v) { if (!v || v === h.auto) delete props.f.horas[h.k]; else props.f.horas[h.k] = v; }
-    function somar(min) { props.f.acordei = DS.hhmm(DS.min(props.f.acordei || props.cfg.acordar) + min); }
+    function somar(min) { props.f.acordei = DS.hhmm(DS.min(props.f.acordei || padrao.value) + min); }
     const addExtra = () => { if (!props.f.nome.trim()) return avisar('Informe o que vai fazer'); props.f.extras.push({ nome: props.f.nome.trim(), hora: props.f.hora }); props.f.nome = ''; props.f.hora = ''; };
     const alternarPular = (id) => { const l = props.f.pular, i = l.indexOf(id); if (i >= 0) l.splice(i, 1); else l.push(id); };
-    return { aba, deDia, tipoAtual, ocultas, desloc, horarios, mudarHora, somar, addExtra, alternarPular };
+    return { padrao, aba, deDia, tipoAtual, ocultas, desloc, horarios, mudarHora, somar, addExtra, alternarPular };
   },
   template: `
   <div class="pcp">
     <template v-if="parte==='acordar'">
       <h3 class="pz-perg">{{ pergunta || 'A que horas você acordou?' }}</h3>
       <div class="pc-hora"><button class="pc-mm" @click="somar(-15)">−15</button><input type="time" v-model="f.acordei" aria-label="Horário"><button class="pc-mm" @click="somar(15)">+15</button></div>
-      <p class="pz-info">Padrão {{ cfg.acordar }} · <template v-if="cfg.deslocar === false">horários não mudam</template><template v-else-if="desloc">atividades {{ desloc > 0 ? 'mais tarde' : 'mais cedo' }} em <b>{{ Math.abs(desloc) }} min</b></template><template v-else>horários sem mudança</template></p>
+      <p class="pz-info">Padrão {{ padrao }} · <template v-if="cfg.deslocar === false">horários não mudam</template><template v-else-if="desloc">atividades {{ desloc > 0 ? 'mais tarde' : 'mais cedo' }} em <b>{{ Math.abs(desloc) }} min</b></template><template v-else>horários sem mudança</template></p>
     </template>
 
     <template v-else-if="parte==='tipo'">

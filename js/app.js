@@ -28,9 +28,9 @@ import DiaPlano from './modulos/dia-plano.js';
 import DiaRevisao from './modulos/dia-revisao.js';
 import CasaDuplicadas from './modulos/casa-duplicadas.js';
 import AvisosTopo from './modulos/avisos-topo.js';
+import Comeco2027 from './modulos/comeco-2027.js';
 import { TelaRefugio, TelaRadio } from './jogo/telas.js';
 import Mapa from './jogo/mapa.js';
-import { Triagem, Reserva } from './jogo/triagem.js';
 import { garantirChamadosNovos } from './jogo/chamados-servico.js';
 import Ficha from './jogo/ficha.js';
 import Taverna from './jogo/taverna.js';
@@ -38,7 +38,7 @@ import Areas from './modulos/areas.js';
 import { cena, imagemDaCena, etiquetas, ehAba, dicaDoDia, poseDaLua } from './jogo/cena.js';
 import Lavinia from './modulos/lavinia.js';
 import { periodo } from './modulos/abertura.js';
-import { garantirAgua, migracoes } from './servicos/rotina-servico.js';
+import { garantirAgua, migracoes, hojeStr } from './servicos/rotina-servico.js';
 import { garantirEstudos } from './servicos/estudos-servico.js';
 import { garantirFinancas } from './servicos/fin-servico.js';
 import { garantirCasa } from './servicos/casa-servico.js';
@@ -55,8 +55,6 @@ import { iniciarNotificacoes } from './servicos/notif-servico.js';
 const MODULOS = {
   refugio:    { titulo: 'O Refúgio', jogo: 'Depois da Queda', comp: TelaRefugio, nav: true },
   radio:      { titulo: 'Rádio', jogo: 'Canal 7 · Chamados', comp: TelaRadio, nav: true },
-  triagem:    { titulo: 'Triagem da Casa', jogo: 'Rádio · o que é seu agora', comp: Triagem, navDe: 'radio' },
-  reserva:    { titulo: 'Reserva', jogo: 'Rádio · tarefas guardadas', comp: Reserva, navDe: 'radio' },
   mapa:       { titulo: 'Mapa', jogo: 'A jornada até o Farol', comp: Mapa, nav: true },
   taverna:    { titulo: 'Taverna', jogo: 'Posto de troca · Tião Retrovisor', comp: Taverna, nav: true },
   ficha:      { titulo: 'Ficha', jogo: 'Sobrevivente', comp: Ficha, nav: true },
@@ -90,7 +88,7 @@ const ALIAS = { inicio: 'refugio', estudar: 'pos', resumo: 'refugio', evolucao: 
 const ICONE_NAV = { refugio: 'refugio', radio: 'radio', mapa: 'mapa', taverna: 'taverna', ficha: 'ficha', areas: 'mochila' }; // img/ui/ic-*.png
 
 const App = {
-  components: { Splash, Momentos, NoJogo, Busca, Confirmacao, Checagem, CronFlutuante, LuaFlutuante, DiaPlano, DiaRevisao, CasaDuplicadas, AvisosTopo },
+  components: { Splash, Momentos, NoJogo, Busca, Confirmacao, Checagem, CronFlutuante, LuaFlutuante, DiaPlano, DiaRevisao, CasaDuplicadas, AvisosTopo, Comeco2027 },
   setup() {
     const rota = (k) => ALIAS[k] || k;
     const inicial = rota(location.hash.slice(1));
@@ -100,7 +98,7 @@ const App = {
     window.addEventListener('hashchange', () => { const k = rota(location.hash.slice(1)); if (MODULOS[k] && k !== aba.value) { preset(k); aba.value = k; } });
     const NOMES_NAV = { refugio: 'Refúgio', radio: 'Rádio', mapa: 'Mapa', taverna: 'Taverna', ficha: 'Ficha', areas: 'Mochila' };
     const menu = Object.entries(MODULOS).filter(([, m]) => m.nav).map(([k]) => ({ k, nome: NOMES_NAV[k], ic: 'ic-' + ICONE_NAV[k] }));
-    const navAtiva = computed(() => (MODULOS[aba.value]?.nav ? aba.value : MODULOS[aba.value]?.navDe || 'areas'));
+    const navAtiva = computed(() => (MODULOS[aba.value]?.nav ? aba.value : 'areas'));
     const pendRadio = ref(0); window.addEventListener('radio-pendentes', (e) => { pendRadio.value = e.detail || 0; });
     const atual = computed(() => MODULOS[aba.value]);
     // áreas que usam o módulo Estudos (Pós, Cursos, Alemão, Xadrez, Metas, Hobbies) herdam o tema de Estudos
@@ -120,8 +118,7 @@ const App = {
     const clicarSelo = () => { if (selo.value.acao) sincronizar({ interativo: true }); else ir('mais'); };
     const buscaAberta = ref(false), recarga = ref(0);
     const irBusca = (k) => { recarga.value++; ir(k); }; // recria a tela para aplicar a aba escolhida
-    // Tela de abertura removida em 06/12 (pedido do Bernardo): o app abre direto no Refúgio
-    const abertura = ref(false), aberturaEntra = ref(false);
+    const comeco = ref(false); // "Começar 2027" aberta: as telas de momento esperam
     // tela de abertura simples (v2.2): uma vez por sessão, ao abrir o app do zero
     const splash = ref((() => { try { if (sessionStorage.getItem('splashVisto')) return false; sessionStorage.setItem('splashVisto', '1'); return true; } catch { return false; } })());
     const minAgora = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
@@ -130,7 +127,7 @@ const App = {
     // v2.37.0: a imagem da aba é o fundo da tela; o topo mostra as etiquetas e encolhe ao rolar
     const mqPc = matchMedia('(min-width: 900px)'), pc = ref(mqPc.matches); mqPc.addEventListener('change', (e) => { pc.value = e.matches; });
     const img = computed(() => imagemDaCena(aba.value, perFundo.value, pc.value));
-    const tipoCena = computed(() => (aba.value === 'mapa' ? 'c-mapa' : ehAba(aba.value) ? 'c-' + aba.value + (cena.nivel === 'cerco' ? ' c-cerco' : '') : ['triagem', 'reserva'].includes(aba.value) ? 'c-radio c-curta' : 'c-banner c-curta'));
+    const tipoCena = computed(() => (aba.value === 'mapa' ? 'c-mapa' : ehAba(aba.value) ? 'c-' + aba.value + (cena.nivel === 'cerco' ? ' c-cerco' : '') : 'c-banner c-curta'));
     const chips = computed(() => etiquetas(aba.value, { periodo: perFundo.value, hora: hora.value, pendentes: pendRadio.value, sub: atual.value.jogo }));
     const titulo = computed(() => { if (aba.value !== 'refugio') return atual.value.titulo; const h = +hora.value.slice(0, 2); return (h >= 5 && h < 12 ? 'Bom dia' : h >= 12 && h < 18 ? 'Boa tarde' : 'Boa noite') + ', Bernardo'; });
     const icTopo = computed(() => (navAtiva.value !== 'areas' || aba.value === 'areas' ? 'pxi ic-' + ICONE_NAV[navAtiva.value] : 'pxi ia-' + ({ compras: 'financas', estoque: 'financas', estudos: 'pos' }[aba.value] || aba.value)));
@@ -139,12 +136,12 @@ const App = {
     // a cena da região muda com a hora do dia (tinta por período) e com a região (data-regiao, definido pelo jogo)
     try { document.documentElement.dataset.regiao = localStorage.getItem('regiaoAtual') || '1'; } catch { /* ok */ }
     watch(perFundo, (p) => { document.documentElement.dataset.periodo = p; }, { immediate: true });
-    return { img, tipoCena, chips, titulo, icTopo, col, pc, dica: dicaDoDia(), poseLua: computed(() => poseDaLua(perFundo.value)), splash, classeTela, perFundo, aba, ir, menu, navAtiva, pendRadio, atual, ui, online, selo, clicarSelo, buscaAberta, irBusca, recarga, abertura, aberturaEntra };
+    return { img, tipoCena, chips, titulo, icTopo, col, pc, dica: dicaDoDia(), poseLua: computed(() => poseDaLua(perFundo.value)), splash, comeco, classeTela, perFundo, aba, ir, menu, navAtiva, pendRadio, atual, ui, online, selo, clicarSelo, buscaAberta, irBusca, recarga };
   },
   template: `
   <div class="fundo-app" :class="tipoCena" aria-hidden="true"><i :key="img" :style="{ backgroundImage: 'url(' + img + ')' }"></i></div>
   <Splash v-if="splash" @fim="splash = false"></Splash>
-  <Momentos v-if="!abertura && !splash"></Momentos>
+  <Momentos v-if="!splash && !comeco"></Momentos>
   <div class="casca">
     <nav class="menu" :class="{ col }" aria-label="Menu principal">
       <span class="marca">Depois da Queda</span>
@@ -166,12 +163,11 @@ const App = {
       <main :class="[classeTela, tipoCena]"><component :is="atual.comp" v-bind="atual.props || {}" :key="aba + recarga" @ir="ir"></component><NoJogo :key="'nj-' + aba" :area="aba"></NoJogo></main>
       <CronFlutuante v-if="aba!=='estudos'" @abrir="ir('estudos')"></CronFlutuante>
       <LuaFlutuante v-if="aba!=='lua'" @abrir="ir('lua')"></LuaFlutuante>
-      <template v-if="!abertura"><!-- avisos do dia só depois da tela de abertura -->
-        <DiaPlano></DiaPlano>
-        <DiaRevisao></DiaRevisao>
-        <CasaDuplicadas></CasaDuplicadas>
-        <AvisosTopo @ir="ir"></AvisosTopo>
-      </template>
+      <DiaPlano></DiaPlano>
+      <DiaRevisao></DiaRevisao>
+      <CasaDuplicadas></CasaDuplicadas>
+      <AvisosTopo @ir="ir"></AvisosTopo>
+      <Comeco2027 @aberto="comeco = $event" @ir="ir"></Comeco2027>
     </div>
     <Busca v-if="buscaAberta" @fechar="buscaAberta=false" @ir="irBusca"></Busca>
     <div v-if="ui.toast" class="toast" role="status">{{ ui.toast }}</div>
@@ -206,6 +202,16 @@ navigator.storage?.persist?.();
 // Sincronização com o Google Drive
 iniciarSync();
 ajustesUnicos(); watch(() => sync.estado, (e) => { if (e === 'ok') ajustesUnicos(); }); // ajustes únicos de 07/12 (idempotentes)
+
+// Virou o dia com o app aberto: as telas guardam o "hoje" de quando abriram, então o app recarrega na mesma tela.
+// Espera se houver janela aberta ou campo em edição; se ficou 30 min ou mais em segundo plano, recarrega de qualquer jeito.
+{
+  const dia = hojeStr(); let saiu = 0;
+  const ocupado = () => !!document.querySelector('[aria-modal="true"]') || document.body.style.overflow === 'hidden' || !!document.activeElement?.matches?.('input, textarea, select, [contenteditable]');
+  const conferir = (forcar = false) => { if (document.visibilityState === 'visible' && hojeStr() !== dia && (forcar || !ocupado())) location.reload(); };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saiu = Date.now(); else conferir(!!saiu && Date.now() - saiu >= 30 * 60e3); });
+  setInterval(() => conferir(), 30e3);
+}
 
 // Funcionamento offline
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');

@@ -31,7 +31,7 @@ export default {
       if (f.nome.trim()) { f.extras.push({ nome: f.nome.trim(), hora: f.hora }); f.nome = ''; }
       await DS.salvarPlano(dia.value, { acordei: f.acordei, tipo: f.tipo, pular: f.pular, horas: f.horas, prioridades: f.prio, dispensado: false, previsto: false });
       for (const x of f.extras) await salvarCompromisso({ tipo: 'comp', titulo: x.nome, data: dia.value, hora: x.hora || '' });
-      const d = DS.deslocamento({ acordei: f.acordei }, cfg.value);
+      const d = DS.deslocamento({ acordei: f.acordei }, cfg.value, DS.acordarDe(ocsHoje.value, cfg.value));
       aberto.value = false; avisar('Bom dia! ' + (d ? `Horários ${d > 0 ? '+' : '−'}${Math.abs(d)} min` : 'Dia planejado'));
     }
     async function agoraNao() {

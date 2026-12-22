@@ -11,11 +11,10 @@ const fd = (s) => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(2, 4)
 export default {
   components: { Modal, CatPicker },
   setup() {
-    const { fin, D, cot, irAba } = inject('fin');
+    const { fin, D, irAba } = inject('fin');
     const imports = vivo(() => db.fImport.toArray(), []);
     const cfgP = vivo(() => P.lerCfgPluggy(), { mapa: {}, regras: [], contas: [] });
     const seg = ref('entrada');
-    const irSeg = (k) => { seg.value = k; sessionStorage.setItem('bancoSeg', k); };
     const est = reactive({ ocupado: false, erro: P.estadoPluggy.erro, ultima: P.estadoPluggy.ultima });
     async function atualizar() {
       est.ocupado = true; est.erro = '';
@@ -26,7 +25,6 @@ export default {
     // busca sozinha ao abrir se a última busca tiver mais de 6 h (a Pluggy sincroniza o banco 1x por dia)
     onMounted(() => { if (!est.ocupado && (!est.ultima || Date.now() - new Date(est.ultima) > 6 * 36e5)) atualizar(); });
     const ctx = computed(() => ({ caixinhas: D.caixinhas.value, mapa: cfgP.value?.mapa || {}, regras: cfgP.value?.regras || [], categorias: D.categorias.value, cartoes: D.cartoes.value, contas: D.contas.value, lancs: D.lancs.value, importados: imports.value }));
-    const contaInfo = computed(() => Object.fromEntries((cfgP.value?.contas || []).flatMap((it) => (it.contas || []).map((c) => [c.id, c]))));
     const pendentes = computed(() => imports.value.filter((x) => x.status === 'pendente').sort((a, b) => b.data.localeCompare(a.data)).map((x) => ({ ...x, s: P.sugerir(x, ctx.value) })));
 
     // opções de seleção
@@ -38,9 +36,7 @@ export default {
       for (const k of fin.value.todosCartoes.filter((k) => !k.excluido)) for (const i of [-2, -1, 0, 1]) { const f = F.addMes(F.faturaDe(k, hoje), i); out.push({ v: `f:${k.id}:${f}`, t: `Fatura ${k.nome} ${f.slice(5)}/${f.slice(0, 4)}` }); }
       return out;
     });
-    const optCats = (tipo) => D.categorias.value.filter((c) => !c.excluido && c.tipo === tipo).sort((a, b) => (a.paiId || a.id).localeCompare(b.paiId || b.id) || (a.paiId ? 1 : -1)).map((c) => ({ id: c.id, t: c.paiId ? '   › ' + c.nome : c.nome }));
     const nomeCat = (id) => { const c = D.categorias.value.find((x) => x.id === id); if (!c) return '—'; const p = c.paiId && D.categorias.value.find((x) => x.id === c.paiId); return p ? p.nome + ' › ' + c.nome : c.nome; };
-    const nomeRef = (ref) => [...optOrigem.value, ...optPara.value].find((o) => o.v === ref)?.t || '—';
 
     // editor da caixa de entrada: tudo editável antes de confirmar
     const ed = reactive({ aberto: false, x: null, v: {} });
@@ -102,7 +98,6 @@ export default {
       .map((x) => { const interno = P.internoDe(x, ctx.value.regras); return { ...x, interno, cat: interno ? '' : (x.categoriaApp || P.aplicaRegra(ctx.value.regras, x.descricao)?.categoriaId || P.sugerir({ ...x }, ctx.value).categoriaId) }; }));
     const histMes = computed(() => { const t = P.norm(filtroH.texto), fv = filtroValor.value; const ord = filtroH.ordem; const l = histTodos.value.filter((x) => (!fv || fv(x.valor)) && (!t || P.norm(x.descricao).includes(t)) && (!filtroH.cat || (filtroH.cat === '__interno' ? x.interno : filtroH.cat === '__sem' ? (!x.interno && !x.cat) : (x.cat === filtroH.cat || paiDe(x.cat) === filtroH.cat)))); ; return ord === 'maior' ? l.slice().sort((a, b) => b.valor - a.valor) : ord === 'menor' ? l.slice().sort((a, b) => a.valor - b.valor) : l; });
     const resumoH = computed(() => { const t = {}; let e = 0, s = 0, i = 0; for (const x of histTodos.value) { if (x.interno) { i++; continue; } if (x.saida) { s += x.valor; const n = nomeCat(x.cat).split(' › ')[0]; t[n] = (t[n] || 0) + x.valor; } else e += x.valor; } return { e, s, i, cats: Object.entries(t).sort((a, b) => b[1] - a[1]) }; });
-    const catsTopo = computed(() => D.categorias.value.filter((c) => !c.excluido && !c.paiId).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')));
     // saldo das contas no fim do mês: saldo atual do banco menos o que entrou/saiu depois
     const saldosFim = computed(() => {
       const [a, m] = mesH.value.split('-').map(Number), fim = `${mesH.value}-${String(new Date(a, m, 0).getDate()).padStart(2, '0')}`, atual = mesH.value === hojeStr().slice(0, 7);
@@ -123,7 +118,6 @@ export default {
     const pedeTransf = (x) => !x.interno && !x.categoriaManual && !x.terceiros && P.ehTransferencia(x);
     async function marcarMinha(x) { await P.categorizarHistorico(x, '__interno'); avisar('Marcada como entre suas contas (fora dos totais)'); }
     async function marcarTerc(x) { await P.marcarTerceiros(x); avisar(x.saida ? 'Ok: conta como saída' : 'Ok: conta como entrada'); }
-    async function alternarSoma(c, ev) { await P.somarReservado(c.id, ev.target.checked); }
     const lote = reactive({ ativo: false, sel: new Set(), aberto: false, cat: '' });
     const selLista = computed(() => histMes.value.filter((y) => lote.sel.has(y.id)));
     const tipoLote = computed(() => selLista.value.length && selLista.value.every((y) => !y.saida) ? 'rec' : 'desp');
@@ -138,7 +132,6 @@ export default {
       for (const x of selLista.value) await P.categorizarHistorico(x, lote.cat);
       avisar(`${lote.sel.size} lançamento(s) recategorizados`); Object.assign(lote, { aberto: false, ativo: false, sel: new Set(), cat: '' });
     }
-    const optCatsDesp = computed(() => optCats('desp'));
     const hc = reactive({ aberto: false, x: null, cat: '', regra: false, padrao: '' });
     const abrirHist = (x) => Object.assign(hc, { aberto: true, x, cat: x.interno ? INTERNO : (x.cat || ''), regra: false, padrao: P.padraoDe(x.descricao) });
     async function salvarHist() {
@@ -187,20 +180,9 @@ export default {
     function dispensar(a) { const s = new Set(vistosA.value); s.add(a.chave); vistosA.value = s; try { localStorage.setItem('alertasVistos', JSON.stringify([...s].slice(-400))); } catch { /* */ } }
 
     // contas conectadas: vínculo e conferência de saldo
-    const finTudo = computed(() => F.criarFin({ contas: D.contas.value, cartoes: D.cartoes.value, categorias: D.categorias.value, caixinhas: D.caixinhas.value, fixas: D.fixas.value, lancs: D.lancs.value, cotacao: cot.value.valor, hoje: hojeStr(), inicio: D.inicio.value?.data || '' }, 'tudo'));
-    function saldoApp(refV) {
-      const [t, id] = String(refV || '').split(':');
-      if (t === 'c') { const c = finTudo.value.contas.find((x) => x.id === id); return c ? c.brl : null; }
-      if (t === 'k') { const k = finTudo.value.cartoes.find((x) => x.id === id); return k ? k.usado : null; }
-      return null;
-    }
-    async function vincular(c, v) { await P.salvarVinculo(c.id, v); avisar('Vínculo salvo'); }
-    const regras = computed(() => cfgP.value?.regras || []);
-    async function excluirRegra(r) { if (confirm(`Excluir a regra "${r.padrao}"?`)) await P.excluirRegra(r.padrao); }
-    const abrirMeuPluggy = () => window.open('https://meu.pluggy.ai', '_blank', 'noopener');
     const ultTxt = computed(() => est.ultima ? new Date(est.ultima).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'nunca');
-    return { grafH, verAlertas, saldoLinha, fv2, pronto, rapido, ignorarRapido, prontos, confirmarTodos, nomeOrigem, filtroValor, marcarMinha, marcarTerc, pedeTransf, alternarSoma, optFiltro, emo, tipoLote, det, detItens, abrirAlerta, abrirItemAlerta, cadastrarAssinatura, stTxt, filtroH, histTodos, catsTopo, saldosFim, lote, alternarSel, selTodos, aplicarLote, optCatsDesp, seg, irSeg, est, atualizar, pendentes, contaInfo, ed, abrir, ehCartao, lancJuntar, confirmar, ignorar, ignorados, verIgnorados, restaurar, optOrigem, optConta, optPara, optCats, nomeCat, nomeRef,
-      mesH, histMes, resumoH, hc, abrirHist, salvarHist, listaAlertas, dispensar, cfgP, saldoApp, vincular, regras, excluirRegra, abrirMeuPluggy, ultTxt, fd, fmtR: F.fmtR, addMes: F.addMes, nomeMes: F.nomeMes };
+    return { grafH, verAlertas, saldoLinha, fv2, pronto, rapido, ignorarRapido, prontos, confirmarTodos, nomeOrigem, filtroValor, marcarMinha, marcarTerc, pedeTransf, optFiltro, emo, tipoLote, det, detItens, abrirAlerta, abrirItemAlerta, cadastrarAssinatura, stTxt, filtroH, histTodos, saldosFim, lote, alternarSel, selTodos, aplicarLote, seg, est, atualizar, pendentes, ed, abrir, ehCartao, lancJuntar, confirmar, ignorar, ignorados, verIgnorados, restaurar, optOrigem, optConta, optPara, nomeCat,
+      mesH, histMes, resumoH, hc, abrirHist, salvarHist, listaAlertas, dispensar, ultTxt, fd, fmtR: F.fmtR, addMes: F.addMes, nomeMes: F.nomeMes };
   },
   template: `
   <div class="lv-banco">

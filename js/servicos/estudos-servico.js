@@ -136,7 +136,6 @@ export async function salvarUnidade(u) {
   await db.unidades.add({ id, disciplinaId: u.disciplinaId, ordem: n, nome: u.nome?.trim() || `Unidade ${n}`, atividade: { obtido: null, maximo: null }, ...toque(), excluido: false });
   if (u.aulas > 0) await adicionarAulas(id, null, u.aulas);
 }
-export async function salvarAtividadeObj(unidadeId, obtido, maximo) { await db.unidades.update(unidadeId, { atividade: { obtido, maximo }, ...toque() }); }
 export async function excluirUnidade(id) { await db.unidades.update(id, { excluido: true, ...toque() }); }
 export async function salvarSecao(s) {
   if (s.id) return db.secoes.update(s.id, { nome: s.nome.trim(), ...toque() });
@@ -210,9 +209,9 @@ export async function moverSecao(id, unidadeId, paiId) {
 export async function migrarAtividadesUnidade() {
   for (const u of await db.unidades.toArray()) {
     const a = u.atividade; if (!(a && a.maximo > 0)) continue;
-    const id = u.id + '-at0';
-    if (!(await db.posAtiv.get(id))) await db.posAtiv.put({ id, unidadeId: u.id, secaoId: null, ordem: 999, nome: 'Atividade da unidade', maximo: a.maximo, obtido: a.obtido ?? null, ...toque(), excluido: !!u.excluido });
-    await db.unidades.update(u.id, { atividade: { obtido: null, maximo: null }, ...toque() });
+    const id = u.id + '-at0', atualizadoEm = new Date((Date.parse(u.atualizadoEm) || 0) + 1).toISOString(); // não passa por cima de mudança feita em outro aparelho
+    if (!(await db.posAtiv.get(id))) await db.posAtiv.put({ id, unidadeId: u.id, secaoId: null, ordem: 999, nome: 'Atividade da unidade', maximo: a.maximo, obtido: a.obtido ?? null, atualizadoEm, excluido: !!u.excluido });
+    await db.unidades.update(u.id, { atividade: { obtido: null, maximo: null }, atualizadoEm });
   }
 }
 

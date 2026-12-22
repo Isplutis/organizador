@@ -2,6 +2,7 @@
 // Tabelas: luaReg (registros com data), luaPlanos (o que se repete/agenda), luaVets (contatos). Configurações em meta 'luaPerfil' e 'luaCfg'.
 import { db, agora, uid } from '../db.js';
 import { hojeStr, somaDias, difDias, marcar, versaoEm, podeEditar } from './rotina-servico.js';
+import { rechavear } from './passos-servico.js';
 
 export const ATIV_PASSEIO = 'lua-passeio';
 export const CFG_PADRAO = { passeios: { meta: 2, minutos: 30, horarios: [] }, refeicoes: { horarios: ['08:00', '19:00'], gDia: 0, racao: '' }, pessoas: ['Eu', 'Lavinia'] };
@@ -18,7 +19,14 @@ export async function salvarPerfil(p) { await db.meta.put({ ...p, chave: 'luaPer
 export async function lerCfg() { const c = await db.meta.get('luaCfg'); return { ...CFG_PADRAO, ...(c || {}), passeios: { ...CFG_PADRAO.passeios, ...(c?.passeios || {}) }, refeicoes: { ...CFG_PADRAO.refeicoes, ...(c?.refeicoes || {}) } }; }
 // Meta de passeios do dia (v2.7.0): padrão + exceções por dia da semana em passeios.porDia { '0'..'6': { meta, minutos } }
 export function metaPasseio(cfg, dia) { const o = cfg?.passeios?.porDia?.[new Date(dia + 'T12:00').getDay()] || {}; return { meta: o.meta ?? cfg?.passeios?.meta ?? 2, minutos: o.minutos ?? cfg?.passeios?.minutos ?? 30 }; }
-export async function salvarCfg(c) { await db.meta.put({ ...c, chave: 'luaCfg', atualizadoEm: agora() }); await garantirPasseio(c); }
+// horários de antes de uma mudança: [{ ate (dia em que mudou), horarios }]; os dias anteriores continuam com os que valiam
+const guardarHorarios = (antes, depois) => { const h = hojeStr(), a = antes?.horarios || [], l = (antes?.horariosAntes || []); return JSON.stringify(a) === JSON.stringify(depois?.horarios || []) || l.some((x) => x.ate === h) ? l : [...l, { ate: h, horarios: a }]; };
+export const horariosEm = (x, dia) => (x?.horariosAntes || []).find((v) => dia < v.ate)?.horarios || x?.horarios || [];
+export async function salvarCfg(c) {
+  const a = await db.meta.get('luaCfg');
+  if (c.refeicoes) c = { ...c, refeicoes: { ...c.refeicoes, horariosAntes: guardarHorarios(a?.refeicoes || CFG_PADRAO.refeicoes, c.refeicoes) } };
+  await db.meta.put({ ...c, chave: 'luaCfg', atualizadoEm: agora() }); await garantirPasseio(c);
+}
 
 // Atividade de passeio na Rotina (conta no %): desde a v2.14.0 sem horário fixo — 1 item por dia, feito quando a meta do dia é batida
 export async function garantirPasseio() {
@@ -34,7 +42,11 @@ export async function garantirPasseio() {
 // ---- registros ----
 export async function salvarReg(r) { const id = r.id || uid(); await db.luaReg.put({ excluido: false, ...r, id, atualizadoEm: agora() }); return id; }
 export const excluirReg = (id) => db.luaReg.update(id, { excluido: true, atualizadoEm: agora() });
-export async function salvarPlano(p) { const id = p.id || uid(); await db.luaPlanos.put({ ativo: true, excluido: false, ...p, id, atualizadoEm: agora() }); return id; }
+export async function salvarPlano(p) {
+  const id = p.id || uid(), a = p.id ? await db.luaPlanos.get(p.id) : null;
+  const mudou = a && p.horarios ? { horariosAntes: guardarHorarios(a, p), ...(a.avisos ? { avisos: rechavear(a.avisos, a.horarios || [], p.horarios) } : {}) } : {};
+  await db.luaPlanos.put({ ativo: true, excluido: false, ...(a || {}), ...p, id, ...mudou, atualizadoEm: agora() }); return id;
+}
 export const excluirPlano = (id) => db.luaPlanos.update(id, { excluido: true, atualizadoEm: agora() });
 export async function salvarVet(v) { const id = v.id || uid(); await db.luaVets.put({ excluido: false, ...v, id, atualizadoEm: agora() }); return id; }
 export const excluirVet = (id) => db.luaVets.update(id, { excluido: true, atualizadoEm: agora() });
@@ -116,7 +128,7 @@ export function itensRotina(dia, { regs, planos, cfg, hoje = hojeStr() }) {
     if (p.ativo === false) continue;
     if (p.cat === 'remedio') {
       if ((p.inicio && dia < p.inicio) || (p.fim && dia > p.fim)) continue;
-      for (const h of p.horarios || []) {
+      for (const h of horariosEm(p, dia)) {
         const feito = R.find((r) => r.tipo === 'dose' && r.planoId === p.id && r.data === dia && r.hora === h);
         out.push({ k: `lua-d-${p.id}-${dia}-${h}`, hora: h, titulo: `💊 ${p.nome}${p.dose ? ' · ' + p.dose : ''}`, sub: feito?.quem ? 'remédio da Lua · ' + feito.quem + ' deu' : 'remédio da Lua', feito: !!feito, podeFeito: true, lua: { acao: 'dose', plano: p, hora: h, reg: feito } });
       }
@@ -127,7 +139,7 @@ export function itensRotina(dia, { regs, planos, cfg, hoje = hojeStr() }) {
   }
   // aplicações feitas no dia continuam visíveis como resolvidas
   for (const a of R.filter((r) => r.tipo === 'aplicacao' && r.data === dia)) out.push({ k: `lua-a-${a.id}`, hora: '', titulo: `${CATS[a.cat]?.ic || '🐾'} ${a.nome} da Lua`, sub: a.quem ? a.quem + ' fez' : 'feito', feito: true, podeFeito: true, lua: { acao: 'desfazer', reg: a } });
-  (cfg.refeicoes.horarios || []).forEach((h, i) => {
+  horariosEm(cfg.refeicoes, dia).forEach((h, i) => {
     const feito = R.find((r) => r.tipo === 'refeicao' && r.data === dia && r.slot === i);
     out.push({ k: `lua-r-${dia}-${i}`, hora: h, titulo: `🥣 Refeição da Lua`, sub: (cfg.refeicoes.racao || 'alimentação') + (feito?.quem ? ' · ' + feito.quem + ' deu' : ''), feito: !!feito, podeFeito: true, lua: { acao: 'refeicao', slot: i, hora: h, reg: feito, avisos: cfg.refeicoes.avisos } });
   });
@@ -159,7 +171,7 @@ export function mesesGuardiao(regs, planos, hoje = hojeStr()) {
   for (let m = datas[0].slice(0, 7); m < atual; m = proxMes(m).slice(0, 7)) {
     const ini = m + '-01', fim = somaDias(proxMes(m), -1);
     let esperado = 0, falhou = false;
-    for (const p of rem) for (let d = p.inicio > ini ? p.inicio : ini; d <= fim && (!p.fim || d <= p.fim); d = somaDias(d, 1)) for (const h of p.horarios) { esperado++; if (!doses.has(p.id + '|' + d + '|' + h)) falhou = true; }
+    for (const p of rem) for (let d = p.inicio > ini ? p.inicio : ini; d <= fim && (!p.fim || d <= p.fim); d = somaDias(d, 1)) for (const h of horariosEm(p, d)) { esperado++; if (!doses.has(p.id + '|' + d + '|' + h)) falhou = true; }
     for (const a of apl) {
       if (a.data >= ini && a.data <= fim) { esperado++; if (a.proxAntes && a.data > a.proxAntes) falhou = true; }
       else if (a.proxAntes && a.proxAntes <= fim && a.data > fim) falhou = true; // venceu neste mês e só foi feito depois

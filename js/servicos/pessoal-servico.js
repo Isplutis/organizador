@@ -321,7 +321,7 @@ const M27 = [
   ['enc-cc', 'Chess.com: 20 partidas em janeiro', 'auto', 'ccPartidas', '', 20, 'mes', { mes: '2027-01' }],
   ['enc-de', 'Alemão: concluir 2 unidades em janeiro', 'auto', 'deUnidades', '', 2, 'mes', { mes: '2027-01' }],
   ['enc-fruta', '3 porções de fruta por dia', 'auto', 'atividade', 'Comer 3 porções de fruta', 31, 'mes', { mes: '2027-01' }],
-  ['enc-presente', 'Presente do mês para a Lavinia', 'auto', 'chamado', 'Presente para a Lavinia', 1, 'mes', { mes: '2027-01' }],
+  ['enc-presente', 'Presente do mês para a Lavinia', 'manual', null, 'vez', 1, 'mes', { mes: '2027-01' }],
   // médio (1º trimestre)
   ['con-pos', 'Pós: 130 aulas no trimestre', 'auto', 'pos', '', 130, 'trimestre', { ano: '2027', tri: 1 }],
   ['con-ds', 'Data Science: 30% do curso', 'manual', null, '%', 30, 'trimestre', { ano: '2027', tri: 1 }],
@@ -331,7 +331,7 @@ const M27 = [
   ['con-alemao', 'Alemão: concluir a Seção 1 do Duolingo', 'manual', null, 'seção', 1, 'trimestre', { ano: '2027', tri: 1 }],
   ['con-cc', 'Chess.com: rating 550 (rápida) até março', 'auto', 'ccRating', 'rapida', 550, 'trimestre', { ano: '2027', tri: 1 }],
   ['con-de', 'Alemão: 6 unidades no trimestre', 'auto', 'deUnidades', '', 6, 'trimestre', { ano: '2027', tri: 1 }],
-  ['con-diario', 'Diário do mecânico: 12 semanas', 'auto', 'chamado', 'Anotar conquistas do trabalho', 12, 'trimestre', { ano: '2027', tri: 1 }],
+  ['con-diario', 'Diário do mecânico: 12 semanas', 'auto', 'atividade', 'Revisão da semana', 12, 'trimestre', { ano: '2027', tri: 1 }],
   // longo (2027)
   ['jur-pos', 'Terminar a Pós (554 aulas)', 'auto', 'pos', '', 554, 'ano', { ano: '2027' }],
   ['jur-ds', 'Concluir o curso de Data Science + projeto com meus dados', 'manual', null, '%', 100, 'ano', { ano: '2027' }],
@@ -339,7 +339,7 @@ const M27 = [
   ['jur-alemao', 'Alemão: Duolingo Score 30 (início do A2)', 'manual', null, 'score', 30, 'ano', { ano: '2027' }, 2],
   ['jur-xadrez', 'Xadrez: rating 1000 no Chess.com', 'auto', 'ccRating', 'rapida', 1000, 'ano', { ano: '2027' }, 400],
   ['jur-duo', 'Duolingo: 365 dias no ano', 'auto', 'duo', '', 365, 'ano', { ano: '2027' }],
-  ['jur-chile', 'Lua de mel no Chile: R$ 20.000 até setembro', 'manual', null, 'R$', 20000, 'livre', { inicio: '2027-01-01', fim: '2027-09-01' }],
+  ['jur-chile', 'Lua de mel: R$ 20.000 até setembro', 'manual', null, 'R$', 20000, 'livre', { inicio: '2027-01-01', fim: '2027-09-01' }],
   ['jur-reserva', 'Reserva de emergência + primeiro investimento', 'manual', null, 'etapas', 2, 'ano', { ano: '2027' }],
   ['jur-escritorio', 'Escritório gamer/trabalho montado (lista, orçamento, montar)', 'manual', null, 'etapas', 3, 'ano', { ano: '2027' }],
   ['jur-treinos', 'Shape: 80 treinos no ano', 'manual', null, 'treinos', 80, 'ano', { ano: '2027' }],
@@ -347,18 +347,18 @@ const M27 = [
   ['jur-promocao', 'Promoção ou aumento', 'manual', null, 'vez', 1, 'ano', { ano: '2027' }]
 ];
 export const IDS_COMBINADAS = M27.map((x) => 'meta27-' + x[0]);
-export async function usarMetasCombinadas() {
+export async function usarMetasCombinadas(quando = agora()) {
   let n = 0;
   for (const [k, nome, tipo, fonte, uniOuRef, alvo, periodo, ref, progresso = 0] of M27) {
     const id = 'meta27-' + k;
     const ex = await db.pMetas.get(id);
     // a meta de xadrez antiga era manual: passa a ler o rating do Chess.com (mantém o resto)
-    if (ex && !ex.excluido && tipo === 'auto' && ex.tipo === 'manual' && k === 'jur-xadrez') { await db.pMetas.update(id, { tipo, fonte, ref: uniOuRef, unidade: FONTES[fonte].unidade, nome, atualizadoEm: agora() }); n++; continue; }
+    if (ex && !ex.excluido && tipo === 'auto' && ex.tipo === 'manual' && k === 'jur-xadrez') { await db.pMetas.update(id, { tipo, fonte, ref: uniOuRef, unidade: FONTES[fonte].unidade, nome, atualizadoEm: quando < (ex.atualizadoEm || '') ? new Date(Date.parse(ex.atualizadoEm) + 1).toISOString() : quando }); n++; continue; }
     if (ex) continue; // já existe (ou foi excluída por você): não recria
     const [inicio, fim] = intervalo(periodo, ref);
     const auto = tipo === 'auto';
     await db.pMetas.put({ id, nome, tipo, fonte: auto ? fonte : null, caixinhaId: null, filtroTipo: '', ref: auto && FONTES[fonte]?.ref ? uniOuRef : '',
-      alvo, unidade: auto ? FONTES[fonte].unidade : uniOuRef, periodo, inicio, fim, progresso, criadoEm: agora(), atualizadoEm: agora(), excluido: false });
+      alvo, unidade: auto ? FONTES[fonte].unidade : uniOuRef, periodo, inicio, fim, progresso, criadoEm: quando, atualizadoEm: quando, excluido: false });
     n++;
   }
   return n;
