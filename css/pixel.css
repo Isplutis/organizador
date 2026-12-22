@@ -185,3 +185,9 @@ input:not([type=checkbox], [type=radio], [type=range], [type=color]), select, te
 @media (min-width: 900px) { .tl-over { left: var(--menu-pc) !important; } }
 .mp-reg-cx small b { font: inherit; font-weight: 700; }
 @media (max-width: 899px) { .toast { top: calc(68px + env(safe-area-inset-top)) !important; bottom: auto !important; width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; } }
+/* v2.46.0: nada solto em cima da cena do topo (voltar, textos de abertura e abas ganham fundo) */
+.btn-voltar { background: rgba(18, 16, 14, .92); border: 1px solid #b27d44; border-radius: 4px; min-height: 40px; padding: 0 14px; font-weight: 600; }
+.tg > .tj-et, .tg-intro, .cl > small.suave, .fut-cab small { background: rgba(18, 16, 14, .86); border-radius: 4px; padding: 8px 10px; }
+.tg > .tj-et { align-self: flex-start; }
+.dx-dia, .f5-seg button { background-color: rgba(18, 16, 14, .92); }
+.f5-seg button.on { background: linear-gradient(rgba(242, 162, 74, .16), rgba(242, 162, 74, .16)), #12100e; }
