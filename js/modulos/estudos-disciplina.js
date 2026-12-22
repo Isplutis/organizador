@@ -13,7 +13,7 @@ const tabela = (x) => (x.t === 'ativ' ? 'posAtiv' : 'aulas');
 const PosBloco = {
   name: 'PosBloco',
   props: { b: Object, nivel: String, u: Object, secId: String, org: Boolean, prox: String },
-  setup() { const ac = inject('posAc'); return { ac, tempo, fmtNum, nomeAula: (a) => a.nome || 'Aula ' + a.n }; },
+  setup() { const ac = inject('posAc'); return { ac, tempo, fmtNum, fmtDur: E.fmtDur, nomeAula: (a) => a.nome || 'Aula ' + a.n }; },
   template: `
   <div class="pb">
     <template v-if="!org">
@@ -32,7 +32,7 @@ const PosBloco = {
     </template>
     <template v-else>
       <div v-for="(x, i) in b.itens" :key="x.id" class="pb-it">
-        <span class="cresce">{{ x.t==='ativ' ? '★ ' + x.nome + ' · ' + fmtNum(x.maximo) + ' pts' : '▢ ' + nomeAula(x) }}</span>
+        <span class="cresce">{{ x.t==='ativ' ? '★ ' + x.nome + ' · ' + fmtNum(x.maximo) + ' pts' : '▢ ' + nomeAula(x) + (x.duracaoMin ? ' · ' + fmtDur(x.duracaoMin) : '') }}</span>
         <button class="btn-icone pb-c" :aria-label="'Subir ' + (x.nome || nomeAula(x))" :disabled="!i" @click="ac.ordem(b.itens, i, -1)">↑</button>
         <button class="btn-icone pb-c" :aria-label="'Descer ' + (x.nome || nomeAula(x))" :disabled="i===b.itens.length-1" @click="ac.ordem(b.itens, i, 1)">↓</button>
         <button class="btn-icone pb-c" :aria-label="'Mover ' + (x.nome || nomeAula(x)) + ' para outro lugar'" @click="ac.mover(x)">⇄</button>
@@ -76,7 +76,7 @@ export default {
     const ed = reactive({ tipo: null, alvo: null, a: '', b: '', c: '', destinos: [] });
     const abrir = (tipo, alvo, a = '', b = '', c2 = '') => Object.assign(ed, { tipo, alvo, a: String(a ?? ''), b: String(b ?? ''), c: String(c2 ?? '') });
     const fechar = () => { ed.tipo = null; };
-    const titulos = { aula: 'Aula', feita: 'Aula concluída', ativ: 'Atividade ★', prova: 'Prova final', unidade: 'Nova unidade', renUni: 'Unidade', secao: 'Nova seção', sub: 'Nova subseção', addAulas: 'Adicionar aulas', renDisc: 'Disciplina', ren: 'Editar', pts: 'Pontos da unidade', mover: 'Mover para' };
+    const titulos = { aula: 'Aula', feita: 'Aula concluída', orgAula: 'Editar aula', ativ: 'Atividade ★', prova: 'Prova final', unidade: 'Nova unidade', renUni: 'Unidade', secao: 'Nova seção', sub: 'Nova subseção', addAulas: 'Adicionar aulas', renDisc: 'Disciplina', ren: 'Editar', pts: 'Pontos da unidade', mover: 'Mover para' };
 
     // todos os lugares da disciplina, para "Mover para"
     function lugares() {
@@ -96,7 +96,7 @@ export default {
         if (k === 'ativ') return abrir('ativ', { novo: true, unidadeId: u.id, secaoId: secId || null }, '', '', '');
         abrir(k === 'sec' ? 'secao' : 'sub', { unidadeId: u.id, paiId: secId || null });
       },
-      ren(x) { abrir('ren', x, x.nome); },
+      ren(x) { if (x.t === 'aula') abrir('orgAula', x, x.duracaoMin ? E.fmtDur(x.duracaoMin) : '', x.nome); else abrir('ren', x, x.nome); },
       async ordem(lista, i, dlt) {
         const l = [...lista], j = i + dlt; if (j < 0 || j >= l.length) return;
         [l[i], l[j]] = [l[j], l[i]];
@@ -122,10 +122,12 @@ export default {
     async function salvarSemConcluir() {
       const min = E.lerDuracao(ed.a, { doisPontos: 'ms' });
       if (ed.a.trim() && !(min > 0)) return avisar('Duração inválida (ex.: 08:15, 6min17s, 1h05m37s, 12m)');
+      if (ed.alvo.concluida && !(min > 0)) return avisar('Aula concluída precisa ter duração');
       try { await E.editarAula(ed.alvo.id, { duracaoMin: min > 0 ? min : null, nome: ed.b.trim() }); avisar('Aula salva'); fechar(); } catch (e) { avisar('Erro: ' + e.message); }
     }
     async function salvar() {
       const t = ed.tipo, x = ed.alvo;
+      if (t === 'orgAula') return salvarSemConcluir();
       try {
         if (t === 'aula' || t === 'feita') {
           const min = E.lerDuracao(ed.a, { doisPontos: 'ms' });
@@ -157,7 +159,7 @@ export default {
           await E.salvarSecao({ unidadeId: x.unidadeId, paiId: x.paiId, nome: ed.a, aulas: n > 0 ? n : 0 });
         } else if (t === 'ren') {
           if (!ed.a.trim()) return avisar('Informe o nome');
-          if (x.t === 'aula') await E.editarAula(x.id, { nome: ed.a.trim() }); else await E.salvarSecao({ id: x.id, nome: ed.a });
+          await E.salvarSecao({ id: x.id, nome: ed.a });
         } else if (t === 'addAulas') {
           const n = parseInt(ed.a || '0', 10);
           if (!(n > 0 && n <= 100)) return avisar('Quantidade de 1 a 100');
@@ -214,7 +216,7 @@ export default {
       </header>
       <div v-if="abertas[u.id] || org[u.id]" class="pu-corpo">
         <PosBloco :b="u" nivel="uni" :u="u" :sec-id="null" :org="!!org[u.id]" :prox="proxima && proxima.a.id"></PosBloco>
-        <p v-if="org[u.id]" class="dica">↑↓ mudam a ordem. ⇄ leva para outra seção, subseção ou unidade. ✎ renomeia ou exclui.</p>
+        <p v-if="org[u.id]" class="dica">↑↓ mudam a ordem. ⇄ leva para outra seção, subseção ou unidade. ✎ muda o nome e o tempo da aula, renomeia ou exclui.</p>
       </div>
     </section>
     <button class="btn-tracejado" @click="abrir('prova', d, d.prova?.obtido ?? '', d.prova?.maximo ?? '', d.dataProva || '')">{{ d.prova && d.prova.maximo ? 'Prova final: ' + notaTxt(d.prova) : 'Prova final: definir data e nota' }}{{ d.dataProva ? ' · ' + d.dataProva.split('-').reverse().join('/') : '' }}</button>
@@ -222,7 +224,7 @@ export default {
 
     <PosFoco v-if="foco" :curso-id="cursoId" :disciplina-id="disciplinaId" @fechar="foco=false"></PosFoco>
     <Modal v-if="ed.tipo" :titulo="titulos[ed.tipo]" @fechar="fechar">
-      <template v-if="ed.tipo==='aula' || ed.tipo==='feita'">
+      <template v-if="ed.tipo==='aula' || ed.tipo==='feita' || ed.tipo==='orgAula'">
         <label class="campo">Duração da aula (ex.: 08:15 = 8 min 15 s · 6min17s · 1h05m37s · 12m) <input v-model="ed.a" autofocus @keyup.enter="salvar"></label>
         <label class="campo">Nome (opcional) <input v-model="ed.b" :placeholder="nomeAula(ed.alvo)"></label>
         <p class="dica ajuda">Tempo do vídeo/material. Sem duração, a aula entra no total pela média (≈).</p>
@@ -259,7 +261,7 @@ export default {
       </template>
       <template v-else>
         <label class="campo">Nome <input v-model="ed.a" autofocus @keyup.enter="salvar"></label>
-        <div class="acoes"><button v-if="ed.tipo==='renUni'" class="btn perigo" @click="excluirUni">Excluir unidade</button><button v-else-if="ed.tipo==='ren' && ed.alvo.t==='aula'" class="btn perigo" @click="excluirAula">Excluir aula</button><button v-else-if="ed.tipo==='ren'" class="btn perigo" @click="excluirSec">Excluir</button><span class="espaco"></span><button class="btn" @click="fechar">Cancelar</button><button class="btn primario" @click="salvar">Salvar</button></div>
+        <div class="acoes"><button v-if="ed.tipo==='renUni'" class="btn perigo" @click="excluirUni">Excluir unidade</button><button v-else-if="ed.tipo==='ren'" class="btn perigo" @click="excluirSec">Excluir</button><span class="espaco"></span><button class="btn" @click="fechar">Cancelar</button><button class="btn primario" @click="salvar">Salvar</button></div>
       </template>
     </Modal>
   </div>
