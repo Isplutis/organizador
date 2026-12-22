@@ -195,7 +195,7 @@ export default {
       </div>
     </div>
     <div class="trio">
-      <div class="mini-cartao"><small>Tempo das aulas</small><b>{{ tempo(d.st) }}</b><small class="suave">≈ estimado pela média</small></div>
+      <div class="mini-cartao"><small>Tempo das aulas</small><b>{{ tempo(d.st) }}</b><small class="suave" v-if="d.st.est">≈ estimado pela média</small></div>
       <div class="mini-cartao"><small>Pontos</small><b>{{ fmtNum(d.st.o) }} de {{ fmtNum(d.st.x) }}</b><small class="suave">nota {{ d.nota.maximo ? d.nota.pct + '%' : '—' }} · mín. {{ c.curso.notaMin || 60 }}%</small></div>
       <div class="mini-cartao"><small>Seu tempo real</small><b>{{ hm(d.realMin) }}</b><small class="suave">pelo cronômetro</small></div>
     </div>
