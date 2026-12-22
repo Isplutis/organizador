@@ -267,7 +267,7 @@ export default {
           sub: o.st === 'o' ? o.a.outraPessoa + ' fez' : o.st === 'j' ? 'força maior' : o.nota || '', aviso: avisoIt(it) });
       }
       for (const x of compsDia.value) { if (!x.hora) continue; const it = { k: x.k, comp: x, h: x.hora };
-        b.push({ k: x.k, id: x.lua ? 'lua-item' : 'comp', hora: x.hora, dur: x.lua ? 5 : 60, nome: rotulo(x.titulo), it, lua: !!x.lua, cor: x.lua ? LACO : '#9CD3E4', ok: !!x.feito, pronto: !!x.feito || fut, conta: false, sub: x.sub || (x.lua ? '' : 'compromisso'), aviso: avisoIt(it) }); }
+        b.push({ k: x.k, id: x.lua ? 'lua-item' : 'comp', hora: x.hora, dur: x.lua ? 5 : 60, nome: rotulo(x.titulo), it, lua: !!x.lua, cor: x.lua ? LACO : '#9CD3E4', ok: !!x.feito, falhou: !x.feito && naoFiz(x), pronto: !!x.feito || naoFiz(x) || fut, conta: false, sub: x.sub || (x.lua ? '' : 'compromisso'), aviso: avisoIt(it) }); }
       const pi = passeioIt.value;
       if (pi) { const ps = pi.passeio, ok = ps.feitos >= ps.meta && !ps.forca; b.push({ k: 'passeio', id: LU.ATIV_PASSEIO, hora: P.horaPasseio({ feitos: ps.feitos, meta: ps.meta, fds: [0, 6].includes(R.pd(sel.value).getDay()), horarios: luaCfg.value?.passeios?.horarios }), dur: 25, nome: 'Passear com a Lua', it: pi, passeio: true, cor: LACO, ok, justo: !!ps.forca, pronto: ok || !!ps.forca || fut, conta: true,
         sub: ps.forca ? 'força maior' : `${ps.feitos} de ${ps.meta} hoje` + (ps.min ? ` · ${ps.min} min` : ''), aviso: avisoIt(pi) }); }
@@ -286,18 +286,32 @@ export default {
     const soltos = computed(() => {
       const l = ocs.value.filter((o) => !o.hora && (o.a.casa || ['r27-cama', 'r27-ronda'].includes(o.a.id))).map((o) => { const it = { k: o.id, o }, ok = o.st === 'f' || o.st === 'o';
         return { k: o.id, it, nome: o.a.nome, or: 'Casa', cor: AREAS.engenho.cor, ok, falhou: !ok && o.st === 'n', aviso: avisoIt(it), sub: o.st === 'j' ? 'força maior' : o.atrasada ? `atrasada ${o.atrasada} dia${o.atrasada > 1 ? 's' : ''}` : '' }; });
-      for (const x of compsDia.value) if (!x.hora && x.lua) l.push({ k: x.k, it: { k: x.k, comp: x }, nome: rotulo(x.titulo), or: 'Lua', cor: LACO, ok: !!x.feito, sub: x.sub });
+      for (const x of compsDia.value) if (!x.hora && x.lua) l.push({ k: x.k, it: { k: x.k, comp: x }, nome: rotulo(x.titulo), or: 'Lua', cor: LACO, ok: !!x.feito, falhou: !x.feito && naoFiz(x), sub: x.sub });
       for (const id of radios.value[sel.value]?.ids || []) { const c = chams.value.find((x) => x.id === id); if (c && !c.excluido) l.push({ k: 'ch-' + id, ch: id, nome: c.nome, or: 'Lazer', cor: AREAS.foco.cor, extra: true, ok: jReg.value.some((x) => !x.excluido && x.tipo === 'chamado' && x.chamadoId === id && x.data === sel.value), sub: 'Chamado do rádio, não pesa no dia' }); }
       return l;
     });
     const casaPend = computed(() => soltos.value.filter((x) => x.or === 'Casa' && !x.ok).map((x) => x.nome));
-    const semHoraDia = computed(() => [...cartoes.value.filter((x) => !['r27-cama', 'r27-ronda'].includes(x.k)), ...compsDia.value.filter((x) => !x.hora && !x.lua).map((x) => ({ k: x.k, comp: x, a: { nome: rotulo(x.titulo) }, cor: '#9CD3E4', ok: !!x.feito, sub: x.sub || 'compromisso' }))]);
+    const semHoraDia = computed(() => [...cartoes.value.filter((x) => !['r27-cama', 'r27-ronda'].includes(x.k)), ...compsDia.value.filter((x) => !x.hora && !x.lua).map((x) => ({ k: x.k, comp: x, a: { nome: rotulo(x.titulo) }, cor: '#9CD3E4', ok: !!x.feito, falhou: !x.feito && naoFiz(x), sub: x.sub || 'compromisso' }))]);
+    // toque no quadradinho: ✓ → Lavinia (onde houver) → ✕ não fiz → limpo (22/12)
+    const naoFiz = (x) => !!metaIt.value.find((m) => m.chave === 'itens-' + sel.value)?.m?.['nf:' + x.k]?.length;
+    const marcarNaoFiz = (k, on) => R.marcarItemLista(sel.value, 'nf:' + k, '✕', on);
+    async function ciclo(it) {
+      if (!editavel.value) return avisar(sel.value > r.hoje.value ? 'Dia futuro: não dá para marcar' : 'Bloqueado para alteração');
+      const o = it.o, x = it.comp;
+      if (o) { const m = o.marca; return marcar(o, !m ? 'f' : m === 'f' ? (o.a.outraPessoa ? 'o' : 'n') : m === 'o' ? 'n' : m); }
+      if (!x.podeFeito) return;
+      if (naoFiz(x)) return marcarNaoFiz(x.k, false);
+      if (!x.feito) return feitoComp(x);
+      const reg = x.lua?.reg;
+      if (reg && reg.quem !== 'Lavinia') return LU.salvarReg({ ...reg, quem: 'Lavinia' });
+      await feitoComp(x);
+      return marcarNaoFiz(x.lua?.acao === 'desfazer' ? `lua-p-${reg.planoId}-${sel.value}` : x.k, true);
+    }
+    const simbolo = (p) => (p.ok ? (p.it?.o?.marca === 'o' || p.it?.comp?.lua?.reg?.quem === 'Lavinia' ? 'L' : '✓') : p.falhou ? '✕' : p.justo ? '☂' : '');
     async function tocarPasso(p) {
       if (p.passeio) return irPasseio();
       if (p.ch) { if (!editavel.value) return avisar('Bloqueado para alteração'); return marcarChamado(sel.value, p.ch, !p.ok); }
-      if (p.it.comp) { if (!p.it.comp.podeFeito) return; return feitoComp(p.it.comp); }
-      const o = p.it.o; if (o.marca && o.marca !== 'f') { await marcar(o, o.marca); return; } // toque desfaz "Lavinia fez", falha ou força maior
-      return marcar(o, 'f');
+      return ciclo(p.it);
     }
     const irPos = () => { location.hash = 'pos'; }, irTrab = () => { sessionStorage.setItem('trabAba', 'hoje'); location.hash = 'trabalho'; };
     // opções de um item: marcações, checklist e editar
@@ -316,6 +330,7 @@ export default {
       if (!editavel.value) return avisar(sel.value > r.hoje.value ? 'Dia futuro: não dá para marcar' : 'Bloqueado para alteração');
       if (x.a.agua) { if (sel.value !== r.hoje.value) return irAgua(); await R.beber(500); return avisar('💧 +500 ml'); }
       if (x.cont) { const n = nCont(x.cont.k); await somarDia(x.cont.k, n >= x.cont.meta ? -n : 1, sel.value); return; }
+      if (x.os.length === 1) return ciclo({ o: x.os[0] });
       const o = x.os.find((y) => !y.marca && y.st !== 'f');
       if (o) return marcar(o, 'f');
       const ult = [...x.os].reverse().find((y) => y.marca === 'f');
@@ -324,7 +339,7 @@ export default {
     }
     provide('rsCtx', { lavFez, forca, forcaPasseio, motivoDe, irCasa: () => { location.hash = 'casa'; }, icone, r, sel, editavel, marcar, feitoComp, irPasseio, irAgua, litros, cfgDia, duoIdioma, fmtNum });
     const MOTIVOS = R.MOTIVOS_FORCA;
-    return { passos, periodos, atrasado, agoraP, posDia, nAtras, temaDia, fitaX, agoraMin, soltos, casaPend, semHoraDia, tocarPasso, irPos, irTrab, abrirOpc, opcIts, novoIt, addIt, salvarItens, marcado, marcaIt, cont, durTxt: P.durTxt, hhmm: P.hhmm, mais, cartoes, tocar, opc, fm, confirmarForca, MOTIVOS, icone, semHoraTudo, semHoraSemCasa, posTopo, topo, casaSem, casaTot, casaFeitas, casaAberto, alternarCasa, irCasa: () => { location.hash = 'casa'; }, planoTxt, abrirPlano, abrirRevisao, noite, resolvidas, resAberto, prog, pProg, emTeste, tituloDia, linhaTempo, agoraTxt, ehHoje, menu, vazioTxt, semHora, comHora, feitoComp, irAgua, r, sel, dias, mudarSemana, ehSemanaAtual, pDia, pSemana, pMes, editavel, aviso, ocs, cfgDia, litros, semanais, soAgua,
+    return { ciclo, simbolo, passos, periodos, atrasado, agoraP, posDia, nAtras, temaDia, fitaX, agoraMin, soltos, casaPend, semHoraDia, tocarPasso, irPos, irTrab, abrirOpc, opcIts, novoIt, addIt, salvarItens, marcado, marcaIt, cont, durTxt: P.durTxt, hhmm: P.hhmm, mais, cartoes, tocar, opc, fm, confirmarForca, MOTIVOS, icone, semHoraTudo, semHoraSemCasa, posTopo, topo, casaSem, casaTot, casaFeitas, casaAberto, alternarCasa, irCasa: () => { location.hash = 'casa'; }, planoTxt, abrirPlano, abrirRevisao, noite, resolvidas, resAberto, prog, pProg, emTeste, tituloDia, linhaTempo, agoraTxt, ehHoje, menu, vazioTxt, semHora, comHora, feitoComp, irAgua, r, sel, dias, mudarSemana, ehSemanaAtual, pDia, pSemana, pMes, editavel, aviso, ocs, cfgDia, litros, semanais, soAgua,
       irLavinia: () => { location.hash = 'lavinia'; }, irEstudos: () => { sessionStorage.setItem('estudosAba', 'pos'); location.hash = 'estudos'; }, duoIdioma, hm, marcar, fizSemanal, lavFez, sugerir, viagem, podeViagem, fmtData, fmtHora: R.fmtHora, fmtNum, R };
   },
   template: `
@@ -383,7 +398,7 @@ export default {
 
       <section v-if="soltos.length" class="pdia-cx"><h2>Casa e Chamados</h2>
         <div v-for="p in soltos" :key="p.k" class="pdia-it" :class="{ ok: p.ok }" :style="{ '--c': p.cor }">
-          <button class="pdia-ck" :aria-pressed="p.ok" :aria-label="(p.ok ? 'Desmarcar ' : 'Concluir ') + p.nome" @click="tocarPasso(p)">{{ p.ok ? '✓' : '' }}</button>
+          <button class="pdia-ck" :aria-pressed="p.ok" :aria-label="(p.ok ? 'Desmarcar ' : 'Concluir ') + p.nome" @click="tocarPasso(p)">{{ simbolo(p) }}</button>
           <component :is="p.ch ? 'span' : 'button'" class="pdia-tx" @click="abrirOpc(p)"><b>{{ p.nome }}</b><small><i>{{ p.or }}</i>{{ p.sub ? ' · ' + p.sub : '' }}</small><small v-if="p.aviso" class="pdia-av">{{ cont(p.it) }}</small></component>
         </div>
       </section>
@@ -396,8 +411,7 @@ export default {
               <span class="pdia-h">{{ p.hora }}</span><span class="pdia-t"></span>
               <component :is="p.livre ? 'span' : 'button'" class="pdia-tx" @click="abrirOpc(p)"><b>{{ p.nome }}</b><small v-if="p.livre">{{ durTxt(p.fim - p.ini) }}: Pós extra, casa ou natação</small><small v-else-if="p.falhou">não feito</small><small v-else-if="atrasado(p)">ficou para trás{{ p.sub ? ' · ' + p.sub : '' }}</small><small v-else-if="p.sub">{{ p.sub }}</small><small v-if="p.aviso" class="pdia-av">{{ cont(p.it) }}</small></component>
               <span v-if="!p.livre" class="pdia-bk">
-                <button v-if="editavel && p.lua && !p.ok && p.it.comp.podeFeito" class="pdia-ck" :aria-label="'Lavinia fez: ' + p.nome + ', ' + p.hora" @click="lavFez(p.it.comp)">L</button>
-                <button v-if="p.id !== 'comp' || p.it.comp.podeFeito" class="pdia-ck" :aria-pressed="p.ok" :aria-label="p.passeio ? 'Registrar passeio' : (p.ok ? 'Desmarcar ' : 'Concluir ') + p.nome + ', ' + p.hora" @click="tocarPasso(p)">{{ p.ok ? '✓' : p.passeio ? '+' : p.falhou ? '✕' : p.justo ? '☂' : '' }}</button>
+                <button v-if="p.id !== 'comp' || p.it.comp.podeFeito" class="pdia-ck" :aria-pressed="p.ok" :aria-label="p.passeio ? 'Registrar passeio' : (p.ok ? 'Desmarcar ' : 'Concluir ') + p.nome + ', ' + p.hora" @click="tocarPasso(p)">{{ p.passeio && !p.ok && !p.justo ? '+' : simbolo(p) }}</button>
               </span>
             </li>
           </ol>
@@ -425,7 +439,7 @@ export default {
       </template>
       <section v-if="semHoraDia.length" class="pdia-cx"><h2>Sem horário</h2>
         <div v-for="x in semHoraDia" :key="x.k" class="pdia-it" :class="{ ok: x.ok, atr: x.falhou }" :style="{ '--c': x.cor }">
-          <button class="pdia-ck" :class="{ larga: x.meta }" :aria-label="(x.meta ? 'Somar em ' : x.ok ? 'Desmarcar ' : 'Concluir ') + x.a.nome" @click="x.comp ? feitoComp(x.comp) : tocar(x)">{{ x.meta ? x.num + '/' + x.meta + (x.un === 'L' ? ' L' : '') : x.ok ? '✓' : x.justo ? '☂' : x.falhou ? '✕' : '' }}</button>
+          <button class="pdia-ck" :class="{ larga: x.meta }" :aria-label="(x.meta ? 'Somar em ' : x.ok ? 'Desmarcar ' : 'Concluir ') + x.a.nome" @click="x.comp ? ciclo(x) : tocar(x)">{{ x.meta ? x.num + '/' + x.meta + (x.un === 'L' ? ' L' : '') : x.ok ? (x.os?.[0].marca === 'o' || x.comp?.lua?.reg?.quem === 'Lavinia' ? 'L' : '✓') : x.justo ? '☂' : x.falhou ? '✕' : '' }}</button>
           <button class="pdia-tx" @click="abrirOpc(x)"><b>{{ x.a.nome }}</b><small v-if="x.sub">{{ x.sub }}</small><small v-if="x.os && cont({ o: x.os[0] })" class="pdia-av">{{ cont({ o: x.os[0] }) }}</small></button>
         </div>
       </section>
