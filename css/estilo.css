@@ -1725,18 +1725,20 @@ button.rd2-ch { cursor: pointer; }
 .pb-at.on { background: #F2A24A; color: #14100A; }
 .pb-leg { display: flex; justify-content: space-between; gap: 8px; width: 100%; text-align: left; font-size: 13px; border: 1px solid #6b4a26; border-radius: 4px; padding: 7px 9px; background: none; color: var(--texto); }
 .pb-leg b.ok { color: #CFCAC2; } .pb-leg b.pend { color: #F2A24A; }
-.pb-sec { margin-top: 8px; border-left: 4px solid #A78BFA; padding-left: 10px; display: flex; flex-direction: column; gap: 8px; }
-.pb-sec > .entre b { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: #C4B5FD; }
-.pb-sub { margin-top: 4px; border-left: 2px dashed #5a5048; padding-left: 10px; display: flex; flex-direction: column; gap: 8px; }
+.pb-sec, .pb-sub { margin-top: 8px; border-left: 4px solid #A78BFA; padding-left: 10px; display: flex; flex-direction: column; gap: 8px; }
+.pb-sec > .entre b, .pb-sub > .entre b { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: #C4B5FD; }
+
 .pb-vazio { font-size: 13px; color: var(--suave); font-style: italic; margin: 0; }
 .pb-it { display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 10px; border: 1px solid var(--borda); border-radius: 4px; background: #1c1916; font-size: 14px; overflow-wrap: anywhere; }
-.pb-it.k-sec { border-color: #A78BFA; border-left-width: 4px; }
-.pb-it.k-sub { border-style: dashed; }
+.pb-it.k-sec, .pb-it.k-sub { border-color: #A78BFA; border-left-width: 4px; }
+
 .pb-c { width: 36px; height: 36px; }
 .pb-filhos { margin-left: 14px; }
 .pb-add { display: flex; flex-wrap: wrap; gap: 6px; }
 .pb-add .btn { border-style: dashed; }
-.pb-dest { text-align: left; justify-content: flex-start; font-weight: 400; }
+.pb-dest { display: flex; align-items: center; text-align: left; justify-content: space-between; gap: 8px; font-weight: 400; }
+.pb-dest.aqui { background: #F2A24A; border-color: #ffd98a; color: #1d1922; font-weight: 700; opacity: 1; cursor: default; }
+.pb-dest small { white-space: nowrap; text-transform: uppercase; }
 /* tempo estudado: semana, mês e ano */
 .pg-seg { display: flex; gap: 3px; border: 1px solid var(--borda); border-radius: 4px; padding: 3px; }
 .pg-seg button { flex: 1; border: 0; background: none; border-radius: 3px; min-height: 36px; font-weight: 600; color: var(--suave); }

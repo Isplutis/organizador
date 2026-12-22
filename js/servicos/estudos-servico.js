@@ -195,13 +195,14 @@ export async function reordenar(lista) {
 export async function moverItem(t, id, unidadeId, secaoId) {
   await db.table(t).update(id, { unidadeId, secaoId: secaoId || null, ordem: await proxOrdem(unidadeId, secaoId), ...toque() });
 }
-// seção leva junto subseções, aulas e atividades
+// seção leva junto subseções, aulas e atividades; ao virar subseção, as filhas ficam ao lado dela (só há 2 níveis)
 export async function moverSecao(id, unidadeId, paiId) {
   const irmas = await db.secoes.where('unidadeId').equals(unidadeId).filter((x) => !x.excluido && (x.paiId || null) === (paiId || null)).count();
   await db.secoes.update(id, { unidadeId, paiId: paiId || null, ordem: irmas + 1, ...toque() });
-  const ids = [id, ...(await db.secoes.filter((x) => x.paiId === id).toArray()).map((x) => x.id)];
+  const ids = [id, ...(await db.secoes.filter((x) => x.paiId === id).sortBy('ordem')).map((x) => x.id)];
+  let n = irmas + 1;
   for (const sid of ids) {
-    if (sid !== id) await db.secoes.update(sid, { unidadeId, ...toque() });
+    if (sid !== id) await db.secoes.update(sid, { unidadeId, ...(paiId ? { paiId, ordem: ++n } : {}), ...toque() });
     for (const t of ['aulas', 'posAtiv']) for (const a of await db.table(t).where('secaoId').equals(sid).toArray()) await db.table(t).update(a.id, { unidadeId, ...toque() });
   }
 }

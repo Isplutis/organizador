@@ -103,9 +103,10 @@ export default {
         await E.reordenar(l.map((x) => ({ t: x.t ? tabela(x) : x.disciplinaId ? 'unidades' : 'secoes', id: x.id })));
       },
       mover(x) {
-        const ehSec = !x.t, nivel = ehSec ? (x.paiId ? 'sub' : 'sec') : 'item';
-        const ok = (l) => (nivel === 'item' ? true : nivel === 'sec' ? l.k === 'uni' : l.k === 'sec');
-        ed.destinos = lugares().filter((l) => ok(l) && l.sec?.id !== x.id).map((l) => ({ ...l, aqui: nivel === 'item' ? l.u.id === x.unidadeId && (l.sec?.id || null) === (x.secaoId || null) : nivel === 'sec' ? l.u.id === x.unidadeId : l.sec?.id === x.paiId }));
+        const nivel = x.t ? 'item' : x.paiId ? 'sub' : 'sec';
+        const ok = (l) => nivel === 'item' || l.k !== 'sub';
+        ed.destinos = lugares().filter((l) => ok(l) && l.sec?.id !== x.id).map((l) => ({ ...l, aqui: l.u.id === x.unidadeId && (l.sec?.id || null) === ((nivel === 'item' ? x.secaoId : x.paiId) || null),
+          vira: nivel === 'item' ? '' : l.k === 'uni' ? (nivel === 'sub' ? 'vira seção' : '') : nivel === 'sec' ? 'vira subseção' : '' }));
         abrir('mover', { x, nivel });
       }
     };
@@ -114,7 +115,7 @@ export default {
       const { x, nivel } = ed.alvo;
       try {
         if (nivel === 'item') await E.moverItem(tabela(x), x.id, l.u.id, l.sec?.id || null);
-        else await E.moverSecao(x.id, l.u.id, nivel === 'sub' ? l.sec.id : null);
+        else await E.moverSecao(x.id, l.u.id, l.sec?.id || null);
         abertas[l.u.id] = true; org[l.u.id] = true; avisar('Movido para ' + l.rot); fechar();
       } catch (e) { avisar('Erro: ' + e.message); }
     }
@@ -216,7 +217,7 @@ export default {
       </header>
       <div v-if="abertas[u.id] || org[u.id]" class="pu-corpo">
         <PosBloco :b="u" nivel="uni" :u="u" :sec-id="null" :org="!!org[u.id]" :prox="proxima && proxima.a.id"></PosBloco>
-        <p v-if="org[u.id]" class="dica">↑↓ mudam a ordem. ⇄ leva para outra seção, subseção ou unidade. ✎ muda o nome e o tempo da aula, renomeia ou exclui.</p>
+        <p v-if="org[u.id]" class="dica">↑↓ mudam a ordem. ⇄ leva para outro lugar e troca seção por subseção. ✎ muda o nome e o tempo da aula, renomeia ou exclui.</p>
       </div>
     </section>
     <button class="btn-tracejado" @click="abrir('prova', d, d.prova?.obtido ?? '', d.prova?.maximo ?? '', d.dataProva || '')">{{ d.prova && d.prova.maximo ? 'Prova final: ' + notaTxt(d.prova) : 'Prova final: definir data e nota' }}{{ d.dataProva ? ' · ' + d.dataProva.split('-').reverse().join('/') : '' }}</button>
@@ -246,7 +247,7 @@ export default {
         <div class="acoes"><button class="btn" @click="fechar">Cancelar</button><button class="btn primario" @click="salvar">Salvar</button></div>
       </template>
       <template v-else-if="ed.tipo==='mover'">
-        <div class="pilha-p"><button v-for="l in ed.destinos" :key="l.rot" class="btn pb-dest" :disabled="l.aqui" @click="moverPara(l)">{{ l.rot }}{{ l.aqui ? ' · aqui' : '' }}</button></div>
+        <div class="pilha-p"><button v-for="l in ed.destinos" :key="l.rot" class="btn pb-dest" :class="{ aqui: l.aqui }" :disabled="l.aqui" @click="moverPara(l)"><span>{{ l.rot }}</span><small v-if="l.aqui">📍 você está aqui</small><small v-else-if="l.vira">{{ l.vira }}</small></button></div>
         <p v-if="!ed.destinos.length" class="dica">Não há outro lugar possível.</p>
         <div class="acoes"><button class="btn" @click="fechar">Cancelar</button></div>
       </template>
