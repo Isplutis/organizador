@@ -1,5 +1,5 @@
 // Lua: abas Saúde, Rotina e Vet.
-import { ref, reactive, computed, inject, onMounted, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
+import { ref, reactive, computed, inject, onMounted, onUnmounted, watch } from '../../lib/vue.esm-browser.prod.js';
 import { fmtNum, lerNumero } from '../db.js';
 import { avisar, Modal, confirmar } from '../ui.js';
 import * as L from '../servicos/lua-servico.js';
@@ -11,11 +11,20 @@ const fR = (v) => (v || 0).toLocaleString('pt-BR', { style: 'currency', currency
 const num = (t) => { const v = lerNumero(String(t ?? '').trim() || '0'); return v >= 0 ? v : NaN; };
 const usarFab = (fn) => { const h = (e) => fn(e.detail); onMounted(() => window.addEventListener('lua-fab', h)); onUnmounted(() => window.removeEventListener('lua-fab', h)); };
 
+// toque num card de "Próximos cuidados": vai para a seção dele e abre o registro (quem consome é a aba de destino)
+export function irCuidado(p, irAba) {
+  const banho = p.cat === 'banho';
+  sessionStorage.setItem('luaAbrir', p.id); sessionStorage.setItem(banho ? 'luaRotSec' : 'luaSaudeSec', banho ? 'banho' : 'prev');
+  irAba(banho ? 'rotina' : 'saude');
+}
+function abrirPedido(lista, abrir) {
+  watch(lista, (l) => { const p = l.find((x) => x.id === sessionStorage.getItem('luaAbrir')); if (p) { sessionStorage.removeItem('luaAbrir'); abrir(p); } }, { immediate: true });
+}
 // ---------------- SAÚDE ----------------
 export const LuaSaude = {
   components: { Modal },
   setup() {
-    const { D, perfil, oferecerFinancas, regs } = inject('lua');
+    const { D, perfil, oferecerFinancas, regs, irAba } = inject('lua');
     const sec = ref(sessionStorage.getItem('luaSaudeSec') || 'prev');
     const irSec = (k) => { sec.value = k; sessionStorage.setItem('luaSaudeSec', k); };
     // planos (vacinas/preventivos/banho/tártaro)
@@ -29,6 +38,8 @@ export const LuaSaude = {
     // aplicar
     const ap = reactive({ aberto: false, plano: null, data: hojeStr(), vetId: '', lote: '', valor: '', obs: '' });
     const abrirAp = (p) => Object.assign(ap, { aberto: true, plano: p, data: hojeStr(), vetId: '', lote: '', valor: '', obs: '' });
+    abrirPedido(computed(() => D.value.planos.filter((p) => p.cat !== 'banho')), abrirAp);
+    const tocarCrono = (id) => { const p = D.value.planos.find((x) => x.id === id); if (!p) return; if (p.cat === 'banho') return irCuidado(p, irAba); irSec('prev'); abrirAp(p); };
     async function salvarAp() {
       const valor = num(ap.valor); if (Number.isNaN(valor)) return avisar('Valor inválido');
       const id = await L.aplicar(ap.plano, { data: ap.data, vetId: ap.vetId || null, lote: ap.lote.trim(), valor, obs: ap.obs.trim() });
@@ -85,13 +96,13 @@ export const LuaSaude = {
     const menu = ref(false);
     usarFab((aba) => { if (aba === 'saude') menu.value = true; });
     const escolher = (k) => { menu.value = false; ({ prev: () => abrirPlano(null), trat: () => abrirTr(null), peso: () => { Object.assign(ps, { aberto: true, data: hojeStr(), kg: '' }); }, sint: () => abrirSn(null), exame: () => abrirEx(null) })[k](); };
-    return { D, perfil, sec, irSec, pl, abrirPlano, salvarPlano, excluirPlano, sug, abrirSug, aplicarSug, ap, abrirAp, salvarAp, historico, prevPlanos, tr, abrirTr, salvarTr, encerrarTr, dosesDe, adesao,
+    return { tocarCrono, D, perfil, sec, irSec, pl, abrirPlano, salvarPlano, excluirPlano, sug, abrirSug, aplicarSug, ap, abrirAp, salvarAp, historico, prevPlanos, tr, abrirTr, salvarTr, encerrarTr, dosesDe, adesao,
       cronos, doses7, mesSemAtraso, ps, salvarPeso, pesoGraf, sn, abrirSn, salvarSn, ex, abrirEx, salvarEx, excluir, escovar, bucal, menu, escolher, CATS: L.CATS, fd, fda, fR, fmtNum };
   },
   template: `
   <div class="lua-s pilha">
     <section v-if="cronos.length" class="lua-pag"><h3 class="lua-tit">Próximos cuidados</h3>
-      <div class="lfz-cronos"><div v-for="x in cronos" :key="x.k" class="lfz-crono" :class="{ perto: x.dias <= 14 && x.dias >= 0, atras: x.dias < 0 }"><div class="lua-tit-l"><b>{{ x.ic }} {{ x.t }}</b><b class="num">{{ x.dias < 0 ? 'atrasado' : x.dias === 0 ? 'hoje' : x.dias + ' d' }}</b></div><small>{{ x.sub }} · {{ fd(x.d) }}</small><span class="lfz-bar"><i :style="{ width: Math.max(4, 100 - Math.min(100, Math.max(0, x.dias) / 60 * 100)) + '%' }"></i></span></div></div>
+      <div class="lfz-cronos"><button type="button" v-for="x in cronos" :key="x.k" @click="tocarCrono(x.k)" class="lfz-crono" :class="{ perto: x.dias <= 14 && x.dias >= 0, atras: x.dias < 0 }"><div class="lua-tit-l"><b>{{ x.ic }} {{ x.t }}</b><b class="num">{{ x.dias < 0 ? 'atrasado' : x.dias === 0 ? 'hoje' : x.dias + ' d' }}</b></div><small>{{ x.sub }} · {{ fd(x.d) }}</small><span class="lfz-bar"><i :style="{ width: Math.max(4, 100 - Math.min(100, Math.max(0, x.dias) / 60 * 100)) + '%' }"></i></span></button></div>
     </section>
     <section v-if="doses7.length" class="lua-pag"><h3 class="lua-tit">Remédios contínuos · últimos 7 dias</h3>
       <div v-for="x in doses7" :key="x.id" class="lfz-dose"><span><b>{{ x.nome }}</b><small>{{ x.hs }}</small></span><span class="lfz-dots"><i v-for="(d, i) in x.dias" :key="i" :class="d" :title="d === 'ok' ? 'todas as doses' : d === 'falta' ? 'faltou dose' : ''"></i></span></div>
@@ -172,6 +183,9 @@ export const LuaSaude = {
       <div class="acoes"><button class="btn" @click="sug.aberto=false">Cancelar</button><button class="btn primario" @click="aplicarSug">Criar</button></div>
     </Modal>
     <Modal v-if="ap.aberto" :titulo="'Aplicar · ' + ap.plano.nome" @fechar="ap.aberto=false">
+      <div class="lua-l"><span>Marcado para</span><i></i><b>{{ ap.plano.proxima ? fda(ap.plano.proxima) : '—' }}</b></div>
+      <button class="lua-link" @click="ap.aberto=false; abrirPlano(ap.plano)">mudar a data marcada ›</button>
+      <p class="dica">Já foi feito? Informe o dia e o valor.</p>
       <div class="grade-2"><label class="campo">Data <input type="date" v-model="ap.data"></label><label class="campo">Valor (R$, opcional) <input v-model="ap.valor" inputmode="decimal"></label></div>
       <div class="grade-2"><label class="campo">Veterinário <select v-model="ap.vetId"><option value="">—</option><option v-for="v in D.vets" :key="v.id" :value="v.id">{{ v.nome }}</option></select></label><label class="campo">Lote <input v-model="ap.lote"></label></div>
       <label class="campo">Observação <input v-model="ap.obs"></label>
@@ -228,8 +242,10 @@ export const LuaRotina = {
     const abrirBn = (p) => Object.assign(bn, { aberto: true, id: p?.id || null, nome: p?.nome || 'Banho', intervalo: String(p?.intervaloDias ?? 15), proxima: p?.proxima || hojeStr(), local: p?.obs || '' });
     async function salvarBn() { await L.salvarPlano({ id: bn.id || undefined, cat: 'banho', nome: bn.nome.trim() || 'Banho', intervaloDias: parseInt(bn.intervalo, 10) || 0, proxima: bn.proxima || null, obs: bn.local.trim(), ativo: true }); bn.aberto = false; }
     const fb = reactive({ aberto: false, plano: null, data: hojeStr(), valor: '' });
+    const abrirFb = (p) => Object.assign(fb, { aberto: true, plano: p, data: hojeStr(), valor: '' });
+    abrirPedido(banhos, abrirFb);
     async function feitoBanho() { const valor = num(fb.valor); if (Number.isNaN(valor)) return avisar('Valor inválido'); const id = await L.aplicar(fb.plano, { data: fb.data, valor }); fb.aberto = false; if (valor > 0) await oferecerFinancas({ id, tipo: 'aplicacao', planoId: fb.plano.id, cat: 'banho', nome: fb.plano.nome, data: fb.data, valor, proxAntes: fb.plano.proxima }, `${fb.plano.nome} (Lua)`, 'lua--3'); }
-    return { D, cfg, sec, irSec, dias, stats, excluirPasseio, trocas, rc, salvarTroca, ref7, banhos, histBanho, bn, abrirBn, salvarBn, fb, feitoBanho, fd, fda, fR, fmtNum };
+    return { D, cfg, sec, irSec, dias, stats, excluirPasseio, trocas, rc, salvarTroca, ref7, banhos, histBanho, bn, abrirBn, salvarBn, fb, abrirFb, feitoBanho, fd, fda, fR, fmtNum };
   },
   template: `
   <div class="lua-r pilha">
@@ -256,7 +272,7 @@ export const LuaRotina = {
     </template>
     <template v-else>
       <section v-for="p in banhos" :key="p.id" class="lua-pag">
-        <div class="lua-plano-cab"><button class="lua-plano-t" @click="abrirBn(p)"><span>🛁</span><b>{{ p.nome }}</b><small>a cada {{ p.intervaloDias }} dias{{ p.obs ? ' · ' + p.obs : '' }}</small></button><button class="lua-btn-p" @click="fb.aberto=true; fb.plano=p; fb.data=new Date().toLocaleDateString('sv-SE'); fb.valor=''">✓ feito</button></div>
+        <div class="lua-plano-cab"><button class="lua-plano-t" @click="abrirBn(p)"><span>🛁</span><b>{{ p.nome }}</b><small>a cada {{ p.intervaloDias }} dias{{ p.obs ? ' · ' + p.obs : '' }}</small></button><button class="lua-btn-p" @click="abrirFb(p)">✓ feito</button></div>
         <div class="lua-l"><span>Próximo</span><i></i><b>{{ p.proxima ? fda(p.proxima) : '—' }}</b></div>
       </section>
       <button class="lua-btn-p" @click="abrirBn(null)">+ agenda de banho/tosa</button>
@@ -274,6 +290,9 @@ export const LuaRotina = {
       <div class="acoes"><button class="btn" @click="bn.aberto=false">Cancelar</button><button class="btn primario" @click="salvarBn">Salvar</button></div>
     </Modal>
     <Modal v-if="fb.aberto" :titulo="fb.plano.nome + ' feito'" @fechar="fb.aberto=false">
+      <div class="lua-l"><span>Marcado para</span><i></i><b>{{ fb.plano.proxima ? fda(fb.plano.proxima) : '—' }}</b></div>
+      <button class="lua-link" @click="fb.aberto=false; abrirBn(fb.plano)">mudar a data marcada ›</button>
+      <p class="dica">Já foi feito? Informe o dia e o valor.</p>
       <div class="grade-2"><label class="campo">Data <input type="date" v-model="fb.data"></label><label class="campo">Valor (R$) <input v-model="fb.valor" inputmode="decimal"></label></div>
       <div class="acoes"><button class="btn" @click="fb.aberto=false">Cancelar</button><button class="btn primario" @click="feitoBanho">Salvar</button></div>
     </Modal>

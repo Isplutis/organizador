@@ -31,4 +31,6 @@ console.log('regras ok');
   assert.deepEqual(rechavear({ '19:00': { t: 'x' } }, ['08:00', '19:00'], ['08:00', '20:00']), { '20:00': { t: 'x' } });
   assert.deepEqual(rechavear({ '19:00': { t: 'x' } }, ['19:00'], ['19:00', '20:00']), { '19:00': { t: 'x' } }); assert.equal(avisoDe({ '': { t: '' } }, ''), null);
   assert.deepEqual(avisoDe({ '': { t: 'x', q: true } }, ''), { i: ['x'] }); assert.equal(avisoDe({ '': { i: [] } }, ''), null);
+  const { horaPasseio: hp } = await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(new URL('../js/servicos/passos-servico.js', import.meta.url), 'utf8')));
+  assert.deepEqual([0, 1, 2, 3, 4].map((feitos) => hp({ feitos, meta: 4 })), ['06:05', '12:00', '17:00', '20:00', '20:00']); assert.equal(hp({ feitos: 2, meta: 2, fds: true }), '12:00');
   console.log('passos ok'); }

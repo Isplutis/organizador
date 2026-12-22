@@ -9,6 +9,11 @@ export const itensDe = (a) => a?.i ?? (a?.t ? [a.t] : []);
 export const chaveItens = ({ tabela, id, hora }) => `${tabela}:${id || ''}|${hora || ''}`;
 export const avisoDe = (avisos, hora) => { const i = itensDe(avisos?.[hora || '']); return i.length ? { i } : null; };
 // mudou só um horário: o lembrete acompanha o horário novo
+// passeio da Lua: a linha anda para o próximo horário a cada passeio; sem horários salvos, vale ao acordar, 12h, 17h e 20h
+export function horaPasseio({ feitos, meta, fds, horarios }) {
+  const l = horarios?.length ? horarios : [fds ? '07:05' : '06:05', '12:00', '17:00', '20:00'];
+  return l[Math.max(0, Math.min(feitos, meta - 1, l.length - 1))];
+}
 export function rechavear(avisos, antes, depois) {
   if (!avisos) return avisos;
   const saiu = antes.filter((h) => !depois.includes(h)), entrou = depois.filter((h) => !antes.includes(h));

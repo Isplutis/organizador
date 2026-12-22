@@ -255,7 +255,6 @@ export default {
     const marcado = (it, t) => { const a = alvoDe(it); return !!a && !!metaIt.value.find((m) => m.chave === 'itens-' + sel.value)?.m?.[P.chaveItens(a)]?.includes(t); };
     const marcaIt = (it, t, on) => R.marcarItemLista(sel.value, P.chaveItens(alvoDe(it)), t, on);
     const cont = (it) => { const i = avisoIt(it)?.i; return i ? `☐ ${i.filter((t) => marcado(it, t)).length}/${i.length}` : ''; };
-    const HORA_PASSEIO = () => ([0, 6].includes(R.pd(sel.value).getDay()) ? '07:05' : '06:05'); // assim que acorda; os outros passeios não têm hora
     const passos = computed(() => {
       const b = [], fut = sel.value > r.hoje.value;
       const pos = ocs.value.filter((o) => o.a.id === 'r27-pos' && o.hora);
@@ -270,7 +269,7 @@ export default {
       for (const x of compsDia.value) { if (!x.hora) continue; const it = { k: x.k, comp: x, h: x.hora };
         b.push({ k: x.k, id: x.lua ? 'lua-item' : 'comp', hora: x.hora, dur: x.lua ? 5 : 60, nome: rotulo(x.titulo), it, lua: !!x.lua, cor: x.lua ? LACO : '#9CD3E4', ok: !!x.feito, pronto: !!x.feito || fut, conta: false, sub: x.sub || (x.lua ? '' : 'compromisso'), aviso: avisoIt(it) }); }
       const pi = passeioIt.value;
-      if (pi) { const ps = pi.passeio, ok = ps.feitos >= ps.meta && !ps.forca; b.push({ k: 'passeio', id: LU.ATIV_PASSEIO, hora: HORA_PASSEIO(), dur: 25, nome: 'Passear com a Lua', it: pi, passeio: true, cor: LACO, ok, justo: !!ps.forca, pronto: ps.feitos > 0 || !!ps.forca || fut, conta: true,
+      if (pi) { const ps = pi.passeio, ok = ps.feitos >= ps.meta && !ps.forca; b.push({ k: 'passeio', id: LU.ATIV_PASSEIO, hora: P.horaPasseio({ feitos: ps.feitos, meta: ps.meta, fds: [0, 6].includes(R.pd(sel.value).getDay()), horarios: luaCfg.value?.passeios?.horarios }), dur: 25, nome: 'Passear com a Lua', it: pi, passeio: true, cor: LACO, ok, justo: !!ps.forca, pronto: ok || !!ps.forca || fut, conta: true,
         sub: ps.forca ? 'força maior' : `${ps.feitos} de ${ps.meta} hoje` + (ps.min ? ` · ${ps.min} min` : ''), aviso: avisoIt(pi) }); }
       return P.montarPassos(b, { util: ![0, 6].includes(R.pd(sel.value).getDay()) });
     });

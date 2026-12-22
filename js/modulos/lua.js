@@ -9,7 +9,7 @@ import { podeDose } from './checar-rotina.js';
 import { rechavear } from '../servicos/passos-servico.js';
 import { hojeStr, somaDias, marcarDia, marcar as marcarRotina, MOTIVOS_FORCA } from '../servicos/rotina-servico.js';
 import { passeio, iniciarPasseio, pararPasseio, pedirFim } from './lua-estado.js';
-import { LuaSaude, LuaRotina, LuaVet } from './lua-abas.js';
+import { LuaSaude, LuaRotina, LuaVet, irCuidado } from './lua-abas.js';
 import Ficha from './lua-ficha.js';
 import { jogoVivo } from '../jogo/jogo-servico.js';
 import { mapaSaldos } from '../servicos/estoque-servico.js';
@@ -40,7 +40,7 @@ const Ajustes = {
       const meta = Math.max(1, Math.min(6, parseInt(c.meta, 10) || 1)), porDia = {};
       // exceções por dia da semana: campo vazio = usa o padrão
       c.porDia.forEach((x, d) => { const m = String(x.meta).trim() === '' ? null : Math.max(1, Math.min(6, parseInt(x.meta, 10) || 1)), mi = String(x.minutos).trim() === '' ? null : Math.max(0, parseInt(x.minutos, 10) || 0); if (m != null || mi != null) porDia[d] = { ...(m != null ? { meta: m } : {}), ...(mi != null ? { minutos: mi } : {}) }; });
-      await L.salvarCfg({ passeios: { meta, minutos: parseInt(c.minutos, 10) || 0, horarios: [], porDia }, refeicoes: { ...(cfg.value.refeicoes.avisos ? { avisos: rechavear(JSON.parse(JSON.stringify(cfg.value.refeicoes.avisos)), cfg.value.refeicoes.horarios || [], horas(c.refeicoes)) } : {}), horarios: horas(c.refeicoes), gDia: c.gDia ? lerNumero(String(c.gDia)) : 0, racao: c.racao.trim() }, pessoas: c.pessoas.split(',').map((x) => x.trim()).filter(Boolean) });
+      await L.salvarCfg({ passeios: { meta, minutos: parseInt(c.minutos, 10) || 0, horarios: horas(c.horarios), porDia }, refeicoes: { ...(cfg.value.refeicoes.avisos ? { avisos: rechavear(JSON.parse(JSON.stringify(cfg.value.refeicoes.avisos)), cfg.value.refeicoes.horarios || [], horas(c.refeicoes)) } : {}), horarios: horas(c.refeicoes), gDia: c.gDia ? lerNumero(String(c.gDia)) : 0, racao: c.racao.trim() }, pessoas: c.pessoas.split(',').map((x) => x.trim()).filter(Boolean) });
       salvo(); // v2.19.0: salva ao sair de cada campo
     }
     async function escolherFoto(ev) {
@@ -125,6 +125,7 @@ const Ajustes = {
     <section v-else class="lua-pag pilha">
       <h3 class="lua-tit">Passeios</h3>
       <div class="grade-2"><label class="campo">Meta de passeios por dia <input v-model="c.meta" @change="salvarCfg" type="number" min="1" max="6"></label><label class="campo">Minutos por dia (total) <input v-model="c.minutos" @change="salvarCfg" type="number" min="0"></label></div>
+      <label class="campo">Horários dos passeios <input v-model="c.horarios" @change="salvarCfg" placeholder="ao acordar, 12:00, 17:00, 20:00"></label>
       <h3 class="lua-tit">Meta por dia da semana</h3>
       <p class="dica">Deixe em branco para usar o padrão ({{ c.meta }} passeio(s) · {{ c.minutos }} min).</p>
       <div class="lua-pd"><span></span><small>Passeios</small><small>Minutos</small>
@@ -170,6 +171,7 @@ const Hoje = {
     const decorrido = computed(() => { if (!passeio.value) return ''; const s = Math.max(0, Math.floor((agoraMs.value - new Date(passeio.value.inicio)) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; });
     const pctMeta = computed(() => Math.min(100, Math.round(D.value.passHoje.length / Math.max(1, D.value.metaHoje.meta) * 100)));
     const proximos = computed(() => [...D.value.prev.filter((p) => p.dias > 0).slice(0, 4).map((p) => ({ k: p.id, ic: L.CATS[p.cat]?.ic, t: p.nome, d: p.proxima, dias: p.dias })), ...D.value.retornos.slice(0, 2).map((c) => ({ k: c.id, ic: '🩺', t: 'Retorno: ' + (c.motivo || 'veterinário'), d: c.retorno, dias: Math.round((new Date(c.retorno) - new Date(hojeStr())) / 864e5) }))].sort((a, b) => a.d.localeCompare(b.d)).slice(0, 5));
+    const abrirProximo = (x) => { const p = planosRaw.value.find((y) => y.id === x.k); if (p) irCuidado(p, irAba); else irAba('vet'); };
     const mx7 = computed(() => Math.max(1, ...D.value.ultimos7.map((x) => x.min || x.n * 15)));
     const DS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
     // ficha da Farejadora (Fase 9): medidores e Chamados da Farejadora
@@ -179,7 +181,7 @@ const Hoje = {
     const missoesFeitas = computed(() => itensHoje.value.filter((x) => x.feito).length);
     const agoraHM = computed(() => { const d = new Date(agoraMs.value); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); });
     const proxK = computed(() => itensHoje.value.find((x) => !x.feito && x.hora && x.hora >= agoraHM.value.slice(0, 2) + ':00')?.k || null);
-    return { forcaHoje, desfazerForca, fm, confirmarForca, MOTIVOS: MOTIVOS_FORCA, med, chamados, missoesFeitas, proxK, jogoLua, racao, D, cfg, perfil, passeio, decorrido, iniciarPasseio, novoPasseio, outroLevou, outraPessoa, pctMeta, proximos, itensHoje, marcarItem, irAba, mx7, DS, fd, fmtNum };
+    return { abrirProximo, forcaHoje, desfazerForca, fm, confirmarForca, MOTIVOS: MOTIVOS_FORCA, med, chamados, missoesFeitas, proxK, jogoLua, racao, D, cfg, perfil, passeio, decorrido, iniciarPasseio, novoPasseio, outroLevou, outraPessoa, pctMeta, proximos, itensHoje, marcarItem, irAba, mx7, DS, fd, fmtNum };
   },
   template: `
   <div class="lua-hoje">
@@ -237,7 +239,7 @@ const Hoje = {
     <section class="lua-pag lua-o4">
       <div class="lua-tit-l"><h3 class="lua-tit">Próximos cuidados</h3><button class="lua-link" @click="irAba('saude')">saúde ›</button></div>
       <p v-if="!proximos.length" class="suave pequeno">Cadastre vacinas, vermífugo, antipulgas e banho em Saúde para ver aqui.</p>
-      <div class="lfz-cronos"><div v-for="x in proximos" :key="x.k" class="lfz-crono" :class="{ perto: x.dias <= 14 }"><div class="lua-tit-l"><b>{{ x.ic }} {{ x.t }}</b><b class="num">{{ x.dias }} d</b></div><small>{{ fd(x.d) }}</small><span class="lfz-bar"><i :style="{ width: Math.max(4, 100 - Math.min(100, x.dias / 60 * 100)) + '%' }"></i></span></div></div>
+      <div class="lfz-cronos"><button type="button" v-for="x in proximos" :key="x.k" @click="abrirProximo(x)" class="lfz-crono" :class="{ perto: x.dias <= 14 }"><div class="lua-tit-l"><b>{{ x.ic }} {{ x.t }}</b><b class="num">{{ x.dias }} d</b></div><small>{{ fd(x.d) }}</small><span class="lfz-bar"><i :style="{ width: Math.max(4, 100 - Math.min(100, x.dias / 60 * 100)) + '%' }"></i></span></button></div>
     </section>
     </div>
   </div>`
