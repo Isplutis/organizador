@@ -72,3 +72,20 @@ console.log('regras ok');
   [10, 20, 60, 10].forEach((v, i) => { ret(74, 729 + i * 134, 933, 62, [58, 58, 60]); ret(82, 737 + i * 134, Math.round(918 * v / 100), 46, C[i]); });
   const r = lerEstresse({ width: W, height: H, data }); assert.deepEqual(r.pct, [10, 20, 60, 10]); assert.ok(Math.abs(r.pontos[0].h - 6) < .2 && Math.abs(r.pontos.at(-1).h - 18) < .2 && Math.abs(r.pico - 12) < .1, JSON.stringify([r.pontos[0], r.pontos.at(-1), r.pico]));
   console.log('relógio 2.48 ok'); }
+// v2.49.0: teto do cartão, faturas antigas, "posso gastar" e plano do ano
+{ const T = await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(new URL('../js/servicos/fin-teto.js', import.meta.url), 'utf8')));
+  const g = (o) => ({ tipo: 'desp', cartaoId: 'k', data: '2027-01-10', fatura: '2027-02', valor: 100, valorBRL: 100, ...o });
+  assert.deepEqual([g(), g({ parcela: { n: 1, total: 3, totalValor: 300 } }), g({ parcela: { n: 2, total: 3 } }), g({ parcBanco: { n: 4, total: 6 } }), g({ parcBanco: { n: 1, total: 6 } }), g({ fixaId: 'f' }), g({ tipo: 'rec' }), g({ excluido: true }), { tipo: 'transf', valorDe: 9 }].map(T.valorNovo), [100, 300, 0, 0, 600, 0, -100, 0, 0]);
+  assert.equal(T.usoCartao([g(), g({ cartaoId: null, contaId: 'c' })]), 100);
+  assert.deepEqual([[1049, 1500], [1050, 1500], [1349, 1500], [1350, 1500], [1500, 1500], [1500.01, 1500], [0, 0], [1, 0]].map(([u, t]) => T.nivelTeto(u, t).txt), ['dentro do teto', 'passou de 70%', 'passou de 70%', 'passou de 90%', 'passou de 90%', 'passou do teto', 'dentro do teto', 'passou do teto']);
+  const venc = (k, f) => f + '-20', K = [{ id: 'k' }];
+  // vencem em fevereiro: compra de janeiro e parcela antiga; compra nova de fevereiro já conta no dia a dia; fixa e pagamento ficam fora
+  assert.equal(T.faturasAntigas([g(), g({ data: '2027-02-05', parcela: { n: 2, total: 3 } }), g({ data: '2027-02-01' }), g({ fixaId: 'f' }), g({ fatura: '2027-03' }), g({ tipo: 'rec', valor: 30, valorBRL: 30 })], K, '2027-02', venc), 170);
+  const P = [{ id: 'ano|2027', teto: { '2027-01': 1500, '2027-06': 0 }, aporte: { '2027-01': 800 } }, { id: '2027-03|tudo', renda: 5 }];
+  const jan = T.planoDoMes(P, '2027-01', '2027-01|tudo', 4000); assert.deepEqual([jan.guardar, jan.teto, jan.faturas], [800, 1500, 4000]);
+  assert.equal(T.contaDoMes(10000, 5000, jan).lim, 1700); assert.equal(T.planoDoMes(P, '2027-06', 'x', 0).teto, 0);
+  assert.deepEqual(T.planoDoMes(P, '2027-03', '2027-03|tudo', 9), P[1]); const antes = T.contaDoMes(100, 20, { guardar: 10 }); assert.equal(antes.lim, 70); assert.equal(antes.v(g({ parcela: { n: 2, total: 3 } })), 100);
+  const topo = (id) => ({ id, nome: id }); assert.deepEqual(T.dividir([g({ categoriaId: 'mercado' }), g({ categoriaId: 'lazer' }), g({ categoriaId: 'lazer', ess: 'e' })], topo), { e: 200, s: 100, total: 300, pct: 33 });
+  assert.equal(T.sugerirCombinado(336.2, 444.65, 14), 220); assert.equal(T.sugerirCombinado(100, null, 5), 90); assert.equal(T.sugerirCombinado(100, -5, 5), 0);
+  assert.deepEqual(T.projetar('2027', { '2027-02': 100, '2027-03': 50 }, 1000, '2027-02', 40).slice(0, 3).map((p) => p.total), [null, 1060, 1110]);
+  console.log('teto ok'); }

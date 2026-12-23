@@ -20,8 +20,8 @@ export const GRUPOS = [
   { k: 'medico', n: 'Saúde: parte médica', d: 'Ficha SOS e privada, consultas, exames e sintomas. As missões de saúde voltam ao começo.', t: ['sFicha', 'sConsultas', 'sSintomas', 'sExames'],
     depois: async () => { for (const m of await db.sMissoes.toArray()) if (velho(m)) await db.sMissoes.put({ ...m, etapas: (m.etapas || []).map((e) => ({ ...e, feito: false, feitoEm: null })), concluidaEm: null, atualizadoEm: agora() }); } },
   { k: 'treino', n: 'Treino', d: 'Treinos feitos. As fichas de treino ficam.', t: ['tTreinos'] },
-  { k: 'financas', n: 'Finanças', cifra: true, d: 'Lançamentos, parcelas, fixas, planos do mês, investimentos e importações do banco. Contas, cartões, caixinhas e categorias ficam, com saldo zerado: informe os saldos de 01/01 depois.',
-    t: ['fLanc', 'fImport', 'fFixas', 'fPlanos', 'fInvest'], depois: async () => {
+  { k: 'financas', n: 'Finanças', cifra: true, d: 'Lançamentos, parcelas, fixas, planos do mês, investimentos e importações do banco. Contas, cartões, caixinhas e categorias ficam, com saldo zerado, e o Plano 2027 (tetos e aportes) também fica: informe os saldos de 01/01 depois.',
+    t: ['fLanc', 'fImport', 'fFixas', 'fPlanos', 'fInvest'], f: { fPlanos: (r) => r.id !== 'ano|2027' }, depois: async () => {
       const t = agora();
       for (const c of await db.fContas.toArray()) if (!c.excluido) await db.fContas.put({ ...c, saldoInicial: { BRL: 0, USD: 0 }, atualizadoEm: t });
       for (const x of await db.fCaixinhas.toArray()) if (!x.excluido) await db.fCaixinhas.put({ ...x, saldoInicial: 0, atualizadoEm: t });

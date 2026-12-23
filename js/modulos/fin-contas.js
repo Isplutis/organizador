@@ -13,12 +13,13 @@ const R = (n) => F.fmtR(n, 2), ddmm = (s) => (s ? s.slice(8, 10) + '/' + s.slice
 export async function conferirSaldo(conta, saldoApp, saldoBanco) {
   const dif = Math.round((saldoBanco - saldoApp) * 100) / 100, hoje = hojeStr(), c = await db.fContas.get(conta.id);
   await db.fContas.put({ ...c, saldoInicial: { ...(c.saldoInicial || {}), BRL: Math.round(((c.saldoInicial?.BRL || 0) + dif) * 100) / 100 }, conferidoEm: hoje, atualizadoEm: agora() });
-  if (new Date(hoje + 'T12:00').getDay() === 0) { const m = (await db.meta.get('finJogo')) || { chave: 'finJogo', dias: {}, meses: {} }; m.conferido = { ...(m.conferido || {}), [hoje]: true }; await db.meta.put(m); }
+  if (new Date(hoje + 'T12:00').getDay() === 0) { const m = (await db.meta.get('finJogo')) || { chave: 'finJogo', dias: {}, meses: {} }; m.conferido = { ...(m.conferido || {}), [hoje]: true }; await db.meta.put({ ...m, atualizadoEm: agora() }); }
   return dif;
 }
 
-export default {
-  components: { Modal, Resumo },
+// lista de contas com o "conferir" (usada em Contas e na Revisão de domingo)
+export const Conferir = {
+  components: { Modal },
   setup() {
     const { fin } = inject('fin');
     const contas = computed(() => (fin.value?.contas || []).filter((c) => !c.excluido));
@@ -33,7 +34,6 @@ export default {
     return { contas, cf, abrir, dif, salvar, R, ddmm };
   },
   template: `
-  <div class="f3">
     <section class="f3-card">
       <span class="tj-et">SALDOS · CONFERIR COM O BANCO</span>
       <div v-for="c in contas" :key="c.id" class="f4-fat">
@@ -42,13 +42,15 @@ export default {
       </div>
       <small class="dica">Digite o saldo que aparece no app do banco. Se não bater, o app acerta a diferença (sem virar receita ou despesa). Domingo é dia de conferir: +15 XP.</small>
     </section>
-    <h3 class="f3-tit">Cofre, cartões e vencimentos</h3>
-    <Resumo></Resumo>
     <Modal v-if="cf.aberto" :titulo="'Conferir ' + cf.c.nome" @fechar="cf.aberto=false">
       <p class="suave">No app: {{ R(cf.c.brl) }} (em reais, fora as caixinhas). Qual saldo aparece no banco agora?</p>
       <label class="campo">Saldo no banco (R$)<input v-model="cf.valor" inputmode="decimal" placeholder="0,00" autofocus></label>
       <p v-if="dif != null" class="f4-dif">{{ Math.abs(dif) < 0.01 ? 'Bateu certinho.' : 'Diferença de ' + R(dif) + ': vou acertar o saldo para bater com o banco.' }}</p>
       <div class="acoes"><span class="espaco"></span><button class="btn" @click="cf.aberto=false">Cancelar</button><button class="btn primario" @click="salvar">Confirmar</button></div>
-    </Modal>
-  </div>`
+    </Modal>`
+};
+
+export default {
+  components: { Conferir, Resumo },
+  template: `<div class="f3"><Conferir></Conferir><h3 class="f3-tit">Cofre, cartões e vencimentos</h3><Resumo></Resumo></div>`
 };

@@ -5,6 +5,8 @@ import { Modal, avisar, confirmar } from '../ui.js';
 import { hojeStr } from '../servicos/rotina-servico.js';
 import * as F from '../servicos/fin-servico.js';
 import * as P from '../servicos/fin-plano.js';
+import * as T from '../servicos/fin-teto.js';
+import { lerPlanos, Hoje2027, Semanas2027 } from './fin-2027.js';
 
 const R = (n) => F.fmtR(n, 0);
 const ddmm = (s) => s.slice(8, 10) + '/' + s.slice(5, 7);
@@ -12,16 +14,19 @@ const ddmm = (s) => s.slice(8, 10) + '/' + s.slice(5, 7);
 function usarPlano() {
   const { fin, finDe, visao, D } = inject('fin');
   const hoje = hojeStr(), mesAtual = F.mesDe(hoje);
-  const planos = vivo(async () => (await db.fPlanos.toArray()).filter((p) => !p.excluido), []);
-  const plano = computed(() => planos.value.find((p) => p.id === P.idPlano(mesAtual, visao.value)) || null);
+  const planos = vivo(lerPlanos, []);
+  const faturasAuto = (m) => T.faturasAntigas(D.lancs.value, D.cartoes.value, m, F.vencimentoDe);
+  const planoDe = (m) => T.planoDoMes(planos.value, m, P.idPlano(m, visao.value), faturasAuto(m));
+  const plano = computed(() => planoDe(mesAtual));
   const finAtual = computed(() => (fin.value.mes === mesAtual ? fin.value : finDe(mesAtual)));
   const rendaPadrao = computed(() => P.sugestao(finDe, mesAtual).renda);
-  return { fin, finDe, visao, D, hoje, mesAtual, planos, plano, finAtual, rendaPadrao };
+  return { fin, finDe, visao, D, hoje, mesAtual, planos, plano, planoDe, faturasAuto, finAtual, rendaPadrao };
 }
 
 export const FinHoje = {
+  components: { Hoje2027 },
   setup() {
-    const { finDe, visao, D, hoje, mesAtual, plano, finAtual, rendaPadrao } = usarPlano();
+    const { finDe, D, hoje, mesAtual, plano, planoDe, finAtual, rendaPadrao } = usarPlano();
     const { irAba } = inject('fin');
     const invest = vivo(async () => (await db.fInvest.toArray()).filter((i) => !i.excluido), []);
     const pendBanco = vivo(() => db.fImport.where('status').equals('pendente').count().catch(() => 0), 0);
@@ -31,11 +36,11 @@ export const FinHoje = {
       return finAtual.value.fixas.filter((f) => !f.pago && !f.naFatura && f.venc >= hoje && f.venc <= lim7).map((f) => ({ n: f.nome, d: ddmm(f.venc), v: f.moeda === 'USD' ? f.valor * finAtual.value.cot : f.valor, rec: f.tipo === 'rec' })); });
     // o jogo só fica sabendo se cada dia ficou dentro do "posso gastar" (sem valores)
     watch([finAtual, plano, rendaPadrao], () => { P.registrarJogo(finAtual.value, plano.value, hoje, rendaPadrao.value).catch(() => {}); }, { immediate: true });
-    const planoAnt = vivo(async () => (await db.fPlanos.get(P.idPlano(F.addMes(mesAtual, -1), visao.value))) || null, null);
+    const planoAnt = computed(() => planoDe(F.addMes(mesAtual, -1)));
     const sdAnt = computed(() => { const mA = F.addMes(mesAtual, -1); try { return P.saude({ fin: finAnt.value, finAnt: finDe(F.addMes(mesAtual, -2)), invest: invest.value, lancs: D.lancs.value, hoje: mA + '-' + String(F.diasNoMes(mA)).padStart(2, '0') }).total; } catch { return null; } });
     watch([finAnt, planoAnt, sdAnt], () => { P.registrarMes(finAnt.value, planoAnt.value, sdAnt.value).catch(() => {}); }, { immediate: true });
     // v2.29.0 (protótipo aprovado em 15/12): Hoje = posso gastar + mês, banco para conferir, faturas, metas e saldos
-    const mesBar = computed(() => { const x = h.value; if (!x || x.semRenda) return null; const lim = Math.max(1, x.renda - x.fixas), gasto = x.ateOntem + x.deHoje, dias = F.diasNoMes(mesAtual);
+    const mesBar = computed(() => { const x = h.value; if (!x || x.semRenda) return null; const lim = Math.max(1, x.lim), gasto = x.ateOntem + x.deHoje, dias = F.diasNoMes(mesAtual);
       return { gasto, lim, pct: Math.min(100, gasto / lim * 100), ritmo: +hoje.slice(8, 10) / dias * 100 }; });
     const faturas = computed(() => (finAtual.value?.cartoes || []).filter((k) => !k.excluido).map((k) => {
       const pend = Math.max(0, k.anteriorPendente || 0), v = pend > 0 ? pend : k.faturaAberta || 0, venc = pend > 0 ? k.vencAnterior : k.vencAberta;
@@ -58,6 +63,8 @@ export const FinHoje = {
       <div v-if="mesBar" class="f4-leg"><span>{{ R(mesBar.gasto) }} de {{ R(mesBar.lim) }} no mês</span><span :class="mesBar.pct <= mesBar.ritmo ? 'ok' : 'alerta'">{{ mesBar.pct <= mesBar.ritmo ? 'abaixo do ritmo' : 'acima do ritmo' }}</span></div>
     </section>
     <section v-else-if="h" class="f3-card"><span class="tj-et">POSSO GASTAR HOJE</span><p>Para calcular, preciso saber a renda do mês.</p><button class="tj-btn" @click="irAba('planejar')">Planejar {{ nomeMes(mesAtual) }}</button></section>
+
+    <Hoje2027></Hoje2027>
 
     <button v-if="pendBanco" class="tj-triagem" @click="irAba('banco')"><span class="tj-et">PARA CONFERIR · BANCO</span><b>{{ pendBanco }} lançamento{{ pendBanco > 1 ? 's' : '' }} esperando a categoria</b><small>1 toque confirma a sugestão; o app aprende para as próximas.</small></button>
 
@@ -84,29 +91,32 @@ export const FinHoje = {
 
 export const FinPlanejar = {
   setup() {
-    const { finDe, visao, hoje, mesAtual, planos } = usarPlano();
+    const { finDe, visao, hoje, mesAtual, planos, faturasAuto } = usarPlano();
     const dia = +hoje.slice(8, 10);
     const prox = F.addMes(mesAtual, 1);
     const temPlano = (m) => planos.value.some((p) => p.id === P.idPlano(m, visao.value));
     const alvo = ref(dia >= 20 ? prox : mesAtual);
     const sug = computed(() => P.sugestao(finDe, alvo.value));
-    const f = reactive({ renda: 0, guardar: 0, lim: {} }); const carregado = ref('');
+    const ano = computed(() => planos.value.find((p) => p.id === T.idAno(alvo.value))), teto = computed(() => ano.value?.teto?.[alvo.value] ?? null);
+    const f = reactive({ renda: 0, guardar: 0, faturas: '', lim: {} }); const carregado = ref('');
     watch([alvo, sug, planos], () => {
       const k = alvo.value + visao.value + planos.value.length; if (carregado.value === k && (f.renda || !sug.value.renda)) return; carregado.value = k; // a sugestão pode chegar depois de a tela abrir
       const p = planos.value.find((x) => x.id === P.idPlano(alvo.value, visao.value));
-      f.renda = p?.renda || sug.value.renda; f.guardar = p?.guardar || 0; f.lim = Object.fromEntries(sug.value.cats.map((c) => [c.id, c.atual || c.sugerido || 0]));
+      f.renda = p?.renda || sug.value.renda; f.guardar = p ? p.guardar || 0 : ano.value?.aporte?.[alvo.value] || 0; f.faturas = p?.faturas ?? ''; f.lim = Object.fromEntries(sug.value.cats.map((c) => [c.id, c.atual || c.sugerido || 0]));
     }, { immediate: true });
     const somaLim = computed(() => Object.values(f.lim).reduce((a, v) => a + (+v || 0), 0));
-    const livre = computed(() => (+f.renda || 0) - sug.value.fixas - (+f.guardar || 0) - somaLim.value);
+    const auto = computed(() => faturasAuto(alvo.value)), faturas = computed(() => (f.faturas === '' ? null : Math.max(0, +f.faturas || 0))); // vazio = automático
+    const base = computed(() => T.contaDoMes(+f.renda || 0, sug.value.fixas, { guardar: f.guardar, teto: teto.value, faturas: faturas.value ?? auto.value }).lim);
+    const livre = computed(() => base.value - somaLim.value);
     const diasAlvo = computed(() => F.diasNoMes(alvo.value));
     async function salvar() {
-      await P.salvarPlano({ mes: alvo.value, visao: visao.value, renda: f.renda, guardar: f.guardar, limites: f.lim });
+      await P.salvarPlano({ mes: alvo.value, visao: visao.value, renda: f.renda, guardar: f.guardar, faturas: faturas.value, limites: f.lim });
       avisar('Plano de ' + F.nomeMes(alvo.value) + ' salvo');
     }
     // v2.30.0: 1 toque aplica a sugestão (renda média e limites sugeridos) e salva; os limites mostram só as 5 categorias mais usadas
     async function usarSugestao() { f.renda = sug.value.renda; f.lim = Object.fromEntries(sug.value.cats.map((c) => [c.id, c.sugerido || c.atual || 0])); await salvar(); }
     const todas = ref(false), top5 = computed(() => [...sug.value.cats].sort((a, b) => (b.media || 0) - (a.media || 0)).slice(0, 5));
-    return { alvo, mesAtual, prox, temPlano, sug, f, somaLim, livre, diasAlvo, salvar, usarSugestao, todas, top5, R, nomeMes: F.nomeMes, faltam: F.diasNoMes(mesAtual) - dia };
+    return { teto, auto, base, irAba: inject('fin').irAba, alvo, mesAtual, prox, temPlano, sug, f, somaLim, livre, diasAlvo, salvar, usarSugestao, todas, top5, R, nomeMes: F.nomeMes, faltam: F.diasNoMes(mesAtual) - dia };
   },
   template: `
   <div class="f3">
@@ -117,8 +127,14 @@ export const FinPlanejar = {
       <div class="f3-passo"><span>1</span><div><b>Renda prevista</b><small>média das entradas dos últimos 3 meses: {{ R(sug.renda) }}</small></div><input v-model.number="f.renda" type="number" inputmode="decimal" min="0" step="10" aria-label="Renda prevista"></div>
       <div class="f3-passo"><span>2</span><div><b>Contas fixas</b><small>as fixas de despesa cadastradas para o mês</small></div><b class="neg">− {{ R(sug.fixas) }}</b></div>
       <div class="f3-passo"><span>3</span><div><b>Guardar no mês</b><small>reserva e metas · sai antes do “posso gastar hoje”</small></div><input v-model.number="f.guardar" type="number" inputmode="decimal" min="0" step="10" aria-label="Guardar no mês"></div>
-      <div class="f3-passo"><span>4</span><div><b>Limites por categoria</b><small>abaixo · alerta em 80% e ao passar</small></div><b class="alerta">− {{ R(somaLim) }}</b></div>
-      <div class="f3-passo"><span>5</span><div><b>Livre para o dia a dia</b><small>sem categoria com limite</small></div><b :class="livre >= 0 ? 'ok' : 'neg'">{{ R(livre) }}<small> · {{ R(Math.max(0, livre) / diasAlvo) }}/dia</small></b></div>
+      <template v-if="teto != null">
+        <div class="f3-passo"><span>4</span><div><b>Faturas de compras antigas</b><small>vencem neste mês · vazio = automático ({{ R(auto) }})</small></div><input v-model="f.faturas" type="number" inputmode="decimal" min="0" step="0.01" :placeholder="String(Math.round(auto))" aria-label="Faturas de compras antigas"></div>
+        <div class="f3-passo"><span>5</span><div><b>Teto do cartão</b><small>compras novas, pagas nas próximas faturas</small></div><button class="fc-link" @click="irAba('plano')">+ {{ R(teto) }}</button></div>
+        <div class="f3-passo"><span>=</span><div><b>Para o dia a dia</b><small>base do “posso gastar hoje”</small></div><b :class="base >= 0 ? 'ok' : 'neg'">{{ R(base) }}</b></div>
+      </template>
+      <button v-else class="fc-link" @click="irAba('plano')">Definir o teto do cartão no Plano do ano</button>
+      <div class="f3-passo"><span>{{ teto != null ? 6 : 4 }}</span><div><b>Limites por categoria</b><small>abaixo · alerta em 80% e ao passar</small></div><b class="alerta">− {{ R(somaLim) }}</b></div>
+      <div class="f3-passo"><span>{{ teto != null ? 7 : 5 }}</span><div><b>Livre para o dia a dia</b><small>sem categoria com limite</small></div><b :class="livre >= 0 ? 'ok' : 'neg'">{{ R(livre) }}<small> · {{ R(Math.max(0, livre) / diasAlvo) }}/dia</small></b></div>
     </section>
     <section class="f3-card"><span class="tj-et">LIMITES POR CATEGORIA</span>
       <div v-for="c in (todas ? sug.cats : top5)" :key="c.id" class="f3-cat"><span><b>{{ c.nome }}</b><small>{{ c.media ? 'média 3 meses: ' + R(c.media) : 'sem gastos recentes' }}</small></span><input v-model.number="f.lim[c.id]" type="number" inputmode="decimal" min="0" step="10" :aria-label="'Limite de ' + c.nome"></div>
@@ -130,6 +146,7 @@ export const FinPlanejar = {
 };
 
 export const FinAnalises = {
+  components: { Semanas2027 },
   setup() {
     const { fin, finDe } = inject('fin');
     const modo = ref('mes');
@@ -143,6 +160,7 @@ export const FinAnalises = {
   <div class="f3">
     <div class="abas-seg"><button :class="{ ativo: modo === 'mes' }" @click="modo = 'mes'">Mês</button><button :class="{ ativo: modo === 'ano' }" @click="modo = 'ano'">Ano</button></div>
     <template v-if="modo === 'mes'">
+      <Semanas2027></Semanas2027>
       <section class="f3-card"><span class="tj-et">GASTOS DOS ÚLTIMOS 6 MESES</span>
         <div class="f3-barras"><div v-for="b in barras(am.seis, 'desp')" :key="b.m"><small>{{ (b.desp / 1000).toFixed(1).replace('.', ',') }}k</small><i :class="{ on: b.m === fin.mes }" :style="{ height: b.h + 'px' }"></i><small>{{ mesCurto(b.m) }}</small></div></div>
         <small class="dica">{{ nomeMes(fin.mes) }}: {{ R(fin.despesas) }} em gastos · média dos 3 meses anteriores: {{ R(fin.mediaDesp) }}</small></section>

@@ -5,9 +5,11 @@ import { avisar, Modal, confirmar } from '../ui.js';
 import { hojeStr } from '../servicos/rotina-servico.js';
 import * as F from '../servicos/fin-servico.js';
 import { emojiCat } from './fin-catpicker.js';
+import { tipoCat, valorNovo } from '../servicos/fin-teto.js';
+import { PreviaTeto, Tipo } from './fin-2027.js';
 
 export default {
-  components: { Modal },
+  components: { Modal, PreviaTeto, Tipo },
   props: { inicial: Object },
   emits: ['fechar'],
   setup(props, { emit }) {
@@ -18,15 +20,15 @@ export default {
     if (ed) {
       let base = ed;
       if (ed.parcela?.grupoId) { const g = D.lancs.value.filter((x) => !x.excluido && x.parcela?.grupoId === ed.parcela.grupoId); base = g.find((x) => x.parcela.n === 1) || ed; }
-      i = { obs: ed.obs || '', tipo: ed.tipo, descricao: ed.descricao, data: base.data, categoriaId: ed.categoriaId, fixaId: ed.fixaId, contaId: ed.contaId, cartaoId: ed.cartaoId, moeda: ed.moeda,
-        valor: ed.tipo === 'transf' ? ed.valorDe : ed.parcela ? Math.round(ed.valor * ed.parcela.total * 100) / 100 : ed.valor };
+      i = { obs: ed.obs || '', tipo: ed.tipo, descricao: ed.descricao, data: base.data, categoriaId: ed.categoriaId, fixaId: ed.fixaId, ess: ed.ess, contaId: ed.contaId, cartaoId: ed.cartaoId, moeda: ed.moeda,
+        valor: ed.tipo === 'transf' ? ed.valorDe : ed.parcela ? ed.parcela.totalValor || Math.round(ed.valor * ed.parcela.total * 100) / 100 : ed.valor };
     }
     // fatura fixada (compra movida de fatura, ou aberta a partir de uma fatura): mantida se cartão e data não mudarem
     const fatFixa = (ed && !ed.parcela && ed.fatura) || i.fatura || null, dataIni = i.data || hojeStr();
     const origemInicial = i.cartaoId ? 'k:' + i.cartaoId : i.contaId ? `c:${i.contaId}:${i.moeda || 'BRL'}` : '';
     const f = reactive({
       tipo: i.tipo || 'desp', valor: i.valor != null ? String(i.valor).replace('.', ',') : '', descricao: i.descricao || '', obs: i.obs || '', data: i.data || hojeStr(),
-      cat: '', sub: '', origem: origemInicial, parcelas: ed?.parcela ? String(ed.parcela.total) : '1', cotacao: String((ed?.cotacao) || cot.value.valor || '').replace('.', ','), fixaId: i.fixaId || null,
+      cat: '', sub: '', origem: origemInicial, parcelas: ed?.parcela ? String(ed.parcela.total) : String(i.parcelas || 1), ess: i.ess || null, cotacao: String((ed?.cotacao) || cot.value.valor || '').replace('.', ','), fixaId: i.fixaId || null,
       de: ed?.tipo === 'transf' ? refStr(ed.de) : i.deConta ? `c:${i.deConta}:BRL` : '', para: ed?.tipo === 'transf' ? refStr(ed.para) : i.paraCartao ? `f:${i.paraCartao}:${i.fatura}` : '', valorPara: ed?.tipo === 'transf' ? String(ed.valorPara).replace('.', ',') : ''
     });
     // categoria inicial (pode vir como subcategoria)
@@ -77,7 +79,8 @@ export default {
         if (ed) await F.excluirLanc(ed);
         await F.lancar({ tipo: f.tipo, data: f.data, descricao: f.descricao, obs: f.obs, valor: v, moeda: moedaOrigem.value, cotacao: c, categoriaId: f.sub || f.cat || null,
           contaId: t === 'c' ? id : null, cartaoId: t === 'k' ? id : null, parcelas: f.parcelas, fixaId: f.fixaId,
-          fatura: t === 'k' && +f.parcelas === 1 && fatFixa && f.origem === origemInicial && f.data === dataIni ? fatFixa : null });
+          fatura: t === 'k' && +f.parcelas === 1 && fatFixa && f.origem === origemInicial && f.data === dataIni ? fatFixa : null,
+          ess: f.tipo === 'desp' && f.ess !== padrao.value ? f.ess : null, valeu: ed?.valeu ?? null, parcBanco: t === 'k' && +f.parcelas === 1 ? ed?.parcBanco : null });
       }
       avisar(ed ? 'Lançamento atualizado' : 'Lançado'); emit('fechar');
     }
@@ -85,9 +88,11 @@ export default {
       if (!(await confirmar({ titulo: 'Excluir lançamento', texto: ed.parcela ? `Excluir as ${ed.parcela.total} parcelas desta compra?` : 'Excluir este lançamento?', ok: 'Excluir', perigo: true }))) return;
       await F.excluirLanc(ed); avisar('Lançamento excluído'); emit('fechar');
     }
+    const padrao = computed(() => tipoCat(fin.value.catPor[f.cat])), nValor = computed(() => lerNumero(f.valor) || 0);
+    const jaConta = ed?.cartaoId && F.mesDe(i.data) === F.mesDe(hojeStr()) ? valorNovo(ed.parcela ? { ...ed, parcela: { ...ed.parcela, n: 1 } } : ed) : 0; // ao editar, tira a própria compra da prévia
     const emo = (c) => emojiCat(c, fin.value.categorias);
     const simbolo = computed(() => (f.tipo === 'transf' ? moedaDe.value : moedaOrigem.value) === 'USD' ? 'US$' : 'R$');
-    return { emo, simbolo, ed, excluir, f, fin, cats, subs, opcoesOrigem, opcoesConta, opcoesCx, opcoesFatura, ehCartao, moedaOrigem, cambio, moedaDe, moedaPara, emReais, usarFreq, salvar, tom: F.tom };
+    return { padrao, nValor, jaConta, emo, simbolo, ed, excluir, f, fin, cats, subs, opcoesOrigem, opcoesConta, opcoesCx, opcoesFatura, ehCartao, moedaOrigem, cambio, moedaDe, moedaPara, emReais, usarFreq, salvar, tom: F.tom };
   },
   template: `
   <Modal :titulo="ed ? 'Editar lançamento' : 'Novo lançamento'" @fechar="$emit('fechar')">
@@ -106,6 +111,7 @@ export default {
         <label class="campo">Data <input type="date" v-model="f.data"></label>
       </div>
       <label v-if="ehCartao" class="campo">Parcelas <select v-model="f.parcelas"><option v-for="n in [1,2,3,4,5,6,7,8,9,10,11,12,18,24]" :key="n" :value="String(n)">{{ n===1 ? 'À vista' : n + 'x' }}</option></select></label>
+      <template v-if="f.tipo==='desp' && !f.fixaId"><Tipo :v="f.ess || padrao" @muda="f.ess = $event"></Tipo><PreviaTeto v-if="ehCartao && !ed?.parcBanco" :valor="nValor" :data="f.data" :parcelas="f.parcelas" :menos="jaConta"></PreviaTeto></template>
       <div v-if="moedaOrigem==='USD'" class="grade-2">
         <label class="campo">Cotação (R$ por US$) <input v-model="f.cotacao" inputmode="decimal"></label>
         <div class="campo"><span>Em reais</span><b class="num valor-conv">{{ emReais }}</b></div>

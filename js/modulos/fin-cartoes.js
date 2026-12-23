@@ -6,6 +6,7 @@ import { hojeStr, somaDias } from '../servicos/rotina-servico.js';
 import { db, vivo, lerNumero } from '../db.js';
 import * as P from '../servicos/pluggy-servico.js';
 import { emojiCat } from './fin-catpicker.js';
+import { TetoCartao } from './fin-2027.js';
 
 const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const rotFat = (f) => MES[+f.slice(5, 7) - 1] + '/' + f.slice(2, 4);
@@ -13,6 +14,7 @@ const dc = (s) => s ? s.slice(8, 10) + '/' + s.slice(5, 7) : '—';
 const difD = (a, b) => Math.round((new Date(a + 'T12:00') - new Date(b + 'T12:00')) / 864e5);
 
 export default {
+  components: { TetoCartao },
   setup() {
     const { fin, D, abrirLanc } = inject('fin');
     const cartoes = computed(() => fin.value.cartoes.filter((k) => !k.excluido));
@@ -152,6 +154,7 @@ export default {
           <span v-if="k.limite" class="f5-bar"><i :style="{ width: Math.min(100, k.pct) + '%' }"></i></span>
           <div class="f5-l"><span>{{ k.limite ? 'limite usado ' + k.pct + '% (com parcelas futuras)' : 'sem limite cadastrado' }}</span><span v-if="k.livre != null">livre {{ fmtR(k.livre, 0) }}</span></div>
         </section>
+        <TetoCartao></TetoCartao>
         <div v-if="alertas.length" class="lv-alertas"><div v-for="(a, i) in alertas" :key="i" class="lv-al" :class="a.n"><span class="lv-al-t"><span>{{ a.n==='alto' ? '⚠' : a.n==='medio' ? '!' : 'ℹ' }}</span>{{ a.t }}</span></div></div>
         <section class="lv-pag">
           <h3 class="lv-tit">Faturas</h3>

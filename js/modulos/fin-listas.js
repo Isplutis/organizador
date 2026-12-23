@@ -4,6 +4,8 @@ import { lerNumero } from '../db.js';
 import { avisar, Modal, confirmar } from '../ui.js';
 import { hojeStr } from '../servicos/rotina-servico.js';
 import * as F from '../servicos/fin-servico.js';
+import { tipoDe } from '../servicos/fin-teto.js';
+import { trocarTipo } from './fin-2027.js';
 
 const dataLonga = (s) => { const t = new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }); return t[0].toUpperCase() + t.slice(1); };
 
@@ -32,6 +34,8 @@ export const Lancamentos = {
       if (l.tipo === 'transf') return l.para?.cartaoId === id ? l.valorPara : 0;
       return l.cartaoId === id ? (l.tipo === 'rec' ? 1 : -1) * l.valor : 0;
     };
+    const topo = (id) => fin.value.topo(id), tipoL = (l) => (l.tipo === 'desp' && !l.fixaId ? tipoDe(l, topo) : null); // contas fixas não entram em essencial × supérfluo
+    const trocar = (l) => trocarTipo(l, tipoL(l) === 'e' ? 's' : 'e', topo);
     const toca = (l, o) => { if (!o) return true; const [t, id] = o.split(':'); return t === 'c' ? (l.contaId === id && !l.cartaoId) || l.de?.contaId === id || l.para?.contaId === id : l.cartaoId === id || l.para?.cartaoId === id; };
     const ehUSD = computed(() => origem.value.startsWith('c:') && origem.value.endsWith(':USD'));
     const fmt = (v) => (v < 0 ? '−' : '') + (ehUSD.value ? F.fmtU(Math.abs(v)) : F.fmtR(Math.abs(v)));
@@ -44,7 +48,7 @@ export const Lancamentos = {
     });
     const linhas = computed(() => {
       const q = norm(busca.value), o = origem.value, ct = cat.value;
-      const base = fin.value.lancsMes.filter((l) => (filtro.value === 'todos' || l.tipo === filtro.value) && toca(l, o) && (!ct || fin.value.topo(l.categoriaId)?.id === ct) && (!q || norm(l.descricao + ' ' + l.sub + ' ' + (l.obs || '')).includes(q)))
+      const base = fin.value.lancsMes.filter((l) => (filtro.value === 'todos' || l.tipo === filtro.value || tipoL(l) === filtro.value) && toca(l, o) && (!ct || fin.value.topo(l.categoriaId)?.id === ct) && (!q || norm(l.descricao + ' ' + l.sub + ' ' + (l.obs || '')).includes(q)))
         .slice().sort((a, b) => a.data.localeCompare(b.data) || a.atualizadoEm.localeCompare(b.atualizadoEm));
       let saldo = saldoAnterior.value, ult = null;
       const comSaldo = base.map((l) => { const d = efeito(l, o); saldo += d; return { ...l, d, saldo, ent: d > 0 || (d === 0 && l.tipo === 'rec') }; });
@@ -63,7 +67,7 @@ export const Lancamentos = {
     const editar = (l) => abrirLanc({ editar: l });
     { const pid = sessionStorage.getItem('finSelLanc'); if (pid) { sessionStorage.removeItem('finSelLanc'); const l = fin.value.lancsMes.find((x) => x.id === pid); if (l) editar(l); } }
     const dc = (s) => s.slice(8, 10) + '/' + s.slice(5, 7);
-    return { ordem, porData, visao, fn, moedaTit, filtro, busca, origem, cat, opcoesOrigem, opcoesCat, linhas, tot, saldoAnterior, temFiltro, limpar, rotSaldo, editar, dc, fmt, dataLonga };
+    return { tipoL, trocar, ordem, porData, visao, fn, moedaTit, filtro, busca, origem, cat, opcoesOrigem, opcoesCat, linhas, tot, saldoAnterior, temFiltro, limpar, rotSaldo, editar, dc, fmt, dataLonga };
   },
   template: `
   <div class="pilha lv-lanc">
@@ -74,7 +78,7 @@ export const Lancamentos = {
         <select v-model="ordem" aria-label="Ordenar"><option value="data">Ordem: data (razão)</option><option value="recente">Mais recentes primeiro</option><option value="maior">Maior valor</option><option value="menor">Menor valor</option><option value="az">Nome (A–Z)</option></select>
         <select v-model="cat" aria-label="Categoria"><option value="">Todas as categorias</option><option v-for="c in opcoesCat" :key="c.id" :value="c.id">{{ c.tipo==='rec' ? '↑ ' : '' }}{{ c.nome }}</option></select>
       </div>
-      <div class="lv-tipos"><button v-for="[k, n] in [['todos','Todos'],['desp','Despesas'],['rec','Receitas'],['transf','Transferências']]" :key="k" :class="{ on: filtro===k }" @click="filtro=k">{{ n }}</button><button v-if="temFiltro" class="lv-limpar" @click="limpar">limpar ✕</button></div>
+      <div class="lv-tipos"><button v-for="[k, n] in [['todos','Todos'],['desp','Despesas'],['rec','Receitas'],['transf','Transferências'],['e','Essencial'],['s','Supérfluo']]" :key="k" :class="{ on: filtro===k }" @click="filtro=k">{{ n }}</button><button v-if="temFiltro" class="lv-limpar" @click="limpar">limpar ✕</button></div>
     </div>
     <section class="lv-pag lv-pag-t">
       <table class="lv-tab lv-razao">
@@ -84,7 +88,7 @@ export const Lancamentos = {
           <tr v-if="!linhas.length"><td colspan="6" class="suave lv-vazio">{{ temFiltro ? 'Nada encontrado com esses filtros.' : 'Nenhum lançamento neste mês.' }}</td></tr>
           <tr v-for="l in linhas" :key="l.id" :class="{ novo: l.cab, tr: l.tipo==='transf' }" @click="editar(l)">
             <td class="num">{{ l.cab ? dc(l.data) : '' }}</td>
-            <td><span class="lv-h">{{ l.descricao }}</span><small>{{ l.sub }}{{ l.moedaTxt ? ' · ' + l.moedaTxt : '' }}</small><small v-if="l.obs" class="lv-obs">“{{ l.obs }}”</small></td>
+            <td><span class="lv-h">{{ l.descricao }}</span><small>{{ l.sub }}{{ l.moedaTxt ? ' · ' + l.moedaTxt : '' }}</small><button v-if="tipoL(l)" class="t7-tag" :class="tipoL(l)" :aria-label="'Trocar o tipo de ' + l.descricao" @click.stop="trocar(l)">{{ tipoL(l) === 'e' ? 'essencial' : 'supérfluo' }}</button><small v-if="l.obs" class="lv-obs">“{{ l.obs }}”</small></td>
             <td class="d num c-ent lv-ent">{{ l.d > 0 ? fn(l.d) : (l.d === 0 && l.tipo==='rec' ? fn(l.mostra) : '') }}</td>
             <td class="d num c-sai" :class="l.d === 0 ? 'lv-tr' : 'lv-sai'">{{ l.d < 0 ? fn(-l.d) : (l.d === 0 && l.tipo!=='rec' ? '⇄ ' + fn(l.mostra) : '') }}</td>
             <td class="d num c-val" :class="l.d > 0 ? 'lv-ent' : l.d < 0 ? 'lv-sai' : 'lv-tr'">{{ l.d > 0 ? '+' : l.d < 0 ? '−' : '⇄' }} {{ fn(Math.abs(l.d || l.mostra)) }}</td>

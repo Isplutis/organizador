@@ -199,7 +199,7 @@ export async function confirmar(x, e) {
     if (!id) throw new Error('Escolha a conta ou o cartão');
     if (t === 'x' || t === 'xs') { lancId = await lancarRendimento(e, t === 'x' ? { caixinhaId: id } : { contaId: id }); await db.fImport.update(x.id, { status: 'confirmado', lancId, atualizadoEm: agora() }); return lancId; }
     lancId = await F.lancar({ tipo: e.tipo, data: e.data, descricao: e.nome, obs: e.obs || '', valor: t === 'k' && e.parcelas > 1 ? e.valorTotal : e.valor, moeda: 'BRL', categoriaId: e.categoriaId,
-      contaId: t === 'c' ? id : null, cartaoId: t === 'k' ? id : null, parcelas: t === 'k' ? e.parcelas : 1 });
+      contaId: t === 'c' ? id : null, cartaoId: t === 'k' ? id : null, parcelas: t === 'k' ? e.parcelas : 1, parcBanco: t === 'k' && !(e.parcelas > 1) ? x.parcela : null });
   }
   await db.fImport.update(x.id, { status: 'confirmado', lancId, grupoChave: x.parcela && e.parcelas > 1 ? chaveParcela(x) : null, atualizadoEm: agora() });
   if (e.parId) await db.fImport.update(e.parId, { status: 'confirmado', lancId, atualizadoEm: agora() });
@@ -297,7 +297,7 @@ export async function confirmarLote(cartao, itens) {
       if (!cartao.contaId) { semConta++; continue; }
       lancId = await F.transferir({ data: x.data, descricao: 'Pagamento fatura ' + cartao.nome, obs: '', de: { contaId: cartao.contaId, moeda: 'BRL' }, para: { cartaoId: cartao.id, fatura: it.fatura }, valorDe: valor, valorPara: valor });
     } else {
-      lancId = await F.lancar({ tipo: x.saida ? 'desp' : 'rec', data: x.data, descricao: nome + (x.parcela ? ` (${x.parcela.n}/${x.parcela.total})` : ''), obs: valor !== x.valor ? `valor do banco: ${String(x.valor).replace('.', ',')}` : '', valor, moeda: 'BRL', categoriaId: it.categoriaId || null, cartaoId: cartao.id, parcelas: 1, fatura: it.fatura });
+      lancId = await F.lancar({ tipo: x.saida ? 'desp' : 'rec', data: x.data, descricao: nome + (x.parcela ? ` (${x.parcela.n}/${x.parcela.total})` : ''), obs: valor !== x.valor ? `valor do banco: ${String(x.valor).replace('.', ',')}` : '', valor, moeda: 'BRL', categoriaId: it.categoriaId || null, cartaoId: cartao.id, parcelas: 1, fatura: it.fatura, parcBanco: x.saida ? x.parcela : null });
     }
     await db.fImport.update(x.id, { status: 'confirmado', lancId, categoriaApp: it.categoriaId || x.categoriaApp || null, atualizadoEm: agora() });
     ok++;

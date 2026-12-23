@@ -100,7 +100,7 @@ export const moverFatura = (id, fatura) => db.fLanc.update(id, { fatura, atualiz
 const toque = () => ({ atualizadoEm: agora() });
 // dados: { tipo: 'desp'|'rec', data, descricao, valor, moeda, cotacao, categoriaId, contaId | cartaoId, parcelas, fixaId }
 export async function lancar(d) {
-  const base = { tipo: d.tipo, descricao: d.descricao.trim(), obs: (d.obs || '').trim(), categoriaId: d.categoriaId || null, fixaId: d.fixaId || null, ...toque(), excluido: false };
+  const base = { tipo: d.tipo, descricao: d.descricao.trim(), obs: (d.obs || '').trim(), categoriaId: d.categoriaId || null, fixaId: d.fixaId || null, ess: d.ess || null, valeu: d.valeu ?? null, ...(d.parcBanco ? { parcBanco: d.parcBanco } : {}), ...toque(), excluido: false };
   if (d.cartaoId) {
     const cartao = await db.fCartoes.get(d.cartaoId);
     const n = Math.max(1, parseInt(d.parcelas || 1, 10)), grupoId = uid(); let primeiro = null;
@@ -110,7 +110,7 @@ export async function lancar(d) {
       const valor = i === n - 1 ? r2(total - parc * (n - 1)) : parc; // última parcela ajusta os centavos
       const fatura = n === 1 && d.fatura ? d.fatura : addMes(faturaDe(cartao, d.data), i); // fatura escolhida à mão (só compra à vista)
       await db.fLanc.add({ id: idL, ...base, data: i === 0 ? d.data : diaSeguro(addMes(mesDe(d.data), i), +d.data.slice(8, 10)), valor, moeda: 'BRL', valorBRL: valor,
-        cartaoId: d.cartaoId, fatura, grupoId: n > 1 ? grupoId : null, parcela: n > 1 ? { n: i + 1, total: n, grupoId } : null });
+        cartaoId: d.cartaoId, fatura, grupoId: n > 1 ? grupoId : null, parcela: n > 1 ? { n: i + 1, total: n, grupoId, totalValor: total } : null });
     }
     return primeiro;
   }
