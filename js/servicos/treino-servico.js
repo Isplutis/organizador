@@ -1,4 +1,4 @@
-// Treino (Fase 7): treinos registrados (ficha, futebol, natação, caminhada, academia), fichas com progressão e marcos.
+// Treino: natação e futebol com os números do Galaxy Watch (campo rel) e outros treinos. As fichas de musculação saíram da tela, mas continuam na tFichas.
 import { db, uid } from '../db.js';
 import { hojeStr, somaDias, inicioSemana } from './rotina-servico.js';
 import { marcarChamado } from '../jogo/chamados-servico.js';
@@ -8,25 +8,15 @@ export const TIPOS = { ficha: ['🏋️', 'Treino da ficha'], futebol: ['⚽', '
 export const INTENS = { leve: 'Leve', media: 'Média', forte: 'Forte' };
 export const META_ANO = 80, META_SEMANA_MIN = 150;
 
-export const FICHAS_PADRAO = [
-  { id: 'ficha-casa-a', nome: 'Casa A · pernas e core', dias: [1, 4], exercicios: [['Agachamento', 3, 15, 'reps'], ['Afundo alternado', 3, 12, 'reps'], ['Prancha', 3, 30, 's'], ['Ponte de glúteo', 3, 15, 'reps'], ['Abdominal bicicleta', 3, 20, 'reps']] },
-  { id: 'ficha-casa-b', nome: 'Casa B · braços e costas', dias: [2, 5], exercicios: [['Flexão (joelho)', 3, 10, 'reps'], ['Remada com mochila', 3, 12, 'reps'], ['Tríceps no banco', 3, 10, 'reps'], ['Superman', 3, 12, 'reps'], ['Prancha lateral', 3, 20, 's']] }
-];
-export async function garantirFichas() {
-  if (await db.meta.get('mig-tFichas-1')) return;
-  if (!(await db.tFichas.count())) for (const f of FICHAS_PADRAO) await db.tFichas.put({ id: f.id, nome: f.nome, dias: f.dias, exercicios: f.exercicios.map(([nome, series, reps, unidade], i) => ({ id: f.id + '-x' + i, nome, series, reps, unidade, carga: null })), atualizadoEm: '2026-12-07T00:00:00Z', excluido: false });
-  await db.meta.put({ chave: 'mig-tFichas-1', valor: true });
-}
-export async function salvarFicha(f) { f = JSON.parse(JSON.stringify(f)); await db.tFichas.put({ ...f, id: f.id || uid(), exercicios: (f.exercicios || []).filter((x) => x.nome && x.nome.trim()).map((x) => ({ ...x, id: x.id || uid() })), atualizadoEm: agora(), excluido: false }); }
-export async function excluirFicha(id) { await db.tFichas.update(id, { excluido: true, atualizadoEm: agora() }); }
+export const CFG = { nat: 2, piscina: 25 }; // natações por semana e piscina que já vem preenchida
+export const salvarCfg = (c) => db.meta.put({ chave: 'treinoCfg', valor: { nat: c.nat, piscina: c.piscina }, atualizadoEm: agora() });
 
 // registra o treino; o futebol cumpre o Chamado do futebol e os demais o do treino, se estiverem no rádio de hoje
 export async function salvarTreino(t) {
   const reg = { id: t.id || uid(), data: t.data || hojeStr(), tipo: t.tipo, fichaId: t.fichaId || '', nome: t.nome || '', minutos: Math.max(1, Math.round(+t.minutos || 0)), intensidade: t.intensidade || 'media',
-    exercicios: JSON.parse(JSON.stringify(t.exercicios || [])), obs: (t.obs || '').trim(), atualizadoEm: agora(), excluido: false };
+    exercicios: JSON.parse(JSON.stringify(t.exercicios || [])), rel: JSON.parse(JSON.stringify(t.rel || {})), obs: (t.obs || '').trim(), atualizadoEm: agora(), excluido: false };
   await db.tTreinos.put(reg);
   if (reg.data === hojeStr()) await cumprirChamados(reg).catch(() => {});
-  // progressão: exercício fechado em todas as séries 2 vezes seguidas = sugestão de subir
   return reg;
 }
 export async function excluirTreino(id) { await db.tTreinos.update(id, { excluido: true, atualizadoEm: agora() }); }
@@ -35,13 +25,6 @@ async function cumprirChamados(t) {
   const chs = (await db.jChamados.toArray()).filter((c) => !c.excluido && radio.ids.includes(c.id));
   const re = t.tipo === 'futebol' ? /futebol|mil[ií]cia/i : /treino|fortalecer|academia|nata[cç][aã]o|caminhada/i;
   for (const c of chs) if (re.test((c.nome || '') + ' ' + (c.jogoNome || '')) && !(t.tipo !== 'futebol' && /futebol|mil[ií]cia/i.test((c.nome || '') + ' ' + (c.jogoNome || '')))) await marcarChamado(t.data, c.id, true);
-}
-// sugestão de progressão para cada exercício da ficha (fechou tudo nas 2 últimas vezes)
-export function sugestoes(ficha, treinos) {
-  const L = treinos.filter((t) => !t.excluido && t.fichaId === ficha.id).sort((a, b) => b.data.localeCompare(a.data)).slice(0, 2);
-  if (L.length < 2) return {};
-  const r = {}; for (const x of ficha.exercicios) if (L.every((t) => t.exercicios?.find((e) => e.id === x.id)?.feito)) r[x.id] = x.unidade === 's' ? `${x.reps} → ${x.reps + 10} s` : x.carga ? `carga ${x.carga} → ${Math.round(x.carga * 1.05 * 2) / 2} kg` : `${x.reps} → ${x.reps + 2}`;
-  return r;
 }
 
 // ---------- números ----------

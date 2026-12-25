@@ -1,6 +1,6 @@
 // Service Worker. Código: rede primeiro (sempre a versão mais nova quando online), cache como reserva offline.
 // Imagens: cache primeiro (não mudam dentro de uma versão). Trocou uma imagem mantendo o nome? Mude o CACHE.
-const CACHE = 'depois-da-queda-2.49.0';
+const CACHE = 'depois-da-queda-2.50.0';
 // Sem estes o app não abre offline: se um falhar, a instalação falha.
 const ARQUIVOS = [
   './', './index.html', './manifest.json',
@@ -37,7 +37,7 @@ const ARQUIVOS = [
   './js/servicos/lavinia-servico.js', './js/servicos/limpeza-servico.js', './js/servicos/lua-servico.js', './js/servicos/metas-vivas.js', './js/servicos/migracoes.js',
   './js/servicos/notif-servico.js', './js/servicos/online-servico.js', './js/servicos/pessoal-servico.js', './js/servicos/pluggy-servico.js',
   './js/servicos/precos-servico.js', './js/servicos/rotina-servico.js', './js/servicos/saude-servico.js', './js/servicos/sono-servico.js', './js/servicos/relogio-servico.js', './js/servicos/estresse-leitor.js',
-  './js/servicos/trabalho-servico.js', './js/servicos/treino-servico.js', './js/servicos/viagens-servico.js', './js/servicos/xadrez-servico.js', './js/sync.js',
+  './js/servicos/natacao.js', './js/servicos/trabalho-servico.js', './js/servicos/treino-servico.js', './js/servicos/viagens-servico.js', './js/servicos/xadrez-servico.js', './js/sync.js',
   './js/ui.js', './lib/chess.mjs', './lib/dexie.mjs', './lib/geo.js', './lib/noble/arx.js', './lib/noble/chacha.js', './lib/noble/poly1305.js', './lib/noble/utils.js',
   './lib/vue.esm-browser.prod.js'
 ];

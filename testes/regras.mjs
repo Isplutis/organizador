@@ -89,3 +89,19 @@ console.log('regras ok');
   assert.equal(T.sugerirCombinado(336.2, 444.65, 14), 220); assert.equal(T.sugerirCombinado(100, null, 5), 90); assert.equal(T.sugerirCombinado(100, -5, 5), 0);
   assert.deepEqual(T.projetar('2027', { '2027-02': 100, '2027-03': 50 }, 1000, '2027-02', 40).slice(0, 3).map((p) => p.total), [null, 1060, 1110]);
   console.log('teto ok'); }
+
+// v2.50.0: Treino, números da natação
+{ const ler = (f) => fs.readFileSync(new URL('../js/servicos/' + f, import.meta.url), 'utf8').replace(/^import .*$/gm, ''), rel = ler('relogio-servico.js'), pega = (n) => { const i = rel.indexOf('export function ' + n); return rel.slice(i, rel.indexOf('\n}', i) + 2); };
+  const sem = `const somaDias=(s,n)=>{const d=new Date(s+'T12:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};const inicioSemana=(s)=>somaDias(s,-new Date(s+'T12:00Z').getUTCDay());`;
+  const N = await import('data:text/javascript,' + encodeURIComponent(sem + pega('lerTempo') + ';' + pega('lerValor') + ';' + ler('natacao.js')));
+  assert.equal(N.lerRitmo('2:05'), 125); assert.equal(N.lerRitmo(`2'05"`), 125); assert.equal(N.lerRitmo(''), null); assert.equal(N.mmss(119.7), '2:00');
+  let c = N.conferirTreino('natacao', { minutos: '45', dist: '1.500', piscina: '25', ritmo: '2:05', crawlM: '1000', crawlS: '42' });
+  assert.deepEqual([c.minutos, c.rel, c.erros], [45, { dist: 1500, piscina: 25, ritmo: 125, est: { crawl: { m: 1000, s: 42 } } }, {}]);
+  c = N.conferirTreino('natacao', { minutos: '', dist: '500', crawlM: '600', costasS: '40', fcm: '150', fcx: '140', ritmo: 'x' });
+  assert.deepEqual(Object.keys(c.erros).sort(), ['costasM', 'dist', 'fcx', 'minutos', 'ritmo']);
+  const t = (data, dist, ritmo, extra = {}) => ({ data, minutos: 40, rel: { dist, ritmo, piscina: 25, ...extra } });
+  const L = [t('2027-01-05', 1000, 130), t('2027-01-07', 100, 90), t('2027-01-12', 1200, 126), t('2027-01-14', 1200, 128)], r = Object.fromEntries(N.recordes(L).map((x) => [x.k, [x.v, x.data]]));
+  assert.deepEqual(r.dist, [1200, '2027-01-12']); assert.deepEqual(r.ritmo, [126, '2027-01-12']); assert.deepEqual(r.mes, [3500, '2027-01']); assert.deepEqual(r.voltas, [48, '2027-01-12']);
+  assert.equal(N.ritmoDe({ minutos: 40, rel: { dist: 2000 } }), 120); assert.equal(N.ritmoDe({ minutos: 40 }), null);
+  assert.equal(N.constancia(L, '2027-01-18', 2).seq, 2); assert.equal(N.constancia(L, '2027-01-14', 2).seq, 2); assert.equal(N.constancia(L, '2027-01-26', 2).seq, 0);
+  assert.equal(N.porEstilo([t('2027-01-05', 1000, 130, { est: { crawl: { m: 600, s: 40 } } })])[0].pct, 60); }

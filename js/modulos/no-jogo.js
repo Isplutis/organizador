@@ -62,7 +62,7 @@ T.saude = [
   ['🩺', '#E8695C', 'Ficha SOS completa', 'Tipo sanguíneo e telefone de emergência preenchidos: a Enfermaria do Refúgio custa 25% menos.']
 ];
 T.treino = [
-  ['💪', '#6FB3C8', 'Treino registrado', '+40 XP e +20 Água (pilar Vigor); cumpre os Chamados do futebol e do treino em casa quando estão no rádio.'],
+  ['💪', '#6FB3C8', 'Treino registrado', '+40 XP e +20 Água (pilar Vigor); a natação e o futebol cumprem os seus Chamados quando estão no rádio.'],
   ['🎁', '#F2A24A', 'Semana com 3 treinos', 'Baú. Semana com 150 min: +5 de moral no domingo seguinte.'],
   ['🏆', '#8FC27A', 'Troféus', '"Doze treinos", "Quarenta treinos" e "Pulmão de serra" (80).'],
 ];

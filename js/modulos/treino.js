@@ -1,127 +1,160 @@
-// Treino (Fase 7): Hoje (semana, contadores, treino da ficha com cronômetro de descanso, registro rápido),
-// Fichas (exercícios e sugestão de progressão) e Histórico (ano em grade, minutos por semana, por tipo).
-import { ref, reactive, computed, onMounted, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
+// Treino: natação e futebol com os números do Galaxy Watch, digitados depois do treino.
+// Hoje (semana, registrar, última natação), Natação (evolução, recordes, estilos, constância), Futebol e Histórico.
+import { ref, computed } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
 import { Modal, avisar, confirmar } from '../ui.js';
+import { Graf } from './graf-saude.js';
 import * as T from '../servicos/treino-servico.js';
-import { hojeStr, somaDias } from '../servicos/rotina-servico.js';
+import * as N from '../servicos/natacao.js';
+import { hojeStr, somaDias, pd } from '../servicos/rotina-servico.js';
 
 const LET = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 const hm = (m) => (m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? String(m % 60).padStart(2, '0') : '') : m + ' min');
-const mmss = (s) => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
 const fd = (s) => s.slice(8, 10) + '/' + s.slice(5, 7);
+const fn = (v, c = 0) => (v == null ? '–' : v.toLocaleString('pt-BR', { maximumFractionDigits: c }));
+const media = (l) => { l = l.filter((v) => v != null); return l.length ? l.reduce((a, b) => a + b, 0) / l.length : null; };
+const fmtRec = { dist: (v) => fn(v) + ' m', ritmo: (v) => N.mmss(v) + ' /100 m', swolf: (v) => fn(v, 1), voltas: (v) => fn(v), min: hm, mes: (v) => fn(v / 1000, 1) + ' km' };
+const PERS = [[30, '30 dias'], [90, '90 dias'], [365, '1 ano']];
 
 export default {
-  components: { Modal },
+  components: { Modal, Graf },
   setup() {
     const hoje = hojeStr();
-    onMounted(() => T.garantirFichas());
     const treinos = vivo(async () => (await db.tTreinos.toArray()).filter((t) => !t.excluido), []);
-    const fichas = vivo(async () => (await db.tFichas.toArray()).filter((f) => !f.excluido), []);
-    const aba = ref(sessionStorage.getItem('treinoAba') || 'hoje');
+    const cfgReg = vivo(() => db.meta.get('treinoCfg'), null), cfg = computed(() => ({ ...T.CFG, ...cfgReg.value?.valor }));
+    const salva = sessionStorage.getItem('treinoAba'), aba = ref(['hoje', 'nat', 'fut', 'hist'].includes(salva) ? salva : 'hoje');
     const irAba = (k) => { aba.value = k; sessionStorage.setItem('treinoAba', k); };
     const R = computed(() => T.resumo(treinos.value, hoje));
-    const fichaDoDia = computed(() => { const dow = new Date(hoje + 'T12:00').getDay(); return fichas.value.find((f) => (f.dias || []).includes(dow)) || null; });
+    const doTipo = (tipo) => computed(() => treinos.value.filter((t) => t.tipo === tipo).sort((a, b) => a.data.localeCompare(b.data)));
+    const nat = doTipo('natacao'), fut = doTipo('futebol');
+    const naSemana = (k) => R.value.semana.reduce((a, x) => a + x.ts.filter((t) => t.tipo === k).length, 0);
+    const cons = computed(() => N.constancia(nat.value, hoje, cfg.value.nat));
 
-    // ---------- treino da ficha em andamento (fica no aparelho) ----------
-    const LS = 'treinoAtual';
-    const atual = ref((() => { try { return JSON.parse(localStorage.getItem(LS)); } catch { return null; } })());
-    const gravar = () => { try { if (atual.value) localStorage.setItem(LS, JSON.stringify(atual.value)); else localStorage.removeItem(LS); } catch { /* sem armazenamento */ } };
-    const tick = ref(0); const t = setInterval(() => { tick.value++; if (desc.fim && Date.now() >= desc.fim) { desc.fim = 0; try { navigator.vibrate?.([200, 100, 200]); } catch { /* */ } avisar('Descanso acabou: próxima série'); } }, 1000);
-    onUnmounted(() => clearInterval(t));
-    function comecar(f) { atual.value = { fichaId: f.id, nome: f.nome, inicio: Date.now(), exercicios: f.exercicios.map((x) => ({ id: x.id, nome: x.nome, alvo: `${x.series} × ${x.reps}${x.unidade === 's' ? ' s' : ''}${x.carga ? ' · ' + x.carga + ' kg' : ''}`, feito: false })) }; gravar(); }
-    const tempo = computed(() => { tick.value; return atual.value ? mmss(Math.floor((Date.now() - atual.value.inicio) / 1000)) : ''; });
-    const togEx = (x) => { x.feito = !x.feito; gravar(); };
-    const desc = reactive({ fim: 0 });
-    const descTxt = computed(() => { tick.value; return desc.fim ? mmss(Math.max(0, Math.ceil((desc.fim - Date.now()) / 1000))) : ''; });
-    const descansar = (s = 45) => { desc.fim = Date.now() + s * 1000; };
-    async function terminar() {
-      const a = atual.value, min = Math.max(1, Math.round((Date.now() - a.inicio) / 60000));
-      await T.salvarTreino({ tipo: 'ficha', fichaId: a.fichaId, nome: a.nome, minutos: min, intensidade: 'media', exercicios: a.exercicios.map((x) => ({ id: x.id, feito: x.feito })) });
-      atual.value = null; gravar(); desc.fim = 0; avisar(`Treino registrado: ${min} min · +40 XP no jogo (amanhã)`);
+    // ---------- última natação, comparada com a média das 5 anteriores ----------
+    const ultima = computed(() => {
+      const L = nat.value, t = L[L.length - 1]; if (!t) return null;
+      const ant = L.slice(-6, -1), x = t.rel || {}, cmp = (v, f, menor, fmt) => { const m = media(ant.map(f)); if (v == null || m == null) return null; const d = v - m; return Math.abs(d) < .5 ? ['igual à média', ''] : [(d > 0 ? '+' : '−') + fmt(Math.abs(d)), menor == null ? '' : (d < 0) === menor ? 'ok' : 'alerta']; };
+      return { t, n: ant.length, itens: [
+        ['Distância', x.dist && fn(x.dist) + ' m', cmp(x.dist, (q) => q.rel?.dist, false, (v) => fn(v) + ' m')],
+        ['Tempo', hm(t.minutos), cmp(t.minutos, (q) => q.minutos, false, (v) => fn(v) + ' min')],
+        [x.ritmo ? 'Ritmo /100 m' : 'Ritmo estimado', x.dist && N.mmss(N.ritmoDe(t)), cmp(N.ritmoDe(t), N.ritmoDe, true, N.mmss)],
+        ['SWOLF', x.swolf && fn(x.swolf), cmp(x.swolf, (q) => q.rel?.swolf, true, (v) => fn(v, 1))],
+        ['Voltas', N.voltasDe(t) && fn(N.voltasDe(t)), null], ['Braçadas', x.bracadas && fn(x.bracadas), null],
+        ['FC média · máx.', x.fcm && fn(x.fcm) + (x.fcx ? ' · ' + fn(x.fcx) : ''), null], ['Calorias', x.cal && fn(x.cal) + ' kcal', null]].filter((i) => i[1]) };
+    });
+
+    // ---------- gráficos: cada ponto é um treino ----------
+    const per = ref(90), noPer = (L) => L.filter((t) => t.data > somaDias(hoje, -per.value)), sel = ref('');
+    const grafs = (lista, defs) => {
+      const D = {}; // shortcut: dois treinos do mesmo tipo no mesmo dia mostram só o mais longo, mudar se isso virar rotina
+      for (const t of noPer(lista)) if (!(D[t.data]?.min > t.minutos)) D[t.data] = { ...t.rel, min: t.minutos, rit: N.ritmoDe(t) };
+      return defs.map(([titulo, k, tipo, cor, f, sub]) => {
+        const dias = Object.keys(D).sort().filter((d) => D[d][k] != null), vs = dias.map((d) => D[d][k]); if (!dias.length) return { titulo, vazio: true };
+        const mn = Math.min(...vs), mx = Math.max(...vs), folga = Math.max((mx - mn) * .3, 3);
+        return { titulo, sub: 'média ' + f(media(vs)) + (sub ? ' · ' + sub : ''), g: { tipo, D, dias, dia: dias.includes(sel.value) ? sel.value : dias[dias.length - 1], series: [[k, cor]], f, H: 200, ...(tipo === 'linha' ? { min: Math.floor(mn - folga), max: Math.ceil(mx + folga) } : {}) } };
+      });
+    };
+    const gNat = computed(() => grafs(nat.value, [['Distância', 'dist', 'barras', '#4AA8F0', (v) => fn(v) + ' m'], ['Ritmo por 100 m', 'rit', 'linha', '#ffd98a', N.mmss, 'menor é mais rápido'],
+      ['SWOLF', 'swolf', 'linha', '#5CC46A', (v) => fn(v), 'menor é melhor'], ['Frequência cardíaca média', 'fcm', 'linha', '#E8695C', (v) => fn(v)]]));
+    const gFut = computed(() => grafs(fut.value, [['Distância', 'km', 'barras', '#8FC27A', (v) => fn(v, 1) + ' km'], ['Duração', 'min', 'barras', '#F2A24A', (v) => hm(Math.round(v))],
+      ['Frequência cardíaca média', 'fcm', 'linha', '#E8695C', (v) => fn(v)], ['Calorias', 'cal', 'barras', '#F0803C', (v) => fn(v)]]));
+    const recs = computed(() => N.recordes(nat.value)), estilos = computed(() => N.porEstilo(noPer(nat.value)));
+    const quando = (r) => (r.k === 'mes' ? pd(r.data + '-01').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }) : fd(r.data) + '/' + r.data.slice(0, 4));
+
+    // ---------- registrar / editar ----------
+    const ed = ref(null), conf = computed(() => (ed.value ? N.conferirTreino(ed.value.tipo, ed.value.txt) : null));
+    const abrir = (tipo) => { ed.value = { tipo, data: hoje, intensidade: tipo === 'futebol' ? 'forte' : 'media', obs: '', txt: tipo === 'natacao' ? { piscina: String(cfg.value.piscina) } : {} }; };
+    function editar(t) {
+      const txt = { minutos: String(t.minutos) }, x = t.rel || {};
+      for (const [c, , u] of N.camposDe(t.tipo)) if (x[c] != null) txt[c] = u === 'r' ? N.mmss(x[c]) : String(x[c]).replace('.', ',');
+      for (const k in x.est || {}) { txt[k + 'M'] = String(x.est[k].m).replace('.', ','); if (x.est[k].s != null) txt[k + 'S'] = String(x.est[k].s).replace('.', ','); }
+      ed.value = { ...JSON.parse(JSON.stringify(t)), txt };
     }
-    async function cancelar() { if (await confirmar({ titulo: 'Descartar este treino?', ok: 'Descartar', perigo: true })) { atual.value = null; gravar(); } }
-
-    // ---------- registro rápido / edição ----------
-    const ed = ref(null);
-    const rapido = (tipo) => { ed.value = { tipo, data: hoje, minutos: tipo === 'futebol' ? 90 : tipo === 'natacao' ? 40 : tipo === 'caminhada' ? 30 : 45, intensidade: tipo === 'futebol' ? 'forte' : 'media', obs: '' }; };
-    async function salvarRapido() { const v = ed.value; if (!(+v.minutos > 0)) return avisar('Informe a duração'); await T.salvarTreino(v); ed.value = null; avisar(`${T.TIPOS[v.tipo][1]} registrado · +40 XP no jogo (amanhã)`); }
-    async function apagar(tr) { if (await confirmar({ titulo: 'Excluir treino?', texto: fd(tr.data) + ' · ' + (tr.nome || T.TIPOS[tr.tipo]?.[1]), ok: 'Excluir', perigo: true })) await T.excluirTreino(tr.id); }
-
-    // ---------- fichas ----------
-    const edF = ref(null);
-    const novaFicha = () => { edF.value = { nome: '', dias: [], exercicios: [{ nome: '', series: 3, reps: 12, unidade: 'reps', carga: null }] }; };
-    const editarFicha = (f) => { edF.value = JSON.parse(JSON.stringify(f)); };
-    const togDia = (i) => { edF.value.dias = edF.value.dias.includes(i) ? edF.value.dias.filter((x) => x !== i) : [...edF.value.dias, i]; };
-    async function salvarFicha() { if (!edF.value.nome.trim()) return avisar('Dê um nome à ficha'); await T.salvarFicha(edF.value); edF.value = null; avisar('Ficha salva'); }
-    async function excluirFicha() { if (await confirmar({ titulo: 'Excluir ficha?', texto: edF.value.nome, ok: 'Excluir', perigo: true })) { await T.excluirFicha(edF.value.id); edF.value = null; } }
-    const sug = (f) => T.sugestoes(f, treinos.value);
+    async function salvar() {
+      const v = ed.value, c = conf.value; if (Object.keys(c.erros).length) return avisar('Corrija os campos em vermelho');
+      if (!v.data || v.data > hoje) return avisar('Escolha uma data até hoje');
+      const antes = Object.fromEntries(recs.value.map((r) => [r.k, r.v]));
+      const { txt, ...base } = v, reg = await T.salvarTreino({ ...base, minutos: c.minutos, rel: c.rel }); ed.value = null;
+      const novo = reg.tipo === 'natacao' && !v.id && N.recordes([...nat.value.filter((t) => t.id !== reg.id), reg]).find((r) => r.k !== 'mes' && antes[r.k] != null && r.v !== antes[r.k]);
+      avisar(novo ? `Recorde! ${novo.n}: ${fmtRec[novo.k](novo.v)}` : v.id ? 'Treino atualizado' : `${T.TIPOS[reg.tipo][1]} registrado · +40 XP no jogo (amanhã)`);
+    }
+    async function apagar() { const v = ed.value; if (await confirmar({ titulo: 'Excluir treino?', texto: fd(v.data) + ' · ' + (v.nome || T.TIPOS[v.tipo][1]), ok: 'Excluir', perigo: true })) { await T.excluirTreino(v.id); ed.value = null; } }
+    const meta = ref(null);
+    async function salvarMeta() {
+      const n = Math.round(+meta.value.nat), p = +String(meta.value.piscina).replace(',', '.'); if (!(n >= 1 && n <= 14 && p >= 10 && p <= 100)) return avisar('Meta de 1 a 14 e piscina de 10 a 100 m');
+      await T.salvarCfg({ nat: n, piscina: p }); meta.value = null; avisar('Meta salva');
+    }
 
     // ---------- histórico ----------
     const grade = computed(() => {
-      const ano = hoje.slice(0, 4), ini = new Date(+ano, 0, 1, 12), off = ini.getDay(), por = {};
-      for (const tr of treinos.value) if (tr.data.startsWith(ano)) por[tr.data] = Math.max(por[tr.data] || 0, tr.intensidade === 'forte' ? 2 : 1);
-      const dias = []; for (let i = 0; i < off; i++) dias.push({ st: 'fora' });
-      for (let d = ano + '-01-01'; d.startsWith(ano); d = somaDias(d, 1)) dias.push({ d, st: d > hoje ? 'fut' : por[d] === 2 ? 'forte' : por[d] ? 'leve' : 'nada' });
+      const ano = hoje.slice(0, 4), off = new Date(+ano, 0, 1, 12).getDay(), por = {};
+      for (const tr of treinos.value) if (tr.data.startsWith(ano)) por[tr.data] = tr.tipo === 'natacao' || por[tr.data] === 'nat' ? 'nat' : 'forte';
+      const dias = Array.from({ length: off }, () => ({ st: 'fora' }));
+      for (let d = ano + '-01-01'; d.startsWith(ano); d = somaDias(d, 1)) dias.push({ d, st: d > hoje ? 'fut' : por[d] || 'nada' });
       return dias;
     });
-    const semanas = computed(() => T.porSemana(treinos.value, hoje, 8));
-    const maxSem = computed(() => Math.max(T.META_SEMANA_MIN, ...semanas.value.map((s) => s.min)));
-    const porTipo = computed(() => { const g = {}; for (const tr of treinos.value.filter((x) => x.data.startsWith(hoje.slice(0, 4)))) { (g[tr.tipo] ||= { n: 0, min: 0 }); g[tr.tipo].n++; g[tr.tipo].min += tr.minutos; } return Object.entries(g).sort((a, b) => b[1].min - a[1].min); });
-    const recentes = computed(() => [...treinos.value].sort((a, b) => b.data.localeCompare(a.data)).slice(0, 10));
-    return { hoje, aba, irAba, R, fichas, fichaDoDia, atual, comecar, tempo, togEx, desc, descTxt, descansar, terminar, cancelar, ed, rapido, salvarRapido, apagar,
-      edF, novaFicha, editarFicha, togDia, salvarFicha, excluirFicha, sug, grade, semanas, maxSem, porTipo, recentes, TIPOS: T.TIPOS, INTENS: T.INTENS, META_ANO: T.META_ANO, META_SEM: T.META_SEMANA_MIN, LET, hm, fd };
+    const semanas = computed(() => T.porSemana(treinos.value, hoje, 8)), maxSem = computed(() => Math.max(T.META_SEMANA_MIN, ...semanas.value.map((s) => s.min)));
+    const maisHist = ref(20), hist = computed(() => [...treinos.value].sort((a, b) => b.data.localeCompare(a.data)));
+    const resumoDe = (t) => { const x = t.rel || {}; return [hm(t.minutos), x.dist && fn(x.dist) + ' m', x.dist && N.mmss(N.ritmoDe(t)) + ' /100 m', x.km && fn(x.km, 1) + ' km', x.fcm && 'FC ' + fn(x.fcm)].filter(Boolean).join(' · '); };
+    return { hoje, aba, irAba, R, nat, fut, naSemana, cfg, cons, ultima, per, PERS, sel, gNat, gFut, recs, estilos, quando, fmtRec, ed, conf, abrir, editar, salvar, apagar, meta, salvarMeta,
+      grade, semanas, maxSem, hist, maisHist, resumoDe, camposDe: N.camposDe, ESTILOS: N.ESTILOS, TIPOS: T.TIPOS, INTENS: T.INTENS, META_SEM: T.META_SEMANA_MIN, LET, hm, fd, fn };
   },
   template: `
   <div class="f3 tr7">
-    <div class="abas-seg"><button v-for="[k, n] in [['hoje','Hoje'],['fichas','Fichas'],['hist','Histórico']]" :key="k" :class="{ ativo: aba === k }" @click="irAba(k)">{{ n }}</button></div>
+    <div class="abas-seg"><button v-for="[k, n] in [['hoje','Hoje'],['nat','Natação'],['fut','Futebol'],['hist','Histórico']]" :key="k" :class="{ ativo: aba === k }" @click="irAba(k)">{{ n }}</button></div>
 
     <template v-if="aba === 'hoje'">
       <div class="tr-sem"><div v-for="(x, i) in R.semana" :key="x.d" :class="{ ok: x.ts.length, hoje: x.hoje }"><small>{{ LET[i] }}</small><b>{{ x.ts.length ? x.ts.map((t) => TIPOS[t.tipo][0]).join('') : '–' }}</b></div></div>
-      <div class="ra-nums"><div><b>{{ R.noAno }} / {{ META_ANO }}</b><small>treinos no ano</small></div><div><b>{{ R.seq }}</b><small>semana{{ R.seq === 1 ? '' : 's' }} seguida{{ R.seq === 1 ? '' : 's' }}</small></div><div><b :class="R.semMin >= META_SEM ? 'ok' : ''">{{ hm(R.semMin) }}</b><small>nesta semana (meta {{ hm(META_SEM) }})</small></div></div>
-      <section v-if="atual" class="f3-card"><div class="f3-cab"><span class="tj-et">TREINO EM ANDAMENTO · {{ atual.nome.toUpperCase() }}</span><b class="es5-tot">{{ tempo }}</b></div>
-        <div v-for="x in atual.exercicios" :key="x.id" class="es5-item"><button class="es5-ck" :class="{ ok: x.feito }" style="--c:#F2A24A" :aria-label="x.feito ? 'Desmarcar ' + x.nome : 'Concluir ' + x.nome" @click="togEx(x)">{{ x.feito ? '✓' : '' }}</button><span class="es5-txt"><b :class="{ feito: x.feito }">{{ x.nome }}</b><small>{{ x.alvo }}</small></span></div>
-        <div class="es5-bts"><button class="tj-btn2" @click="descansar(45)">{{ desc.fim ? '⏱ ' + descTxt : '⏱ Descanso 45 s' }}</button><button class="tj-btn" @click="terminar">✓ Terminar treino</button></div>
-        <button class="fc-link" style="align-self:flex-start" @click="cancelar">descartar</button></section>
-      <section v-else class="f3-card"><span class="tj-et">TREINO DE HOJE</span>
-        <template v-if="fichaDoDia"><b>{{ fichaDoDia.nome }}</b><small>{{ fichaDoDia.exercicios.length }} exercícios</small><button class="tj-btn" @click="comecar(fichaDoDia)">▶ Começar</button></template>
-        <p v-else class="dica">Nenhuma ficha marcada para hoje. Escolha uma em Fichas ou registre outro treino abaixo.</p>
-        <div v-if="fichas.length > (fichaDoDia ? 1 : 0)" class="met-chips"><button v-for="f in fichas.filter((x) => x !== fichaDoDia)" :key="f.id" class="chip" @click="comecar(f)">{{ f.nome }}</button></div></section>
-      <section class="f3-card"><span class="tj-et">REGISTRO RÁPIDO</span>
-        <div class="met-chips"><button v-for="k in ['futebol','natacao','caminhada','academia','outro']" :key="k" class="chip" @click="rapido(k)">{{ TIPOS[k][0] }} {{ TIPOS[k][1] }}</button></div>
-        <small>O futebol cumpre o Chamado do futebol; os outros, o do treino em casa, quando estiverem no rádio de hoje.</small></section>
+      <div class="ra-nums"><div><b :class="{ ok: naSemana('natacao') >= cfg.nat }">{{ naSemana('natacao') }} / {{ cfg.nat }}</b><small>natações na semana</small></div><div><b>{{ cons.seq }}</b><small>{{ cons.seq === 1 ? 'semana' : 'semanas seguidas' }} na meta</small></div><div><b :class="{ ok: R.semMin >= META_SEM }">{{ hm(R.semMin) }}</b><small>de {{ hm(META_SEM) }} na semana</small></div></div>
+      <section class="f3-card"><div class="f3-cab"><span class="tj-et">REGISTRAR TREINO</span><button class="fc-link" @click="meta = { ...cfg }">meta e piscina</button></div>
+        <button class="tj-btn" @click="abrir('natacao')">🏊 Natação</button>
+        <div class="tr-3"><button v-for="k in ['futebol','caminhada','outro']" :key="k" class="tj-btn2" @click="abrir(k)">{{ TIPOS[k][1] }}</button></div></section>
+      <section v-if="ultima" class="f3-card"><div class="f3-cab"><span class="tj-et">ÚLTIMA NATAÇÃO · {{ fd(ultima.t.data) }}</span><button class="fc-link" @click="editar(ultima.t)">editar</button></div>
+        <div class="tr-ult"><div v-for="[n, v, c] in ultima.itens" :key="n"><small>{{ n }}</small><b class="rl-n">{{ v }}</b><small v-if="c" :class="c[1]">{{ c[0] }}</small></div></div>
+        <small v-if="ultima.n">Diferença sobre a média {{ ultima.n === 1 ? 'da anterior' : 'das ' + ultima.n + ' anteriores' }}.</small></section>
+      <section v-else class="f3-card"><span class="tj-et">PRIMEIRA NATAÇÃO</span><p>No relógio, escolha Natação (piscina) e confira o tamanho da piscina antes de entrar. Depois do treino, copie os números do Samsung Health para cá.</p></section>
     </template>
 
-    <template v-else-if="aba === 'fichas'">
-      <section class="f3-card"><div class="f3-cab"><span class="tj-et">MINHAS FICHAS</span><button class="fc-link" @click="novaFicha">+ ficha</button></div>
-        <div v-for="f in fichas" :key="f.id" class="tr-ficha"><button class="es5-txt" @click="editarFicha(f)"><b>{{ f.nome }}</b><small>{{ f.exercicios.length }} exercícios{{ f.dias && f.dias.length ? ' · ' + f.dias.slice().sort().map((d) => LET[d]).join(' ') : '' }}</small></button>
-          <div v-for="x in f.exercicios" :key="x.id" class="f3-linha"><span>{{ x.nome }}</span><b>{{ x.series }} × {{ x.reps }}{{ x.unidade === 's' ? ' s' : '' }}{{ x.carga ? ' · ' + x.carga + ' kg' : '' }}<em v-if="sug(f)[x.id]" class="es5-tag" style="--c:#8FC27A">subir: {{ sug(f)[x.id] }}</em></b></div></div>
-        <small>Quando você fecha todas as séries 2 vezes seguidas, o app sugere subir (repetições, tempo ou carga).</small></section>
+    <template v-else-if="aba === 'nat' || aba === 'fut'">
+      <div class="rl-per tr-per"><button v-for="[n, t] in PERS" :key="n" :class="{ on: per === n }" :aria-pressed="per === n" @click="per = n">{{ t }}</button></div>
+      <p v-if="!(aba === 'nat' ? nat : fut).length" class="dica">Nenhum registro ainda. Os gráficos aparecem a partir do primeiro treino.</p>
+      <div v-else class="rl-g">
+        <template v-if="aba === 'nat'">
+          <section class="f3-card rl-largo"><span class="tj-et">RECORDES PESSOAIS</span><div class="tr-recs"><div v-for="r in recs" :key="r.k"><small>{{ r.n }}</small><b class="rl-n">{{ fmtRec[r.k](r.v) }}</b><small>{{ quando(r) }}</small></div></div>
+            <small>Ritmo e SWOLF valem para natações de 200 m ou mais.</small></section></template>
+        <section v-for="c in (aba === 'nat' ? gNat : gFut)" :key="c.titulo" class="f3-card"><div class="rl-cab"><h3>{{ c.titulo }}</h3><small>{{ c.vazio ? 'sem registros no período' : c.sub }}</small></div><Graf v-if="c.g" v-bind="c.g" :titulo="c.titulo + ': ' + c.sub" @dia="sel = $event"></Graf></section>
+        <template v-if="aba === 'nat'">
+          <section class="f3-card"><span class="tj-et">TÉCNICA POR ESTILO</span><p v-if="!estilos.length">Preencha os metros de cada estilo ao registrar.</p>
+            <div v-for="e in estilos" :key="e.k" class="tr-est"><span><b>{{ e.n }}</b><small>{{ fn(e.m) }} m · {{ fn(e.pct) }}%</small></span><div><i :style="{ width: e.pct + '%', background: e.cor }"></i></div>
+              <span class="tr-sw"><b>{{ e.swolf == null ? '–' : fn(e.swolf, 1) }}</b><small :class="e.dif == null ? '' : e.dif < 0 ? 'ok' : e.dif > 0 ? 'alerta' : ''">{{ e.dif == null ? 'SWOLF' : (e.dif > 0 ? '+' : e.dif < 0 ? '−' : '') + fn(Math.abs(e.dif), 1) + ' no período' }}</small></span></div>
+            <small v-if="estilos.length">SWOLF é a soma de segundos e braçadas por piscina: quanto menor, mais eficiente.</small></section>
+          <section class="f3-card"><div class="rl-cab"><h3>Constância</h3><small>{{ cons.seq }} {{ cons.seq === 1 ? 'semana' : 'semanas seguidas' }} na meta</small></div>
+            <div class="tr-cons"><div v-for="s in cons.semanas" :key="s.s" :title="'Semana de ' + fd(s.s) + ': ' + s.n"><b :class="{ ok: s.n >= cfg.nat, meio: s.n && s.n < cfg.nat }">{{ s.n }}</b><small>{{ fd(s.s) }}</small></div></div><small>Natações por semana, de domingo a sábado. Verde: bateu {{ cfg.nat }}.</small></section></template>
+      </div>
     </template>
 
     <template v-else>
       <section class="f3-card"><span class="tj-et">{{ hoje.slice(0, 4) }} EM TREINOS</span><div class="dx-ano tr-ano"><i v-for="(d, i) in grade" :key="i" :class="d.st" :title="d.d || ''"></i></div>
-        <small>Verde forte = treino forte · claro = leve ou médio · cinza = sem treino.</small></section>
+        <div class="rl-leg"><span><i style="background:#4AA8F0"></i>natação</span><span><i style="background:#8FC27A"></i>outros treinos</span></div></section>
       <section class="f3-card"><span class="tj-et">MINUTOS POR SEMANA (DOM A SÁB)</span>
         <div class="es5-barras tr-barras"><div v-for="s in semanas" :key="s.s"><span><i :style="{ height: Math.max(3, s.min / maxSem * 100) + '%' }" :class="{ vazio: !s.min }"></i></span><small>{{ fd(s.s) }}</small></div></div>
         <small>Meta: {{ hm(META_SEM) }} por semana (recomendação da OMS).</small></section>
-      <section class="f3-card"><span class="tj-et">POR TIPO</span><p v-if="!porTipo.length" class="dica">Nenhum treino ainda neste ano.</p>
-        <div v-for="[k, v] in porTipo" :key="k" class="f3-linha"><span>{{ TIPOS[k][0] }} {{ TIPOS[k][1] }} <small>{{ v.n }}×</small></span><b>{{ hm(v.min) }}</b></div></section>
-      <section class="f3-card"><span class="tj-et">ÚLTIMOS TREINOS</span>
-        <div v-for="tr in recentes" :key="tr.id" class="f3-linha"><span>{{ fd(tr.data) }} · {{ tr.nome || TIPOS[tr.tipo][1] }} <small>{{ INTENS[tr.intensidade] }}</small></span><b>{{ hm(tr.minutos) }} <button class="btn-icone" aria-label="Excluir treino" @click="apagar(tr)">×</button></b></div></section>
+      <section class="f3-card"><span class="tj-et">TODOS OS TREINOS</span><p v-if="!hist.length">Nenhum treino ainda.</p>
+        <button v-for="t in hist.slice(0, maisHist)" :key="t.id" class="tr-h" @click="editar(t)"><b>{{ TIPOS[t.tipo][0] }} {{ fd(t.data) }} · {{ t.nome || TIPOS[t.tipo][1] }}</b><small>{{ resumoDe(t) }}</small></button>
+        <button v-if="hist.length > maisHist" class="fc-link" @click="maisHist += 20">ver mais</button></section>
     </template>
 
-    <Modal v-if="ed" :titulo="TIPOS[ed.tipo][0] + ' ' + TIPOS[ed.tipo][1]" @fechar="ed = null">
-      <div class="es5-3"><label class="campo">Data<input v-model="ed.data" type="date" :max="hoje"></label><label class="campo">Duração (min)<input v-model.number="ed.minutos" type="number" min="1" inputmode="numeric"></label>
-        <label class="campo">Intensidade<select v-model="ed.intensidade"><option v-for="(n, k) in INTENS" :key="k" :value="k">{{ n }}</option></select></label></div>
-      <label class="campo">Observação (opcional)<input v-model="ed.obs"></label>
-      <div class="acoes"><span class="espaco"></span><button class="btn" @click="ed = null">Cancelar</button><button class="btn primario" @click="salvarRapido">Registrar</button></div></Modal>
-    <Modal v-if="edF" :titulo="edF.id ? 'Editar ficha' : 'Nova ficha'" @fechar="edF = null">
-      <label class="campo">Nome<input v-model="edF.nome" placeholder="Ex.: Casa C · corpo inteiro"></label>
-      <div class="campo">Dias<div class="es5-dias"><button v-for="(l, i) in LET" :key="i" :class="{ ativo: edF.dias.includes(i) }" :aria-pressed="edF.dias.includes(i)" @click="togDia(i)">{{ l }}</button></div></div>
-      <div class="campo">Exercícios<div v-for="(x, i) in edF.exercicios" :key="i" class="tr-ex"><input v-model="x.nome" placeholder="Exercício" :aria-label="'Exercício ' + (i + 1)"><input v-model.number="x.series" type="number" min="1" aria-label="Séries"><input v-model.number="x.reps" type="number" min="1" aria-label="Repetições ou segundos">
-        <select v-model="x.unidade" aria-label="Unidade"><option value="reps">reps</option><option value="s">seg</option></select><input v-model.number="x.carga" type="number" min="0" step="0.5" placeholder="kg" aria-label="Carga em kg"><button class="btn-icone" aria-label="Remover exercício" @click="edF.exercicios.splice(i, 1)">×</button></div>
-        <button class="fc-link" @click="edF.exercicios.push({ nome: '', series: 3, reps: 12, unidade: 'reps', carga: null })">+ exercício</button></div>
-      <div class="acoes"><button v-if="edF.id" class="btn perigo" @click="excluirFicha">Excluir</button><span class="espaco"></span><button class="btn" @click="edF = null">Cancelar</button><button class="btn primario" @click="salvarFicha">Salvar</button></div></Modal>
+    <Modal v-if="ed" :titulo="(ed.id ? 'Editar · ' : 'Registrar · ') + TIPOS[ed.tipo][1]" @fechar="ed = null"><form class="rl-form tr-form" @submit.prevent="salvar">
+      <fieldset><label class="campo"><span>Data</span><input v-model="ed.data" type="date" :max="hoje"></label>
+        <label class="campo"><span>Duração</span><input v-model="ed.txt.minutos" name="minutos" autocomplete="off" placeholder="45 ou 1h05" :aria-invalid="!!(ed.txt.minutos && conf.erros.minutos)"><em v-if="ed.txt.minutos && conf.erros.minutos" class="rl-erro">{{ conf.erros.minutos }}</em></label>
+        <label class="campo"><span>Esforço</span><select v-model="ed.intensidade"><option v-for="(n, k) in INTENS" :key="k" :value="k">{{ n }}</option></select></label></fieldset>
+      <fieldset v-if="camposDe(ed.tipo).length"><legend>Galaxy Watch</legend><label v-for="[c, rot, u] in camposDe(ed.tipo)" :key="c" class="campo"><span>{{ rot }}</span><input v-model="ed.txt[c]" :name="c" :inputmode="u === 'r' ? 'text' : 'decimal'" :placeholder="u === 'r' ? '2:05' : ''" autocomplete="off" :aria-invalid="!!conf.erros[c]"><em v-if="conf.erros[c]" class="rl-erro">{{ conf.erros[c] }}</em></label></fieldset>
+      <details v-if="ed.tipo === 'natacao'" :open="!!(ed.rel && ed.rel.est)"><summary>Por estilo (opcional)</summary>
+        <div v-for="[k, n, cor] in ESTILOS" :key="k" class="tr-fe"><b :style="{ color: cor }">{{ n }}</b><input v-model="ed.txt[k + 'M']" inputmode="decimal" placeholder="metros" :aria-label="n + ', metros'"><input v-model="ed.txt[k + 'S']" inputmode="decimal" placeholder="SWOLF" :aria-label="n + ', SWOLF'"><em v-if="conf.erros[k + 'M'] || conf.erros[k + 'S']" class="rl-erro">{{ conf.erros[k + 'M'] || conf.erros[k + 'S'] }}</em></div></details>
+      <label class="campo"><span>Observação (opcional)</span><input v-model="ed.obs"></label>
+      <small class="suave">Só a duração é obrigatória. Campo vazio fica sem registro.</small>
+      <div class="acoes"><button v-if="ed.id" type="button" class="btn perigo" @click="apagar">Excluir</button><span class="espaco"></span><button type="button" class="btn" @click="ed = null">Cancelar</button><button class="btn primario">Salvar</button></div></form></Modal>
+    <Modal v-if="meta" titulo="Meta e piscina" @fechar="meta = null"><form class="rl-form" @submit.prevent="salvarMeta"><fieldset><label class="campo"><span>Natações por semana</span><input v-model="meta.nat" inputmode="numeric"></label><label class="campo"><span>Tamanho da piscina (m)</span><input v-model="meta.piscina" inputmode="decimal"></label></fieldset>
+      <div class="acoes"><span class="espaco"></span><button type="button" class="btn" @click="meta = null">Cancelar</button><button class="btn primario">Salvar</button></div></form></Modal>
   </div>`
 };
