@@ -77,3 +77,4 @@
 
 /* Ajustes › Notificações: servidor (saiu de Finanças na v2.51.0) */
 .nt-srv { padding: 4px 14px 14px; } .nt-srv summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 14px; } .nt-srv > :not(summary) { margin-top: 12px; }
+@media (max-width: 500px) { .fn-cols { gap: 3px; } .fn-cols .n { font-size: 11px; letter-spacing: -.6px; } .fn-ri div .n, .fn-seg .n { font-size: 14px; letter-spacing: -.5px; } .fn-ce b { font-size: 16px; } }

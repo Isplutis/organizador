@@ -4,7 +4,7 @@ import { addMes, diasNoMes, diaSeguro, soma, ritmo, mesDe } from '../servicos/fi
 import * as F from '../servicos/fin-servico.js';
 import { avisar } from '../ui.js';
 import { CartaoBanco } from './fin-banco.js';
-import { GR, R0, mil, mesN, mesC, mesL, Tag, Barra, Icone, Colunas } from './fin-ui.js';
+import { GR, R0, cheio, mesN, mesC, mesL, Tag, Barra, Icone, Colunas } from './fin-ui.js';
 
 // números do mês corrente, usados também no cartão do Refúgio
 export function doMes(fin) {
@@ -35,17 +35,17 @@ export default {
     const ang = computed(() => T.value.fr * 2 * Math.PI - Math.PI / 2), C = 2 * Math.PI * 52;
     // gráfico acumulado: 340 × 170, escala na maior entre teto e gasto
     const graf = computed(() => {
-      const t = T.value, W = 340, H = 170, mx = Math.max(t.teto, t.gasto, 1) * 1.08, X = (d) => 40 + d / t.dias * (W - 52), Y = (v) => H - 26 - v / mx * (H - 40), G = p.fin.gastos(t.m), pt = [[X(0), Y(0)]]; let a = 0;
+      const t = T.value, W = 340, H = 170, mx = Math.max(t.teto, t.gasto, 1) * 1.08, X = (d) => 62 + d / t.dias * (W - 74), Y = (v) => H - 26 - v / mx * (H - 40), G = p.fin.gastos(t.m), pt = [[X(0), Y(0)]]; let a = 0;
       for (let d = 1; d <= t.dia; d++) { a += soma(G.filter((l) => l.data === diaSeguro(t.m, d)).map((l) => l.v)); pt.push([X(d), Y(Math.max(0, a))]); }
       const s = pt.map((q) => q.map((n) => n.toFixed(1)).join()).join('L');
-      return { W, H, linha: 'M' + s, area: `M${s}V${Y(0)}H${X(0)}Z`, fim: pt.at(-1), teto: [X(0), Y(0), X(t.dias), Y(t.teto)], y: [0, t.teto / 2, t.teto].map((v) => ({ v: v >= 1000 ? mil(v) : Math.round(v), y: Y(v) })), x: [1, 7, 14, 21, t.dias].map((d) => ({ d, x: X(d) })) };
+      return { W, H, linha: 'M' + s, area: `M${s}V${Y(0)}H${X(0)}Z`, fim: pt.at(-1), teto: [X(0), Y(0), X(t.dias), Y(t.teto)], y: [0, t.teto / 2, t.teto].map((v) => ({ v: cheio(v), y: Y(v) })), x: [1, 7, 14, 21, t.dias].map((d) => ({ d, x: X(d) })) };
     });
     const grupos = computed(() => p.fin.grupos(p.fin.mesHoje));
     const res = computed(() => {
       const r = p.fin.reserva(), it = [{ k: 'Hoje', v: r.guardado, c: '#8FC27A' }]; let m = r.fim != null ? p.fin.mesHoje : comeca.value;
       for (let i = 0; m && i < 3; i++, m = addMes(m, 1)) { const x = p.fin.mesPlano(m); if (x.total != null) it.push({ k: mesC(m), v: Math.max(0, x.total), c: '#8a5a30' }); }
       const em = p.fin.caixinhas.map((x) => x.saldoEm || '').sort()[0] || '';
-      return { ...r, tag: r.esp == null ? null : r.dif < -1 ? { k: 'r', n: 'Abaixo do ritmo' } : { k: '', n: 'No ritmo' }, itens: it.map((x) => ({ ...x, t: mil(x.v) })), em, velho: !em || (new Date(p.fin.hoje) - new Date(em)) / 864e5 >= 7 };
+      return { ...r, tag: r.esp == null ? null : r.dif < -1 ? { k: 'r', n: 'Abaixo do ritmo' } : { k: '', n: 'No ritmo' }, itens: it.map((x) => ({ ...x, t: cheio(x.v) })), em, velho: !em || (new Date(p.fin.hoje) - new Date(em)) / 864e5 >= 7 };
     });
     const ent = computed(() => p.fin.entradas(p.fin.mesHoje).sort((a, b) => a.data.localeCompare(b.data))), sal = computed(() => p.fin.recebido(p.fin.mesHoje, 'sal'));
     const nomeEnt = (l) => F.ENTRADAS.find((e) => e[0] === l.categoriaId)?.[1] || 'Outra entrada';
@@ -68,7 +68,7 @@ export default {
         <p>Nesse passo, {{ mesL(T.m) }} fecha em <b class="n">{{ R0(fecha) }}</b>, {{ fecha > T.teto ? 'acima' : 'dentro' }} do teto de {{ R0(T.teto) }}.</p></div></div></section>
     <CartaoBanco :fin="fin" @gasto="$emit('gasto', $event)"/>
     <section class="fn-card"><div class="fn-t"><span class="pxi ia-rotina" aria-hidden="true"></span><h2>Gasto acumulado em {{ mesL(T.m) }}</h2></div><div class="fn-b">
-      <svg :viewBox="'0 0 ' + graf.W + ' ' + graf.H" role="img" aria-label="Gasto acumulado comparado ao ritmo do teto"><template v-for="l in graf.y" :key="l.y"><line x1="40" :x2="graf.W - 12" :y1="l.y" :y2="l.y" stroke="#3a2a1e"/><text x="34" :y="l.y + 4" text-anchor="end">{{ l.v }}</text></template>
+      <svg :viewBox="'0 0 ' + graf.W + ' ' + graf.H" role="img" aria-label="Gasto acumulado comparado ao ritmo do teto"><template v-for="l in graf.y" :key="l.y"><line x1="62" :x2="graf.W - 12" :y1="l.y" :y2="l.y" stroke="#3a2a1e"/><text x="56" :y="l.y + 4" text-anchor="end">{{ l.v }}</text></template>
         <line :x1="graf.teto[0]" :y1="graf.teto[1]" :x2="graf.teto[2]" :y2="graf.teto[3]" stroke="#8d8578" stroke-width="2" stroke-dasharray="6 5"/><path :d="graf.area" fill="#F2A24A33"/><path :d="graf.linha" fill="none" stroke="#F2A24A" stroke-width="3"/><circle :cx="graf.fim[0]" :cy="graf.fim[1]" r="5" fill="#ffd98a" stroke="#12100e" stroke-width="2"/>
         <text v-for="d in graf.x" :key="d.d" :x="d.x" :y="graf.H - 6" text-anchor="middle">{{ d.d }}</text></svg>
       <div class="fn-leg"><span style="--c:#F2A24A">Seu gasto</span><span style="--c:#8d8578">Ritmo do teto</span></div></div></section>

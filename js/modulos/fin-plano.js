@@ -23,7 +23,7 @@ export default {
     const mudar = (n) => { ano.value = String(+ano.value + n); sel.value = ano.value + '-01'; };
     const meta = computed(() => p.fin.meta), mx = computed(() => Math.max(1, meta.value, ...M.value.map((x) => x.total || 0)) * 1.04), H = 150;
     const dez = computed(() => M.value[11]), certos = computed(() => M.value.filter((x) => x.certo)), prov = computed(() => M.value.filter((x) => !x.certo && !x.vazio)), cred = computed(() => M.value.filter((x) => x.combinado > 0 && x.m >= p.fin.mesHoje));
-    const num = (n) => (Math.round(n) || 0).toLocaleString('pt-BR').replace('-', '−');
+    const num = (n) => (Number(n) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace('-', '−');
     // ---------- editor ----------
     const E = reactive({ renda: '', casa: '', bolsa: '', gl: '', tetos: {}, fat: {}, credito: false, rep: false }), erro = ref('');
     const carregar = () => { const c = F.campos(p.fin, sel.value); for (const k of ['renda', 'casa', 'bolsa', 'gl']) E[k] = campo(c[k]); E.tetos = Object.fromEntries(p.fin.cats.map((x) => [x.id, campo(+c.tetos[x.id] || 0)])); E.fat = Object.fromEntries(p.fin.cartoes.map((k) => [k.id, campo(+c.fat[k.id] || 0)])); E.credito = c.credito; erro.value = ''; };

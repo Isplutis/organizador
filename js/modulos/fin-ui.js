@@ -7,8 +7,8 @@ export const GR = { mercado: ['Mercado', '#8FC27A', 'ic-comida'], transporte: ['
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 export const mesN = (m) => MESES[+m.slice(5, 7) - 1], mesC = (m) => mesN(m).slice(0, 3).toLowerCase(), mesL = (m) => mesN(m).toLowerCase();
 export const mesAno = (m) => mesN(m) + ' de ' + m.slice(0, 4);
-export const R = (n) => fmtR(n), R0 = (n) => fmtR(n, 0);
-export const mil = (n) => (n / 1000).toFixed(1).replace('.', ',') + 'k';
+export const R = (n) => fmtR(n), R0 = R; // Finanças mostra sempre os centavos
+export const cheio = (n) => fmtR(n).replace('R$ ', ''); // rótulo de gráfico: valor inteiro, sem o R$
 export const fD = (s) => +s.slice(8, 10) + ' de ' + mesL(s);
 export const campo = (v) => (v ? String(v).replace('.', ',') : v === 0 ? '0' : '');
 

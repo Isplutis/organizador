@@ -2,7 +2,7 @@
 import { computed, ref } from '../../lib/vue.esm-browser.prod.js';
 import { addMes, diasNoMes, diaSeguro, soma, mesDe, faturaDe, vencimentoDe } from '../servicos/fin-conta.js';
 import { hojeStr, somaDias } from '../servicos/rotina-servico.js';
-import { GR, R, R0, mil, mesN, mesC, mesL, mesAno, fD, Barra, Icone, Colunas } from './fin-ui.js';
+import { GR, R, R0, cheio, mesN, mesC, mesL, mesAno, fD, Barra, Icone, Colunas } from './fin-ui.js';
 
 const DS = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'], DN = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
 const diaSem = (s) => (new Date(s + 'T12:00').getDay() + 6) % 7;
@@ -31,7 +31,7 @@ export default {
     // cartão: a fatura em que caem as compras de agora
     const faturas = computed(() => p.fin.cartoes.map((k) => {
       const m = mesDe(vencimentoDe(k, faturaDe(k, diaSeguro(mes.value, mes.value === p.fin.mesHoje ? +hoje.slice(8) : 15)))), f = p.fin.fatura(m, k), partes = [{ n: 'Já contratado', v: f.base, c: '#8a5a30' }, { n: 'Assinaturas', v: f.itens, c: '#B9A0E6' }, { n: 'Compras lançadas', v: f.novas, c: '#F2A24A' }].filter((x) => x.v > 0);
-      return { k, m, f, partes, prox: Array.from({ length: 6 }, (_, i) => { const mm = addMes(mes.value, i), v = Math.max(0, p.fin.fatura(mm, k).total); return { k: mesC(mm), v, t: mil(v), c: mm === m ? '#F2A24A' : '#8a5a30' }; }) };
+      return { k, m, f, partes, prox: Array.from({ length: 6 }, (_, i) => { const mm = addMes(mes.value, i), v = Math.max(0, p.fin.fatura(mm, k).total); return { k: mesC(mm), v, t: cheio(v), c: mm === m ? '#F2A24A' : '#8a5a30' }; }) };
     }));
     const pl = computed(() => p.fin.planoDe(mes.value)), comb = computed(() => (pl.value.vazio ? null : { lim: p.fin.mesPlano(mes.value).combinado, v: segs.value[2][1], pode: pl.value.credito }));
 
