@@ -3,6 +3,7 @@ import { computed, ref } from '../../lib/vue.esm-browser.prod.js';
 import { addMes, diasNoMes, diaSeguro, soma, ritmo, mesDe } from '../servicos/fin-conta.js';
 import * as F from '../servicos/fin-servico.js';
 import { avisar } from '../ui.js';
+import { CartaoBanco } from './fin-banco.js';
 import { GR, R0, mil, mesN, mesC, mesL, Tag, Barra, Icone, Colunas } from './fin-ui.js';
 
 // números do mês corrente, usados também no cartão do Refúgio
@@ -25,8 +26,8 @@ export const LinhaAgenda = {
 };
 
 export default {
-  components: { Tag, Barra, Icone, Colunas, LinhaAgenda },
-  props: { fin: Object }, emits: ['aba', 'entrada', 'saldos', 'categoria', 'item', 'fatura'],
+  components: { Tag, Barra, Icone, Colunas, LinhaAgenda, CartaoBanco },
+  props: { fin: Object }, emits: ['gasto', 'aba', 'entrada', 'saldos', 'categoria', 'item', 'fatura'],
   setup(p) {
     const T = computed(() => doMes(p.fin)), P = computed(() => p.fin.planoDe(p.fin.mesHoje)), prox = computed(() => addMes(p.fin.mesHoje, 1));
     const comeca = computed(() => { for (let m = prox.value, i = 0; i < 12; i++, m = addMes(m, 1)) if (!p.fin.planoDe(m).vazio) return m; return null; });
@@ -55,15 +56,17 @@ export default {
   template: `
   <div class="fn-duas"><div>
     <section v-if="domingo && res.velho" class="fn-card"><div class="fn-b fn-lin meio"><span><b>Domingo é dia de conferir</b><small class="s">Atualize os saldos e olhe o calendário de gastos. +15 XP.</small></span><button class="btn primario" @click="$emit('saldos')">Conferir</button></div></section>
-    <section v-if="P.vazio" class="fn-card m"><div class="fn-t"><span class="pxi ia-financas" aria-hidden="true"></span><h2>{{ mesN(T.m) }} está fora do plano</h2></div><div class="fn-b">
+    <template v-if="P.vazio"><section class="fn-card m"><div class="fn-t"><span class="pxi ia-financas" aria-hidden="true"></span><h2>{{ mesN(T.m) }} está fora do plano</h2></div><div class="fn-b">
       <p v-if="comeca">O plano começa em 1º de {{ mesL(comeca) }}. Gastos lançados até lá ficam no histórico, sem teto.</p><template v-else><p>Ainda não há plano. Importe o arquivo do plano ou preencha mês a mês.</p></template>
       <button class="btn" @click="$emit('aba', 'plano')">Abrir o plano</button></div></section>
+    <CartaoBanco :fin="fin" @gasto="$emit('gasto', $event)"/></template>
     <template v-else>
     <section class="fn-card m"><div class="fn-t"><span class="pxi ia-financas" aria-hidden="true"></span><h2>Até o salário de 1º de {{ mesL(prox) }}</h2></div><div class="fn-b">
       <div class="fn-an"><div class="fn-anel"><svg viewBox="0 0 120 120" role="img" :aria-label="T.pct + '% do teto usado'"><circle cx="60" cy="60" r="52" fill="none" stroke="#2f2822" stroke-width="12"/><circle cx="60" cy="60" r="52" fill="none" :stroke="cor" stroke-width="12" :stroke-dasharray="Math.max(0, Math.min(1, T.teto ? T.gasto / T.teto : 0)) * C + ' ' + C" transform="rotate(-90 60 60)"/><circle :cx="60 + Math.cos(ang) * 52" :cy="60 + Math.sin(ang) * 52" r="5" fill="#fff" stroke="#12100e" stroke-width="2"/></svg><div class="fn-ce"><b class="n">{{ R0(Math.abs(T.livre)) }}</b><small>{{ T.livre < 0 ? 'passou' : 'livres' }}</small></div></div>
         <div class="fn-pil"><Tag :r="T.r"/><div><span class="n">{{ R0(T.porDia) }}</span> <span class="s">por dia</span></div><span class="s">{{ T.faltam }} {{ T.faltam === 1 ? 'dia' : 'dias' }} até o salário.<br>Usou {{ T.pct }}% do teto; o ponto branco é hoje.</span></div></div>
       <div class="fn-ri" :style="{ '--rc': cor }"><div>Esperado<span class="n">{{ R0(T.r.esp) }}</span></div><div>Gasto<span class="n">{{ R0(T.gasto) }}</span></div><div>{{ folga < 0 ? 'A mais' : 'Folga' }}<span class="n" :class="folga < 0 ? 'ruim' : 'bom'">{{ R0(Math.abs(folga)) }}</span></div>
         <p>Nesse passo, {{ mesL(T.m) }} fecha em <b class="n">{{ R0(fecha) }}</b>, {{ fecha > T.teto ? 'acima' : 'dentro' }} do teto de {{ R0(T.teto) }}.</p></div></div></section>
+    <CartaoBanco :fin="fin" @gasto="$emit('gasto', $event)"/>
     <section class="fn-card"><div class="fn-t"><span class="pxi ia-rotina" aria-hidden="true"></span><h2>Gasto acumulado em {{ mesL(T.m) }}</h2></div><div class="fn-b">
       <svg :viewBox="'0 0 ' + graf.W + ' ' + graf.H" role="img" aria-label="Gasto acumulado comparado ao ritmo do teto"><template v-for="l in graf.y" :key="l.y"><line x1="40" :x2="graf.W - 12" :y1="l.y" :y2="l.y" stroke="#3a2a1e"/><text x="34" :y="l.y + 4" text-anchor="end">{{ l.v }}</text></template>
         <line :x1="graf.teto[0]" :y1="graf.teto[1]" :x2="graf.teto[2]" :y2="graf.teto[3]" stroke="#8d8578" stroke-width="2" stroke-dasharray="6 5"/><path :d="graf.area" fill="#F2A24A33"/><path :d="graf.linha" fill="none" stroke="#F2A24A" stroke-width="3"/><circle :cx="graf.fim[0]" :cy="graf.fim[1]" r="5" fill="#ffd98a" stroke="#12100e" stroke-width="2"/>

@@ -21,7 +21,7 @@ export const CLAROS = {
   sExames: ['data'],
   sFicha: ['tipo']
 };
-export const META_CIFRADA = new Set(['pluggyCfg']); // conexão com o banco (saiu na v2.51.0): fica na lista para nunca ir em claro num backup antigo
+export const META_CIFRADA = new Set(['pluggyCfg', 'bancoDia']); // o que o banco mostrou hoje (só neste aparelho); pluggyCfg é de antes da v2.51.0 e fica na lista para nunca ir em claro num backup antigo
 const VAZIOS = { nome: '', descricao: '', valor: 0, moeda: 'BRL' };
 
 let chave = null;          // Uint8Array(32) — só na memória

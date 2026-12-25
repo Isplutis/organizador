@@ -66,9 +66,9 @@ export async function salvarServidor(url, segredo) {
   await db.meta.put({ chave: 'onlineCfg', url, segredo, atualizadoEm: agora() });
   return chamar('/status');
 }
-async function chamar(caminho, corpo) {
+export async function chamar(caminho, corpo) { // também usado pela conferência do banco
   const s = await servidor(); if (!s) throw new Error('Configure o servidor em Ajustes › Notificações');
-  const r = await fetch(s.url + caminho, corpo ? { method: 'POST', headers: { 'X-Chave': s.segredo, 'Content-Type': 'application/json' }, body: JSON.stringify(corpo), keepalive: true } : { headers: { 'X-Chave': s.segredo } });
+  const r = await fetch(s.url + caminho, corpo ? { method: 'POST', headers: { 'X-Chave': s.segredo, 'Content-Type': 'application/json' }, body: JSON.stringify(corpo), keepalive: caminho.startsWith('/push/') } : { headers: { 'X-Chave': s.segredo } });
   const j = await r.json().catch(() => ({})); if (!r.ok || j.erro) throw new Error(j.erro === 'rota desconhecida' ? 'Atualize o código do servidor no Cloudflare' : j.erro || 'servidor respondeu ' + r.status);
   return j;
 }

@@ -88,7 +88,8 @@ export async function limpar(corte, grupos) {
 async function limparFinancas(corte, t) {
   const cartoes = await db.fCartoes.toArray(), sai = (await db.fLanc.toArray()).filter((l) => !l.excluido && (l.data || '') < corte && !cartaoFica(l, cartoes, corte));
   for (const l of sai) await db.fLanc.put({ ...l, excluido: true, atualizadoEm: t });
-  let n = sai.length; // importados do banco, de antes da v2.51.0
+  await F.bancoAPartirDe(corte);
+  let n = sai.length; // movimentos do banco que você ignorou, e os importados antes da v2.51.0
   for (const x of await db.fImport.toArray()) if ((x.data || '') < corte && !x.excluido) { await db.fImport.put({ ...x, status: 'apagado', excluido: true, atualizadoEm: t }); n++; }
   return n;
 }

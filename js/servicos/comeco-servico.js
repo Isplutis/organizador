@@ -3,7 +3,7 @@
 // Só sai o que é de antes de 01/01/2027: rodar dias depois não toca no que já foi registrado em 2027.
 import { db, dbCru, agora } from '../db.js';
 import { limpar } from './limpeza-servico.js';
-import { desbloqueadoRecente } from './fin-servico.js';
+import { desbloqueadoRecente, bancoAPartirDe } from './fin-servico.js';
 
 export const CORTE = '2027-01-01';
 const INSTANTE = new Date(CORTE + 'T00:00').toISOString();
@@ -22,7 +22,7 @@ export const GRUPOS = [
   { k: 'treino', n: 'Treino', d: 'Treinos feitos. A meta semanal fica.', t: ['tTreinos'] },
   { k: 'financas', n: 'Finanças', cifra: true, d: 'Gastos, entradas e contas pagas de 2026, e o que sobrou das telas antigas (banco, investimentos, contas fixas). O plano de 2027, os saldos, as contas cadastradas, os cartões e as categorias ficam.',
     t: ['fLanc', 'fImport', 'fFixas', 'fPlanos', 'fInvest'], f: { fPlanos: (r) => !/^(mes|base|cfg)\|/.test(r.id), fFixas: (r) => !r.inicio || (r.fim || '9') < '2027-01' },
-    depois: () => db.meta.put({ chave: 'finJogo', dias: {}, meses: {}, atualizadoEm: agora() }) },
+    depois: async () => { await bancoAPartirDe(CORTE); await db.meta.put({ chave: 'finJogo', dias: {}, meses: {}, atualizadoEm: agora() }); } },
   { k: 'compras', n: 'Compras', d: 'Lista, carrinho, preços, compras feitas, desejos e pedidos.', t: ['lista', 'cmCompras', 'precosMercado', 'oDesejos', 'oPrecos', 'oPedidos'], depois: () => zerar('compJogo', { listas: {} }) },
   { k: 'itens', n: 'Itens da despensa', d: 'O cadastro dos itens e o saldo de cada um.', t: ['itens'] },
   { k: 'trabalho', n: 'Trabalho', d: 'Tarefas, missões, agenda, horas e revisões.', t: ['wTarefas', 'wPlanos', 'wHoras', 'wDistr', 'wRevisao', 'wAgenda'] },

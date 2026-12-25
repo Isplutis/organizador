@@ -69,6 +69,9 @@
 .fn-cx { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) 44px; gap: 8px; align-items: end; } .fn-x { height: 46px; background: none; border: 0; color: #B9B0A2; font-size: 22px; }
 .fn-ajv { width: 130px !important; min-height: 44px; text-align: right; } .fn-ajc { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 14px; border-top: 1px solid var(--fio); } .fn-ajc:first-child { border-top: 0; } .fn-ajg { padding: 10px 14px 4px; color: var(--c); font-weight: 600; font-size: 14px; }
 
+/* banco */
+.fn-bc { display: grid; gap: 10px; padding: 12px 0; border-top: 1px solid var(--fio); } .fn-bc:first-child { border-top: 0; padding-top: 0; } .fn-bc small { display: block; } .fn-bc .fn-pr { border: 0; padding: 0; } .fn-ajk { width: 24px !important; height: 24px; flex: none; accent-color: var(--acento); } .fn-ajd { width: 160px !important; min-height: 44px; color-scheme: dark; }
+
 /* cartão do Refúgio */
 .fn-ref { gap: 10px !important; } .fn-rl { display: flex; align-items: center; gap: 12px; } .fn-rl > div { flex: 1; } .fn-rl .n { display: block; font-size: 26px; line-height: 1.2; color: var(--ouro-claro); } .fn-rl .btn { flex: none; }
 

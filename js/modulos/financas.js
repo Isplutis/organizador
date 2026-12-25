@@ -2,6 +2,7 @@
 import { ref, computed, watch } from '../../lib/vue.esm-browser.prod.js';
 import * as C from '../servicos/cripto-servico.js';
 import * as F from '../servicos/fin-servico.js';
+import { iniciarBanco } from '../servicos/banco-servico.js';
 import Senha from './fin-senha.js';
 import Estoque from './estoque.js';
 import Agora from './fin-agora.js';
@@ -36,6 +37,7 @@ export default {
     const sairAj = () => { ajustes.value = false; if (deAj.value) { deAj.value = false; emit('ir', 'mais'); } };
     const mercado = computed(() => (liberado.value && fin.value && !fin.value.planoDe(fin.value.mesHoje).vazio ? fin.value.grupos(fin.value.mesHoje).find((g) => g.id === 'mercado') : null));
     watch(liberado, (v) => { if (!v) jan.value = null; });
+    watch(() => liberado.value && !!fin.value, (v) => { if (v) iniciarBanco(fin.value).catch((e) => console.error('[banco]', e)); }, { immediate: true }); // abriu o cofre: confere com o banco
     return { liberado, fin, contas, aba, irAba, ABAS, seg, verFatura, anoIni, jan, abrir, ajustes, deAj, sairAj, mercado, R0 };
   },
   template: `
@@ -50,7 +52,7 @@ export default {
     <template v-else>
       <div class="fn-topo"><button class="btn" @click="irAba('compras')">Compras</button><button class="btn" @click="ajustes = true">Ajustes</button></div>
       <nav class="fn-abas" aria-label="Seções de Finanças"><button v-for="[k, n] in ABAS" :key="k" :aria-current="aba === k ? 'page' : null" @click="irAba(k)">{{ n }}</button></nav>
-      <Agora v-if="aba === 'agora'" :fin="fin" @aba="irAba" @entrada="abrir('entrada', $event)" @saldos="abrir('saldos')" @categoria="abrir('categoria', fin.catPor[$event] || null)" @item="abrir('item', $event)" @fatura="verFatura"></Agora>
+      <Agora v-if="aba === 'agora'" :fin="fin" @gasto="abrir('gasto', $event)" @aba="irAba" @entrada="abrir('entrada', $event)" @saldos="abrir('saldos')" @categoria="abrir('categoria', fin.catPor[$event] || null)" @item="abrir('item', $event)" @fatura="verFatura"></Agora>
       <Gastos v-else-if="aba === 'gastos'" :key="seg" :fin="fin" :contas="contas" :seg-ini="seg" @editar="abrir('gasto', $event)"></Gastos>
       <Proximos v-else-if="aba === 'prox'" :fin="fin" :ano-ini="anoIni" @item="(x, m) => abrir('item', x, m)" @fatura="verFatura"></Proximos>
       <Plano v-else :fin="fin" :ano-ini="anoIni" @entrada="(x, m) => abrir('entrada', x, m)"></Plano>

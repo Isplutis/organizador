@@ -1,6 +1,6 @@
 // Service Worker. Código: rede primeiro (sempre a versão mais nova quando online), cache como reserva offline.
 // Imagens: cache primeiro (não mudam dentro de uma versão). Trocou uma imagem mantendo o nome? Mude o CACHE.
-const CACHE = 'depois-da-queda-2.51.0';
+const CACHE = 'depois-da-queda-2.52.0';
 // Sem estes o app não abre offline: se um falhar, a instalação falha.
 const ARQUIVOS = [
   './', './index.html', './manifest.json',
@@ -23,7 +23,7 @@ const ARQUIVOS = [
   './js/modulos/estudos-metas.js', './js/modulos/estudos.js',
  
   './js/modulos/fin-agora.js', './js/modulos/fin-ajustes.js', './js/modulos/fin-gastos.js', './js/modulos/fin-janelas.js', './js/modulos/fin-plano.js',
-  './js/modulos/fin-proximos.js', './js/modulos/fin-refugio.js', './js/modulos/fin-ui.js', './js/servicos/fin-conta.js', './js/modulos/fin-seguranca.js',
+  './js/modulos/fin-proximos.js', './js/modulos/fin-banco.js', './js/servicos/banco-conta.js', './js/servicos/banco-servico.js', './js/modulos/fin-refugio.js', './js/modulos/fin-ui.js', './js/servicos/fin-conta.js', './js/modulos/fin-seguranca.js',
   './js/modulos/fin-senha.js', './js/modulos/financas.js', './js/modulos/futebol.js', './js/modulos/lavinia.js', './js/modulos/lore.js', './js/modulos/lua-abas.js',
   './js/modulos/lua-estado.js', './js/modulos/lua-ficha.js', './js/modulos/lua-flutuante.js', './js/modulos/lua.js', './js/modulos/no-jogo.js',
   './js/modulos/notificacoes.js', './js/modulos/online.js', './js/modulos/passos.js', './js/modulos/plano-campos.js', './js/modulos/prioridades.js',

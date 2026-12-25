@@ -171,7 +171,7 @@ export function criarFin(D, hoje) {
     const ini = r2(x.total - x.guarda), esp = r2(ini + x.guarda * frac(mesHoje));
     return { guardado, meta, esp, dif: r2(guardado - esp), fim: x.total };
   }
-  return { hoje, mesHoje, cats, catPor, grupoDe, cartoes, caixinhas, fixas, lancs, guardado, meta, planoDe, tetosDe, tetoMes, gastos, totalGasto, entradas, recebido, sem, frac, grupos, fatura, agenda, totalAgenda, plano, mesPlano, reserva, temPlano: chaves.length > 0 };
+  return { hoje, mesHoje, cfg, cats, catPor, grupoDe, cartoes, caixinhas, fixas, lancs, guardado, meta, planoDe, tetosDe, tetoMes, gastos, totalGasto, entradas, recebido, sem, frac, grupos, fatura, agenda, totalAgenda, plano, mesPlano, reserva, temPlano: chaves.length > 0 };
 }
 
 // ---------- jogo: só recebe sim/não e datas, nunca valores ----------

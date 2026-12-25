@@ -9,13 +9,13 @@ import { GR, R, R0, mesL, mesAno, fD, campo } from './fin-ui.js';
 const tentar = async (fn, erro) => { try { await fn(); return true; } catch (e) { erro.value = e.message || String(e); return false; } };
 
 // ---------- gasto ----------
-// inicial: null (novo), um lançamento (corrigir) ou { valor, data, categoriaId, descricao } vindo de Compras
+// inicial: null (novo), um lançamento (corrigir), { valor, data, categoriaId, descricao } vindo de Compras, ou isso mais { pag, parc, tipo, banco } vindo do banco
 export const JanelaGasto = {
   components: { Modal }, props: { fin: Object, contas: Array, inicial: Object }, emits: ['fechar'],
   setup(p, { emit }) {
     const hoje = hojeStr(), x = p.inicial || {}, ed = x.id ? x : null, fin = computed(() => p.fin);
     const v0 = ed ? ed.parcela?.totalValor || ed.valorBRL || ed.valor : x.valor || 0;
-    const E = reactive({ ct: v0 ? String(Math.round(v0 * 100)) : '', cat: x.categoriaId || '', pag: ed?.cartaoId ? 'k:' + ed.cartaoId : 'c:' + (ed?.contaId || p.contas[0]?.id || ''), data: x.data || hoje, imp: !!ed?.imp, parc: ed?.parcela?.total || 1, todas: false });
+    const E = reactive({ ct: v0 ? String(Math.round(v0 * 100)) : '', cat: x.categoriaId || '', pag: x.pag || (ed?.cartaoId ? 'k:' + ed.cartaoId : 'c:' + (ed?.contaId || p.contas[0]?.id || '')), data: x.data || hoje, imp: !!ed?.imp, parc: ed?.parcela?.total || x.parc || 1, todas: false });
     const erro = ref(''), ocupado = ref(false);
     const valor = computed(() => (+E.ct || 0) / 100), mes = computed(() => mesDe(E.data || hoje)), cartao = computed(() => (E.pag[0] === 'k' ? E.pag.slice(2) : null));
     const tecla = (k) => { erro.value = ''; E.ct = k === '⌫' ? E.ct.slice(0, -1) : (E.ct + k).replace(/^0+/, '').slice(0, 8); };
@@ -51,14 +51,14 @@ export const JanelaGasto = {
     async function salvar() {
       if (ocupado.value) return; if (!valor.value) return (erro.value = 'Digite o valor.'); if (!E.cat) return (erro.value = 'Escolha a categoria.'); if (!E.data || E.data > hoje) return (erro.value = 'O dia não pode ser no futuro. Para isso, use Próximos.');
       ocupado.value = true;
-      const ok = await tentar(() => F.lancar({ tipo: 'desp', valor: valor.value, data: E.data, categoriaId: E.cat, contaId: cartao.value ? null : E.pag.slice(2), cartaoId: cartao.value, parcelas: E.parc, descricao: x.descricao || '', imp: E.imp }, ed), erro);
+      const ok = await tentar(() => F.lancar({ tipo: x.tipo === 'rec' && cartao.value ? 'rec' : 'desp', banco: x.banco, valor: valor.value, data: E.data, categoriaId: E.cat, contaId: cartao.value ? null : E.pag.slice(2), cartaoId: cartao.value, parcelas: E.parc, descricao: x.descricao || '', imp: E.imp }, ed), erro);
       ocupado.value = false; if (ok) { avisar(`${R(valor.value)} em ${cats.value.find((c) => c.id === E.cat)?.nome}`); emit('fechar', true); }
     }
     async function apagar() { if (await confirmar({ titulo: 'Apagar gasto', texto: ed.parcela ? `Apagar as ${ed.parcela.total} parcelas desta compra?` : `Apagar ${R(v0)}?`, ok: 'Apagar', perigo: true })) { await F.excluirLanc(ed); avisar('Gasto apagado'); emit('fechar'); } }
     return { E, ed, x, hoje, valor, tecla, fisica, visiveis, pags, dias, cartao, aviso, ocupado, salvar, apagar, R, R0, fD, TECLAS: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', '⌫'] };
   },
   template: `
-  <Modal :titulo="ed ? 'Corrigir gasto' : 'Novo gasto'" @fechar="$emit('fechar')"><div class="fn fn-dlg" tabindex="-1" autofocus @keydown="fisica">
+  <Modal :titulo="x.tipo === 'rec' ? 'Devolução no cartão' : ed ? 'Corrigir gasto' : 'Novo gasto'" @fechar="$emit('fechar')"><div class="fn fn-dlg" tabindex="-1" autofocus @keydown="fisica">
     <div class="fn-vis n" aria-live="polite">{{ R(valor) }}</div>
     <p v-if="x.descricao" class="s fn-c">{{ x.descricao }}</p>
     <div class="fn-tec"><button v-for="k in TECLAS" :key="k" type="button" :aria-label="k === '⌫' ? 'Apagar dígito' : k" @click="tecla(k)">{{ k }}</button></div>

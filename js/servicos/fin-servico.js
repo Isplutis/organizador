@@ -73,14 +73,15 @@ async function registrarJogo(fin) {
 
 // ---------- gastos e entradas ----------
 const DATA = /^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
-// d: { tipo: 'desp'|'rec', data, valor, categoriaId, contaId | cartaoId, parcelas, descricao, imp } · antigo: o lançamento que está sendo corrigido
+// d: { tipo: 'desp'|'rec', data, valor, categoriaId, contaId | cartaoId, parcelas, descricao, imp, banco } · antigo: o lançamento que está sendo corrigido
+// banco: { d, v, o, p } = o movimento que deu origem ao gasto (data, valor, onde, nome); assim corrigir valor ou dia não o faz voltar para a lista do banco
 export async function lancar(d, antigo = null) {
   const valor = r2(d.valor), n = d.cartaoId ? Math.min(24, Math.max(1, parseInt(d.parcelas || 1, 10) || 1)) : 1;
   if (!(valor > 0)) throw new Error('Digite o valor');
   if (!DATA.test(d.data || '') || +d.data.slice(8) > +diaSeguro(mesDe(d.data), 31).slice(8)) throw new Error('Essa data não existe');
   if (!d.contaId && !d.cartaoId) throw new Error('Escolha como pagou');
   return db.transaction('rw', ['fLanc', 'fCartoes'], async () => {
-    const base = { tipo: d.tipo, descricao: String(d.descricao || '').trim().slice(0, 80), categoriaId: d.categoriaId || null, imp: !!d.imp, moeda: 'BRL', excluido: false, atualizadoEm: agora() };
+    const base = { tipo: d.tipo, descricao: String(d.descricao || '').trim().slice(0, 80), categoriaId: d.categoriaId || null, imp: !!d.imp, moeda: 'BRL', excluido: false, atualizadoEm: agora(), ...(d.banco || antigo?.banco ? { banco: d.banco || antigo.banco } : {}) };
     const mesmoId = antigo && !antigo.parcela && n === 1 ? antigo.id : null; // corrigir mantém o registro; parcelado é refeito
     if (antigo && !mesmoId) await excluirLanc(antigo);
     if (!d.cartaoId) { const id = mesmoId || uid(); await db.fLanc.put({ ...base, id, data: d.data, valor, valorBRL: valor, contaId: d.contaId }); return id; }
@@ -98,11 +99,11 @@ export async function excluirLanc(l) {
   const L = l.parcela?.grupoId ? await db.fLanc.where('grupoId').equals(l.parcela.grupoId).toArray() : [{ id: l.id }];
   for (const x of L) await db.fLanc.update(x.id, { excluido: true, atualizadoEm: agora() });
 }
-// x: item de fin.agenda(mes)
-export async function marcarPago(x, mes, sim) {
+// x: item de fin.agenda(mes) · real: { data, valor } do banco, quando a marca vem de lá
+export async function marcarPago(x, mes, sim, real = {}) {
   const id = idPago(x.id, mes);
   if (!sim) return db.fLanc.update(id, { excluido: true, atualizadoEm: agora() });
-  await db.fLanc.put({ id, tipo: 'pg', fixaId: x.id, data: hojeStr(), descricao: x.nome, valor: x.valor, valorBRL: x.valor, excluido: false, atualizadoEm: agora() });
+  await db.fLanc.put({ id, tipo: 'pg', fixaId: x.id, data: real.data || hojeStr(), descricao: x.nome, valor: real.valor ?? x.valor, valorBRL: real.valor ?? x.valor, excluido: false, atualizadoEm: agora() });
 }
 
 // ---------- agenda, categorias, cartões e saldos ----------
@@ -118,14 +119,14 @@ export async function salvarCategoria({ id, nome, grupo }) {
 export const excluir = (tabela, id) => db.table(tabela).update(id, { excluido: true, atualizadoEm: agora() });
 export const salvarCartao = (id, c) => db.fCartoes.update(id, { nome: c.nome.trim().slice(0, 30), fechamento: c.fechamento, vencimento: c.vencimento, atualizadoEm: agora() });
 
-// lista: [{ id, contaId, nome, saldo }] · conferir no domingo vale XP (o jogo só recebe a data)
-export async function salvarSaldos(lista) {
+// lista: [{ id, contaId, nome, saldo }] · conferir no domingo vale XP (o jogo só recebe a data) · em: dia do saldo que veio sozinho do banco (não vale XP)
+export async function salvarSaldos(lista, em = null) {
   const hoje = hojeStr(), mes = mesDe(hoje), t = agora();
   await db.transaction('rw', ['fCaixinhas', 'fPlanos', 'meta'], async () => {
-    for (const x of lista) await db.fCaixinhas.put({ ...(await db.fCaixinhas.get(x.id)), id: x.id, contaId: x.contaId, nome: x.nome.trim().slice(0, 40), saldoInicial: r2(x.saldo), saldoEm: hoje, excluido: false, atualizadoEm: t });
+    for (const x of lista) await db.fCaixinhas.put({ ...(await db.fCaixinhas.get(x.id)), id: x.id, contaId: x.contaId, nome: x.nome.trim().slice(0, 40), saldoInicial: r2(x.saldo), saldoEm: em || hoje, excluido: false, atualizadoEm: t });
     const total = r2((await db.fCaixinhas.toArray()).filter((x) => !x.excluido).reduce((a, x) => a + (+x.saldoInicial || 0), 0));
     await acertarBase(total, mes);
-    if (new Date(hoje + 'T12:00').getDay() === 0) { const m = (await db.meta.get('finJogo')) || {}; await db.meta.put({ ...m, chave: 'finJogo', conferido: { ...m.conferido, [hoje]: true }, atualizadoEm: t }); }
+    if (!em && new Date(hoje + 'T12:00').getDay() === 0) { const m = (await db.meta.get('finJogo')) || {}; await db.meta.put({ ...m, chave: 'finJogo', conferido: { ...m.conferido, [hoje]: true }, atualizadoEm: t }); }
   });
 }
 // ponto de partida do plano: até o ano planejado começar, acompanha o saldo; depois fica parado para dar para comparar
@@ -156,7 +157,11 @@ export async function repetirNosProvisorios(fin, mes, c) {
   for (let m = addMes(mes, 1); m.slice(0, 4) === mes.slice(0, 4); m = addMes(m, 1)) if (!fin.planoDe(m).certo) muda[m] = soCampos(c);
   await salvarMeses(muda); return Object.keys(muda).length;
 }
-export const salvarMeta = (meta) => db.fPlanos.put({ id: 'cfg|fin', meta: r2(meta), excluido: false, atualizadoEm: agora() });
+// 'cfg|fin': { meta, bancoDesde, bancoOff, bancoNunca }
+export const salvarCfg = async (c) => db.fPlanos.put({ ...(await db.fPlanos.get('cfg|fin')), ...c, id: 'cfg|fin', excluido: false, atualizadoEm: agora() });
+export const salvarMeta = (meta) => salvarCfg({ meta: r2(meta) });
+// quando o histórico é apagado até uma data, o banco não pode oferecer de novo os gastos de antes dela
+export async function bancoAPartirDe(data) { const c = await db.fPlanos.get('cfg|fin'); if (c?.bancoDesde && c.bancoDesde < data) await salvarCfg({ bancoDesde: data }); }
 
 // p: resultado de lerArquivoPlano. Troca cartões, saldos, gastos futuros e meses que estão no arquivo; gastos lançados não mudam.
 export async function importarPlano(p) {

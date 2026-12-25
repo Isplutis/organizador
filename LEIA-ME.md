@@ -14,6 +14,9 @@ Regras de cálculo (precisa do Node) e todas as telas (precisa de Python e do Pl
     python -m http.server 8766
     python testes/telas.py
     python testes/financas.py
+    python testes/banco.py
+
+O servidor (Cloudflare: lembretes e banco) não fica neste repositório; `testes/banco.py` simula as respostas dele.
 
 Mude a versão nos dois lugares: `VERSAO` em `js/modulos/config.js` e `CACHE` em `sw.js`.
 

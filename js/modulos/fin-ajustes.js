@@ -6,10 +6,11 @@ import { lerValor } from '../servicos/fin-conta.js';
 import * as F from '../servicos/fin-servico.js';
 import Seguranca from './fin-seguranca.js';
 import { abrirArquivoPlano } from './fin-plano.js';
+import { AjBanco } from './fin-banco.js';
 import { GR, campo, R0 } from './fin-ui.js';
 
 export default {
-  components: { AjCab, Seguranca }, props: { fin: Object, voltarTxt: String }, emits: ['sair', 'categoria', 'saldos'],
+  components: { AjCab, Seguranca, AjBanco }, props: { fin: Object, voltarTxt: String }, emits: ['sair', 'categoria', 'saldos'],
   setup(p) {
     const meta = ref(campo(p.fin.meta)), C = reactive(p.fin.cartoes.map((k) => ({ id: k.id, nome: k.nome, fe: String(k.fechamento || ''), ve: String(k.vencimento || '') })));
     async function salvarMeta() { const v = lerValor(meta.value); if (Number.isNaN(v)) return avisar('Não entendi a meta. Use 1234,56.'); await F.salvarMeta(v); salvo(); }
@@ -29,6 +30,7 @@ export default {
       <button class="ap-l" @click="$emit('saldos')"><span class="ap-t"><b>Dinheiro guardado</b><small>{{ R0(fin.guardado) }} em {{ fin.caixinhas.length }} {{ fin.caixinhas.length === 1 ? 'lugar' : 'lugares' }}</small></span><span class="ap-ch">›</span></button>
       <label class="ap-l ap-acao fn-arq">Importar arquivo do plano<input type="file" accept=".json,application/json" @change="importar"></label></div></section>
     <section class="ap-sec"><h3>Cartões</h3><div class="ap-card"><div v-for="k in C" :key="k.id" class="fn-ajc"><label class="fn-f larg">Nome<input v-model="k.nome" maxlength="30" @change="salvarCartao(k)"></label><label class="fn-f">Fecha no dia<input v-model="k.fe" inputmode="numeric" maxlength="2" @change="salvarCartao(k)"></label><label class="fn-f">Vence no dia<input v-model="k.ve" inputmode="numeric" maxlength="2" @change="salvarCartao(k)"></label></div></div></section>
+    <AjBanco :fin="fin"/>
     <section class="ap-sec"><h3>Categorias</h3><div class="ap-card"><template v-for="g in grupos" :key="g.k"><div class="fn-ajg" :style="{ '--c': g.c }">{{ g.n }}</div><button v-for="c in g.L" :key="c.id" class="ap-l" @click="$emit('categoria', c.id)"><span class="ap-t"><b>{{ c.nome }}</b></span><span class="ap-ch">›</span></button></template><button class="ap-l ap-add" @click="$emit('categoria', null)">Criar categoria</button></div></section>
     <section class="ap-sec"><h3>Segurança</h3><Seguranca/></section>
   </div>`

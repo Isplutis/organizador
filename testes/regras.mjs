@@ -137,6 +137,40 @@ console.log('regras ok');
   assert.throws(() => F.lerArquivoPlano('{'), /JSON/);
   console.log('finanças ok'); }
 
+// v2.52.0: banco (nomes e valores inventados)
+{ const B = await import('../js/servicos/banco-conta.js'), F = await import('../js/servicos/fin-conta.js');
+  assert.deepEqual(['Compra no débito|PADARIA X', 'Pix enviado Fulano de Tal', 'Pagamento com Pix 123.456.789 FULANO', 'Loja Y 2/10', 'Loja - Parcela 1/3', '99'].map(B.nomeDe), ['PADARIA X', 'Fulano de Tal', 'FULANO', 'Loja Y', 'Loja', '99']);
+  const itens = [{ banco: 'MeuPluggy', contas: [{ id: 'nc', tipo: 'BANK', nome: 'Nu Pagamentos S.A.' }, { id: 'nk', tipo: 'CREDIT', nome: 'croma-platinum' }] }, { banco: 'MeuPluggy', contas: [{ id: 'mc', tipo: 'BANK', nome: 'Mercado Pago (Conta)' }] }, { banco: 'Outro', contas: [{ id: 'z', tipo: 'BANK', nome: 'Banco Z' }] }, { itemId: 'i', erro: 'x' }];
+  const cat = (id, paiId) => ({ id, nome: id, tipo: 'desp', paiId }), fin = (o = {}, hoje = '2027-01-20') => F.criarFin({ categorias: [cat('mercado--0', 'mercado'), cat('n-lazer', 'lazer')], contas: [{ id: 'c-nubank' }, { id: 'c-mp' }], cartoes: [{ id: 'k-nubank', nome: 'N', contaId: 'c-nubank', fechamento: 1, vencimento: 8 }], caixinhas: [],
+    fixas: [{ id: 'luz', nome: 'Energia', valor: 100, dia: 15, periodo: 'mensal', inicio: '2027-01', grupo: 'casa' }, { id: 'st', nome: 'Filmes+', valor: 20, dia: 10, periodo: 'mensal', inicio: '2027-01', grupo: 'fixo', cartaoId: 'k-nubank' }], planos: [{ id: 'mes|2027-01', renda: 1, certo: true, tetos: {}, fat: { 'k-nubank': 500 } }, { id: 'mes|2027-02', renda: 1, certo: true, tetos: {}, fat: {} }], ...o }, hoje);
+  const { mapa, fora } = B.mapear(itens, fin().cartoes); assert.deepEqual([Object.values(mapa).map((x) => x.onde), fora], [['c:c-nubank', 'k:k-nubank', 'c:c-mp'], ['Banco Z']]);
+  let n = 0; const t = (conta, data, descricao, valor, categoria = '', tipo = 'DEBIT', o = {}) => ({ id: 't' + n++, conta, data, descricao, valor, categoria, tipo, ...o }), g = (o) => ({ tipo: 'desp', categoriaId: 'n-lazer', ...o, valorBRL: o.valor }), C = (tx, o, k = {}) => B.conferir({ tx, mapa, fin: fin(o), desde: '2027-01-01', ...k });
+  // dinheiro que só muda de lugar, entradas e parcelas antigas ficam de fora
+  assert.deepEqual(C([t('nc', '2027-01-05', 'Aplicação RDB', -50, 'Investments'), t('mc', '2027-01-05', 'Dinheiro reservado Cofrinho', -50), t('mc', '2027-01-05', 'Pix enviado Eu Mesmo da Silva', -50, 'Same person transfer'), t('nc', '2027-01-05', 'Pix enviado EU MESMO DA SILVA SERVICOS', -30, 'Services'), t('nc', '2027-01-05', 'Pix recebido Fulano', 50, '', 'CREDIT'),
+    t('nk', '2027-01-05', 'Pagamento recebido', -500, 'Credit card payment', 'CREDIT'), t('nk', '2027-01-05', 'Loja 3/10', 10), t('nk', '2027-01-25', 'Futura', 10), t('nk', '2026-12-31', 'Antes', 10), t('z', '2027-01-05', 'Outro banco', 10)]), []);
+  // saque, devolução e compra parcelada aparecem; a parcelada vale o total
+  let r = C([t('nc', '2027-01-04', 'Saque 24h', -40, 'Same person transfer - CASH'), t('nk', '2027-01-06', 'Loja', -15, '', 'CREDIT'), t('nk', '2027-01-05', 'Loja 1/3', 33.33), t('nk', '2027-01-03', 'Mercadinho', 9, 'Groceries')]);
+  assert.deepEqual(r.map((x) => [x.tipo, x.total, x.parcelas, x.onde, x.cat]), [['estorno', 15, 1, 'k:k-nubank', ''], ['gasto', 99.99, 3, 'k:k-nubank', ''], ['gasto', 40, 1, 'c:c-nubank', ''], ['gasto', 9, 1, 'k:k-nubank', 'mercado--0']]);
+  // cada lançamento explica um movimento só: duas corridas iguais, uma lançada, sobra uma; cartão e débito não se confundem
+  const duas = [t('nk', '2027-01-05', '99', 4.9), t('nk', '2027-01-05', '99', 4.9)]; assert.equal(C(duas, { lancs: [g({ id: '1', data: '2027-01-06', valor: 4.9, cartaoId: 'k-nubank' })] }).length, 1); assert.equal(C(duas, { lancs: [g({ id: '1', data: '2027-01-05', valor: 4.9, contaId: 'c-nubank' })] }).length, 2); assert.equal(C(duas, { lancs: [g({ id: '1', data: '2027-01-10', valor: 4.9, cartaoId: 'k-nubank' })] }).length, 2);
+  // o gasto que nasceu do banco continua casado depois de corrigir valor, dia e pagamento, e ensina a categoria
+  const L = [g({ id: '1', data: '2027-01-12', valor: 3, contaId: 'c-mp', banco: { d: '2027-01-05', v: 4.9, o: 'k:k-nubank', p: '99' } })]; r = C(duas, { lancs: L }); assert.deepEqual([r.length, r[0].cat], [1, 'n-lazer']);
+  assert.equal(C([t('nk', '2027-01-05', 'Loja 1/3', 33.33)], { lancs: [1, 2, 3].map((i) => g({ id: 'p' + i, data: `2027-0${i}-05`, valor: i < 3 ? 33.33 : 33.34, cartaoId: 'k-nubank', parcela: { n: i, total: 3, totalValor: 100 } })) }).length, 0);
+  // ignorados e "sempre"
+  assert.equal(C(duas, {}, { ign: [{ conta: 'k:k-nubank', data: '2027-01-05', valor: 4.9 }] }).length, 1); assert.equal(C(duas, {}, { sempre: ['99'] }).length, 0);
+  // assinatura do cartão se explica sozinha, mesmo em outro dia e com preço um pouco diferente; preço igual sem o nome não basta
+  assert.deepEqual(C([t('nk', '2027-01-19', 'Pg *FilmesPlus', 24), t('nk', '2027-01-19', 'Bar', 20)]).map((x) => x.nome), ['Bar']);
+  // conta de Próximos: só sugere; paga com o valor do banco, some. Pagamento de fatura só aparece se houver uma em aberto
+  const luz = [t('nc', '2027-01-14', 'Pagamento efetuado|ENERGIA SA', -112), t('nc', '2027-01-14', 'Pix enviado Fulano', -112)]; r = C(luz); assert.deepEqual(r.map((x) => x.agenda?.x.id || null).sort(), ['luz', null]);
+  assert.equal(C(luz, { lancs: [{ id: 'pg|luz|2027-01', tipo: 'pg', fixaId: 'luz', data: '2027-01-14', valor: 112 }] }).length, 1);
+  const pf = [t('nc', '2027-01-07', 'Pagamento de fatura', -480)]; r = C(pf); assert.deepEqual([r[0].tipo, r[0].agenda.x.id, r[0].agenda.mes], ['fatura', 'fat-k-nubank', '2027-01']); assert.equal(C(pf, { lancs: [{ id: 'pg|fat-k-nubank|2027-01', tipo: 'pg', data: '2027-01-07', valor: 480 }] }).length, 0);
+  // fatura fechada: a parte já contratada absorve a diferença; vencimento empurrado por feriado continua no mês certo
+  const ff = (venc, total, o, h) => B.faturasFechadas({ nk: [{ vencimento: venc, total }], mc: { erro: 'x' } }, mapa, fin(o, h)).map((x) => [x.m, x.app, x.base]), nova = { lancs: [g({ id: '1', data: '2026-12-30', valor: 60, cartaoId: 'k-nubank', fatura: '2027-01' })] };
+  assert.deepEqual(ff('2027-01-09', 590, nova, '2027-01-02'), [['2027-01', 560, 530]]); assert.deepEqual(ff('2027-01-08', 560, nova, '2027-01-02'), []); assert.deepEqual(ff('2027-01-08', 50, nova, '2027-01-02'), [['2027-01', 560, -10]]); assert.deepEqual(ff('2027-01-08', 590, nova, '2027-01-09'), []); assert.deepEqual(ff('2027-03-08', 9, {}, '2027-03-02'), []);
+  // caixinha: sem resposta ou sem nada ativo não vira saldo zero
+  assert.deepEqual([{}, { investimentos: null }, { investimentos: [] }, { investimentos: [{ status: 'ACTIVE', saldo: 1.1 }, { status: 'ACTIVE', saldo: 2.2 }, { status: 'TOTAL_WITHDRAWAL', saldo: 9 }] }].map(B.guardadoNoBanco), [null, null, null, 3.3]);
+  console.log('banco ok'); }
+
 // v2.50.0: Treino, números da natação
 { const ler = (f) => fs.readFileSync(new URL('../js/servicos/' + f, import.meta.url), 'utf8').replace(/^import .*$/gm, ''), rel = ler('relogio-servico.js'), pega = (n) => { const i = rel.indexOf('export function ' + n); return rel.slice(i, rel.indexOf('\n}', i) + 2); };
   const sem = `const somaDias=(s,n)=>{const d=new Date(s+'T12:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};const inicioSemana=(s)=>somaDias(s,-new Date(s+'T12:00Z').getUTCDay());`;

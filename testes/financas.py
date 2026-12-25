@@ -123,4 +123,4 @@ async def main(exe=None):
         ok('2028 sem erros de JavaScript', not V.erros, V.erros)
         await b.close(); print(f'\n{len(falhas)} falha(s)'); sys.exit(1 if falhas else 0)
 
-asyncio.run(main(sys.argv[1] if len(sys.argv) > 1 else None))
+if __name__ == '__main__': asyncio.run(main(sys.argv[1] if len(sys.argv) > 1 else None))
