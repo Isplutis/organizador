@@ -13,6 +13,7 @@ Regras de cálculo (precisa do Node) e todas as telas (precisa de Python e do Pl
     node testes/regras.mjs
     python -m http.server 8766
     python testes/telas.py
+    python testes/financas.py
 
 Mude a versão nos dois lugares: `VERSAO` em `js/modulos/config.js` e `CACHE` em `sw.js`.
 

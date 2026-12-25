@@ -9,6 +9,7 @@ import { Modal, avisar } from '../ui.js';
 import { jogoVivo } from './jogo-servico.js';
 import { tituloNivel, AREAS, MORAL } from './config.js';
 import { areaDe } from './fontes.js';
+import { diasComLanc } from '../servicos/fin-conta.js';
 import { somaDias, segundaDe } from '../servicos/rotina-servico.js';
 import { metasVivas, focosVivos, salvarFocos } from '../servicos/metas-vivas.js';
 import { imagensVivas, ImagemPicker } from '../servicos/imagens-servico.js';
@@ -28,7 +29,7 @@ export default {
     const abaF = ref(props.aba || sessionStorage.getItem('fichaAba') || 'sem');
     const irAba = (k) => { abaF.value = k; sessionStorage.setItem('fichaAba', k); };
     const { estado: E, jogo, hoje, chamados, registros, radios, calc, conquistas } = jogoVivo();
-    const lancDatas = vivo(async () => (await db.fLanc.toArray()).filter((l) => !l.excluido).map((l) => l.data), []);
+    const lancDatas = vivo(async () => diasComLanc(await db.fLanc.toArray()), []);
     const seg = segundaDe(hoje), segAnt = somaDias(seg, -7);
     // previsto/cumprido por área num intervalo de dias
     function notas(ini, fim) {

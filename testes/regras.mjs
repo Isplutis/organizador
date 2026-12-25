@@ -72,23 +72,70 @@ console.log('regras ok');
   [10, 20, 60, 10].forEach((v, i) => { ret(74, 729 + i * 134, 933, 62, [58, 58, 60]); ret(82, 737 + i * 134, Math.round(918 * v / 100), 46, C[i]); });
   const r = lerEstresse({ width: W, height: H, data }); assert.deepEqual(r.pct, [10, 20, 60, 10]); assert.ok(Math.abs(r.pontos[0].h - 6) < .2 && Math.abs(r.pontos.at(-1).h - 18) < .2 && Math.abs(r.pico - 12) < .1, JSON.stringify([r.pontos[0], r.pontos.at(-1), r.pico]));
   console.log('relógio 2.48 ok'); }
-// v2.49.0: teto do cartão, faturas antigas, "posso gastar" e plano do ano
-{ const T = await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(new URL('../js/servicos/fin-teto.js', import.meta.url), 'utf8')));
-  const g = (o) => ({ tipo: 'desp', cartaoId: 'k', data: '2027-01-10', fatura: '2027-02', valor: 100, valorBRL: 100, ...o });
-  assert.deepEqual([g(), g({ parcela: { n: 1, total: 3, totalValor: 300 } }), g({ parcela: { n: 2, total: 3 } }), g({ parcBanco: { n: 4, total: 6 } }), g({ parcBanco: { n: 1, total: 6 } }), g({ fixaId: 'f' }), g({ tipo: 'rec' }), g({ excluido: true }), { tipo: 'transf', valorDe: 9 }].map(T.valorNovo), [100, 300, 0, 0, 600, 0, -100, 0, 0]);
-  assert.equal(T.usoCartao([g(), g({ cartaoId: null, contaId: 'c' })]), 100);
-  assert.deepEqual([[1049, 1500], [1050, 1500], [1349, 1500], [1350, 1500], [1500, 1500], [1500.01, 1500], [0, 0], [1, 0]].map(([u, t]) => T.nivelTeto(u, t).txt), ['dentro do teto', 'passou de 70%', 'passou de 70%', 'passou de 90%', 'passou de 90%', 'passou do teto', 'dentro do teto', 'passou do teto']);
-  const venc = (k, f) => f + '-20', K = [{ id: 'k' }];
-  // vencem em fevereiro: compra de janeiro e parcela antiga; compra nova de fevereiro já conta no dia a dia; fixa e pagamento ficam fora
-  assert.equal(T.faturasAntigas([g(), g({ data: '2027-02-05', parcela: { n: 2, total: 3 } }), g({ data: '2027-02-01' }), g({ fixaId: 'f' }), g({ fatura: '2027-03' }), g({ tipo: 'rec', valor: 30, valorBRL: 30 })], K, '2027-02', venc), 170);
-  const P = [{ id: 'ano|2027', teto: { '2027-01': 1500, '2027-06': 0 }, aporte: { '2027-01': 800 } }, { id: '2027-03|tudo', renda: 5 }];
-  const jan = T.planoDoMes(P, '2027-01', '2027-01|tudo', 4000); assert.deepEqual([jan.guardar, jan.teto, jan.faturas], [800, 1500, 4000]);
-  assert.equal(T.contaDoMes(10000, 5000, jan).lim, 1700); assert.equal(T.planoDoMes(P, '2027-06', 'x', 0).teto, 0);
-  assert.deepEqual(T.planoDoMes(P, '2027-03', '2027-03|tudo', 9), P[1]); const antes = T.contaDoMes(100, 20, { guardar: 10 }); assert.equal(antes.lim, 70); assert.equal(antes.v(g({ parcela: { n: 2, total: 3 } })), 100);
-  const topo = (id) => ({ id, nome: id }); assert.deepEqual(T.dividir([g({ categoriaId: 'mercado' }), g({ categoriaId: 'lazer' }), g({ categoriaId: 'lazer', ess: 'e' })], topo), { e: 200, s: 100, total: 300, pct: 33 });
-  assert.equal(T.sugerirCombinado(336.2, 444.65, 14), 220); assert.equal(T.sugerirCombinado(100, null, 5), 90); assert.equal(T.sugerirCombinado(100, -5, 5), 0);
-  assert.deepEqual(T.projetar('2027', { '2027-02': 100, '2027-03': 50 }, 1000, '2027-02', 40).slice(0, 3).map((p) => p.total), [null, 1060, 1110]);
-  console.log('teto ok'); }
+// v2.51.0: Finanças do zero (fin-conta.js). Números inventados: o repositório é público.
+{ const F = await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(new URL('../js/servicos/fin-conta.js', import.meta.url), 'utf8')));
+  assert.deepEqual(['1.500', '1500', '12,5', '12.50', 'R$ 1.234,56', '0', '', '-3', '1,2,3', 'abc', '1e9', '99999999'].map(F.lerValor), [1500, 1500, 12.5, 12.5, 1234.56, 0, NaN, NaN, NaN, NaN, NaN, NaN]);
+  assert.deepEqual([F.addMes('2027-12', 1), F.addMes('2027-01', -1), F.addMes('2027-03', -15), F.difMes('2028-02', '2027-12'), F.diaSeguro('2027-02', 31), F.diaSeguro('2028-02', 30)], ['2028-01', '2026-12', '2025-12', 2, '2027-02-28', '2028-02-29']);
+  // cartão que fecha dia 1 e vence dia 8; e outro que fecha 29 e vence 4 do mês seguinte
+  const A = { id: 'a', nome: 'A', fechamento: 1, vencimento: 8 }, B = { id: 'b', nome: 'B', fechamento: 29, vencimento: 4 }, v = (k, d) => F.vencimentoDe(k, F.faturaDe(k, d));
+  assert.deepEqual([v(A, '2027-01-01'), v(A, '2027-01-31'), v(B, '2027-01-28'), v(B, '2027-01-29'), v(A, '2027-12-05')], ['2027-02-08', '2027-02-08', '2027-02-04', '2027-03-04', '2028-01-08']);
+  // agenda: uma vez, todo mês até um mês, a cada 6 meses, uma vez por ano, e o cadastro antigo sem início
+  const cai = (f, L) => L.map((m) => F.noMes(f, m));
+  assert.deepEqual(cai({ periodo: 'unica', inicio: '2027-02' }, ['2027-01', '2027-02', '2028-02']), [false, true, false]);
+  assert.deepEqual(cai({ periodo: 'mensal', inicio: '2027-02', fim: '2027-04' }, ['2027-01', '2027-02', '2027-04', '2027-05']), [false, true, true, false]);
+  assert.deepEqual(cai({ periodo: 'semestral', inicio: '2027-06', fim: '2029-12' }, ['2026-12', '2027-06', '2027-07', '2027-12', '2029-12', '2030-06']), [false, true, false, true, true, false]);
+  assert.deepEqual(cai({ periodo: 'anual', inicio: '2027-03' }, ['2027-03', '2027-04', '2028-03']), [true, false, true]); assert.equal(F.noMes({ periodo: 'mensal' }, '2027-01'), true);
+  // peso no dia a dia: conta da agenda não pesa, parcelado conta inteiro na compra, estorno devolve
+  const g = (o) => ({ id: 'x', tipo: 'desp', categoriaId: 'mercado--0', contaId: 'c', data: '2027-01-10', valor: 100, valorBRL: 100, ...o });
+  assert.deepEqual([g(), g({ parcela: { n: 1, total: 3, totalValor: 300 } }), g({ parcela: { n: 2, total: 3 } }), g({ fixaId: 'f' }), g({ tipo: 'rec', cartaoId: 'a' }), g({ tipo: 'rec' }), g({ excluido: true }), g({ _bloq: true }), g({ tipo: 'pg', fixaId: 'f' }), { tipo: 'transf' }].map(F.valorNovo), [100, 300, 0, 0, -100, 0, 0, 0, 0, 0]);
+  assert.deepEqual(F.diasComLanc([{ data: '2027-01-02' }, { data: '2027-01-02' }, { data: '2027-01-05', grupoId: 'p' }, { data: '2027-02-05', grupoId: 'p' }, { data: '2027-01-09', excluido: true }]), ['2027-01-02', '2027-01-05']);
+  assert.deepEqual([F.ritmo(50, 100, .5), F.ritmo(51, 100, .5), F.ritmo(101, 100, 1), F.ritmo(1, 0, .5), F.ritmo(0, 0, .5)].map((r) => r.n), ['No ritmo', 'Acima do ritmo', 'Estourou', 'Fora do teto', 'Sem teto']);
+  // sem controle: impulso conta inteiro; o resto só no que passa do teto; estorno não vira negativo
+  const sc = F.semControle([{ id: 1, data: '1', categoriaId: 'k', v: 60 }, { id: 2, data: '2', categoriaId: 'k', v: 60 }, { id: 3, data: '3', categoriaId: 'k', v: 10 }, { id: 4, data: '1', categoriaId: 'z', v: 5, imp: true }, { id: 5, data: '4', categoriaId: 'k', v: -30 }], () => 100);
+  assert.deepEqual(sc, { 1: 0, 2: 20, 3: 10, 4: 5, 5: 0 });
+
+  // ---------- um plano inteiro ----------
+  const cat = (id, paiId) => ({ id, nome: id, tipo: 'desp', paiId }), mes = (m, o) => ({ id: 'mes|' + m, renda: 1000, casa: 300, bolsa: 0, gl: 0, certo: true, credito: false, tetos: { m: 200, l: 100 }, fat: {}, ...o });
+  const D = (o = {}) => ({ categorias: [cat('m', 'mercado'), cat('l', 'lazer')], contas: [{ id: 'c1', ordem: 1 }, { id: 'c0', ordem: 0 }], cartoes: [{ ...B, contaId: 'c1' }, { ...A, contaId: 'c0' }], caixinhas: [{ id: 'cx', contaId: 'c0', saldoInicial: 500, saldoEm: '2027-01-03' }], lancs: [],
+    fixas: [{ id: 'casa1', nome: 'Luz', valor: 120, dia: 10, periodo: 'mensal', inicio: '2027-01', grupo: 'casa' }, { id: 'fx', nome: 'Curso', valor: 50, dia: 31, periodo: 'mensal', inicio: '2027-01', fim: '2027-02', grupo: 'fixo' }, { id: 'ass', nome: 'Streaming', valor: 20, dia: 5, periodo: 'mensal', inicio: '2027-01', grupo: 'fixo', cartaoId: 'a' }],
+    planos: [mes('2027-01', { credito: true, fat: { a: 500 } }), mes('2027-02'), { id: 'base|2027', m: '2027-01', valor: 500 }, { id: 'cfg|fin', meta: 1000 }], ...o });
+  let f = F.criarFin(D(), '2026-12-28'), P = f.plano('2027').meses;
+  assert.deepEqual(f.cartoes.map((k) => k.id), ['a', 'b']); assert.equal(f.reserva().esp, null); assert.equal(f.mesPlano('2026-12').vazio, true);
+  // jan: 1000 − 300 casa − 50 fixo − 500 fatura − 300 dia a dia = −150, vai para o crédito e sai em fevereiro; fev: 1000 − 300 − 50 − 20 assinatura − 150 − 300 = 180
+  assert.deepEqual([P[0].sobra, P[0].combinado, P[0].guarda, P[0].total, P[1].credAnt, P[1].guarda, P[1].total], [-150, 150, 0, 500, 150, 180, 680]);
+  // mar em diante herda fevereiro como provisório, sem o curso que acabou: 1000 − 300 − 20 − 300 = 380
+  assert.deepEqual([P[2].certo, P[2].herdado, P[2].guarda, P[2].total, f.plano('2027').bate], [false, '2027-02', 380, 1060, '2027-03']);
+  assert.equal(f.plano('2028').meses[0].total, F.r2(P[11].total + 380)); // o ano seguinte continua de onde este termina
+  // compra no crédito dentro do combinado não muda o fechamento; estourar no Pix sai da reserva e não aumenta o crédito
+  const com = (lancs, h = '2027-01-20', o = {}) => F.criarFin(D({ lancs, ...o }), h);
+  P = com([g({ id: '1', categoriaId: 'm', cartaoId: 'a', contaId: null, fatura: '2027-02', valor: 100, valorBRL: 100 })]).plano('2027').meses; assert.deepEqual([P[0].total, P[1].credAnt, P[1].total], [500, 150, 680]);
+  P = com([g({ id: '1', categoriaId: 'm', valor: 400, valorBRL: 400 })]).plano('2027').meses; assert.deepEqual([P[0].combinado, P[0].guarda, P[0].total], [150, -100, 400]);
+  // salário recebido troca a previsão só do mês dele; outra entrada soma; a bolsa da Lavinia que sobra entra no total
+  P = com([g({ id: 's', tipo: 'rec', categoriaId: 'n-salario', valor: 1200, valorBRL: 1200 }), g({ id: 'o', tipo: 'rec', categoriaId: 'n-outra', valor: 10, valorBRL: 10 })]).plano('2027').meses; assert.deepEqual([P[0].renda, P[1].renda, P[0].total], [1210, 1000, 560]);
+  P = com([], '2027-01-20', { planos: [mes('2027-01', { bolsa: 90, gl: 60 }), mes('2027-02', { bolsa: 90, gl: 120 }), { id: 'base|2027', m: '2027-01', valor: 0 }] }).plano('2027').meses; assert.deepEqual([P[0].junta, P[0].ajuda, P[1].junta, P[1].ajuda, P[1].dela], [30, 0, 0, 30, 30]);
+  // agenda do mês: fatura calculada, assinatura dentro da fatura (não soma duas vezes), pago e dia 31 em mês curto
+  f = com([{ id: F.idPago('casa1', '2027-02'), tipo: 'pg', fixaId: 'casa1', data: '2027-02-09', valor: 120 }], '2027-02-10');
+  assert.deepEqual(f.agenda('2027-02').map((x) => [x.id, x.venc.slice(8), x.valor, x.pago, x.naFatura]), [['ass', '05', 20, false, '2027-03'], ['fat-a', '08', 20, false, null], ['casa1', '10', 120, true, null], ['fx', '28', 50, false, null]]);
+  assert.deepEqual(f.totalAgenda('2027-02'), { total: 190, pago: 120 });
+  // categoria apagada: o gasto continua no grupo dela
+  f = com([g({ id: '1', categoriaId: 'm', valor: 30, valorBRL: 30 })], '2027-01-20', { categorias: [{ ...cat('m', 'mercado'), excluido: true }, cat('l', 'lazer')] }); const gm = f.grupos('2027-01')[0]; assert.deepEqual([gm.id, gm.gasto, gm.teto, gm.itens[0].nome], ['mercado', 30, 0, 'Categoria apagada']);
+
+  // ---------- jogo: só sim/não e datas ----------
+  const J = (lancs, h, o, ant) => F.resumoJogo(com(lancs, h, o), ant);
+  let j = J([g({ id: '1', categoriaId: 'm', data: '2027-01-01', valor: 9, valorBRL: 9 }), g({ id: '2', categoriaId: 'm', data: '2027-01-02', valor: 50, valorBRL: 50 }), { id: F.idPago('fat-a', '2027-01'), tipo: 'pg', fixaId: 'fat-a', data: '2027-01-08', valor: 500 }], '2027-01-04');
+  assert.deepEqual([j.dias, j.estouro['2027-01'], j.faturas], [{ '2027-01-01': true, '2027-01-02': false, '2027-01-03': true }, false, { 'a|2027-01': '2027-01-08' }]); assert.ok(!/\b(9|50|500)\b/.test(JSON.stringify(j).replace(/2027-\d\d(-\d\d)?/g, '')));
+  j = J([g({ id: '1', categoriaId: 'm', data: '2027-01-31', valor: 90, valorBRL: 90 }), { id: F.idPago('fat-a', '2027-01'), tipo: 'pg', fixaId: 'fat-a', data: '2027-01-09', valor: 500 }], '2027-02-02', {}, { faturas: { 'a|2027-01': '2027-01-08' }, conferido: { '2027-01-03': true } });
+  assert.deepEqual([j.dias['2027-01-31'], j.meses['2027-01'], j.saude70['2027-01'], j.faturas, j.metasMes, j.conferido], [true, true, true, {}, {}, { '2027-01-03': true }]); // o último dia do mês também é avaliado; fatura paga depois do vencimento não conta
+  j = J([g({ id: '1', categoriaId: 'l', data: '2027-01-10', valor: 101, valorBRL: 101, imp: true })], '2027-02-02', { caixinhas: [{ id: 'cx', contaId: 'c0', saldoInicial: 549, saldoEm: '2027-02-01' }] }); assert.deepEqual([j.estouro['2027-01'], j.meses['2027-01'], j.saude70['2027-01'], j.metasMes['2027-01']], [true, false, false, true]);
+  assert.deepEqual(J([], '2027-02-02').meses, {}); // mês sem nada lançado não ganha prêmio de mês
+  assert.equal(J([], '2027-02-11', { caixinhas: [{ id: 'cx', contaId: 'c0', saldoInicial: 9999, saldoEm: '2027-02-11' }] }).metasMes['2027-01'], undefined); // conferido depois do dia 10 não vale
+
+  // ---------- arquivo do plano ----------
+  const arq = (o) => JSON.stringify({ tipo: 'plano-financas', v: 1, meta: 10, base: { m: '2027-01', valor: 5 }, cartoes: [{ id: 'a', fechamento: 1, vencimento: 8 }], caixinhas: [{ contaId: 'c0', nome: 'X', saldo: 5 }], itens: [{ id: 'i', nome: 'Luz', valor: 1, dia: 1, periodo: 'mensal', inicio: '2027-01', grupo: 'casa' }], meses: { '2027-01': { renda: 1, casa: 1, tetos: { m: 1 }, fat: { a: 1 }, certo: true } }, ...o });
+  const ok = F.lerArquivoPlano(arq()); assert.deepEqual([ok.meses['2027-01'].credito, ok.itens[0].fim, ok.base.valor], [false, null, 5]);
+  for (const o of [{ tipo: 'x' }, { meses: {} }, { meses: { '2027-13': { renda: 1, casa: 1 } } }, { meses: { '2027-01': { renda: '1', casa: 1 } } }, { meses: { '2027-01': { renda: 1, casa: 1, tetos: { 'a b': 1 } } } }, { itens: [{ id: 'i', nome: 'Luz', valor: -1, dia: 1, periodo: 'mensal', inicio: '2027-01', grupo: 'casa' }] }, { itens: [{ id: 'i', nome: 'Luz', valor: 1, dia: 1, periodo: 'mensal', inicio: '2027-05', fim: '2027-01', grupo: 'casa' }] }, { base: { m: 'x', valor: 1 } }, { cartoes: [{ id: 'a', fechamento: 0, vencimento: 8 }] }]) assert.throws(() => F.lerArquivoPlano(arq(o)), /Plano com erro|não é um plano/);
+  assert.throws(() => F.lerArquivoPlano('{'), /JSON/);
+  console.log('finanças ok'); }
 
 // v2.50.0: Treino, números da natação
 { const ler = (f) => fs.readFileSync(new URL('../js/servicos/' + f, import.meta.url), 'utf8').replace(/^import .*$/gm, ''), rel = ler('relogio-servico.js'), pega = (n) => { const i = rel.indexOf('export function ' + n); return rel.slice(i, rel.indexOf('\n}', i) + 2); };

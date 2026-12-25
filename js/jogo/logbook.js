@@ -12,7 +12,7 @@ export function linhaDoTempo(E, inicio) {
     const h = hDe(E, ev.data), info = h ? `moral ${h.moral ?? '–'} · nível ${h.xpTotal != null ? nivel(h.xpTotal).nivel : '–'}` : '';
     if (ev.tipo === 'posto') {
       const g = ev.posto, reg = Math.floor(g / 10), i = g % 10;
-      r.push(i === 9 ? { data: ev.data, t: g === 99 ? 'Fim da jornada' : `Região ${reg + 2} · ${REGIOES[reg + 1]}`, s: info, c: '#8FC27A' } : { data: ev.data, t: `Posto ${i + 1} conquistado · ${NOMES_POSTOS[reg]?.[i] || ''}`, s: info, c: '#F2A24A' });
+      r.push(i === 9 ? { data: ev.data, t: g === 99 ? 'Fim da jornada' : `Região ${reg + 2} · ${REGIOES[reg + 1]}`, s: info, c: '#8FC27A' } : { data: ev.data, t: `Posto ${i + 2} conquistado · ${NOMES_POSTOS[reg]?.[i + 1] || ''}`, s: info, c: '#F2A24A' });
     } else if (ev.tipo === 'nevoa') r.push({ data: ev.data, t: 'A Névoa avançou', s: 'recuou um posto', c: '#9FB0AD' });
     else if (ev.tipo === 'resgate') r.push({ data: ev.data, t: 'O rádio reacendeu', s: 'posto recuperado', c: '#F2A24A' });
   }

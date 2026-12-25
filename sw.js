@@ -1,10 +1,10 @@
 // Service Worker. Código: rede primeiro (sempre a versão mais nova quando online), cache como reserva offline.
 // Imagens: cache primeiro (não mudam dentro de uma versão). Trocou uma imagem mantendo o nome? Mude o CACHE.
-const CACHE = 'depois-da-queda-2.50.3';
+const CACHE = 'depois-da-queda-2.51.0';
 // Sem estes o app não abre offline: se um falhar, a instalação falha.
 const ARQUIVOS = [
   './', './index.html', './manifest.json',
-  './css/estilo.css', './css/evolucao.css', './css/inicio.css', './css/jogo-areas.css', './css/jogo-tema.css', './css/jogo.css', './css/pixel.css', './css/rotina.css',
+  './css/estilo.css', './css/evolucao.css', './css/inicio.css', './css/jogo-areas.css', './css/jogo-tema.css', './css/jogo.css', './css/pixel.css', './css/financas.css', './css/rotina.css',
   './css/taverna.css', './css/tema.css', './fontes/fraunces-latin-wght-normal.woff2', './fontes/ibm-plex-mono-latin-500-normal.woff2',
   './fontes/ibm-plex-mono-latin-600-normal.woff2', './fontes/inter-latin-400-normal.woff2', './fontes/inter-latin-500-normal.woff2',
   './fontes/inter-latin-600-normal.woff2', './fontes/inter-latin-700-normal.woff2', './js/app.js', './js/cripto-nucleo.js', './js/dados/desafios.js',
@@ -20,22 +20,23 @@ const ARQUIVOS = [
   './js/modulos/cron-flutuante.js', './js/modulos/dia-ajustes.js', './js/modulos/dia-plano.js', './js/modulos/dia-revisao.js', './js/modulos/diario-detox.js',
   './js/modulos/duo-alemao.js', './js/modulos/duo-comum.js', './js/modulos/duo-hoje.js', './js/modulos/duo-ofensiva.js', './js/modulos/estoque-itemform.js',
   './js/modulos/estoque.js', './js/modulos/estudos-curso.js', './js/modulos/estudos-cursos.js', './js/modulos/estudos-disciplina.js', './js/modulos/pos-foco.js', './js/modulos/pos-grafico.js', './js/modulos/estudos-leituras.js',
-  './js/modulos/estudos-metas.js', './js/modulos/estudos.js', './js/modulos/fin-2027.js', './js/modulos/fin-assinaturas.js', './js/modulos/fin-banco.js', './js/modulos/fin-cartoes.js',
-  './js/modulos/fin-catpicker.js', './js/modulos/fin-config.js', './js/modulos/fin-contas.js', './js/modulos/fin-fase3.js', './js/modulos/fin-fixas.js',
-  './js/modulos/fin-gasto.js', './js/modulos/fin-lancar.js', './js/modulos/fin-listas.js', './js/modulos/fin-resumo.js', './js/modulos/fin-seguranca.js',
+  './js/modulos/estudos-metas.js', './js/modulos/estudos.js',
+ 
+  './js/modulos/fin-agora.js', './js/modulos/fin-ajustes.js', './js/modulos/fin-gastos.js', './js/modulos/fin-janelas.js', './js/modulos/fin-plano.js',
+  './js/modulos/fin-proximos.js', './js/modulos/fin-refugio.js', './js/modulos/fin-ui.js', './js/servicos/fin-conta.js', './js/modulos/fin-seguranca.js',
   './js/modulos/fin-senha.js', './js/modulos/financas.js', './js/modulos/futebol.js', './js/modulos/lavinia.js', './js/modulos/lore.js', './js/modulos/lua-abas.js',
   './js/modulos/lua-estado.js', './js/modulos/lua-ficha.js', './js/modulos/lua-flutuante.js', './js/modulos/lua.js', './js/modulos/no-jogo.js',
   './js/modulos/notificacoes.js', './js/modulos/online.js', './js/modulos/passos.js', './js/modulos/plano-campos.js', './js/modulos/prioridades.js',
   './js/modulos/refugio-lazer.js', './js/modulos/rotina-atividades.js', './js/modulos/rotina-cal.js', './js/modulos/rotina-form.js', './js/modulos/rotina-painel.js',
-  './js/modulos/rotina-semana.js', './js/modulos/rotina-sem7.js', './js/servicos/passos-servico.js', './js/servicos/fin-teto.js', './js/modulos/rotina-viagem.js', './js/modulos/rotina.js', './js/modulos/saude-fase7.js', './js/modulos/saude.js',
+  './js/modulos/rotina-semana.js', './js/modulos/rotina-sem7.js', './js/servicos/passos-servico.js', './js/modulos/rotina-viagem.js', './js/modulos/rotina.js', './js/modulos/saude-fase7.js', './js/modulos/saude.js',
   './js/modulos/saude-relogio.js', './js/modulos/graf-saude.js', './js/modulos/splash.js', './js/modulos/trabalho-agenda.js', './js/modulos/trabalho.js', './js/modulos/treino.js', './js/modulos/unidades.js',
   './js/modulos/viagens-globo.js', './js/modulos/viagens-roteiro.js', './js/modulos/viagens.js', './js/modulos/xadrez-tabuleiro.js', './js/modulos/xadrez.js',
-  './js/servicos/backup-servico.js', './js/servicos/casa-servico.js', './js/servicos/cdi-servico.js', './js/servicos/clima-servico.js', './js/servicos/comeco-servico.js', './js/servicos/compras-jogo.js',
+  './js/servicos/backup-servico.js', './js/servicos/casa-servico.js', './js/servicos/clima-servico.js', './js/servicos/comeco-servico.js', './js/servicos/compras-jogo.js',
   './js/servicos/cripto-servico.js', './js/servicos/detox-servico.js', './js/servicos/dia-servico.js', './js/servicos/estoque-servico.js', './js/servicos/estudos-hub.js',
-  './js/servicos/estudos-servico.js', './js/servicos/extras-servico.js', './js/servicos/fin-plano.js', './js/servicos/fin-servico.js', './js/servicos/frentes-servico.js',
+  './js/servicos/estudos-servico.js', './js/servicos/extras-servico.js', './js/servicos/fin-servico.js', './js/servicos/frentes-servico.js',
   './js/servicos/folgas.js', './js/servicos/futebol-servico.js', './js/servicos/historico-compras-servico.js', './js/servicos/idiomas-servico.js', './js/servicos/imagens-servico.js',
   './js/servicos/lavinia-servico.js', './js/servicos/limpeza-servico.js', './js/servicos/lua-servico.js', './js/servicos/metas-vivas.js', './js/servicos/migracoes.js',
-  './js/servicos/notif-servico.js', './js/servicos/online-servico.js', './js/servicos/pessoal-servico.js', './js/servicos/pluggy-servico.js',
+  './js/servicos/notif-servico.js', './js/servicos/online-servico.js', './js/servicos/pessoal-servico.js',
   './js/servicos/precos-servico.js', './js/servicos/rotina-servico.js', './js/servicos/saude-servico.js', './js/servicos/sono-servico.js', './js/servicos/relogio-servico.js', './js/servicos/estresse-leitor.js',
   './js/servicos/natacao.js', './js/servicos/trabalho-servico.js', './js/servicos/treino-servico.js', './js/servicos/viagens-servico.js', './js/servicos/xadrez-servico.js', './js/sync.js',
   './js/ui.js', './lib/chess.mjs', './lib/dexie.mjs', './lib/geo.js', './lib/noble/arx.js', './lib/noble/chacha.js', './lib/noble/poly1305.js', './lib/noble/utils.js',

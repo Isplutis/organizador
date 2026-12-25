@@ -99,50 +99,19 @@ a { color: var(--acento); }
 .f3-linha { min-height: 40px; align-items: center; border-bottom: 1px solid rgba(178, 125, 68, .3); font-size: 14px; }
 .f3-linha:last-child { border-bottom: 0; }
 .f3-linha span { display: flex; flex-direction: column; gap: 2px; }
-.f3-posso { background: linear-gradient(135deg, rgba(143, 194, 122, .14), rgba(25, 22, 19, 0.9)); border-color: rgba(143, 194, 122, .4); }
-.f3-posso .tj-et { color: #8FC27A; }
-.f3-posso.neg { background: linear-gradient(135deg, rgba(232, 105, 92, .14), rgba(25, 22, 19, 0.9)); border-color: rgba(232, 105, 92, .4); }
-.f3-posso.neg .tj-et { color: #F3A39A; }
-.f3-grande { font: 700 40px var(--f-jogo); line-height: 1.05; color: var(--texto); }
 
 .f3 .ok { color: #8FC27A; } .f3 .alerta { color: #F2C14A; } .f3 .neg, .f3 .passou { color: #E8695C; }
 .f3 .tj-bar i.ok { background: #8FC27A; } .f3 .tj-bar i.alerta { background: #F2C14A; } .f3 .tj-bar i.passou { background: #E8695C; }
 
 .f3-jogo .tj-et { color: var(--acento); }
-.f3-tit { font: 700 16px var(--f-jogo); text-transform: uppercase; letter-spacing: .03em; margin: 10px 0 -2px; }
-.f3-alvo button { text-transform: capitalize; }
-.f3-aviso { border-color: rgba(242, 193, 74, .45); } .f3-aviso .tj-et { color: #F2C14A; }
-.f3-passo { display: grid; grid-template-columns: 28px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(178, 125, 68, .3); }
-.f3-passo:last-child { border-bottom: 0; }
-.f3-passo > span { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: rgba(242, 162, 74, .16); color: var(--acento); font-weight: 700; font-size: 13px; }
-.f3-passo > div { display: flex; flex-direction: column; gap: 2px; } .f3-passo > div b { font-size: 14px; }
-.f3-passo > b { font-size: 14px; white-space: nowrap; text-align: right; }
-.f3-passo input, .f3-cat input { width: 110px; min-height: 40px; text-align: right; }
-.f3-cat { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 52px; border-bottom: 1px solid rgba(178, 125, 68, .3); }
-.f3-cat span { display: flex; flex-direction: column; gap: 2px; } .f3-cat b { font-size: 14px; }
-.f3-salvar { min-height: 50px; }
-.f3-barras { display: flex; align-items: flex-end; gap: 8px; height: 160px; }
-.f3-barras > div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; }
-.f3-barras i { width: 100%; min-height: 2px; border-radius: 4px 4px 2px 2px; background: rgba(242, 162, 74, .35); }
-.f3-barras i.on { background: var(--acento); }
-.f3-barras small { font-size: 10.5px; }
-.f3-barras.ano { gap: 4px; }
-.f3-inv { cursor: pointer; } .f3-inv .tj-btn2 { align-self: flex-start; min-height: 40px; padding: 0 14px; }
-.f3-bloq { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 4px; background: var(--cartao); border: 1px solid var(--borda); font-size: 13px; color: var(--suave); }
-.f3-bloq .tj-btn2 { flex: none; min-height: 40px; padding: 0 14px; }
-.f3-semsenha { text-align: center; margin-top: 8px; }
-.f3-merc { margin-bottom: 4px; }
+
 .tj-plano { background: linear-gradient(135deg, rgba(242, 193, 74, .16), rgba(25, 22, 19, 0.9)); border-color: rgba(242, 193, 74, .45); }
 .tj-plano .tj-et { color: #F2C14A; }
 /* Finanças no visual do jogo (o "livro" rosa sai): âmbar como destaque */
 .livro { --lv: #F2A24A; --lv-claro: #FFD9A8; --lv-ouro: #F2A24A; --acento: #F2A24A; --acento-texto: #14100A; }
-.lv-marc button.on, .lv-tipos button.on { background: rgba(242, 162, 74, .16) !important; color: #FFD9A8 !important; border-color: #F2A24A !important; }
-.lv-marc button.on::after { background: transparent !important; }
+
 .livro .fab { background: #F2A24A !important; color: #14100A !important; }
-.f3-alvo button { text-transform: none; }
-.f3-alvo button::first-letter { text-transform: uppercase; }
-.f3-voltaj { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
-.f3-voltaj b { font: 700 16px var(--f-jogo); text-transform: uppercase; letter-spacing: .03em; }
+
 /* ===== Rotina em calendário (Fase 4) ===== */
 .rc { display: flex; flex-direction: column; gap: 10px; }
 .rc-nav { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -475,44 +444,8 @@ html body main[class][class] .agua-s .ag-lim { border-top-color: #9CD3E4 !import
 
 /* ===== Fase 9 · Finanças: Cofre do Posto, cartões, vencimentos, projeção e lançamentos ===== */
 .cf { display: grid; gap: 12px; } @media (min-width: 900px) { .cf { grid-template-columns: 1fr 1fr; align-items: start; } }
-.cf-col { display: flex; flex-direction: column; gap: 12px; }
-.cf-card { padding: 14px 16px; border-radius: 4px; background: rgba(25, 22, 19, 0.9); border: 1px solid rgba(178, 125, 68, .3); display: flex; flex-direction: column; gap: 9px; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); color: #ECE6DC; }
-.cf-tl { display: flex; justify-content: space-between; align-items: center; gap: 10px; } .cf-tl small, .cf-mut { font-size: 12px; color: #B3AA9C; line-height: 1.4; margin: 0; }
-.cf-total { font: 700 34px/1 'Fraunces', Georgia, serif; color: #F2A24A; }
-.cf-onde { display: flex; height: 7px; border-radius: 4px; overflow: hidden; background: rgba(236, 230, 220, .1); } .cf-onde i.d { background: #F2A24A; } .cf-onde i.c { background: #8FC27A; }
-.cf-contas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.cf-conta { padding: 11px 12px; border-radius: 4px; background: rgba(236, 230, 220, .04); border: 1px solid rgba(178, 125, 68, .3); display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.cf-conta b { font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cf-conta em { font: 700 10px ui-monospace, monospace; font-style: normal; letter-spacing: .06em; padding: 2px 6px; border-radius: 4px; background: rgba(242, 162, 74, .16); color: #F2A24A; }
-.cf-conta.pj em { background: rgba(111, 179, 200, .16); color: #6FB3C8; } .cf-conta small { font-size: 11.5px; color: #B3AA9C; }
-.cf-v { font: 700 21px 'Fraunces', Georgia, serif !important; color: #ECE6DC; }
-.cf-l { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; padding: 3px 0; } .cf-l span { color: #B3AA9C; } .cf-l b { font: 700 15px 'Fraunces', Georgia, serif; }
-.cf-livre { border-top: 1px solid rgba(178, 125, 68, .3); padding-top: 8px; } .cf-livre span { color: #ECE6DC; font-weight: 600; } .cf-livre b { color: #F2A24A; font-size: 18px; }
-.cf-ent { color: #8FC27A !important; } .cf-sai { color: #F3A39A !important; } .cf-tr { color: #6FB3C8 !important; } .cf-ok { color: #8FC27A; font-size: 12px; } .cf-alerta { color: #F2A24A; font-size: 12px; }
-.cf-link { align-self: flex-start; background: none; border: 0; padding: 4px 0; color: #FFD9A8; font: inherit; font-size: 13px; cursor: pointer; }
-.cf-cartao { padding: 13px 14px; border-radius: 4px; display: flex; flex-direction: column; gap: 8px; background: linear-gradient(135deg, rgba(242, 162, 74, .16), rgba(25, 22, 19, 0.9)); border: 1px solid rgba(242, 162, 74, .35); }
-.cf-cartao.c1 { background: linear-gradient(135deg, rgba(226, 182, 196, .16), rgba(25, 22, 19, 0.9)); border-color: rgba(226, 182, 196, .35); } .cf-cartao.c2 { background: linear-gradient(135deg, rgba(111, 179, 200, .16), rgba(25, 22, 19, 0.9)); border-color: rgba(111, 179, 200, .35); }
-.cf-cartao > .cf-tl > b { font-size: 14.5px; }
-.cf-fat span { display: flex; flex-direction: column; } .cf-fat small { font-size: 11px; color: #B3AA9C; } .cf-fat b { font: 700 22px 'Fraunces', Georgia, serif; } .cf-dir { text-align: right; } .cf-dir b { font-size: 16px !important; }
-.cf-bar { display: block; height: 7px; border-radius: 4px; background: rgba(236, 230, 220, .1); overflow: hidden; } .cf-bar i { display: block; height: 100%; border-radius: 4px; background: #8FC27A; }
-.cf-bar i.medio { background: #F2A24A; } .cf-bar i.alto, .cf-bar i.sai { background: #E8695C; }
-.cf-pagar { flex: none; min-height: 36px; padding: 0 12px; border-radius: 4px; border: 0; background: #F2A24A; color: #14100A; font: 700 12.5px inherit; font-family: inherit; cursor: pointer; }
-.cf-tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .cf-tres div { padding: 9px; border-radius: 4px; background: rgba(236, 230, 220, .04); display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.cf-tres small { font-size: 11px; color: #B3AA9C; } .cf-tres b { font: 700 17px 'Fraunces', Georgia, serif; }
-.cf-venc, .cf-lanc { display: flex; gap: 11px; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(178, 125, 68, .3); }
-.cf-venc:last-child, .cf-lanc:last-child { border-bottom: 0; }
-.cf-dia { flex: none; width: 44px; height: 44px; border-radius: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(236, 230, 220, .05); border: 1px solid rgba(178, 125, 68, .3); }
-.cf-dia b { font: 700 16px/1 'Fraunces', Georgia, serif; } .cf-dia small { font-size: 9.5px; color: #B3AA9C; }
-.cf-venc.atraso .cf-dia { background: rgba(232, 105, 92, .14); border-color: rgba(232, 105, 92, .45); } .cf-venc.atraso .cf-dia b, .cf-venc.atraso .cf-vn small { color: #F3A39A; }
-.cf-venc.hoje .cf-dia { background: rgba(242, 162, 74, .14); border-color: rgba(242, 162, 74, .5); } .cf-venc.hoje .cf-dia b, .cf-venc.hoje .cf-vn small { color: #F2A24A; }
-.cf-venc.pago { opacity: .6; } .cf-venc.pago .cf-dia b { color: #8FC27A; }
-.cf-vn { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; text-align: left; } .cf-vn b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cf-vn small { font-size: 12px; color: #B3AA9C; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cf-v2 { flex: none; font: 700 15px 'Fraunces', Georgia, serif; } .cf-ck { width: 36px; text-align: center; font-size: 16px; font-weight: 700; }
-.cf-proj { font: 700 22px 'Fraunces', Georgia, serif; color: #F2A24A; } .cf-proj-g { width: 100%; height: 100px; }
-.cf-lanc { width: 100%; background: none; border-left: 0; border-right: 0; border-top: 0; color: inherit; font: inherit; cursor: pointer; }
-.cf-ic { flex: none; width: 36px; height: 36px; border-radius: 4px; display: grid; place-items: center; background: rgba(236, 230, 220, .06); font-size: 17px; }
+
 /* Ajustes de Finanças sem vermelho */
-html body main[class][class] .lv-aj :is(.lv-pag) { background: rgba(25, 22, 19, 0.9) !important; border: 1px solid rgba(178, 125, 68, .3) !important; border-radius: 4px !important; }
-html body main[class][class] .lv-aj .lv-mes b { font-family: 'Fraunces', Georgia, serif; text-transform: uppercase; color: #F2A24A; }
 
 /* ===== Fase 9 · Lua revista: ficha da Farejadora ===== */
 .lfz { border-radius: 4px; overflow: hidden; border: 1px solid rgba(226, 182, 196, .45); background: rgba(25, 22, 19, 0.9); box-shadow: 0 10px 28px rgba(0, 0, 0, .3); }

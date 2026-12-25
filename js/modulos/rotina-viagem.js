@@ -1,6 +1,6 @@
 // Viagem: período em que só as atividades escolhidas aparecem e nada conta nos percentuais.
 import { reactive, computed, inject } from '../../lib/vue.esm-browser.prod.js';
-import { avisar, Modal } from '../ui.js';
+import { avisar, confirmar, Modal } from '../ui.js';
 import * as R from '../servicos/rotina-servico.js';
 
 export default {
@@ -34,7 +34,7 @@ export default {
       avisar('Viagem salva'); emit('fechar');
     }
     async function excluir() {
-      if (!confirm('Excluir esta viagem? Os dias voltam a contar nos percentuais.')) return;
+      if (!(await confirmar({ titulo: 'Excluir esta viagem?', texto: 'Os dias voltam a contar nos percentuais.', ok: 'Excluir', perigo: true }))) return;
       await R.excluirViagem(v.id); avisar('Viagem excluída'); emit('fechar');
     }
     return { f, nova, ontem, inicioTravado, candidatas, alternar, salvar, excluir };

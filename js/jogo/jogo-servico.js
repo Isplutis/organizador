@@ -7,6 +7,7 @@ import * as DS from '../servicos/dia-servico.js';
 import { casaVivo } from '../servicos/casa-servico.js';
 import { diasDeEstudo } from '../servicos/estudos-servico.js';
 import { diasDoJogo, bonusFinancas } from './fontes.js';
+import { diasComLanc } from '../servicos/fin-conta.js';
 import { simular, nivel } from './motor.js';
 import { avaliarConquistas } from './conquistas.js';
 import { marcosDetox, estadoHabito } from '../servicos/detox-servico.js';
@@ -62,7 +63,7 @@ export function jogoVivo(calcExterno = null) {
   const jogo = vivo(() => lerJogo(), null);
   const livro = vivo(() => db.jLivro.toArray(), []);
   // só a data dos lançamentos (campo não cifrado)
-  const lancDatas = vivo(async () => (await db.fLanc.toArray()).map((l) => ({ data: l.data, excluido: l.excluido })), []);
+  const lancDatas = vivo(async () => diasComLanc(await db.fLanc.toArray()).map((data) => ({ data })), []);
   const chamados = vivo(() => db.jChamados.toArray(), []);
   const registros = vivo(() => db.jRegistros.toArray(), []);
   const radios = vivo(async () => Object.fromEntries((await db.meta.filter((m) => m.chave.startsWith('radio-')).toArray()).map((m) => [m.chave.slice(6), m])), {});

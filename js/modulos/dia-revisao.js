@@ -11,7 +11,7 @@ import * as C from '../servicos/cripto-servico.js';
 import { diasDeEstudo, lerDuracao, hm } from '../servicos/estudos-servico.js';
 import { lerMeta as lerMetaSono, fmtDur } from '../servicos/sono-servico.js';
 import { salvarCompromisso } from '../servicos/extras-servico.js';
-import { fmtR } from '../servicos/fin-servico.js';
+import { fmtR, valorNovo } from '../servicos/fin-servico.js';
 import PlanoCampos from './plano-campos.js';
 import { salvarTela, META_TELA } from '../servicos/detox-servico.js';
 import Passos from './passos.js';
@@ -38,7 +38,7 @@ export default {
       const c = calc.value; if (!c) return null;
       const d = c.dia(dia.value), litros = c.litros(dia.value), meta = c.cfgEm(dia.value).limiar;
       const vivos = luaHoje.value.filter((r) => !r.excluido), pas = vivos.filter((r) => r.tipo === 'passeio');
-      const gastos = C.finAberta() ? lancs.value.filter((l) => !l.excluido && !l._bloq && l.tipo === 'desp').reduce((a, l) => a + (l.valorBRL ?? l.valor ?? 0), 0) : null;
+      const gastos = C.finAberta() ? lancs.value.reduce((a, l) => a + valorNovo(l), 0) : null;
       return { p: d.t ? Math.round(d.f / d.t * 100) : null, f: d.f, t: d.t, litros, meta, passeios: pas.length, minLua: pas.reduce((a, p) => a + (p.min || 0), 0), refeicoes: vivos.filter((r) => r.tipo === 'refeicao').length, gastos };
     });
     const pendentes = computed(() => (calc.value ? calc.value.ocorrencias(dia.value).filter((o) => !o.a.agua && calc.value.status(o, dia.value) === 'p').sort((a, b) => (a.hora || '99').localeCompare(b.hora || '99')) : []));

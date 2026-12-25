@@ -44,8 +44,8 @@ export const LORE_REGIOES_3A10 = [
 "x": 70,
 "y": 350,
 "diario": "Barracas brancas no topo de um estacionamento. Remédios vencidos, macas, um quadro com nomes riscados. Levamos o que ainda servia.",
-"radio": "Jonas hat Fieber. Wir brauchen Medizin aus dem Norden.",
-"trad": "Jonas está com febre. Precisamos de remédio do norte."
+"radio": "Jonas hat Fieber. Wir brauchen Medizin.",
+"trad": "Jonas está com febre. Precisamos de remédio."
 },
 {
 "x": 130,
@@ -364,8 +364,8 @@ export const LORE_REGIOES_3A10 = [
 "x": 60,
 "y": 230,
 "diario": "Centenas de carros parados no meio do vidro, todos virados para o oeste, como se fugissem juntos. A Lavinia não quis passar perto.",
-"radio": "Das Schiff im Hafen kann noch fahren.",
-"trad": "O navio no porto ainda pode navegar."
+"radio": "Im Hafen gibt es noch Schiffe und Menschen.",
+"trad": "No porto ainda há navios e gente."
 },
 {
 "x": 170,
@@ -421,7 +421,7 @@ export const LORE_REGIOES_3A10 = [
 {
 "x": 140,
 "y": 240,
-"diario": "Uma taberna de verdade, com música de violão. Dançamos, eu e a Lavinia, mal e devagar. A Lua dormiu embaixo da mesa.",
+"diario": "Uma taberna de verdade, com música de violão. A capitã Mara riscou na mesa o caminho pela névoa. Depois dançamos, eu e a Lavinia, mal e devagar. A Lua dormiu embaixo da mesa.",
 "radio": "…descansem no porto. A serra cobra tudo de quem chega cansado…"
 },
 {

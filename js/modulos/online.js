@@ -1,7 +1,7 @@
 // Compras › Online: desejos (preço-alvo e histórico) e pedidos (status, entrega, devolução, garantia).
 import { ref, reactive, computed, onMounted } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo, lerNumero, fmtNum } from '../db.js';
-import { avisar, Modal } from '../ui.js';
+import { avisar, confirmar, Modal } from '../ui.js';
 import { hojeStr, somaDias } from '../servicos/rotina-servico.js';
 import * as O from '../servicos/online-servico.js';
 import * as E from '../servicos/estoque-servico.js';
@@ -67,7 +67,7 @@ export default {
       if (!fd.id) abrirDesejo(id);
     }
     async function excluirDesejo() {
-      if (!confirm(`Excluir "${fd.nome}" da lista de desejos?`)) return;
+      if (!(await confirmar({ titulo: 'Excluir desejo', texto: `“${fd.nome}” sai da lista de desejos.`, ok: 'Excluir', perigo: true }))) return;
       await O.excluirDesejo(fd.id); fd.aberto = false; voltar(); avisar('Desejo excluído');
     }
 
@@ -80,7 +80,7 @@ export default {
       await O.registrarPreco(dz.value.id, v, 'manual', true);
       np.valor = ''; avisar('Preço registrado');
     }
-    async function apagarPreco(p) { if (confirm('Apagar este registro de preço?')) await O.excluirPreco(p.id); }
+    async function apagarPreco(p) { if (await confirmar({ titulo: 'Apagar este registro de preço?', ok: 'Apagar', perigo: true })) await O.excluirPreco(p.id); }
     const registros = computed(() => dz.value ? (precos.value.filter((p) => p.desejoId === dz.value.id && !p.excluido)).sort((a, b) => b.em.localeCompare(a.em)) : []);
 
     // comprei
@@ -113,7 +113,7 @@ export default {
       if (!fp.id) { irSeg('pedidos'); abrirPedido(id); }
     }
     async function excluirPedido() {
-      if (!confirm(`Excluir o pedido "${fp.nome}"?`)) return;
+      if (!(await confirmar({ titulo: 'Excluir pedido', texto: `“${fp.nome}” sai da lista de pedidos.`, ok: 'Excluir', perigo: true }))) return;
       await O.excluirPedido(fp.id); fp.aberto = false; voltar(); avisar('Pedido excluído');
     }
     async function avancar() {
@@ -122,7 +122,7 @@ export default {
       await O.mudarStatus(p, prox); avisar(O.STATUS[prox]);
     }
     async function marcar(st) {
-      if (!confirm(`Marcar "${pz.value.nome}" como ${O.STATUS[st].toLowerCase()}?`)) return;
+      if (!(await confirmar({ titulo: 'Mudar o status', texto: `Marcar “${pz.value.nome}” como ${O.STATUS[st].toLowerCase()}?`, ok: 'Marcar' }))) return;
       await O.mudarStatus(pz.value, st); avisar(O.STATUS[st]);
     }
 

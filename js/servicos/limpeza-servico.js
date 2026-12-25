@@ -14,19 +14,13 @@ export const GRUPOS = [
   { k: 'evolucao', n: 'Estudos', d: 'sessões de estudo da Pós e dos Cursos, rating do Duolingo e partidas do Chess.com.' },
   { k: 'lua', n: 'Lua', d: 'passeios e refeições. Vacinas, remédios, banhos e consultas ficam.' },
   { k: 'compras', n: 'Compras', d: 'preços anotados, itens já comprados, compras finalizadas e o consumo médio dos itens.' },
-  { k: 'financas', n: 'Finanças', d: 'lançamentos e movimentações do banco. Os saldos das contas e caixinhas continuam iguais; faturas de cartão que vencem depois da data ficam.', cifra: true }
+  { k: 'financas', n: 'Finanças', d: 'gastos, entradas e marcas de conta paga. O plano, os saldos e as contas cadastradas ficam; compras no cartão com fatura que vence depois da data também.', cifra: true }
 ];
 const ehCasa = (m) => (m.atividadeId || '').startsWith('casa:');
 const dataDoMeta = (k) => k.replace(/^(diaPlano|revisao)-/, '');
 
-// lançamentos de cartão (compra ou pagamento) de fatura que vence na data ou depois ficam
-function cartaoFica(l, cartoes, corte) {
-  const ref = l.cartaoId ? { id: l.cartaoId, fat: l.fatura } : l.para?.cartaoId ? { id: l.para.cartaoId, fat: l.para.fatura } : null;
-  if (!ref) return false;
-  const k = cartoes.find((c) => c.id === ref.id);
-  if (!k || !ref.fat) return false;
-  return F.vencimentoDe(k, ref.fat) >= corte;
-}
+// compra no cartão com fatura que vence na data ou depois fica: ela ainda vai sair do bolso
+function cartaoFica(l, cartoes, corte) { const k = l.cartaoId && cartoes.find((c) => c.id === l.cartaoId); return !!k && !!l.fatura && F.vencimentoDe(k, l.fatura) >= corte; }
 
 const doRelogio = (x) => !x.excluido && (x.tipo === 'relogio' || x.tipo === 'estresse'); // números do Galaxy Watch (v2.48.0)
 export async function contar(corte) {
@@ -90,31 +84,11 @@ export async function limpar(corte, grupos) {
   return feito;
 }
 
-// Finanças: o efeito dos lançamentos apagados entra no saldo inicial de cada conta/caixinha, para os saldos não mudarem
+// Finanças: só sai o histórico; o dinheiro guardado é conferido à parte e não depende dos lançamentos (v2.51.0)
 async function limparFinancas(corte, t) {
-  const inicio = (await db.meta.get('finInicio'))?.data || F.INICIO_PADRAO;
-  const [contas, caixinhas, cartoes, lancs] = await Promise.all([db.fContas.toArray(), db.fCaixinhas.toArray(), db.fCartoes.toArray(), db.fLanc.toArray()]);
-  const sai = lancs.filter((l) => !l.excluido && (l.data || '') < corte && !cartaoFica(l, cartoes, corte));
-  const dc = {}, dx = {};
-  const somaC = (id, moeda, v) => { if (!id) return; dc[id] = dc[id] || { BRL: 0, USD: 0 }; dc[id][moeda || 'BRL'] += v; };
-  const somaX = (id, v) => { if (id) dx[id] = (dx[id] || 0) + v; };
-  for (const l of sai) {
-    if ((l.data || '') < inicio) continue; // já não contava no saldo
-    if (l.tipo === 'transf') {
-      somaC(l.de?.contaId, l.de?.moeda, -(l.valorDe || 0)); somaX(l.de?.caixinhaId, -(l.valorDe || 0));
-      somaC(l.para?.contaId, l.para?.moeda, l.valorPara || 0); somaX(l.para?.caixinhaId, l.valorPara || 0);
-    } else if (l.cartaoId) { /* compra no cartão não mexe no saldo da conta */ }
-    else if (l.caixinhaId) somaX(l.caixinhaId, (l.tipo === 'rec' ? 1 : -1) * (l.valorBRL ?? l.valor ?? 0));
-    else somaC(l.contaId, l.moeda, (l.tipo === 'rec' ? 1 : -1) * (l.valor || 0));
-  }
-  const r2 = (n) => Math.round(n * 100) / 100;
-  for (const c of contas) if (dc[c.id]) await db.fContas.put({ ...c, saldoInicial: { BRL: r2((c.saldoInicial?.BRL || 0) + dc[c.id].BRL), USD: r2((c.saldoInicial?.USD || 0) + dc[c.id].USD) }, atualizadoEm: t });
-  for (const x of caixinhas) if (dx[x.id]) await db.fCaixinhas.put({ ...x, saldoInicial: r2((x.saldoInicial || 0) + dx[x.id]), atualizadoEm: t });
+  const cartoes = await db.fCartoes.toArray(), sai = (await db.fLanc.toArray()).filter((l) => !l.excluido && (l.data || '') < corte && !cartaoFica(l, cartoes, corte));
   for (const l of sai) await db.fLanc.put({ ...l, excluido: true, atualizadoEm: t });
-  let n = sai.length;
-  for (const x of await db.fImport.toArray()) if ((x.data || '') < corte && !x.excluido && x.status !== 'apagado') { await db.fImport.put({ ...x, status: 'apagado', excluido: true, atualizadoEm: t }); n++; }
-  // o banco só volta a importar a partir da data da limpeza
-  const ant = (await db.meta.get('finCorte'))?.data || '';
-  if (corte > ant) await db.meta.put({ chave: 'finCorte', data: corte, atualizadoEm: t });
+  let n = sai.length; // importados do banco, de antes da v2.51.0
+  for (const x of await db.fImport.toArray()) if ((x.data || '') < corte && !x.excluido) { await db.fImport.put({ ...x, status: 'apagado', excluido: true, atualizadoEm: t }); n++; }
   return n;
 }

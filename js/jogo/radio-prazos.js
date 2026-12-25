@@ -5,6 +5,7 @@ import { db, vivo } from '../db.js';
 import * as CA from '../servicos/casa-servico.js';
 import * as L from '../servicos/lua-servico.js';
 import * as F from '../servicos/fin-servico.js';
+import { mesDe, addMes } from '../servicos/fin-conta.js';
 import { hojeStr, somaDias } from '../servicos/rotina-servico.js';
 
 export const ORIGEM = { casa: ['Casa', '#C9A27A'], lua: ['Lua', '#E2B6C4'], trabalho: ['Trabalho', '#F3A39A'], financas: ['Finanças', '#8C9EF0'], saude: ['Saúde', '#E8695C'], comp: ['Compromisso', '#9CD3E4'], lazer: ['Lazer', '#E8A0B4'] };
@@ -18,7 +19,7 @@ export function usarPrazos(dias = 30) {
   const tarefas = vivo(() => db.wTarefas.toArray(), []);
   const comps = vivo(() => db.aCompromissos.where('data').between(somaDias(hoje, -7), fim, true, true).toArray(), []);
   const consultas = vivo(() => db.sConsultas.where('data').between(hoje, fim, true, true).toArray(), []);
-  const fin = vivo(async () => F.desbloqueadoRecente() ? { contas: await db.fContas.toArray(), cartoes: await db.fCartoes.toArray(), categorias: await db.fCategorias.toArray(), caixinhas: await db.fCaixinhas.toArray(), fixas: await db.fFixas.toArray(), lancs: await db.fLanc.toArray(), inicio: await db.meta.get('finInicio') } : null, null);
+  const fin = vivo(() => F.lerFin(), null);
   return computed(() => {
     const r = [], add = (o, x) => r.push({ ...x, o, tag: ORIGEM[o][0], cor: ORIGEM[o][1], atr: x.d < hoje, d: x.d < hoje ? hoje : x.d, dOrig: x.d });
     for (const x of CA.proximas(casa.value.filter((t) => !t.excluido && !t.pausadaEm && !['diaria', 'semanal'].includes(t.freq)), cfg.value, marcs.value, hoje))
@@ -29,17 +30,9 @@ export function usarPrazos(dias = 30) {
       add('trabalho', { k: 'w' + t.id, d: t.prazo, ic: '💼', t: t.titulo, s: 'prazo', ir: 'trabalho' });
     for (const c of comps.value) if (!c.excluido && c.data >= hoje && !c.feitos?.[c.data]) add('comp', { k: 'a' + c.id, d: c.data, ic: '📅', t: c.titulo, s: c.hora || 'compromisso', ir: 'rotina' });
     for (const c of consultas.value) if (!c.excluido && !c._bloq) add('saude', { k: 's' + c.id, d: c.data, ic: '🩺', t: 'Consulta' + (c.especialidade ? ' · ' + c.especialidade : ''), s: [c.hora, c.medico].filter(Boolean).join(' · ') || 'consulta', ir: 'saude' });
-    const R = fin.value;
-    if (R) try {
-      const f = F.criarFin({ ...R, cotacao: 5.3, hoje, inicio: R.inicio?.data || '' }, 'tudo');
-      for (const k of f.cartoes || []) {
-        if (k.excluido) continue;
-        const pend = Math.max(0, k.anteriorPendente || 0), v = pend > 0 ? pend : k.faturaAberta || 0, venc = pend > 0 ? k.vencAnterior : k.vencAberta;
-        if (v > 0 && venc && venc <= fim) add('financas', { k: 'k' + k.id, d: venc, ic: '💳', t: 'Pagar fatura ' + k.nome, s: F.fmtR(v), ir: 'financas' });
-      }
-      for (const x of f.fixas || []) if (!x.pago && !x.naFatura && x.tipo !== 'rec' && x.venc <= fim)
-        add('financas', { k: 'f' + x.id, d: x.venc, ic: '💰', t: x.nome, s: x.moeda === 'USD' ? F.fmtU(x.valor) : F.fmtR(x.valor), ir: 'financas' });
-    } catch (e) { console.error('[prazos fin]', e); }
+    const f = fin.value; // contas, gastos futuros e faturas ainda não pagos, deste mês até o fim do período
+    if (f) for (let m = mesDe(hoje); m <= mesDe(fim); m = addMes(m, 1)) for (const x of f.agenda(m)) if (!x.pago && !x.naFatura && x.venc <= fim)
+      add('financas', { k: 'f' + x.id + m, d: x.venc, ic: x.auto ? '💳' : '💰', t: x.nome, s: F.fmtR(x.valor), ir: 'financas' });
     return r.sort((a, b) => a.d.localeCompare(b.d) || (b.atr ? 1 : 0) - (a.atr ? 1 : 0));
   });
 }

@@ -55,9 +55,19 @@ export async function salvarCfg(c) {
 }
 
 // ---------- servidor ----------
-async function servidor() { const s = await db.meta.get('onlineCfg'); return s?.url && s?.segredo ? s : null; }
+// endereço e chave do app (meta 'onlineCfg'): ficam só neste aparelho, fora do Drive e do backup. O Xadrez usa o mesmo servidor.
+export const lerServidor = async () => (await db.meta.get('onlineCfg')) || { url: '', segredo: '' };
+async function servidor() { const s = await lerServidor(); return s.url && s.segredo ? s : null; }
+export async function salvarServidor(url, segredo) {
+  url = String(url || '').trim().replace(/\/+$/, ''); segredo = String(segredo || '').trim();
+  let u; try { u = new URL(url); } catch { /* inválido */ }
+  if (u?.protocol !== 'https:') throw new Error('O endereço deve começar com https://');
+  if (segredo.length < 12) throw new Error('A chave deve ter pelo menos 12 caracteres');
+  await db.meta.put({ chave: 'onlineCfg', url, segredo, atualizadoEm: agora() });
+  return chamar('/status');
+}
 async function chamar(caminho, corpo) {
-  const s = await servidor(); if (!s) throw new Error('Configure o servidor em Finanças › Ajustes › Banco conectado');
+  const s = await servidor(); if (!s) throw new Error('Configure o servidor em Ajustes › Notificações');
   const r = await fetch(s.url + caminho, corpo ? { method: 'POST', headers: { 'X-Chave': s.segredo, 'Content-Type': 'application/json' }, body: JSON.stringify(corpo), keepalive: true } : { headers: { 'X-Chave': s.segredo } });
   const j = await r.json().catch(() => ({})); if (!r.ok || j.erro) throw new Error(j.erro === 'rota desconhecida' ? 'Atualize o código do servidor no Cloudflare' : j.erro || 'servidor respondeu ' + r.status);
   return j;
@@ -77,7 +87,7 @@ async function guardarParaSW() { const s = await servidor(); if (s && 'caches' i
 
 export async function ativarAparelho() {
   if (!suportado()) throw new Error('Este navegador não aceita notificações');
-  if (!(await servidor())) throw new Error('Configure o servidor em Finanças › Ajustes › Banco conectado');
+  if (!(await servidor())) throw new Error('Configure o servidor em Ajustes › Notificações');
   const p = await Notification.requestPermission();
   if (p !== 'granted') throw new Error(p === 'denied' ? 'Notificações bloqueadas: libere nas configurações do navegador para este site' : 'Permissão não concedida');
   const { publica } = await chamar('/push/chave');

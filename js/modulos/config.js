@@ -2,7 +2,7 @@
 import { icone } from '../icones.js';
 import { ref, reactive, computed, watch } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo, agora as agoraISO } from '../db.js';
-import { avisar, Modal } from '../ui.js';
+import { avisar, confirmar, Modal } from '../ui.js';
 import * as LP from '../servicos/limpeza-servico.js';
 import * as B from '../servicos/backup-servico.js';
 import { hojeStr } from '../servicos/rotina-servico.js';
@@ -12,7 +12,7 @@ import { AjCab, salvo } from './aj-ui.js';
 import { inscrito as notifInscrito } from '../servicos/notif-servico.js';
 import { sync, conectar, resolverPrimeira, desconectar, sincronizar, carregarLogin, ID_FIXO } from '../sync.js';
 
-export const VERSAO = '2.50.3';
+export const VERSAO = '2.51.0';
 
 export default {
   components: { Modal, Notificacoes, AjCab },
@@ -38,7 +38,7 @@ export default {
       try { await resolverPrimeira(op); avisar('Sincronizado'); } catch (e) { avisar(e.message); } finally { ocupado.value = false; }
     }
     async function agora() { await sincronizar({ interativo: true }); if (sync.estado === 'ok') avisar('Sincronizado'); else if (sync.msg) avisar(sync.msg); }
-    function sair() { if (confirm('Desconectar deste aparelho? Os dados continuam aqui e no Drive.')) desconectar(); }
+    async function sair() { if (await confirmar({ titulo: 'Desconectar deste aparelho?', texto: 'Os dados continuam aqui e no Drive.', ok: 'Desconectar' })) desconectar(); }
     const ultimoTxt = computed(() => sync.ultimo ? new Date(sync.ultimo).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'nunca');
     const estadoTxt = computed(() => ({ ok: 'Sincronizado', sincronizando: 'Sincronizando…', reconectar: 'Precisa reconectar ao Google', offline: 'Sem internet — sincroniza quando voltar', erro: 'Erro: ' + sync.msg, desconectado: 'Desconectado' })[sync.estado]);
     // Início da contagem da rotina
@@ -60,7 +60,7 @@ export default {
       try { const r = await B.lerArquivo(f); bkDados = r.dados; bk.value = { total: r.total, geradoEm: r.geradoEm }; } catch (err) { avisar('Não foi possível ler: ' + err.message); }
     }
     async function restaurar(modo) {
-      if (modo === 'substituir' && !confirm('Isso APAGA os dados atuais deste aparelho e coloca os do arquivo. Continuar?')) return;
+      if (modo === 'substituir' && !(await confirmar({ titulo: 'Substituir tudo?', texto: 'Apaga os dados atuais e coloca os do arquivo, neste aparelho e, na próxima sincronização, nos outros também.', ok: 'Apagar e substituir', perigo: true }))) return;
       try { await B.restaurar(bkDados, modo); avisar(modo === 'substituir' ? 'Dados substituídos pelo backup' : 'Backup juntado aos dados atuais'); }
       catch (err) { avisar('Erro ao restaurar: ' + err.message); }
       bk.value = null; bkDados = null;
@@ -84,7 +84,7 @@ export default {
       ['mochila', 'Mochila', 'áreas visíveis', 'caixa'],
       ['rotina', 'Rotina', 'atividades, contagem e meu dia', 'calendario'],
       ['radio', 'Rádio', 'Chamados, Casa e Reserva', 'radio'],
-      ['financas', 'Finanças', 'contas, cartões, categorias, senha', 'etiqueta'],
+      ['financas', 'Finanças', 'plano, cartões, categorias, senha', 'etiqueta'],
       ['compras', 'Compras', 'categorias e itens', 'caixa'],
       ['lua', 'Lua', 'perfil, passeios, refeições e remédios', 'pata'],
       ['casa', 'Casa', 'tarefas, frequências e pessoas', 'estrela'],
@@ -186,7 +186,7 @@ export default {
           </label>
           <button class="ap-l ap-perigo" :disabled="!totalLp" @click="pedirLimpeza">Apagar {{ totalLp }} registro(s) antes de {{ fmtD(lp.corte) }}…</button>
         </div>
-        <p class="ap-nota">Nunca são apagados: atividades da Rotina, tarefas da Casa, itens e categorias de Compras, contas, cartões, categorias e fixas de Finanças, perfil e planos da Lua, cursos, metas e hobbies. Um backup é baixado automaticamente antes.</p>
+        <p class="ap-nota">Nunca são apagados: atividades da Rotina, tarefas da Casa, itens e categorias de Compras, plano, saldos, cartões, categorias e contas cadastradas de Finanças, perfil e planos da Lua, cursos, metas e hobbies. Um backup é baixado automaticamente antes.</p>
       </section>
     </template>
 

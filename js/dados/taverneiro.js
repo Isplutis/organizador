@@ -90,11 +90,11 @@ export const LEMBRANCAS = [
 export const ARCO = [
   [0, 'Antes da Queda eu fazia a linha do litoral. Doze anos de boleia, sempre com o mesmo retrovisor torto. Quando tudo caiu, arranquei ele do caminhão. É a única coisa que eu trouxe de lá.'],
   [1, 'Conheço essa rodovia de olhos fechados. Na noite da Queda, eu puxei um comboio de onze carros por ela. Cheguei com dez. Não me pergunta do décimo primeiro hoje.'],
-  [1, 'O décimo primeiro carro era da Neca. Minha parceira de estrada, vinte anos dirigindo juntos. Ela ficou presa num engarrafamento. Eu vi pelo retrovisor. E não voltei.'],
+  [1, 'O décimo primeiro carro era da Neca. Minha parceira de estrada, doze anos dirigindo juntos. Ela ficou presa num engarrafamento. Eu vi pelo retrovisor. E não voltei.'],
   [2, 'Na floresta a gente aprende a andar sem barulho. Foi ali que eu parei de mancar só da perna e comecei a mancar da cabeça também. Saudade pesa mais que joelho.'],
   [2, 'Me trataram num hospital igual a esse. Uma enfermeira disse que tinha visto uma mulher de boné vermelho seguindo para o norte. A Neca usava boné vermelho.'],
   [3, 'Montei a primeira taverna numa oficina, com peça de caminhão. Achei que, parado num lugar só, quem estivesse me procurando ia me achar. Ninguém achou.'],
-  [3, 'Lá embaixo o rádio não pega. Foi a única vez que fiquei feliz de não ouvir o Farol. Toda vez que ouço, penso que pode ser ela do outro lado.'],
+  [3, 'Lá embaixo o rádio mal pega. Foi a única vez que fiquei feliz de quase não ouvir o Farol. Toda vez que ouço, penso que pode ser ela do outro lado.'],
   [4, 'No vidro você enxerga a própria cara o tempo todo. Eu vi a minha e não gostei. Homem que olha tanto pra trás esquece de olhar pra si.'],
   [4, 'Sinto cheiro de mar. Se a Neca chegou, foi por aqui. Tem um boné vermelho pintado no cais. Pode ser coincidência. Pode não ser.'],
   [5, 'Daqui dá pra ver a luz do Farol. Eu podia ir embora agora, sozinho. Mas aprendi com você que não se larga ninguém na estrada.']

@@ -64,10 +64,10 @@ export default {
       add('Hobbies', semValor ? d.leit.filter((l) => !l.excluido && casa(l.titulo + ' ' + (l.detalhe || '')) && okData(l.fim || l.criadoEm)).map((l) => ({ k: 'r' + l.id, t: l.titulo, s: (l.detalhe ? l.detalhe + ' · ' : '') + ({ quero: 'quero', andamento: 'em andamento', concluido: 'concluído', abandonado: 'abandonado' })[l.status], ir: () => ir('estudos', { estudosAba: 'leit', leitStatus: l.status, leitTipo: '' }) })) : []);
       add('Metas', semValor ? d.metas.filter((m) => !m.excluido && casa(m.nome) && okData(m.inicio)).map((m) => ({ k: 'm' + m.id, t: m.nome, s: m.inicio.slice(0, 4), ir: () => ir('estudos', { estudosAba: 'metas' }) })) : []);
       if (fin) {
-        const ls = d.lanc.filter((l) => !l.excluido && okData(l.data) && okValor(l.valorBRL ?? l.valor) && casa((l.descricao || '') + ' ' + (catPor[l.categoriaId]?.nome || '') + ' ' + (catPor[catPor[l.categoriaId]?.paiId]?.nome || '')))
+        const ls = d.lanc.filter((l) => !l.excluido && l.tipo !== 'pg' && okData(l.data) && okValor(l.valorBRL ?? l.valor) && casa((l.descricao || '') + ' ' + (catPor[l.categoriaId]?.nome || '') + ' ' + (catPor[catPor[l.categoriaId]?.paiId]?.nome || '')))
           .sort((a, b) => b.data.localeCompare(a.data));
         const soma = ls.filter((l) => l.tipo === 'desp').reduce((s, l) => s + (l.valorBRL ?? l.valor), 0);
-        add('Finanças' + (ls.length ? ` · ${ls.length} lançamentos${soma ? ', despesas ' + fmtR(soma) : ''}` : ''), ls.map((l) => ({ k: 'f' + l.id, t: l.descricao || catPor[l.categoriaId]?.nome || 'Lançamento', s: fd(l.data) + ' · ' + (l.tipo === 'desp' ? '− ' : l.tipo === 'rec' ? '+ ' : '⇄ ') + fmtR(l.valorBRL ?? l.valor), ir: () => ir('financas', { finAba: 'lanc' }) })));
+        add('Finanças' + (ls.length ? ` · ${ls.length} lançamentos${soma ? ', despesas ' + fmtR(soma) : ''}` : ''), ls.map((l) => ({ k: 'f' + l.id, t: l.descricao || catPor[l.categoriaId]?.nome || 'Lançamento', s: fd(l.data) + ' · ' + (l.tipo === 'desp' ? '− ' : l.tipo === 'rec' ? '+ ' : '⇄ ') + fmtR(l.valorBRL ?? l.valor), ir: () => ir('financas', { finAba: 'gastos' }) })));
       }
       return grupos.map((g) => ({ ...g, sec: SECAO(g.nome) }));
     });

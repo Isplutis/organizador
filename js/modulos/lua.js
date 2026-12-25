@@ -298,8 +298,8 @@ export default {
     const fin = reactive({ aberto: false, reg: null, desc: '', sub: 'lua--2', origem: '', contas: [], cartoes: [] });
     async function oferecerFinancas(reg, desc, sub = 'lua--2') {
       if (!(reg.valor > 0)) return;
-      if (!F.desbloqueadoRecente()) { await L.salvarReg({ ...reg, finPend: true }); avisar('Valor guardado. Para lançar em Finanças, abra Finanças (senha) e use “lançar” em Vet › Gastos.'); return; }
-      if (!(await confirmar({ titulo: 'Lançar em Finanças?', texto: `${desc}: ${F.fmtR(reg.valor)} na categoria Lua (pet).`, ok: 'Escolher conta' }))) { await L.salvarReg({ ...reg, finPend: true }); return; }
+      if (!F.desbloqueadoRecente()) { await L.salvarReg({ ...reg, finPend: true }); avisar('Valor guardado. Para lançar em Finanças, abra o cofre (senha) e use “lançar” em Vet › Gastos.'); return; }
+      if (!(await confirmar({ titulo: 'Lançar em Finanças?', texto: `${desc}: ${F.fmtR(reg.valor)} no grupo Lua.`, ok: 'Escolher conta' }))) { await L.salvarReg({ ...reg, finPend: true }); return; }
       const [cs, ks] = await Promise.all([db.fContas.toArray(), db.fCartoes.toArray()]);
       Object.assign(fin, { aberto: true, reg, desc, sub, origem: '', contas: cs.filter((c) => !c.excluido), cartoes: ks.filter((k) => !k.excluido) });
     }
@@ -342,8 +342,9 @@ export default {
     </Modal>
     <Modal v-if="fin.aberto" titulo="Lançar em Finanças" @fechar="fin.aberto=false">
       <p>{{ fin.desc }} · <b>{{ fin.reg.valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) }}</b></p>
-      <label class="campo">Subcategoria <select v-model="fin.sub"><option value="lua--0">Ração</option><option value="lua--1">Remédios</option><option value="lua--2">Veterinário</option><option value="lua--3">Banho</option></select></label>
+      <label class="campo">Subcategoria <select v-model="fin.sub"><option value="lua--0">Ração e petiscos</option><option value="lua--1">Remédios da Lua</option><option value="lua--2">Veterinário e banho</option></select></label>
       <label class="campo">Pago com <select v-model="fin.origem"><option value="" disabled>Escolha…</option><option v-for="c in fin.contas" :key="c.id" :value="'c:' + c.id">{{ c.nome }}</option><option v-for="k in fin.cartoes" :key="k.id" :value="'k:' + k.id">{{ k.nome }} (crédito)</option></select></label>
+      <p class="dica">Já está em Finanças › Próximos (exame, vacina)? Então toque em “Agora não” e marque como pago lá, para não contar duas vezes.</p>
       <div class="acoes"><button class="btn" @click="fin.aberto=false">Agora não</button><button class="btn primario" @click="lancarFin">Lançar</button></div>
     </Modal>
   </section>`

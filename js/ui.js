@@ -1,5 +1,5 @@
 // Estado de interface compartilhado (aviso rápido / toast).
-import { reactive } from '../lib/vue.esm-browser.prod.js';
+import { reactive, ref, onMounted, onUnmounted } from '../lib/vue.esm-browser.prod.js';
 
 export const ui = reactive({ toast: '', conf: null, check: null });
 let t;
@@ -19,13 +19,20 @@ export function criarPressao() {
   };
 }
 
-// Componente de janela modal simples (fecha clicando fora ou no Esc do teclado via botão).
+// Janela modal: fecha clicando fora ou no Esc (só a de cima), recebe o foco ao abrir e devolve ao fechar.
 export const Modal = {
   props: { titulo: String },
   emits: ['fechar'],
+  setup(_, { emit }) {
+    const cx = ref(null), antes = document.activeElement;
+    const esc = (e) => { if (e.key === 'Escape' && [...document.querySelectorAll('.modal')].at(-1) === cx.value) { e.stopPropagation(); emit('fechar'); } };
+    onMounted(() => { document.addEventListener('keydown', esc); if (!cx.value.contains(document.activeElement)) ((matchMedia('(pointer: fine)').matches && cx.value.querySelector('[autofocus]')) || cx.value).focus({ preventScroll: true }); }); // no celular o campo não recebe o foco: abriria o teclado
+    onUnmounted(() => { document.removeEventListener('keydown', esc); if (antes?.isConnected) antes.focus({ preventScroll: true }); });
+    return { cx };
+  },
   template: `
   <div class="modal-fundo" @click.self="$emit('fechar')">
-    <div class="modal" role="dialog" aria-modal="true" :aria-label="titulo">
+    <div ref="cx" class="modal" role="dialog" aria-modal="true" :aria-label="titulo" tabindex="-1">
       <h2>{{ titulo }}</h2>
       <slot></slot>
     </div>
@@ -37,7 +44,7 @@ export function confirmar({ titulo = 'Confirmar', texto = '', ok = 'Confirmar', 
   return new Promise((res) => { ui.conf = { titulo, texto, ok, perigo, res: (v) => { ui.conf = null; res(v); } }; });
 }
 export const Confirmacao = {
-  setup() { return { ui }; },
+  setup() { document.addEventListener('keydown', (e) => { if (e.key === 'Escape') ui.conf?.res(false); }); return { ui }; },
   template: `
   <div v-if="ui.conf" class="modal-fundo conf-fundo" @click.self="ui.conf.res(false)">
     <div class="modal conf" role="alertdialog" aria-modal="true" :aria-label="ui.conf.titulo">

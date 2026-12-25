@@ -27,17 +27,19 @@ export default {
     async function reenviar() { est.ocupado = true; try { await N.reenviar(); await verificar(); avisar('Lista de lembretes reenviada'); } finally { est.ocupado = false; } }
     const hhmm = (ms) => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
     const cronOk = computed(() => diag.value?.cron && diag.value.agora - diag.value.cron < 20 * 60e3);
-    const irBanco = () => { sessionStorage.setItem('finAjAberto', '1'); emit('ir', 'financas'); };
+    // servidor (Cloudflare): morava em Finanças › Banco conectado até a v2.50
+    const srv = reactive({ url: '', segredo: '', erro: '', ok: false });
+    N.lerServidor().then((s) => Object.assign(srv, { url: s.url, segredo: s.segredo }));
+    async function salvarSrv() { est.ocupado = true; srv.erro = ''; srv.ok = false; try { await N.salvarServidor(srv.url, srv.segredo); srv.ok = true; } catch (e) { srv.erro = e.message; } finally { est.ocupado = false; } await carregar(); }
     const fmt = (ms) => { const d = new Date(ms), hoje = new Date(); const dia = d.toDateString() === hoje.toDateString() ? 'hoje' : 'amanhã'; return dia + ' · ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
-    return { envio, diag, diagErro, verificar, reenviar, hhmm, cronOk, cfg, est, proximos, salvar, ativar, desligar, testar, irBanco, fmt, LEMBRETES: N.LEMBRETES, MINUTOS: N.MINUTOS };
+    return { envio, diag, diagErro, verificar, reenviar, hhmm, cronOk, cfg, est, proximos, salvar, ativar, desligar, testar, srv, salvarSrv, fmt, LEMBRETES: N.LEMBRETES, MINUTOS: N.MINUTOS };
   },
   template: `
   <div class="ap nt">
     <section class="ap-sec"><h3>Notificações · este aparelho</h3><div class="ap-card">
       <p v-if="!est.suportado" class="dica">Este navegador não aceita notificações. No celular, use o app instalado (Adicionar à tela inicial) pelo Chrome.</p>
       <template v-else-if="!est.servidor">
-        <p class="dica ajuda">As notificações passam pelo seu servidor do Cloudflare. Configure o endereço e a chave em Finanças › Ajustes › Banco conectado.</p>
-        <button class="btn" @click="irBanco">Abrir a configuração do servidor</button>
+        <p class="dica ajuda">As notificações passam pelo seu servidor do Cloudflare. Informe o endereço e a chave logo abaixo.</p>
       </template>
       <p v-else-if="est.permissao === 'denied'" class="dica">As notificações deste site estão bloqueadas. Libere em: configurações do navegador › Notificações › isplutis.github.io. Depois volte aqui.</p>
       <template v-else-if="!est.inscrito">
@@ -50,6 +52,12 @@ export default {
       </template>
     </div></section>
 
+    <section class="ap-sec"><h3>Servidor (Cloudflare)</h3><div class="ap-card"><details class="nt-srv" :open="!est.servidor"><summary>{{ est.servidor ? 'Configurado neste aparelho' : 'Falta configurar neste aparelho' }}</summary>
+      <label class="campo">Endereço <input v-model="srv.url" inputmode="url" autocomplete="off" placeholder="https://organizador-online.SEU-NOME.workers.dev"></label>
+      <label class="campo">Chave do app (a CHAVE_APP do Cloudflare) <input v-model="srv.segredo" type="password" autocomplete="off"></label>
+      <p class="dica ajuda">Usado pelas notificações e pelo rating do Chess.com. A chave fica só neste aparelho: não vai para o Drive nem para o backup.</p>
+      <button class="btn" :disabled="est.ocupado" @click="salvarSrv">{{ est.ocupado ? 'Testando…' : 'Salvar e testar' }}</button>
+      <p v-if="srv.ok" class="dica" role="status">Servidor conectado ✓</p><p v-if="srv.erro" class="erro" role="alert">{{ srv.erro }}</p></details></div></section>
     <template v-if="cfg">
       <section class="ap-sec"><h3>Lembretes</h3><div class="ap-card">
         <div v-for="l in LEMBRETES" :key="l.k" class="ap-l" :class="{ off: !cfg.itens[l.k].on }">

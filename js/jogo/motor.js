@@ -71,7 +71,7 @@ export function simular(dias, livro = [], opcoes = {}) {
     if (E.progresso < P.dias) return;
     const f = faltando(P, data);
     if (f.length) { E.bloqueio = { posto: E.posto, faltam: f }; return; }
-    E.bloqueio = null; xpConquista += XP.posto; ev(data, 'posto', `Posto conquistado: ${P.nome}`, { posto: E.posto }); E.posto++; E.progresso = 0;
+    E.bloqueio = null; xpConquista += XP.posto; ev(data, 'posto', E.posto === 99 ? 'Fim da jornada: vocês chegaram ao Farol' : `Posto conquistado: ${infoPosto(E.posto + 1).nome}`, { posto: E.posto }); E.posto++; E.progresso = 0;
   };
   let recDia = null; // v2.5.7: recursos ganhos/perdidos no dia (resumo "Ontem no Vale")
   // fiado da Taverna: o que você ganha paga primeiro a dívida daquele recurso

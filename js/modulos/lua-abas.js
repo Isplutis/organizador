@@ -44,7 +44,7 @@ export const LuaSaude = {
       const valor = num(ap.valor); if (Number.isNaN(valor)) return avisar('Valor inválido');
       const id = await L.aplicar(ap.plano, { data: ap.data, vetId: ap.vetId || null, lote: ap.lote.trim(), valor, obs: ap.obs.trim() });
       ap.aberto = false; avisar(ap.plano.intervaloDias ? `Feito · próxima em ${fda(somaDias(ap.data, ap.plano.intervaloDias))}` : 'Feito');
-      if (valor > 0) await oferecerFinancas({ id, tipo: 'aplicacao', planoId: ap.plano.id, cat: ap.plano.cat, nome: ap.plano.nome, data: ap.data, valor, proxAntes: ap.plano.proxima }, `${ap.plano.nome} (Lua)`, ap.plano.cat === 'banho' ? 'lua--3' : ap.plano.cat === 'vermifugo' || ap.plano.cat === 'antipulgas' ? 'lua--1' : 'lua--2');
+      if (valor > 0) await oferecerFinancas({ id, tipo: 'aplicacao', planoId: ap.plano.id, cat: ap.plano.cat, nome: ap.plano.nome, data: ap.data, valor, proxAntes: ap.plano.proxima }, `${ap.plano.nome} (Lua)`, ap.plano.cat === 'banho' ? 'lua--2' : ap.plano.cat === 'vermifugo' || ap.plano.cat === 'antipulgas' ? 'lua--1' : 'lua--2');
     }
     const historico = (p) => D.value.aplicacoes.filter((a) => a.planoId === p.id).slice(0, 3);
     const prevPlanos = computed(() => D.value.planos.filter((p) => p.cat !== 'remedio' && p.cat !== 'banho').sort((a, b) => (a.proxima || '9999').localeCompare(b.proxima || '9999')));
@@ -244,7 +244,7 @@ export const LuaRotina = {
     const fb = reactive({ aberto: false, plano: null, data: hojeStr(), valor: '' });
     const abrirFb = (p) => Object.assign(fb, { aberto: true, plano: p, data: hojeStr(), valor: '' });
     abrirPedido(banhos, abrirFb);
-    async function feitoBanho() { const valor = num(fb.valor); if (Number.isNaN(valor)) return avisar('Valor inválido'); const id = await L.aplicar(fb.plano, { data: fb.data, valor }); fb.aberto = false; if (valor > 0) await oferecerFinancas({ id, tipo: 'aplicacao', planoId: fb.plano.id, cat: 'banho', nome: fb.plano.nome, data: fb.data, valor, proxAntes: fb.plano.proxima }, `${fb.plano.nome} (Lua)`, 'lua--3'); }
+    async function feitoBanho() { const valor = num(fb.valor); if (Number.isNaN(valor)) return avisar('Valor inválido'); const id = await L.aplicar(fb.plano, { data: fb.data, valor }); fb.aberto = false; if (valor > 0) await oferecerFinancas({ id, tipo: 'aplicacao', planoId: fb.plano.id, cat: 'banho', nome: fb.plano.nome, data: fb.data, valor, proxAntes: fb.plano.proxima }, `${fb.plano.nome} (Lua)`, 'lua--2'); }
     return { D, cfg, sec, irSec, dias, stats, excluirPasseio, trocas, rc, salvarTroca, ref7, banhos, histBanho, bn, abrirBn, salvarBn, fb, abrirFb, feitoBanho, fd, fda, fR, fmtNum };
   },
   template: `
@@ -326,7 +326,7 @@ export const LuaVet = {
     const meses6 = computed(() => Array.from({ length: 6 }, (_, i) => { const d = new Date(+mes.value.slice(0, 4), +mes.value.slice(5, 7) - 6 + i, 1); const m = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; return { m, v: D.value.custos.filter((r) => r.data.slice(0, 7) === m).reduce((a, r) => a + r.valor, 0), rot: d.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '') }; }));
     const mx6 = computed(() => Math.max(1, ...meses6.value.map((x) => x.v)));
     const pend = computed(() => D.value.custos.filter((r) => r.finPend && !r.lancado));
-    const lancar = (r) => oferecerFinancas(r, r.tipo === 'consulta' ? `Consulta ${r.motivo} (Lua)` : `${r.nome} (Lua)`, r.cat === 'banho' ? 'lua--3' : 'lua--2');
+    const lancar = (r) => oferecerFinancas(r, r.tipo === 'consulta' ? `Consulta ${r.motivo} (Lua)` : `${r.nome} (Lua)`, 'lua--2');
     const addMes = (n) => { const d = new Date(+mes.value.slice(0, 4), +mes.value.slice(5, 7) - 1 + n, 1); mes.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
     const nomeMes = computed(() => { const t = new Date(+mes.value.slice(0, 4), +mes.value.slice(5, 7) - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }); return t[0].toUpperCase() + t.slice(1); });
     usarFab((aba) => { if (aba === 'vet') { if (sec.value === 'vets') abrirVet(null); else abrirCs(null); } });

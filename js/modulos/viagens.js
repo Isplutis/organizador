@@ -87,8 +87,7 @@ export default {
     const malaN = computed(() => { const m = v.value?.mala || []; return { ok: m.filter((x) => x.ok).length, t: m.length }; });
     // orçamento (caixinha só com Finanças aberta)
     const finAberta = F.desbloqueadoRecente();
-    const finRaw = vivo(async () => (finAberta ? { contas: await db.fContas.toArray(), cartoes: await db.fCartoes.toArray(), categorias: await db.fCategorias.toArray(), caixinhas: await db.fCaixinhas.toArray(), fixas: await db.fFixas.toArray(), lancs: await db.fLanc.toArray(), inicio: await db.meta.get('finInicio') } : null), null);
-    const caixas = computed(() => { const r = finRaw.value; if (!r) return null; try { const fin = F.criarFin({ ...r, cotacao: 5.3, hoje, inicio: r.inicio?.data || '' }, 'tudo'); return fin.metas.map((x) => ({ id: x.id, nome: x.nome, saldo: x.saldo })); } catch { return null; } });
+    const caixas = vivo(async () => { const c = await F.saldosCaixinhas(); return c && Object.entries(c).map(([id, x]) => ({ id, ...x })); }, null);
     const orc = computed(() => { if (!v.value) return null; const cx = caixas.value?.find((c) => c.id === v.value.orcamento?.caixinhaId); return { ...V.orcamento(v.value, cx ? cx.saldo : null, hoje), cx }; });
     const og = reactive({ aberto: false, total: '', caixinhaId: '' });
     const abrirOrc = () => Object.assign(og, { aberto: true, total: v.value.orcamento?.total || '', caixinhaId: v.value.orcamento?.caixinhaId || '' });

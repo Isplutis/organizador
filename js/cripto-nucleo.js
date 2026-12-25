@@ -11,7 +11,7 @@ export const CLAROS = {
   fCategorias: ['paiId', 'tipo', 'hue', 'ordem', 'pj'],
   fLanc: ['data', 'grupoId', 'fixaId'],
   fCaixinhas: ['contaId'],
-  fFixas: ['dia', 'tipo', 'assinatura', 'periodo', 'mesAnual'],
+  fFixas: ['dia', 'tipo', 'assinatura', 'periodo', 'mesAnual', 'inicio', 'fim', 'cartaoId'], // v2.51.0: início, fim e cartão, para a Rotina avisar "conta a vencer" com o cofre fechado
   fImport: ['status', 'conta', 'data'],
   fPlanos: [],
   fInvest: [],
@@ -21,7 +21,7 @@ export const CLAROS = {
   sExames: ['data'],
   sFicha: ['tipo']
 };
-export const META_CIFRADA = new Set(['pluggyCfg']);
+export const META_CIFRADA = new Set(['pluggyCfg']); // conexão com o banco (saiu na v2.51.0): fica na lista para nunca ir em claro num backup antigo
 const VAZIOS = { nome: '', descricao: '', valor: 0, moeda: 'BRL' };
 
 let chave = null;          // Uint8Array(32) — só na memória

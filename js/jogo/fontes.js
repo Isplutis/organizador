@@ -49,7 +49,7 @@ export function diasDoJogo(calc, { inicio, hoje, descansos = new Set(), bonus = 
 }
 
 // Comércio: cada dia com pelo menos um lançamento em Finanças (só usa a data, que não é cifrada)
-// finJogo (Fase 3): { dias: { data: true/false }, meses: { 'AAAA-MM': true/false } } — só se ficou dentro do "posso gastar" (sem valores)
+// finJogo (fin-conta.js › resumoJogo): só sim/não e datas, nunca valores. dias, meses, estouro, saude70 (até 10% sem controle), metasMes (reserva no ritmo), conferido, faturas
 export function bonusFinancas(lancs, finJogo = null) {
   const r = {};
   for (const l of lancs) if (!l.excluido && l.data && !r[l.data]) r[l.data] = [{ id: 'fin|' + l.data, area: 'comercio' }];
@@ -58,12 +58,12 @@ export function bonusFinancas(lancs, finJogo = null) {
     if (!ok) continue; const d = new Date(+m.slice(0, 4), +m.slice(5, 7), 0); const ult = m + '-' + String(d.getDate()).padStart(2, '0');
     (r[ult] ||= []).push({ id: 'finmes|' + m, area: 'comercio', xp: 120, rec: 30, bau: true });
   }
-  // Fase 6: saúde financeira 70+ no mês fechado = +5 de moral no 1º dia do mês seguinte
+  // mês fechado com até 10% do gasto sem controle = +5 de moral no 1º dia do mês seguinte (até a v2.50 era a saúde financeira 70+; a chave ficou)
   for (const [m, ok] of Object.entries(finJogo?.saude70 || {})) {
     if (!ok) continue; const y = +m.slice(0, 4), mm = +m.slice(5, 7), prox = mm === 12 ? `${y + 1}-01-01` : `${y}-${String(mm + 1).padStart(2, '0')}-01`;
     (r[prox] ||= []).push({ id: 'finsaude|' + m, area: 'comercio', xp: 20, rec: 5, moral: 5 });
   }
-  // v2.29.0: saldos conferidos num domingo = +15 XP; mês com depósito em todas as metas = baú no último dia
+  // saldos conferidos num domingo = +15 XP; reserva no ritmo do plano = baú no último dia do mês
   for (const [d, ok] of Object.entries(finJogo?.conferido || {})) if (ok) (r[d] ||= []).push({ id: 'finconf|' + d, area: 'comercio', xp: 15, rec: 4 });
   for (const [m, ok] of Object.entries(finJogo?.metasMes || {})) { if (!ok) continue; const ult = m + '-' + String(new Date(+m.slice(0, 4), +m.slice(5, 7), 0).getDate()).padStart(2, '0');
     (r[ult] ||= []).push({ id: 'finmetas|' + m, area: 'comercio', xp: 40, rec: 10, bau: true }); }

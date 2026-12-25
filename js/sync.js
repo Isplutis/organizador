@@ -22,8 +22,8 @@ const TABELAS = ['sDia', 'categorias', 'itens', 'lista', 'atividades', 'marcacoe
 // v2.37.0: a chave do servidor de avisos (onlineCfg) fica só no aparelho, fora do Drive e do backup
 // configurações que sincronizam (as demais, como 'mig-…', são do aparelho)
 const META_SINC = new Set(['agua', 'areasOcultas', 'casa1512', 'casaCfg', 'casaDupIgnoradas', 'casaSemente', 'casaTriagem', 'chesscomCache', 'cmLocais', 'comeco2027', 'compJogo', 'cripto', 'datasEspeciais', 'diaCfg', 'duoBase',
-  'fichaFoco', 'fichaSemana', 'fichaSonho', 'filme1512', 'finCorte', 'finInicio', 'finJogo', 'finPlanos', 'focosAno', 'folgas', 'frutaMeta', 'futCfg', 'geracao', 'hobDesafios', 'idiomasCfg', 'inicioCartoes', 'inicioContagem', 'inicioWidgets',
-  'jConquistas', 'jogo', 'jogoMercador', 'luaCfg', 'luaPerfil', 'momentosVistos', 'notifCfg', 'pluggyCfg', 'recomecoPerguntado', 'saudeCfg', 'sonoMeta', 'taverna', 'treinoCfg']);
+  'fichaFoco', 'filme1512', 'finJogo', 'finPlanos', 'focosAno', 'folgas', 'frutaMeta', 'futCfg', 'geracao', 'hobDesafios', 'idiomasCfg', 'inicioContagem',
+  'jConquistas', 'jogo', 'jogoMercador', 'luaCfg', 'luaPerfil', 'momentosVistos', 'notifCfg', 'saudeCfg', 'sonoMeta', 'taverna', 'treinoCfg']);
 const sincMeta = (k) => META_SINC.has(k) || /^(diaPlano|itens|revisao|radio|estudoMeta)-/.test(k);
 
 const ls = {

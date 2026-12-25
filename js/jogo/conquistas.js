@@ -29,7 +29,7 @@ export const CONQUISTAS = [
   ['detox-30', 'Constância', 'Livre da tela', '30 dias seguidos sem recair num hábito', 'Um mês inteiro. O rádio agora é mais interessante que o celular.', 400, 30, (x) => x.detoxRecorde],
   ['cem-dias', 'Constância', 'Cem dias de jornada', '100 dias de jornada', 'Cem riscos na viga. A Lavinia parou de contar e começou a acreditar.', 400, 100, (x) => x.H.filter((h) => !h.aberto).length],
   ['posto-1', 'Jornada', 'Primeiro posto', 'conquistar a Fogueira do Lago', 'Alguém deixou peixe seco na pedra grande. Bom sinal.', 100, 1, (x) => x.postos],
-  ['posto-5', 'Jornada', 'Metade do Vale', 'chegar ao posto 5', 'A ponte caiu, mas vocês passaram.', 200, 5, (x) => x.postos],
+  ['posto-5', 'Jornada', 'Metade do Vale', 'passar da Ponte Quebrada (posto 5)', 'A ponte caiu, mas vocês passaram.', 200, 5, (x) => x.postos],
   ['vale', 'Jornada', 'Passagem do Norte', 'sair do Vale (10 postos)', 'Pela primeira vez, o Refúgio ficou para trás no horizonte.', 500, 10, (x) => x.postos],
   ['cidade', 'Jornada', 'Cidade Afundada', 'chegar à 3ª região', 'Prédios com água até o terceiro andar. Vocês aprenderam a remar.', 600, 20, (x) => x.postos],
   ['farol', 'Jornada', 'O Farol', 'chegar ao Farol', 'A luz estava acesa esse tempo todo. Esperando vocês.', 2000, 100, (x) => x.postos],

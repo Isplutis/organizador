@@ -47,11 +47,12 @@ const T = {
     ['🏆', '#8FC27A', 'Troféus', '"Sessão a dois" (10) e "Cinema no Refúgio" (52) com a Lavinia; "Promessa do ano" ao bater um desafio — a capa você escolhe na Ficha.']
   ],
   financas: [
-    ['⛽', '#8FC27A', 'Dia dentro do "posso gastar"', '+Combustível (pilar Comércio).'],
-    ['🎁', '#F2A24A', 'Mês dentro do plano', 'Baú no fechamento do mês.'],
-    ['📉', '#E8695C', 'Limite estourado', 'Enquanto o mês não vira, a Taverna cobra 25% a mais.'],
-    ['📈', '#8FC27A', 'Saúde financeira 70+', 'Mês fechado com nota 70 ou mais: +5 de moral no 1º dia do mês seguinte.'],
-    ['🛒', '#E0A458', 'Prêmios da Taverna', 'Trocas com dinheiro reservam o valor aqui, para o prêmio ser sem culpa.']
+    ['⛽', '#8FC27A', 'Dia dentro do ritmo', 'Gastou no dia até o "livre por dia": +10 XP e +6 Combustível.'],
+    ['🎁', '#F2A24A', 'Mês dentro do plano', 'Nenhum grupo passou do teto e o crédito ficou no combinado: +120 XP e baú no fim do mês.'],
+    ['📈', '#8FC27A', 'Mês sob controle', 'Até 10% do gasto do mês fora de controle: +5 de moral no 1º dia do mês seguinte.'],
+    ['🏦', '#F2A24A', 'Reserva no ritmo', 'Saldos conferidos até o dia 10 e o guardado igual ou acima do plano do mês anterior: baú.'],
+    ['🔎', '#6FB3C8', 'Conferir no domingo', 'Atualizar os saldos num domingo: +15 XP.'],
+    ['📉', '#E8695C', 'Grupo acima do teto', 'Enquanto o mês não vira, a Taverna cobra 25% a mais.']
   ]
 };
 T.saude = [
@@ -70,7 +71,7 @@ T.compras = [
   ['🧺', '#E6B85A', 'Zerado reposto em até 3 dias', '+10 XP de Engenho e +2 Sucata por item.'],
   ['📦', '#E6B85A', 'Domingo sem nada zerado', 'Baú (conta só itens que já tinham movimento).'],
   ['🛒', '#8FC27A', 'Lista toda comprada', 'Marcar o último item pendente da lista: +15 XP e +8 Combustível (Comércio).'],
-  ['🏪', '#E0A458', 'Prêmios da Taverna', 'Trocas com dinheiro reservam o valor em Finanças.']
+  ['🏪', '#E0A458', 'Prêmios da Taverna', 'Troca com valor em dinheiro lembra de separar a quantia.']
 ];
 T.casa = [
   ['🏠', '#F5C542', 'Tarefas da casa', 'Estão na Rotina: contam como missões do Turno (pesam na moral).'],
@@ -84,7 +85,7 @@ T.trabalho = [
   ['🗓', '#C9A27A', 'Revisão da semana', 'Na sexta: entreguei, travou, próxima semana. Feita = baú.'],
   ['📵', '#8FC27A', 'Celular fora no trabalho', 'Hábito do Detox: a cada 7 dias limpos, um baú.']
 ];
-T.financas = [...T.financas, ['💳', '#E2B6C4', 'Fatura paga em dia', 'Fatura do cartão quitada até o vencimento: +40 XP e +10 Combustível no dia do pagamento.']];
+T.financas = [...T.financas, ['💳', '#E2B6C4', 'Fatura paga em dia', 'Fatura marcada como paga em Próximos até o vencimento: +40 XP e +10 Combustível no dia do pagamento.']];
 T.viagens = [
   ['🗺', '#E0A458', 'País novo visitado', '+120 XP de Laço, +30 Laço e um baú no dia; o país vira um capítulo do Diário do Vale e conta para o troféu "Primeira fronteira".'],
   ['🎒', '#F2A24A', 'Mala pronta antes da partida', '+60 XP de Disciplina e o troféu "Mochila de batedor".'],

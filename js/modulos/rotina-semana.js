@@ -286,6 +286,8 @@ export default {
       return ciclo(p.it);
     }
     const irPos = () => { location.hash = 'pos'; }, irTrab = () => { sessionStorage.setItem('trabAba', 'hoje'); location.hash = 'trabalho'; };
+    // contas de Finanças que vencem hoje; com o cofre fechado aparece só o aviso, sem nome nem valor
+    const contas = computed(() => (ehHoje.value ? r.contasHoje.value : [])), irContas = () => { sessionStorage.setItem('finAba', 'prox'); location.hash = 'financas'; };
     // opções de um item: marcações, checklist e editar
     const novoIt = ref('');
     function abrirOpc(p) { if (p.livre || p.ch) return; const it = p.it || (p.comp ? { k: p.k, comp: p.comp } : { k: p.k, o: p.os?.[0] }); novoIt.value = '';
@@ -311,7 +313,7 @@ export default {
     }
     provide('rsCtx', { lavFez, forca, forcaPasseio, motivoDe, irCasa: () => { location.hash = 'casa'; }, icone, r, sel, editavel, marcar, feitoComp, irPasseio, irAgua, litros, cfgDia, duoIdioma, fmtNum });
     const MOTIVOS = R.MOTIVOS_FORCA;
-    return { ciclo, simbolo, passos, periodos, atrasado, agoraP, posDia, nAtras, temaDia, fitaX, agoraMin, soltos, casaPend, semHoraDia, tocarPasso, irPos, irTrab, abrirOpc, opcIts, novoIt, addIt, salvarItens, marcado, marcaIt, cont, durTxt: P.durTxt, hhmm: P.hhmm, mais, tocar, opc, fm, confirmarForca, MOTIVOS, posTopo, topo, planoTxt, abrirPlano, abrirRevisao, noite, prog, pProg, emTeste, tituloDia, ehHoje, vazioTxt, r, sel, dias, mudarSemana, ehSemanaAtual, pSemana, pMes, editavel, aviso, semanais, soAgua,
+    return { ciclo, simbolo, passos, periodos, atrasado, agoraP, posDia, nAtras, temaDia, fitaX, agoraMin, soltos, casaPend, semHoraDia, tocarPasso, irPos, irTrab, contas, irContas, abrirOpc, opcIts, novoIt, addIt, salvarItens, marcado, marcaIt, cont, durTxt: P.durTxt, hhmm: P.hhmm, mais, tocar, opc, fm, confirmarForca, MOTIVOS, posTopo, topo, planoTxt, abrirPlano, abrirRevisao, noite, prog, pProg, emTeste, tituloDia, ehHoje, vazioTxt, r, sel, dias, mudarSemana, ehSemanaAtual, pSemana, pMes, editavel, aviso, semanais, soAgua,
       irLavinia: () => { location.hash = 'lavinia'; }, irEstudos: () => { sessionStorage.setItem('estudosAba', 'pos'); location.hash = 'estudos'; }, marcar, fizSemanal, lavFez, viagem, podeViagem, fmtData, R };
   },
   template: `
@@ -368,6 +370,7 @@ export default {
         </template>
       </section>
 
+      <button v-for="f in contas" :key="f.id" class="rc-prio" @click="irContas"><span>💰 {{ f._bloq ? 'Conta a vencer hoje' : 'Vence hoje: ' + f.nome }}</span><b>{{ f.valorTxt || 'abrir' }} ›</b></button>
       <section v-if="soltos.length" class="pdia-cx"><h2>Casa e Chamados</h2>
         <div v-for="p in soltos" :key="p.k" class="pdia-it" :class="{ ok: p.ok }" :style="{ '--c': p.cor }">
           <button class="pdia-ck" :aria-pressed="p.ok" :aria-label="(p.ok ? 'Desmarcar ' : 'Concluir ') + p.nome" @click="tocarPasso(p)">{{ simbolo(p) }}</button>

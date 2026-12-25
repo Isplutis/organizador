@@ -16,6 +16,7 @@ import * as LS from '../servicos/lua-servico.js';
 import { DUO_IDS } from '../servicos/estudos-servico.js';
 import Rotina2027 from './rotina-2027-ui.js';
 import Refugio from './refugio.js';
+import FinRefugio from '../modulos/fin-refugio.js';
 import { AjCab, salvo } from '../modulos/aj-ui.js';
 import * as W from '../servicos/trabalho-servico.js';
 import { DesafioAlemao, DesafioTome, DesafioMaquina, DesafioDecifrar } from './desafios-ui.js';
@@ -54,7 +55,7 @@ const fmtData = (s) => s.split('-').reverse().join('/');
 const difDias = (a, b) => Math.round((new Date(a + 'T12:00') - new Date(b + 'T12:00')) / 864e5);
 
 export default {
-  components: { Modal, AjCab, RefugioLazer, ChamadosLista, RadioGerenciar, RadioProximos, Rotina2027, DesafioAlemao, DesafioTome, DesafioMaquina, DesafioDecifrar, ArquivoRadio, MetasVigia, Refugio },
+  components: { Modal, AjCab, RefugioLazer, ChamadosLista, RadioGerenciar, RadioProximos, Rotina2027, DesafioAlemao, DesafioTome, DesafioMaquina, DesafioDecifrar, ArquivoRadio, MetasVigia, Refugio, FinRefugio },
   props: { calc: { type: Object, default: null }, secao: { type: String, default: 'refugio' } },
   emits: ['ir'],
   setup(props, { emit }) {
@@ -228,7 +229,7 @@ export default {
       if (LR) return { img: 'img/postos/p' + (p.regiao * 10 + p.idx) + '.webp', n: p.regiao * 10 + p.idx + 1, titulo: p.nome, texto: LR[p.idx]?.diario, radio: LR[p.idx]?.radio, trad: LR[p.idx]?.trad, prox: p.idx < 9 ? 'Próximo capítulo ao conquistar o posto ' + (p.idx + 2) + '.' : (p.regiao === 0 ? 'O próximo capítulo está depois da Passagem do Norte.' : 'O próximo capítulo está na próxima região.') };
       return { n: p.idx + 1, titulo: p.regiaoNome, texto: REGIOES_LORE[p.regiao], prox: '' };
     });
-    // ---------- plano do mês que vem ----------
+    // ---------- plano do mês que vem (finPlanos guarda, em claro, só quais meses estão marcados como certos) ----------
     const proxMes = (() => { const d = new Date(hoje + 'T12:00'); d.setDate(1); d.setMonth(d.getMonth() + 1); return d.toISOString().slice(0, 7); })();
     const planoProx = vivo(async () => ((await db.meta.get('finPlanos'))?.meses || []).includes(proxMes), true);
     const lembrarPlano = computed(() => +hoje.slice(8, 10) >= 25 && !planoProx.value);
@@ -256,7 +257,7 @@ export default {
     const urgTrab = computed(() => atrasadasTrab(wTarefas.value, hoje));
     const irTrab = () => { sessionStorage.setItem('trabAba', 'hoje'); emit('ir', 'trabalho'); };
     const irLua = () => { sessionStorage.setItem('luaAba', 'saude'); emit('ir', 'lua'); };
-    const irPlanejar = () => { sessionStorage.setItem('finAba', 'planejar'); emit('ir', 'financas'); };
+    const irPlanejar = () => { sessionStorage.setItem('finAba', 'plano'); emit('ir', 'financas'); };
     // Estudos: desafio diário de xadrez lembrado no Turno
     const eDes = vivo(() => db.eDesafio.toArray(), []);
     const estudoPend = computed(() => ({ desafio: !EH.diasDesafio(eDes.value).has(hoje) }));
@@ -359,7 +360,7 @@ export default {
         <button class="ap-l ap-add" @click="addData">Nova data especial</button>
       </div><p class="ap-nota">Aniversários e datas importantes viram um cartão no Refúgio e rendem um baú garantido no fim do dia.</p></section>
     </section>
-    <button v-if="secao === 'refugio' && lembrarPlano" class="tj-triagem tj-plano" @click="irPlanejar"><span class="tj-et">POSTO DE TROCA · PLANO DO MÊS</span><b>Planeje {{ nomeProx }} antes de começar</b><small>Leva 3 minutos: renda, contas fixas e limites por categoria.</small></button>
+    <button v-if="secao === 'refugio' && lembrarPlano" class="tj-triagem tj-plano" @click="irPlanejar"><span class="tj-et">POSTO DE TROCA · PLANO DO MÊS</span><b>Confirme {{ nomeProx }} antes de começar</b><small>Em Finanças, na aba Plano: ajuste o mês e marque como certo.</small></button>
 
     <template v-if="jogo && !jogo.inicio">
       <div class="tj-hero"><div class="tj-hero-in">
@@ -403,6 +404,7 @@ export default {
             <small>{{ ocosMotivo }}</small>
           </div>
         </section>
+        <FinRefugio @ir="$emit('ir', $event)"></FinRefugio>
         <button v-if="oc.cerco" class="oc-alerta urg" @click="$emit('ir', 'radio')"><span><b>Defender a torre</b><small>Cumpra todos os Chamados de hoje ({{ oc.defesa.feitos }}/{{ oc.defesa.total }}) e feche o dia com moral 70+ (agora {{ oc.defesa.moral ?? '–' }}). Senão, os Ocos derrubam uma estrutura.</small></span><i>Rádio ›</i></button>
         <button v-else-if="oc.v >= 50" class="rf-alerta" @click="$emit('ir', 'radio')">
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a5 5 0 0 0-5 5v2l-2 4h14l-2-4V8a5 5 0 0 0-5-5z"/><path d="M9 18a3 3 0 0 0 6 0"/></svg>

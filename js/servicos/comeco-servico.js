@@ -20,13 +20,9 @@ export const GRUPOS = [
   { k: 'medico', n: 'Saúde: parte médica', d: 'Ficha SOS e privada, consultas, exames e sintomas. As missões de saúde voltam ao começo.', t: ['sFicha', 'sConsultas', 'sSintomas', 'sExames'],
     depois: async () => { for (const m of await db.sMissoes.toArray()) if (velho(m)) await db.sMissoes.put({ ...m, etapas: (m.etapas || []).map((e) => ({ ...e, feito: false, feitoEm: null })), concluidaEm: null, atualizadoEm: agora() }); } },
   { k: 'treino', n: 'Treino', d: 'Treinos feitos. A meta semanal fica.', t: ['tTreinos'] },
-  { k: 'financas', n: 'Finanças', cifra: true, d: 'Lançamentos, parcelas, fixas, planos do mês, investimentos e importações do banco. Contas, cartões, caixinhas e categorias ficam, com saldo zerado, e o Plano 2027 (tetos e aportes) também fica: informe os saldos de 01/01 depois.',
-    t: ['fLanc', 'fImport', 'fFixas', 'fPlanos', 'fInvest'], f: { fPlanos: (r) => r.id !== 'ano|2027' }, depois: async () => {
-      const t = agora();
-      for (const c of await db.fContas.toArray()) if (!c.excluido) await db.fContas.put({ ...c, saldoInicial: { BRL: 0, USD: 0 }, atualizadoEm: t });
-      for (const x of await db.fCaixinhas.toArray()) if (!x.excluido) await db.fCaixinhas.put({ ...x, saldoInicial: 0, atualizadoEm: t });
-      await db.meta.bulkPut([{ chave: 'finInicio', data: CORTE, atualizadoEm: t }, { chave: 'finCorte', data: CORTE, atualizadoEm: t }, { chave: 'finJogo', dias: {}, meses: {}, atualizadoEm: t }, { chave: 'finPlanos', meses: [], atualizadoEm: t }]);
-    } },
+  { k: 'financas', n: 'Finanças', cifra: true, d: 'Gastos, entradas e contas pagas de 2026, e o que sobrou das telas antigas (banco, investimentos, contas fixas). O plano de 2027, os saldos, as contas cadastradas, os cartões e as categorias ficam.',
+    t: ['fLanc', 'fImport', 'fFixas', 'fPlanos', 'fInvest'], f: { fPlanos: (r) => !/^(mes|base|cfg)\|/.test(r.id), fFixas: (r) => !r.inicio || (r.fim || '9') < '2027-01' },
+    depois: () => db.meta.put({ chave: 'finJogo', dias: {}, meses: {}, atualizadoEm: agora() }) },
   { k: 'compras', n: 'Compras', d: 'Lista, carrinho, preços, compras feitas, desejos e pedidos.', t: ['lista', 'cmCompras', 'precosMercado', 'oDesejos', 'oPrecos', 'oPedidos'], depois: () => zerar('compJogo', { listas: {} }) },
   { k: 'itens', n: 'Itens da despensa', d: 'O cadastro dos itens e o saldo de cada um.', t: ['itens'] },
   { k: 'trabalho', n: 'Trabalho', d: 'Tarefas, missões, agenda, horas e revisões.', t: ['wTarefas', 'wPlanos', 'wHoras', 'wDistr', 'wRevisao', 'wAgenda'] },
@@ -37,7 +33,7 @@ export const GRUPOS = [
   { k: 'lavinia', n: 'Lavinia', d: 'Tempo juntos, massagens, tarefas extras e conversas. As datas especiais ficam.', t: ['lvReg'] },
   { k: 'jogo', n: 'Jogo', d: 'Chamados feitos, gastos e construções do ensaio. Nível, recursos, postos e troféus recomeçam.', t: ['jRegistros', 'jLivro'] }
 ];
-export const FICA = ['Metas, focos e sala de troféus das metas', 'Pós: disciplinas, aulas, atividades e tempo de estudo', 'Duolingo (score, rating e ofensiva) e Chess.com (rating e partidas)', 'Atividades da Rotina e tarefas da Casa', 'Tudo da Lua', 'Datas especiais, prêmios da Taverna, Chamados e ajustes do app'];
+export const FICA = ['Metas, focos e sala de troféus das metas', 'Pós: disciplinas, aulas, atividades e tempo de estudo', 'Duolingo (score, rating e ofensiva) e Chess.com (rating e partidas)', 'Atividades da Rotina e tarefas da Casa', 'Tudo da Lua', 'Finanças: plano de 2027, saldos, contas cadastradas e categorias', 'Datas especiais, prêmios da Taverna, Chamados e ajustes do app'];
 
 const alvo = (g, t) => dbCru.table(t).filter((r) => velho(r) && (!g.f?.[t] || g.f[t](r)));
 export async function contar() {

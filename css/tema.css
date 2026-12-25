@@ -63,7 +63,7 @@ main { padding-bottom: 104px; }
 .compras .cm-row.zerado, .compras .linha.zerado { background: rgba(255, 107, 107, .08); border-color: rgba(255, 107, 107, .35); }
 .lua { --lu-papel: var(--superficie); --lu-linha: var(--borda); --lu-fraco: rgba(255, 255, 255, .07); }
 .livro { --lv-papel: var(--superficie); --lv-linha: var(--borda); --lv-fraco: rgba(255, 255, 255, .05); }
-.lv-aj .lv-pag { background: var(--superficie); border: 1px solid var(--borda); border-radius: 4px; }
+
 .ag-topo { background: var(--superficie); border: 1px solid rgba(79, 209, 224, .28); border-radius: 4px; }
 .casa { --ct: #F5C542; --ct2: #C99A1E; --ctf: rgba(245, 197, 66, .10); }
 .casa .abas-seg button.ativo { color: var(--m-casa); }
