@@ -15,7 +15,6 @@ export function emojiCat(c, cats = []) {
   return m ? m[1] : emojiCat(cats.find((x) => x.id === c.paiId), cats);
 }
 export const HUES = [0, 20, 40, 55, 95, 150, 175, 200, 220, 265, 290, 320];
-export const corCat = (hue) => ({ '--h': hue });
 
 export default {
   props: { modelValue: { type: String, default: '' }, tipo: { type: String, default: 'desp' }, interno: { type: Boolean, default: false } },

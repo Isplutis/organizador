@@ -41,7 +41,6 @@ export const gastar = (recursos, motivo = '', item = null) => registrar({ tipo: 
 export const receber = (recursos, motivo = '') => registrar({ tipo: 'ganho', recursos, motivo });
 export const construir = (estrutura) => registrar({ tipo: 'construir', estrutura });
 export const consertar = (estrutura) => registrar({ tipo: 'consertar', estrutura });
-export const desfazer = (id) => db.jLivro.update(id, { excluido: true, atualizadoEm: agora() });
 
 // O que dá para pagar agora (as telas usam antes de gravar)
 export function podeConstruir(E, k) {
@@ -103,7 +102,7 @@ export function jogoVivo(calcExterno = null) {
   const vPai = vivo(() => db.vPaises.toArray(), []), vVia = vivo(() => db.vViagens.toArray(), []); // Viagens (Fase 8)
   const hobDes = vivo(async () => (await db.meta.get('hobDesafios'))?.lista || [], []);
   const finJogo = vivo(() => db.meta.get('finJogo'), null);
-  const lvReg = vivo(() => db.lvReg.toArray(), []), lvMarc = vivo(() => db.marcacoes.filter((m) => m.atividadeId === 'r27-abrir').toArray(), []); // Lavinia (v2.24.0) // dias/meses dentro do "posso gastar" (sem valores)
+  const lvReg = vivo(() => db.lvReg.toArray(), []), lvMarc = vivo(() => db.marcacoes.where('atividadeId').equals('r27-abrir').toArray(), []); // Lavinia (v2.24.0) // dias/meses dentro do "posso gastar" (sem valores)
   // desafios e níveis da Máquina valem dentro da jornada atual: recomeçar traz os desafios de volta
   const regsJornada = computed(() => { const ini = jogo.value?.inicio || ''; return registros.value.filter((r) => (r.data || '') >= ini); });
   let ultimoCtx = null;

@@ -6,7 +6,7 @@ import { marcarChamado } from '../jogo/chamados-servico.js';
 const agora = () => new Date().toISOString();
 export const TIPOS = { ficha: ['🏋️', 'Treino da ficha'], futebol: ['⚽', 'Futebol'], natacao: ['🏊', 'Natação'], caminhada: ['🚶', 'Caminhada'], academia: ['🏋️', 'Academia'], outro: ['✨', 'Outro'] };
 export const INTENS = { leve: 'Leve', media: 'Média', forte: 'Forte' };
-export const META_ANO = 80, META_SEMANA_MIN = 150;
+export const META_SEMANA_MIN = 150;
 
 export const CFG = { nat: 2, piscina: 25 }; // natações por semana e piscina que já vem preenchida
 export const salvarCfg = (c) => db.meta.put({ chave: 'treinoCfg', valor: { nat: c.nat, piscina: c.piscina }, atualizadoEm: agora() });

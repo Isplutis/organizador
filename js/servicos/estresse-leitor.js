@@ -1,7 +1,6 @@
 // Saúde › Consciência Plena (v2.48.0): lê o print "Linha tempo estresse" do Samsung Health no próprio aparelho, pelas cores.
 // Entrada: ImageData. Saída: { pct: [relaxado, baixo, moderado, alto], pontos: [{ h, v }], pico } ou { erro }.
 // shortcut: conhece só o layout de dez/2026 no tema escuro; se o Samsung Health mudar, ajustar as medidas (base 1080 px de largura).
-export const NIVEIS = ['Relaxado', 'Baixo', 'Moderado', 'Alto'];
 export function lerEstresse({ width: W, height: H, data }) {
   const s = W / 1080, X0 = Math.round(74 * s), X1 = Math.round(1006 * s);
   const cor = (x, y) => { const i = (y * W + x) * 4; return [data[i], data[i + 1], data[i + 2]]; };

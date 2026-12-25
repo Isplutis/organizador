@@ -13,7 +13,7 @@ const dm = (s) => s.slice(8, 10) + '/' + s.slice(5, 7);
 export function usarPrazos(dias = 30) {
   const hoje = hojeStr(), fim = somaDias(hoje, dias);
   const casa = vivo(() => db.casaTarefas.toArray(), []), cfg = vivo(() => CA.lerCfg(), {});
-  const marcs = vivo(() => db.marcacoes.filter((m) => m.atividadeId?.startsWith('casa:')).toArray(), []);
+  const marcs = vivo(() => db.marcacoes.where('atividadeId').startsWith('casa:').toArray(), []);
   const planos = vivo(() => db.luaPlanos.toArray(), []);
   const tarefas = vivo(() => db.wTarefas.toArray(), []);
   const comps = vivo(() => db.aCompromissos.where('data').between(somaDias(hoje, -7), fim, true, true).toArray(), []);

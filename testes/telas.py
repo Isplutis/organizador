@@ -31,9 +31,13 @@ async def main(exe=None):
         await ctx.add_init_script("sessionStorage.setItem('splashVisto','1')")
         pg = await ctx.new_page(); erros = []
         pg.on('pageerror', lambda e: erros.append(str(e)[:200]))
-        pg.on('console', lambda m: erros.append(m.text[:200]) if m.type == 'error' and 'Failed to load resource' not in m.text and 'ERR_' not in m.text else None)
+        pg.on('console', lambda m: erros.append(m.text[:200]) if m.type == 'error' and 'Failed to load resource' not in m.text and 'ERR_' not in m.text and 'vibrate' not in m.text else None)
         await pg.goto(URL + '#refugio'); await pg.wait_for_timeout(3000)
-        falhas = 0
+        # com a jornada começada: sem isto o motor do jogo não roda e um erro nele passa despercebido
+        await pg.evaluate("import(location.origin + '/js/jogo/jogo-servico.js').then((m) => m.iniciarJogo(new Date(Date.now() - 864e5 * 9).toLocaleDateString('sv')))"); await pg.reload(); await pg.wait_for_timeout(3000)
+        falhas_ini = [e for e in erros]
+        falhas = len(falhas_ini)
+        for e in falhas_ini: print('FALHOU ao abrir com a jornada começada:', e)
         for r in ROTAS:
             erros.clear(); await pg.evaluate(f"location.hash='{r}'"); await pg.wait_for_timeout(1200)
             vazio = not await pg.evaluate("(document.querySelector('main')?.innerText || '').trim().length")

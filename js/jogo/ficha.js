@@ -68,7 +68,7 @@ export default {
     const hist = computed(() => (E.value?.historico || []).filter((h) => h.moral != null && !h.descanso && !h.viagem));
     const moralAnt = computed(() => { const h = hist.value.filter((x) => x.data >= segAnt && x.data < seg); return h.length ? h.reduce((a, x) => a + x.moral, 0) / h.length : null; });
     const score = computed(() => (E.value?.moralSemana != null ? E.value.moralSemana / 10 : null));
-    const difScore = computed(() => (score.value != null && moralAnt.value != null ? score.value - moralAnt.value / 10 : null));
+    const difScore = computed(() => (score.value != null && moralAnt.value != null ? (Math.round((score.value - moralAnt.value / 10) * 10) || 0) / 10 : null));
     const faixa = computed(() => { const m = E.value?.moralSemana; return m == null ? null : m >= MORAL.firme ? ['Firme', '#8FC27A'] : m >= MORAL.abalada ? ['Abalada', '#F2C14A'] : ['Crítica', '#E8695C']; });
     // v2.20.0: moral de cada dia da semana (barrinhas do score)
     const LETRAS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];

@@ -135,7 +135,6 @@ main { padding: 16px; max-width: 760px; margin: 0 auto; }
 .cal.cab { text-align: center; font-size: 11px; color: var(--suave); }
 .cel { height: 42px; border-radius: 4px; border: 2px solid transparent; font-weight: 600; font-size: 13px; color: var(--texto); }
 .cel.hoje { border-color: var(--acento); } .cel.sel { border-color: var(--texto); }
-.c4 { background: #D4AF37; color: #1A1405; } .c3 { background: #6D4FC2; }
 .c2 { background: #6B5310; } .c1 { background: #7F1D1D; }
 .cel.sem { background: var(--cartao); color: var(--suave); } .cel.fut { background: var(--superficie); color: #6B706C; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -231,7 +230,6 @@ html, body { overflow-x: clip; }
 .btn-engr { width: 36px; height: 36px; border-radius: 4px; border: 1px solid var(--borda); background: var(--superficie); color: var(--texto); display: inline-flex; align-items: center; justify-content: center; padding: 0; }
 .btn-engr svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; }
 .topo-acoes { display: flex; align-items: center; gap: 8px; }
-.c4 { color: #1A1405; }
 
 /* ---------- Finanças (v0.5.0): carteira + painel atuarial + livro-razão ---------- */
 .pin-tela { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 24px 0; }
@@ -341,7 +339,7 @@ html, body { overflow-x: clip; }
 .leit-coment { margin: 0; font-size: 13px; font-style: italic; color: var(--texto); opacity: .85; }
 .campo textarea { border-radius: 4px; border: 1px solid var(--borda); background: var(--fundo); padding: 8px 10px; color: var(--texto); font: inherit; font-size: 15px; resize: vertical; }
 /* Agenda */
-.agenda { margin-top: 8px; } .sem-margem { margin: 0; }
+.agenda { margin-top: 8px; }
 /* Relatório */
 @media print {
   .menu, .topo, .fab, .nao-imprimir, .toast, .btn-voltar { display: none !important; }
@@ -392,7 +390,6 @@ html, body { overflow-x: clip; }
 .t-emo { font-size: 26px; } .t-n { position: absolute; top: 8px; right: 10px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--suave); }
 .t-de { font-size: 26px; font-family: Fraunces, serif; } .t-pt-g { font-size: 22px; } .t-frase { font-size: 19px; line-height: 1.5; } .t-pt { font-size: 18px; color: var(--suave); }
 .t-input { font-size: 18px; text-align: center; padding: 12px; }
-.gram.bloqueada { opacity: .75; }
 
 .alemao textarea { width: 100%; }
 /* dica dos gráficos */

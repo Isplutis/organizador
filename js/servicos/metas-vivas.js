@@ -66,10 +66,6 @@ export function metasVivas() {
   watch(lista, (l) => {
     for (const m of l) {
       if (m.estado === 'concluida' && !m.concluidaEm) db.pMetas.update(m.id, { concluidaEm: hoje, atualizadoEm: new Date().toISOString() });
-      // marcos: o dia em que passou de 25/50/75% (uma vez), também com XP no jogo
-      if (m.bloqueado || !P.temMarcos(m) || !['ritmo', 'atrasada', 'concluida'].includes(m.estado)) continue;
-      const novos = P.MARCOS.filter((p) => (m.pct || 0) >= p && !m.marcos?.[p]);
-      if (novos.length) db.pMetas.update(m.id, { marcos: { ...(m.marcos || {}), ...Object.fromEntries(novos.map((p) => [p, hoje])) }, atualizadoEm: new Date().toISOString() });
     }
   }, { immediate: true });
   return { hoje, metas, lista, caixas, finLiberado, atividades, jCh };

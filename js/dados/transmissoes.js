@@ -1,7 +1,7 @@
 // DEPOIS DA QUEDA — transmissões que fazem parte da lore e dependem dos estudos.
 // TRANS_DE: uma por região, no último posto (junto com Seu Tomás e a Pós). Vem só em alemão; a tradução
 // aparece no Arquivo do Rádio depois de decifrada. O nível sobe com as regiões (A1 → A2).
-// ARQUIVO_FAROL: um fragmento a cada 10 páginas do caderno de estudos.
+// ARQUIVO_FAROL: um fragmento a cada 10 aulas concluídas.
 // perguntas: [pergunta, [opções], índice da certa]
 
 export const TRANS_DE = [

@@ -90,7 +90,7 @@ export const Painel = {
 
     // outras áreas: horas trabalhadas e Lavinia
     const wHoras = vivo(() => db.wHoras.toArray(), []), lvReg = vivo(() => db.lvReg.toArray(), []);
-    const marcs = vivo(() => db.marcacoes.filter((m) => m.atividadeId === 'r27-abrir' || m.atividadeId === 'r27-fogueira').toArray(), []);
+    const marcs = vivo(() => db.marcacoes.where('atividadeId').anyOf('r27-abrir', 'r27-fogueira').toArray(), []);
     const outras = computed(() => {
       const no = (d, m) => d && d.startsWith(m), uteis = (m) => { const { n } = limites(m); let k = 0; for (let d = 1; d <= n; d++) { const s = m + '-' + String(d).padStart(2, '0'); if (s <= hoje.value && ehUtil(s)) k++; } return k; };
       const minDe = (m) => wHoras.value.filter((h) => !h.excluido && no(h.data, m)).reduce((a, h) => a + h.minutos, 0);

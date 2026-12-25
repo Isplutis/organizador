@@ -1,14 +1,13 @@
 // Casa: tarefas domésticas. Fixas (diária/semanal em dias da semana) ou por intervalo (mensal, bimestral, semestral, a cada N dias,
 // contando da última vez feita). Marcações ficam em "marcacoes" com atividadeId 'casa:<id>' (contam no % da Rotina) e "quem" fez.
 import { computed } from '../../lib/vue.esm-browser.prod.js';
-import { db, uid, agora, vivo } from '../db.js';
+import { db, agora, vivo } from '../db.js';
 import { hojeStr, somaDias, difDias } from './rotina-servico.js';
 
 const SEMENTE = '2026-12-01T00:00:00.000Z';
 export const FREQS = [{ k: 'diaria', n: 'Diária' }, { k: 'semanal', n: 'Semanal' }, { k: 'mensal', n: 'Mensal', d: 30 }, { k: 'bimestral', n: 'Bimestral', d: 60 }, { k: 'semestral', n: 'Semestral', d: 182 }, { k: 'cada', n: 'A cada N dias' }];
 export const intervalo = (t) => (t.freq === 'cada' ? Math.max(1, +t.cada || 1) : FREQS.find((f) => f.k === t.freq)?.d || 0);
 export const ehFixa = (t) => t.freq === 'diaria' || t.freq === 'semanal';
-export const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 export const ICDIA = ['💗', '🚿', '🍳', '🛋️', '🧺', '🪴', '🧹'];
 
 export async function lerCfg() { const c = await db.meta.get('casaCfg'); return { pessoas: [], ...(c || {}) }; }
@@ -22,13 +21,6 @@ export async function mudarFora({ on, modo }, hoje = hojeStr()) {
   await salvarCfg({ ...c, fora: { on, modo: m, desde: on ? (c.fora?.on ? c.fora.desde : hoje) : c.fora?.desde, periodos } });
 }
 export async function salvarCfg(c) { await db.meta.put({ ...JSON.parse(JSON.stringify(c)), chave: 'casaCfg', atualizadoEm: agora() }); }
-export async function salvarTarefa(t) {
-  const v = JSON.parse(JSON.stringify(t)), id = v.id || uid();
-  await db.casaTarefas.put({ desde: hojeStr(), pessoas: [], dias: [], rotina: true, hora: '', ...v, id, nome: (v.nome || '').trim(), atualizadoEm: agora(), excluido: false });
-  return id;
-}
-export const excluirTarefa = (id) => db.casaTarefas.update(id, { excluido: true, atualizadoEm: agora() });
-export async function salvarNota(n) { const v = JSON.parse(JSON.stringify(n)); await db.casaNotas.put({ criadoEm: agora(), ...v, id: v.id || uid(), texto: (v.texto || '').trim(), atualizadoEm: agora(), excluido: false }); }
 
 // datas em que cada tarefa foi feita (a partir das marcações)
 export function feitasPor(marcacoes) {

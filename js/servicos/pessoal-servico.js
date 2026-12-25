@@ -89,8 +89,6 @@ export const PRAZOS = {
 export const PARTE = { curto: { xp: 50, rec: 5 }, medio: { xp: 150, rec: 15 }, semestral: { xp: 300, rec: 30 } };
 export const premioDe = (m) => (m.paiId ? PARTE[prazoDe(m)] : PRAZOS[prazoDe(m)]) || PRAZOS[prazoDe(m)];
 // v2.33.0: os marcos de 25/50/75% saíram (o trimestre e o semestre fazem esse papel)
-export const MARCOS = [25, 50, 75];
-export const temMarcos = () => false;
 // passo da semana: o que falta dividido pelas semanas que restam (dias: no máximo 7 por semana)
 export function passoSemana(m) {
   if ((m.estado !== 'ritmo' && m.estado !== 'atrasada') || m.bloqueado || m.fonte === 'rotina' || !(m.alvo > 0)) return null;

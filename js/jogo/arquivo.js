@@ -30,7 +30,7 @@ export default {
   <section class="tj-arq">
     <div class="tj-rd-cab"><span class="tj-et">ARQUIVO DO RÁDIO</span><small>{{ nAnna + nFarol }} de {{ anna.length + farol.length }}</small></div>
     <div class="arq-fitas" role="tablist">
-      <button v-for="f in [['anna', 'Frequência estrangeira', 'uma transmissão em alemão por região', nAnna, anna.length, '#E0C35B'], ['farol', 'Arquivo do Farol', 'um fragmento a cada 10 páginas do caderno', nFarol, farol.length, '#8FC7E8']]" :key="f[0]"
+      <button v-for="f in [['anna', 'Frequência estrangeira', 'uma transmissão em alemão por região', nAnna, anna.length, '#E0C35B'], ['farol', 'Arquivo do Farol', 'um fragmento a cada 10 aulas concluídas', nFarol, farol.length, '#8FC7E8']]" :key="f[0]"
         role="tab" class="arq-fita" :class="{ on: aba === f[0] }" :style="{ '--c': f[5] }" :aria-selected="aba === f[0]" @click="aba = f[0]; aberta = null">
         <span class="arq-cas" aria-hidden="true"><i></i><i></i></span><span class="arq-ft"><b>{{ f[1] }}</b><small>{{ f[2] }}</small></span><em>{{ f[3] }}/{{ f[4] }}</em></button>
     </div>

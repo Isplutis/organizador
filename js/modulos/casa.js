@@ -18,7 +18,7 @@ export default {
   setup() {
     const hoje = R.hojeStr();
     const tarefas = vivo(() => db.casaTarefas.toArray(), []), cfg = vivo(() => CA.lerCfg(), { pessoas: [] });
-    const marcs = vivo(() => db.marcacoes.filter((m) => m.atividadeId?.startsWith('casa:')).toArray(), []);
+    const marcs = vivo(() => db.marcacoes.where('atividadeId').startsWith('casa:').toArray(), []);
     const aba = ref(sessionStorage.getItem('casaAba') || 'manut'); const irAba = (k) => { aba.value = k; sessionStorage.setItem('casaAba', k); };
     const vivas = computed(() => tarefas.value.filter((t) => !t.excluido && !t.pausadaEm));
     const manut = computed(() => CA.proximas(vivas.value.filter((t) => !t.fora), cfg.value, marcs.value, hoje));

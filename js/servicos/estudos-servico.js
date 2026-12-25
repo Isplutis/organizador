@@ -349,4 +349,3 @@ export async function registrarMetaSemana(seg, minutos) {
   const k = 'estudoMeta-' + seg, atual = await db.meta.get(k);
   if (!atual || Math.abs(atual.minutos - minutos) >= 1) await db.meta.put({ chave: k, minutos, atualizadoEm: agora() });
 }
-export { pct as porcento };
