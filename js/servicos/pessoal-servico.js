@@ -312,7 +312,6 @@ const M27 = [
   ['enc-luzes', '20 noites com o celular fora do quarto', 'auto', 'atividade', 'Apagar as luzes', 20, 'mes', { mes: '2027-01' }],
   ['enc-acordar', 'Acordar até 06:30 em 18 dias', 'auto', 'atividade', 'Acordar', 18, 'mes', { mes: '2027-01' }],
   ['enc-manha', 'Estudo da manhã (1 h) em 18 dias', 'auto', 'posDias', '', 18, 'mes', { mes: '2027-01' }],
-  ['enc-ds', 'Data Science: 2 seções do curso', 'manual', null, 'seções', 2, 'mes', { mes: '2027-01' }],
   ['enc-duo', 'Duolingo todos os dias', 'auto', 'duo', '', 31, 'mes', { mes: '2027-01' }],
   ['enc-fisica', 'Decidir a atividade física (pesquisar, visitar, matricular)', 'manual', null, 'etapas', 3, 'mes', { mes: '2027-01' }],
   ['enc-10', 'Separar 10% do salário', 'manual', null, 'vez', 1, 'mes', { mes: '2027-01' }],
@@ -322,7 +321,6 @@ const M27 = [
   ['enc-presente', 'Presente do mês para a Lavinia', 'manual', null, 'vez', 1, 'mes', { mes: '2027-01' }],
   // médio (1º trimestre)
   ['con-pos', 'Pós: 130 aulas no trimestre', 'auto', 'pos', '', 130, 'trimestre', { ano: '2027', tri: 1 }],
-  ['con-ds', 'Data Science: 30% do curso', 'manual', null, '%', 30, 'trimestre', { ano: '2027', tri: 1 }],
   ['con-fisica', 'Atividade física: 12 treinos (2×/semana por 6 semanas)', 'manual', null, 'treinos', 12, 'trimestre', { ano: '2027', tri: 1 }],
   ['con-sono', 'Acordar no horário em 48 dias (rumo a 06:00)', 'auto', 'atividade', 'Acordar', 48, 'trimestre', { ano: '2027', tri: 1 }],
   ['con-10', '3 meses separando 10% ou mais', 'manual', null, 'meses', 3, 'trimestre', { ano: '2027', tri: 1 }],
@@ -332,8 +330,6 @@ const M27 = [
   ['con-diario', 'Diário do mecânico: 12 semanas', 'auto', 'atividade', 'Revisão da semana', 12, 'trimestre', { ano: '2027', tri: 1 }],
   // longo (2027)
   ['jur-pos', 'Terminar a Pós (554 aulas)', 'auto', 'pos', '', 554, 'ano', { ano: '2027' }],
-  ['jur-ds', 'Concluir o curso de Data Science + projeto com meus dados', 'manual', null, '%', 100, 'ano', { ano: '2027' }],
-  ['jur-trafego', 'Concluir o curso de Tráfego Pago', 'manual', null, '%', 100, 'ano', { ano: '2027' }],
   ['jur-alemao', 'Alemão: Duolingo Score 30 (início do A2)', 'manual', null, 'score', 30, 'ano', { ano: '2027' }, 2],
   ['jur-xadrez', 'Xadrez: rating 1000 no Chess.com', 'auto', 'ccRating', 'rapida', 1000, 'ano', { ano: '2027' }, 400],
   ['jur-duo', 'Duolingo: 365 dias no ano', 'auto', 'duo', '', 365, 'ano', { ano: '2027' }],
