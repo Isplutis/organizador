@@ -12,7 +12,7 @@ import { AjCab, salvo } from './aj-ui.js';
 import { inscrito as notifInscrito } from '../servicos/notif-servico.js';
 import { sync, conectar, resolverPrimeira, desconectar, sincronizar, carregarLogin, ID_FIXO } from '../sync.js';
 
-export const VERSAO = '2.50.2';
+export const VERSAO = '2.50.3';
 
 export default {
   components: { Modal, Notificacoes, AjCab },

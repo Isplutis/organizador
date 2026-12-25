@@ -36,6 +36,9 @@ async def main(exe=None):
         # com a jornada começada: sem isto o motor do jogo não roda e um erro nele passa despercebido
         await pg.evaluate("import(location.origin + '/js/jogo/jogo-servico.js').then((m) => m.iniciarJogo(new Date(Date.now() - 864e5 * 9).toLocaleDateString('sv')))"); await pg.reload(); await pg.wait_for_timeout(3000)
         falhas_ini = [e for e in erros]
+        # conserto de estrutura danificada: 30% do custo do nível (já deu "Erro no app" por ler uma estrutura que saiu do jogo)
+        cons = await pg.evaluate("import(location.origin + '/js/jogo/jogo-servico.js').then((m) => m.custoConserto({ estruturas: { gerador: { nivel: 1, danificada: true } } }, 'gerador')).catch((e) => String(e))")
+        if cons != 18: falhas_ini.append(f'conserto do Gerador nível 1 deveria custar 18, deu {cons}')
         falhas = len(falhas_ini)
         for e in falhas_ini: print('FALHOU ao abrir com a jornada começada:', e)
         for r in ROTAS:

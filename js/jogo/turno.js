@@ -133,8 +133,9 @@ export default {
     const agoraHM = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
     const abrirTrab = () => { trab.value = { fim: trabFim.value || agoraHM() }; };
     async function salvarTrab(limpar = false) {
-      await DS.trabalhoEstendeu(hoje, limpar ? null : trab.value.fim); trab.value = null;
-      avisar(limpar ? 'Noite de volta ao normal' : 'A noite foi reorganizada a partir das ' + (planoHoje.value?.trabalhoFim || ''));
+      const fim = trab.value.fim;
+      await DS.trabalhoEstendeu(hoje, limpar ? null : fim); trab.value = null;
+      avisar(limpar ? 'Noite de volta ao normal' : 'A noite foi reorganizada a partir das ' + fim);
     }
     const r27 = ref(false);
     // telas do jogo (tela cheia por cima do app)
@@ -313,6 +314,7 @@ export default {
     const hist = ref(false);
     const corMoral = computed(() => faixaHoje.value?.[1] || '#F2A24A');
     const postoTxt = computed(() => { const p = posto.value; if (!p) return ''; if (p.chegou) return 'Você chegou ao Farol';
+      if (E.value.nevoa) return 'Parado até recuperar o posto da Névoa';
       const f = p.dias - p.progresso; return f > 0 ? `Faltam ${f} dia${f > 1 ? 's' : ''} com moral ${p.limite}+ para o próximo posto` : 'Falta o desafio do posto (Base, desafio e Máquina)'; });
     // Mais do dia: 4 contadores de 1 toque (protótipo)
     const cfgAgua = vivo(() => lerCfgAgua(), null), frutas = vivo(async () => (await db.sDia.get(hoje + '|fruta'))?.n || 0, 0);
@@ -391,7 +393,7 @@ export default {
         <section class="rf-top">
           <div class="rf-top-l">
             <svg width="84" height="84" viewBox="0 0 84 84" role="img" :aria-label="'Moral do dia: ' + (E.moralHoje ?? 'sem dados')"><circle cx="42" cy="42" r="35" fill="none" stroke="rgba(236,230,220,.10)" stroke-width="9"/><circle cx="42" cy="42" r="35" fill="none" :stroke="corMoral" stroke-width="9" stroke-linecap="round" :stroke-dasharray="(E.moralHoje || 0) * 2.2 + ' 220'" transform="rotate(-90 42 42)"/><text x="42" y="44" text-anchor="middle" fill="#ECE6DC" font-family="IBM Plex Mono" font-size="24" font-weight="700">{{ E.moralHoje ?? '–' }}</text><text x="42" y="60" text-anchor="middle" fill="#B3AA9C" font-family="IBM Plex Mono" font-size="9">MORAL</text></svg>
-            <div class="rf-top-t"><span class="rf-et2" :style="{ color: corMoral }">{{ ensaio ? 'ENSAIO · ' : '' }}{{ faixaHoje ? 'DIA ' + faixaHoje[0].toUpperCase() + ' · ' : '' }}{{ feitosHoje }} DE {{ nMissoes }} FEITAS</span>
+            <div class="rf-top-t"><span class="rf-et2" :style="{ color: corMoral }">{{ ensaio ? 'ENSAIO · ' : '' }}{{ faixaHoje ? 'DIA ' + faixaHoje[0].toUpperCase().replace(/A$/, 'O') + ' · ' : '' }}{{ feitosHoje }} DE {{ nMissoes }} FEITAS</span>
               <b>Posto {{ posto.idx + 1 }} · {{ posto.regiaoNome }}</b><span class="rf-top-s">{{ postoTxt }}</span></div>
             <button class="rf-ic" aria-label="Configurar a jornada" @click="abrirCfg()">⋯</button>
           </div>
@@ -413,7 +415,7 @@ export default {
         </section>
         <section v-if="oficina" class="rf-box" aria-label="Missões do Trabalho"><div class="rf-box-cab"><span class="rf-et2" style="color:#C9A27A">OFICINA · MISSÕES DE HOJE</span><span class="rf-et2" style="color:#C9A27A">{{ oficina.feitas }}/{{ oficina.total || 3 }}{{ oficina.vale ? ' · +60 XP' : '' }}</span></div>
           <button v-for="t in oficina.its" :key="t.id" class="rf-ln" :aria-pressed="t.status === 'feito'" @click="alternarMissao(t)"><span class="rf-ck" :class="{ on: t.status === 'feito' }">{{ t.status === 'feito' ? '✓' : '' }}</span><span class="rf-ln-t">{{ t.titulo }}</span></button>
-          <p class="rf-nota">{{ !oficina.p ? 'Nenhuma missão escolhida ontem.' : oficina.vale ? 'Escolhidas ontem no "Encerrar o dia".' : 'Escolhidas depois das 11h: não valem XP.' }}{{ oficina.troca && oficina.p ? ' Não deu? Troque de manhã, até as 11h, sem perder o XP.' : '' }}
+          <p class="rf-nota">{{ !oficina.p ? 'Nenhuma missão escolhida para hoje.' : oficina.vale ? 'Escolhidas no "Encerrar o dia" ou até as 11h.' : 'Escolhidas depois das 11h: não valem XP.' }}{{ oficina.troca && oficina.p ? ' Não deu? Troque de manhã, até as 11h, sem perder o XP.' : '' }}
             <button v-if="oficina.troca || !oficina.p" class="tj-link" @click="trocarMissoes">{{ oficina.p ? 'trocar' : 'escolher' }}</button></p>
         </section>
         <span class="rf-et3">MAIS DO DIA</span>
@@ -477,6 +479,7 @@ export default {
             <p v-for="p in mapaViajante.slice(0, 3)" :key="p.id">"{{ p.txt }}" <small>{{ p.desde.split('-').reverse().join('/') }}</small></p></div>
           <div v-if="estante.length" class="tj-estante"><span class="tj-et" style="color:#E2B6C4">ESTANTE DO REFÚGIO · {{ estante.length }} LIVRO{{ estante.length > 1 ? 'S' : '' }}</span>
             <p v-for="l in estante.slice(0, 3)" :key="l.id">"Li <b>{{ l.titulo }}</b> à luz da fogueira{{ l.comLavinia ? ', com a Lavinia' : '' }}.{{ l.nota ? ' ' + '★'.repeat(l.nota) : '' }}{{ l.comentario ? ' ' + l.comentario : '' }}"</p></div></section>
+        <div class="acoes"><span class="espaco"></span><button class="btn" @click="hist = false">Fechar</button></div>
         </Modal>
         </template>
         <template v-if="secao === 'radio'">

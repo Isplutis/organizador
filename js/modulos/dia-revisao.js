@@ -41,7 +41,7 @@ export default {
       const gastos = C.finAberta() ? lancs.value.filter((l) => !l.excluido && !l._bloq && l.tipo === 'desp').reduce((a, l) => a + (l.valorBRL ?? l.valor ?? 0), 0) : null;
       return { p: d.t ? Math.round(d.f / d.t * 100) : null, f: d.f, t: d.t, litros, meta, passeios: pas.length, minLua: pas.reduce((a, p) => a + (p.min || 0), 0), refeicoes: vivos.filter((r) => r.tipo === 'refeicao').length, gastos };
     });
-    const pendentes = computed(() => (calc.value ? calc.value.ocorrencias(dia.value).filter((o) => !o.a.agua && calc.value.status(o, dia.value) === 'p') : []));
+    const pendentes = computed(() => (calc.value ? calc.value.ocorrencias(dia.value).filter((o) => !o.a.agua && calc.value.status(o, dia.value) === 'p').sort((a, b) => (a.hora || '99').localeCompare(b.hora || '99')) : []));
     async function marcarP(o, v) { if (v === 'f' && !(await podeConcluir(o.a.id, o.horaOrig ?? o.hora, dia.value))) return; await R.marcar(dia.value, o.a.id, o.horaOrig ?? o.hora, v); }
     async function paraAmanha(o) {
       await salvarCompromisso({ tipo: 'comp', titulo: o.a.nome, data: amanha.value, hora: o.hora || '' });

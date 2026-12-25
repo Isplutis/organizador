@@ -13,7 +13,7 @@ import { marcosDetox, estadoHabito } from '../servicos/detox-servico.js';
 import { bonusEstudos, diasDesafio, recordeSeq } from '../servicos/estudos-hub.js';
 import { bonusSaude, fichaCompleta, semanasPeso } from '../servicos/saude-servico.js';
 import { bonusTreino } from '../servicos/treino-servico.js';
-import { ESTRUTURAS, CUSTO_NIVEL, custoEstrutura, CONSERTO, EFEITO } from './config.js';
+import { ESTRUTURAS, CUSTO_NIVEL, custoEstrutura, CONSERTO } from './config.js';
 import { ROTINA_2027 } from './lore.js';
 import { desafiosResolvidos, niveisMaquina } from './desafios-servico.js';
 import * as LU from '../servicos/lua-servico.js';
@@ -49,8 +49,7 @@ export function podeConstruir(E, k) {
 }
 export function custoConserto(E, k) {
   const st = E.estruturas[k]; if (!st?.danificada) return 0;
-  const of = E.estruturas.oficina, nOf = of.danificada ? 0 : of.nivel;
-  return Math.round(CUSTO_NIVEL[st.nivel - 1] * CONSERTO * (1 - EFEITO.oficina[nOf]));
+  return Math.round(CUSTO_NIVEL[st.nivel - 1] * CONSERTO);
 }
 
 // Estado ao vivo. Recalcula quando qualquer registro muda.
