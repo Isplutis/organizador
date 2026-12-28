@@ -78,3 +78,7 @@
 /* Ajustes › Notificações: servidor (saiu de Finanças na v2.51.0) */
 .nt-srv { padding: 4px 14px 14px; } .nt-srv summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 14px; } .nt-srv > :not(summary) { margin-top: 12px; }
 @media (max-width: 500px) { .fn-cols { gap: 3px; } .fn-cols .n { font-size: 11px; letter-spacing: -.6px; } .fn-ri div .n, .fn-seg .n { font-size: 14px; letter-spacing: -.5px; } .fn-ce b { font-size: 16px; } }
+
+/* resumo do Reconstrução (v2.54.0) */
+.fn-med { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; } .fn-med > div { padding: 9px 11px; background: #201b17; border: 2px solid #4a2a16; } .fn-med .ruim-b { border-color: var(--ruim); } .fn-med :is(small, b) { display: block; } .fn-med small { color: #B9B0A2; font-size: 13px; }
+.fn-abre { display: inline-flex; align-items: center; text-decoration: none; }
