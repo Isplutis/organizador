@@ -53,15 +53,26 @@ export async function lancarHoras({ data = hojeStr(), tipo = 'analise', minutos,
   const m = Math.round(+minutos || 0); if (m < 1) return null;
   const id = uid(); await db.wHoras.put({ id, data, tipo, minutos: m, tarefaId, origem, nota, ...(periodos ? { periodos } : {}), excluido: false, atualizadoEm: agora() }); return id;
 }
+// grava os períodos editados na tarefa (v2.53.3). linhas: { hid, data, ini, fim, min }; sem hid = lançamento novo. Só mexe no que mudou
+export async function salvarPeriodos(tarefaId, tipo, linhas, antes) {
+  for (const h of antes) {
+    const ls = linhas.filter((l) => l.hid === h.id); if (!ls.length) { await db.wHoras.update(h.id, { excluido: true, atualizadoEm: agora() }); continue; }
+    const novo = { data: ls[0].data, minutos: ls.reduce((a, l) => a + l.min, 0), periodos: ls.every((l) => l.ini != null) ? ls.map((l) => [l.ini, l.fim]) : null };
+    if (novo.data !== h.data || novo.minutos !== h.minutos || JSON.stringify(novo.periodos) !== JSON.stringify(h.periodos || null)) await db.wHoras.update(h.id, { ...novo, atualizadoEm: agora() });
+  }
+  for (const l of linhas.filter((x) => !x.hid)) await lancarHoras({ data: l.data, tipo, minutos: l.min, tarefaId, periodos: l.ini != null ? [[l.ini, l.fim]] : null });
+}
 export function horasPorTipo(horas, de, ate) { const r = {}; for (const h of horas.filter((x) => vivo(x) && x.data >= de && x.data <= ate)) r[h.tipo] = (r[h.tipo] || 0) + h.minutos; return r; }
 
 
 // ---------- agenda (v2.26.0): blocos na grade, ini/dur em minutos ----------
 export async function salvarBloco(b) {
   const id = b.id || uid(), atual = b.id ? await db.wAgenda.get(b.id) : null;
-  await db.wAgenda.put({ ...(atual || {}), id, data: b.data, ini: +b.ini, dur: +b.dur, tarefaId: b.tarefaId, criadoEm: atual?.criadoEm || agora(), excluido: false, atualizadoEm: agora() });
+  await db.wAgenda.put({ ...(atual || {}), id, data: b.data, ini: +b.ini, dur: +b.dur, aberto: !!b.aberto, tarefaId: b.tarefaId, criadoEm: atual?.criadoEm || agora(), excluido: false, atualizadoEm: agora() });
 }
 export const excluirBloco = (id) => db.wAgenda.update(id, { excluido: true, atualizadoEm: agora() });
+// fim do bloco em minutos (v2.53.3). Em aberto: vai até agora; se for de outro dia (ou ainda não começou), fica com a duração guardada
+export const fimBloco = (b, hoje, agoraMin) => (b.aberto && b.data === hoje && agoraMin > b.ini ? agoraMin : b.ini + b.dur);
 // períodos planejados por tarefa num trecho do dia (a0..a1 em minutos): { tarefaId: [[ini, fim]] }
 export function planejadoNo(blocos, dia, a0, a1) {
   const r = {}; for (const b of blocos) if (vivo(b) && b.data === dia && b.ini < a1 && b.ini + b.dur > a0) (r[b.tarefaId] ||= []).push([Math.max(b.ini, a0), Math.min(b.ini + b.dur, a1)]);

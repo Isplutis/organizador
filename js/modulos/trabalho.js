@@ -47,10 +47,20 @@ export default {
     async function descartar(t) { await W.excluirTarefa(t.id); }
 
     // ---------- editar tarefa ----------
-    const ed = reactive({ aberto: false, v: null });
-    const nova = (status = 'afazer') => Object.assign(ed, { aberto: true, v: { titulo: '', status, prioridade: 'importante', prazo: '', tipo: 'analise', notas: '' } });
-    const editar = (t) => Object.assign(ed, { aberto: true, v: JSON.parse(JSON.stringify(t)) });
-    async function salvarEd() { if (!ed.v.titulo.trim()) return avisar('Dê um nome para a tarefa'); await W.salvarTarefa(ed.v); ed.aberto = false; }
+    const ed = reactive({ aberto: false, v: null, h: [], antes: [] });
+    const nova = (status = 'afazer') => Object.assign(ed, { aberto: true, v: { titulo: '', status, prioridade: 'importante', prazo: '', tipo: 'analise', notas: '' }, h: [], antes: [] });
+    const editar = (t) => Object.assign(ed, { aberto: true, v: JSON.parse(JSON.stringify(t)), ...periodosDe(t.id) });
+    // v2.53.3: tempo trabalhado na tarefa, uma linha por período; lançamento sem horário tem só o tempo
+    function periodosDe(id) { const antes = JSON.parse(JSON.stringify(horas.value.filter((h) => !h.excluido && h.tarefaId === id))).sort((a, b) => a.data.localeCompare(b.data) || (a.periodos?.[0][0] ?? 1440) - (b.periodos?.[0][0] ?? 1440));
+      return { antes, h: antes.flatMap((h) => (h.periodos || [[null, null]]).map(([ini, fim]) => ({ hid: h.id, ck: { 'checkin-manha': 'check-in da manhã', 'checkin-tarde': 'check-in da tarde' }[h.origem] || '', data: h.data, ini, fim, min: ini != null ? fim - ini : h.minutos }))) }; }
+    function edHora(l, lado, v) { l[lado] = minDeHora(v); if (l.ini != null && l.fim > l.ini) l.min = l.fim - l.ini; }
+    function edTempo(l, el) { const m = minutosDe(el.value); if (!(m > 0) || (l.ini ?? 0) + m >= 24 * 60) { el.value = l.min ? hm(l.min) : ''; return avisar('Ex.: 1:30, 1h30, 1,5 ou 45min'); } l.min = m; if (l.ini != null) l.fim = l.ini + m; el.value = hm(m); }
+    const edMais = () => ed.h.push({ hid: null, ck: '', data: ed.v.status === 'feito' && ed.v.feitoEm || hoje, ini: null, fim: null, min: 0 });
+    const edSoma = computed(() => ed.h.reduce((a, l) => a + (l.min || 0), 0));
+    const edSobre = computed(() => [...new Set(ed.h.map((l) => l.data))].some((d) => W.sobrepostos(ed.h.filter((l) => l.data === d && l.ini != null && l.fim > l.ini).map((l) => [l.ini, l.fim]))));
+    async function salvarEd() { if (!ed.v.titulo.trim()) return avisar('Dê um nome para a tarefa');
+      if (ed.h.some((l) => !l.data || l.data > hoje || !(l.min > 0) || (l.ini == null) !== (l.fim == null) || (l.ini != null && l.fim <= l.ini))) return avisar('Confira o tempo trabalhado: dia até hoje e fim depois do começo (ou só o tempo)');
+      const id = await W.salvarTarefa(ed.v); await W.salvarPeriodos(id, ed.v.tipo || 'outro', ed.h, ed.antes); ed.aberto = false; }
     async function excluirEd() { if (!(await confirmar({ titulo: 'Excluir tarefa', texto: `Excluir “${ed.v.titulo}”?`, ok: 'Excluir', perigo: true }))) return; await W.excluirTarefa(ed.v.id); ed.aberto = false; }
     const prox = { afazer: 'fazendo', fazendo: 'feito', feito: 'afazer' };
     const mover = (t) => W.moverTarefa(t, prox[t.status] || 'afazer');
@@ -85,7 +95,7 @@ export default {
     // ---------- agenda no Hoje ----------
     const minAgora = () => new Date().getHours() * 60 + new Date().getMinutes(), relogio = ref(minAgora());
     const tRel = setInterval(() => { relogio.value = minAgora(); }, 30000); onUnmounted(() => clearInterval(tRel));
-    const agoraAg = computed(() => { const m = relogio.value, b = agenda.value.filter((x) => !x.excluido && x.data === hoje && x.ini + x.dur > m).sort((a, b) => a.ini - b.ini)[0];
+    const agoraAg = computed(() => { const m = relogio.value, b = agenda.value.filter((x) => !x.excluido && x.data === hoje && (x.aberto || x.ini + x.dur > m)).sort((a, b) => a.ini - b.ini)[0];
       const t = b && tarefas.value.find((x) => x.id === b.tarefaId); return t ? { ...b, t, agora: b.ini <= m } : null; });
 
     // ---------- check-ins (almoço = manhã; encerrar = tarde) ----------
@@ -94,7 +104,7 @@ export default {
     function abrirCk(per, encerrar = false) {
       const P = W.PERIODOS[per], fim = P.fim ?? Math.min(23 * 60, minAgora()), total = Math.max(0, fim - P.ini);
       if (!total) { avisar('A tarde ainda não começou: nada para registrar'); if (encerrar) abrirEnc(false); return; }
-      const plan = W.planejadoNo(agenda.value, hoje, P.ini, fim);
+      const plan = W.planejadoNo(agenda.value.map((b) => ({ ...b, dur: W.fimBloco(b, hoje, minAgora()) - b.ini })), hoje, P.ini, fim);
       Object.assign(ck, { aberto: true, per, plan, total, ini: P.ini, fim, pers: {}, exato: {}, sel: Object.keys(plan).filter((id) => ckItens.value.some((t) => t.id === id)), nova: '', tipoNova: 'analise', encerrar });
       for (const id of ck.sel) { ck.pers[id] = plan[id].map((x) => [...x]); ck.exato[id] = true; }
     }
@@ -207,7 +217,7 @@ export default {
     const irNotif = () => { sessionStorage.setItem('cfgSec', 'notif'); location.hash = 'mais'; };
 
     return { util, diaSem, folgaHoje, folgas, nf, porFolga, marcarFolga, acao, confirmarMis, fecharDia, andou, tv, travou, salvarTv, prazoAmanha, visto, lembretes, alternarLem, notifAqui, irNotif, hoje, aba, irAba, tarefas, plano, mis, valeXp, podeTrocar, atrasadas, fazendo, caixa, detox, definidoTxt, alternarFeita, virarTarefa, virarRapido, descartar,
-      ed, nova, editar, salvarEd, excluirEd, mover, rp, abrirRp, salvarRp, filtro, colunas, enc, candidatas, abrirEnc, marcarEnc, addNova, salvarEnc,
+      ed, nova, editar, edHora, edTempo, edMais, edSoma, edSobre, diaTxt: (d) => DS[new Date(d + 'T12:00').getDay()] + ' ' + fd(d), salvarEd, excluirEd, mover, rp, abrirRp, salvarRp, filtro, colunas, enc, candidatas, abrirEnc, marcarEnc, addNova, salvarEnc,
       agoraAg, hhmm, ck, ckItens, abrirCk, ckHoras, ckSoma, ckSobre, ckOk, ckHora, ckTempo, ckMais, ckMenos, ckMarcar, ckAdd, salvarCk, dm, abrirDm, salvarDm, trocarPor, ORIGENS: W.ORIGENS, diasLongos, mediaSem, topTarefas,
       semanaDias, porTipoSem, mxSem, hr, abrirHr, salvarHr, revAtual, rv, abrirRv, salvarRv, ehFimSemana, metasProf, irMetas,
       P: W.PRIORIDADES, TIPOS: W.TIPOS, STATUS: W.STATUS, fd, hm};
@@ -231,7 +241,7 @@ export default {
             <button v-else-if="acao.k==='revisao'" class="btn primario" @click="abrirRv">Fazer a revisão</button>
             <button v-else-if="acao.k==='missao'" class="btn primario" @click="alternarFeita(acao.tarefa)">Concluir</button>
           </div>
-          <p v-if="agoraAg">{{ agoraAg.agora ? 'Agora na agenda' : 'Na agenda' }}: <b>{{ agoraAg.t.titulo }}</b>, {{ hhmm(agoraAg.ini) }} às {{ hhmm(agoraAg.ini + agoraAg.dur) }}</p>
+          <p v-if="agoraAg">{{ agoraAg.agora ? 'Agora na agenda' : 'Na agenda' }}: <b>{{ agoraAg.t.titulo }}</b>, {{ agoraAg.aberto ? 'desde ' + hhmm(agoraAg.ini) : hhmm(agoraAg.ini) + ' às ' + hhmm(agoraAg.ini + agoraAg.dur) }}</p>
         </section>
         <button v-if="diaSem" class="fz-link" @click="folgaHoje">{{ util ? 'Hoje é folga' : 'Vou trabalhar hoje' }}</button>
         <section v-if="atrasadas.length" class="fz-card of-atraso">
@@ -356,6 +366,11 @@ export default {
       <div class="grade-2"><label class="campo">Prioridade <select v-model="ed.v.prioridade"><option v-for="(p, k) in P" :key="k" :value="k">{{ p.n }}</option></select></label><label class="campo">Prazo <input type="date" v-model="ed.v.prazo"></label></div>
       <div class="grade-2"><label class="campo">Tipo <select v-model="ed.v.tipo"><option v-for="(t, k) in TIPOS" :key="k" :value="k">{{ t.n }}</option></select></label><label class="campo">Situação <select v-model="ed.v.status"><option v-for="(n, k) in STATUS" :key="k" :value="k">{{ n }}</option><option value="caixa">Caixa de entrada</option></select></label></div>
       <label class="campo">De onde veio <select v-model="ed.v.origem"><option value="">—</option><option v-for="(n, k) in ORIGENS" :key="k" :value="k">{{ n }}</option></select></label>
+      <div class="ed-tt"><span class="rotulo">Tempo trabalhado</span><b v-if="edSoma">{{ hm(edSoma) }}</b></div>
+      <div v-for="(l, k) in ed.h" :key="k" class="ed-per"><small v-if="l.ck">{{ diaTxt(l.data) }} · {{ l.ck }}</small><input v-else type="date" v-model="l.data" :max="hoje" aria-label="Dia">
+        <div class="ck-pl"><label>De<input type="time" :value="l.ini == null ? '' : hhmm(l.ini)" @change="edHora(l, 'ini', $event.target.value)"></label><label>até<input type="time" :value="l.fim == null ? '' : hhmm(l.fim)" @change="edHora(l, 'fim', $event.target.value)"></label><label>Tempo<input type="text" :value="l.min ? hm(l.min) : ''" placeholder="1h30" @change="edTempo(l, $event.target)"></label><button class="ck-x" aria-label="Tirar este período" @click="ed.h.splice(k, 1)">×</button></div></div>
+      <p v-if="edSobre" class="tb-aviso">Há horários sobrepostos: o mesmo tempo seria contado duas vezes.</p>
+      <button class="fz-link" @click="edMais">+ período</button>
       <label class="campo">Notas <textarea v-model="ed.v.notas" rows="2"></textarea></label>
       <div class="acoes"><button v-if="ed.v.id" class="btn perigo" @click="excluirEd">Excluir</button><span class="espaco"></span><button class="btn" @click="ed.aberto=false">Cancelar</button><button class="btn primario" @click="salvarEd">Salvar</button></div>
     </Modal>
