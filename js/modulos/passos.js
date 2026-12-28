@@ -31,6 +31,8 @@ export default {
   setup(props, { emit }) {
     const mq = matchMedia('(min-width: 1080px) and (min-height: 600px)'), calmo = matchMedia('(prefers-reduced-motion: reduce)');
     const largo = ref(mq.matches), livroEl = ref(null), pos = ref(0);
+    const destino = ref(0); // abas e número da página mudam quando a virada começa; pos só muda quando ela termina
+    watch(pos, (n) => { destino.value = n; }, { flush: 'sync' });
     const porVez = computed(() => (largo.value ? 2 : 1));
     // Uma folha tem frente (direita) e verso (esquerda, só no PC). No PC a parte 1 fica no verso da folha 0, que já começa virada.
     const folhas = computed(() => {
@@ -41,7 +43,8 @@ export default {
     // folhas antes de "base" estão viradas para a esquerda
     const base = computed(() => pos.value + (largo.value ? 1 : 0));
     const naTela = (i) => i >= 0 && Math.floor(i / porVez.value) === pos.value;
-    const onde = computed(() => { const a = pos.value * porVez.value + 1, n = props.partes.length; return (porVez.value > 1 && a < n ? `Páginas ${a} e ${a + 1}` : `Página ${a}`) + ` de ${n}`; });
+    const abaAtiva = (i) => Math.floor(i / porVez.value) === destino.value;
+    const onde = computed(() => { const a = destino.value * porVez.value + 1, n = props.partes.length; return (porVez.value > 1 && a < n ? `Páginas ${a} e ${a + 1}` : `Página ${a}`) + ` de ${n}`; });
     const lados = (j) => { const el = livroEl.value?.querySelector(`[data-folha="${j}"]`); return el ? { el, f: el.querySelector('.dc-f'), v: el.querySelector('.dc-v') } : null; };
 
     let mov = null, g = null, semClique = -1e3;
@@ -64,7 +67,7 @@ export default {
         if (foi) { pos.value = m.para; emit('update:passo', parte ?? m.para * porVez.value); await nextTick(); for (const r of livroEl.value?.querySelectorAll('.dc-pag:not([inert]) .dc-rola') || []) r.scrollTop = 0; }
         limpa(m);
       };
-      mov = m; if (!dur) return m.fim();
+      mov = m; destino.value = (m.frente ? 1 : 0) === ate ? m.para : pos.value; if (!dur) return m.fim();
       requestAnimationFrame(function q(t) {
         if (mov !== m) return; t0 ??= t; const k = Math.min(1, (t - t0) / dur), e = suave ? k * k * (3 - 2 * k) : 1 - (1 - k) ** 2;
         gira(m, de + (ate - de) * e); if (k < 1) requestAnimationFrame(q); else m.fim();
@@ -102,7 +105,7 @@ export default {
     const ev = [[window, 'pointermove', move], [window, 'pointerup', larga], [window, 'pointercancel', larga], [window, 'keydown', tecla], [mq, 'change', mudou]];
     onMounted(() => { ev.forEach(([a, n, f]) => a.addEventListener(n, f)); livroEl.value.addEventListener('click', clique, true); });
     onUnmounted(() => { mov = null; ev.forEach(([a, n, f]) => a.removeEventListener(n, f)); });
-    return { ic, largo, livroEl, pos, folhas, ult, base, naTela, onde, vai, irParte, desce };
+    return { ic, largo, livroEl, pos, folhas, ult, base, naTela, abaAtiva, onde, vai, irParte, desce };
   },
   template: `
   <div class="pz-fundo dc" :class="[livro, { largo }]" role="dialog" aria-modal="true" :aria-label="titulo">
@@ -110,7 +113,7 @@ export default {
     <div class="dc-mesa"><div class="dc-livro" ref="livroEl" @pointerdown="desce">
       <div class="dc-capa"></div>
       <template v-if="largo"><div class="dc-fecho"></div><div class="dc-etiq">{{ etiqueta }}</div></template>
-      <nav class="dc-abas" aria-label="Partes do diário"><button v-for="(p, i) in partes" :key="p.k" :aria-current="naTela(i) ? 'page' : null" @click="irParte(i)"><span v-html="ic(p.ic)"></span>{{ p.aba }}</button></nav>
+      <nav class="dc-abas" aria-label="Partes do diário"><button v-for="(p, i) in partes" :key="p.k" :aria-current="abaAtiva(i) ? 'page' : null" @click="irParte(i)"><span v-html="ic(p.ic)"></span>{{ p.aba }}</button></nav>
       <div class="dc-resto"></div><div class="dc-resto dc-esq"></div>
       <div v-for="h in folhas" :key="h.j" class="dc-folha" :data-folha="h.j" :class="{ 'dc-dir': h.j === base, 'dc-prox': h.j === base + 1, 'dc-esq': h.j === base - 1, 'dc-ant': h.j === base - 2 }">
         <section class="dc-pag dc-f" :inert="!naTela(h.f)"><template v-if="h.f >= 0"><div class="dc-rola"><slot :k="partes[h.f].k"></slot></div><div class="dc-num">{{ h.f + 1 }}</div></template><div class="dc-luz"></div></section>

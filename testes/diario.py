@@ -42,6 +42,8 @@ async def main(exe=None):
         await desliza(cx['x'] + 20, cx['x'] - 130, y, y, 'n2'); ok('deslizar vira a página', 'Página 2' in await onde(pg), await onde(pg))
         await desliza(80, 300); ok('deslizar de volta', 'Página 1' in await onde(pg)); ok('deslizar sobre um botão não marca', await pg.locator('.dc-car').count() == pend)
         await desliza(250, 215); await desliza(200, 195, 600, 300); ok('gesto curto ou vertical não vira', 'Página 1' in await onde(pg))
+        s = await pg.evaluate("async () => { const q = (x) => document.querySelector(x), aba = () => q('.dc-abas [aria-current]').textContent.trim(); q('.dc-abas button:nth-child(3)').click(); await new Promise((r) => setTimeout(r, 60)); const r = [aba(), !!q('.voa'), q('.dc-pe span').textContent]; await new Promise((r) => setTimeout(r, 700)); q('.dc-abas button:nth-child(1)').click(); await new Promise((r) => setTimeout(r, 700)); return [...r, aba()]; }")
+        ok('aba e número mudam no começo da virada', s == ['Acordar', True, 'Página 3 de 6', 'Hoje'], s)
         for x in range(4): await desliza(300, 60) if x % 2 == 0 else await desliza(60, 330)
         ok('ir e voltar várias vezes não trava', 'Página 1' in await onde(pg) and not await pg.locator('.voa').count())
         await pg.locator('.dc-rola').first.evaluate('e => e.scrollTop = 0'); await pg.locator('.dc-car:has-text("Alongamento") .dc-q').first.tap(); await pg.wait_for_timeout(500); ok('✓ marca a atividade', await pg.locator('.dc-car').count() == pend - 1)
