@@ -4,7 +4,10 @@ import { ref, computed } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
 import { avisar } from '../ui.js';
 import * as DS from '../servicos/dia-servico.js';
+import { ic, relogio } from './passos.js';
 import { criarCalc, lerCfgAgua } from '../servicos/rotina-servico.js';
+
+const TIC = { normal: 'sol', home: 'casa', folga: 'folga', doente: 'doente' };
 
 export default {
   props: { f: Object, dia: String, cfg: Object, parte: String, pergunta: String },
@@ -29,44 +32,44 @@ export default {
     function somar(min) { props.f.acordei = DS.hhmm(DS.min(props.f.acordei || padrao.value) + min); }
     const addExtra = () => { if (!props.f.nome.trim()) return avisar('Informe o que vai fazer'); props.f.extras.push({ nome: props.f.nome.trim(), hora: props.f.hora }); props.f.nome = ''; props.f.hora = ''; };
     const alternarPular = (id) => { const l = props.f.pular, i = l.indexOf(id); if (i >= 0) l.splice(i, 1); else l.push(id); };
-    return { padrao, aba, deDia, tipoAtual, ocultas, desloc, horarios, mudarHora, somar, addExtra, alternarPular };
+    const fora = (id) => (props.f.pular || []).includes(id) || ocultas.value.has(id);
+    const desenho = computed(() => relogio(DS.min(props.f.acordei || padrao.value)));
+    const dataTxt = computed(() => new Date(props.dia + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).replace('-feira', ''));
+    return { ic, TIC, fora, desenho, dataTxt, padrao, aba, deDia, tipoAtual, ocultas, desloc, horarios, mudarHora, somar, addExtra, alternarPular };
   },
   template: `
-  <div class="pcp">
+  <div>
     <template v-if="parte==='acordar'">
-      <h3 class="pz-perg">{{ pergunta || 'A que horas você acordou?' }}</h3>
-      <div class="pc-hora"><button class="pc-mm" @click="somar(-15)">−15</button><input type="time" v-model="f.acordei" aria-label="Horário"><button class="pc-mm" @click="somar(15)">+15</button></div>
-      <p class="pz-info">Padrão {{ padrao }} · <template v-if="cfg.deslocar === false">horários não mudam</template><template v-else-if="desloc">atividades {{ desloc > 0 ? 'mais tarde' : 'mais cedo' }} em <b>{{ Math.abs(desloc) }} min</b></template><template v-else>horários sem mudança</template></p>
+      <h2>{{ pergunta || 'A que horas acordou?' }}</h2><p class="dc-mao dc-sub">{{ dataTxt }}</p>
+      <div v-html="desenho"></div>
+      <div class="dc-hora"><button @click="somar(-15)">−15</button><input type="time" v-model="f.acordei" aria-label="Horário"><button @click="somar(15)">+15</button></div>
+      <p class="dc-nota dc-c">Padrão {{ padrao }} · <template v-if="cfg.deslocar === false">horários não mudam</template><template v-else-if="desloc">atividades {{ desloc > 0 ? 'mais tarde' : 'mais cedo' }} em <b>{{ Math.abs(desloc) }} min</b></template><template v-else>horários sem mudança</template></p>
     </template>
 
     <template v-else-if="parte==='tipo'">
-      <h3 class="pz-perg">Que tipo de dia é?</h3>
-      <div class="pc-tipos"><button v-for="t in cfg.tipos" :key="t.id" :class="{ on: f.tipo===t.id }" @click="f.tipo=t.id"><span>{{ t.ic }}</span>{{ t.nome }}</button></div>
-      <p v-if="tipoAtual && tipoAtual.ocultar.length" class="pz-info">{{ tipoAtual.nome }} esconde {{ tipoAtual.ocultar.length }} atividade(s).</p>
+      <h2>{{ pergunta || 'Que tipo de dia é?' }}</h2><p class="dc-mao dc-sub">circule um</p>
+      <div class="dc-tipos"><button v-for="t in cfg.tipos" :key="t.id" :aria-pressed="String(f.tipo===t.id)" @click="f.tipo=t.id"><span v-if="TIC[t.id]" v-html="ic(TIC[t.id])"></span><span v-else>{{ t.ic }}</span>{{ t.nome }}</button></div>
+      <p v-if="tipoAtual && tipoAtual.ocultar.length" class="dc-nota dc-c">{{ tipoAtual.nome }} esconde {{ tipoAtual.ocultar.length }} atividade(s).</p>
     </template>
 
     <template v-else-if="parte==='extras'">
-      <h3 class="pz-perg">Algo fora da rotina?</h3>
-      <div class="pc-add"><input v-model="f.nome" placeholder="Ex.: dentista, reunião" @keyup.enter="addExtra"><input type="time" v-model="f.hora" aria-label="Horário"><button class="btn primario" @click="addExtra" aria-label="Adicionar">+</button></div>
-      <div v-for="(x, i) in f.extras" :key="i" class="pc-ex"><span>{{ x.hora || '—' }}</span><b>{{ x.nome }}</b><button class="btn-x" aria-label="Remover" @click="f.extras.splice(i, 1)">×</button></div>
-      <p v-if="!f.extras.length" class="pz-info">Entra no To-Do do dia, sem contar no %. Se não tiver nada, toque em Pular.</p>
+      <h2>Fora da rotina</h2><p class="dc-mao dc-sub">{{ pergunta || 'algo diferente hoje?' }}</p>
+      <div class="dc-bil fita dc-add"><input v-model="f.nome" placeholder="Ex.: dentista" aria-label="O que vai fazer" @keyup.enter="addExtra"><input type="time" v-model="f.hora" aria-label="Horário"><button class="dc-cheio" @click="addExtra">Anotar</button></div>
+      <div v-for="(x, i) in f.extras" :key="i" class="dc-ln"><span class="dc-mao">{{ x.hora }} {{ x.nome }}</span><button class="dc-q" :aria-label="'Remover ' + x.nome" @click="f.extras.splice(i, 1)">×</button></div>
+      <p v-if="!f.extras.length" class="dc-nota">Entra no dia sem contar no %. Se não tiver nada, vire a página.</p>
     </template>
 
     <template v-else-if="parte==='ajustes'">
-      <h3 class="pz-perg">Quer ajustar algo? <small>(opcional)</small></h3>
-      <div class="pc-seg"><button :class="{ on: aba==='pular' }" @click="aba='pular'">Pular atividades{{ f.pular.length ? ' · ' + f.pular.length : '' }}</button><button :class="{ on: aba==='horas' }" @click="aba='horas'">Horários{{ Object.keys(f.horas).length ? ' · ' + Object.keys(f.horas).length : '' }}</button></div>
-      <div v-if="aba==='pular'" class="pc-lista">
-        <button v-for="a in deDia" :key="a.id" class="pc-it" :class="{ off: (f.pular || []).includes(a.id) || ocultas.has(a.id) }" :disabled="ocultas.has(a.id)" @click="alternarPular(a.id)">
-          <i>{{ (f.pular || []).includes(a.id) || ocultas.has(a.id) ? '⊘' : '✓' }}</i><span>{{ a.nome }}</span><small>{{ ocultas.has(a.id) ? 'oculta' : a.hora }}</small>
-        </button>
-      </div>
-      <div v-else class="pc-lista">
-        <div v-for="h in horarios" :key="h.k" class="pc-h" :class="{ manual: h.manual }">
-          <span>{{ h.nome }}<small v-if="h.outro"> · não muda</small></span>
-          <input type="time" :value="h.v" @change="mudarHora(h, $event.target.value)" :aria-label="'Horário de ' + h.nome">
-          <button v-if="h.manual" class="btn-x" title="Voltar ao automático" @click="mudarHora(h, '')">↺</button>
-        </div>
-      </div>
+      <h2>Quer ajustar algo?</h2><p class="dc-mao dc-sub">{{ aba==='pular' ? 'toque para riscar o que vai pular' : 'mude só o que precisar' }}</p>
+      <div class="dc-seg"><button :aria-pressed="String(aba==='pular')" @click="aba='pular'">Pular{{ f.pular.length ? ' · ' + f.pular.length : '' }}</button><button :aria-pressed="String(aba==='horas')" @click="aba='horas'">Horários{{ Object.keys(f.horas).length ? ' · ' + Object.keys(f.horas).length : '' }}</button></div>
+      <template v-if="aba==='pular'">
+        <button v-for="a in deDia" :key="a.id" class="dc-op" :class="{ pula: fora(a.id) }" :aria-pressed="String(!fora(a.id))" :disabled="ocultas.has(a.id)" @click="alternarPular(a.id)"><i>{{ fora(a.id) ? '' : '✓' }}</i><span>{{ a.nome }}</span><small>{{ ocultas.has(a.id) ? 'oculta' : a.hora }}</small></button>
+      </template>
+      <template v-else><div v-for="h in horarios" :key="h.k" class="dc-ln">
+        <span>{{ h.nome }}<small v-if="h.outro"> · não muda</small></span>
+        <input type="time" :value="h.v" @change="mudarHora(h, $event.target.value)" :aria-label="'Horário de ' + h.nome">
+        <button v-if="h.manual" class="dc-q" title="Voltar ao automático" aria-label="Voltar ao automático" @click="mudarHora(h, '')">↺</button>
+      </div></template>
     </template>
   </div>`
 };

@@ -1,4 +1,4 @@
-// Revisão da noite: 1) hoje (resumo + pendências) · 2) tempo de tela · 3) amanhã (plano previsto + hora de dormir). O Diário saiu na v2.21.0.
+// Revisão da noite, no diário de campo: 1) hoje (resumo + pendências) · 2) tempo de tela · 3) amanhã (plano previsto + hora de dormir) · 4) carimbo (salva). O Diário saiu na v2.21.0.
 // Abre sozinha na primeira abertura após o horário configurado (padrão 21h) e pelo botão do To-Do.
 import { ref, reactive, computed, watch, onMounted, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
 import { podeConcluir } from './checar-rotina.js';
@@ -14,7 +14,9 @@ import { salvarCompromisso } from '../servicos/extras-servico.js';
 import { fmtR, valorNovo } from '../servicos/fin-servico.js';
 import PlanoCampos from './plano-campos.js';
 import { salvarTela, META_TELA } from '../servicos/detox-servico.js';
-import Passos from './passos.js';
+import Passos, { ic, rascunho } from './passos.js';
+
+const PARTES = [['hoje', 'Hoje', 'lua'], ['tela', 'Tela', 'cel'], ['acordar', 'Acordar', 'rel'], ['tipo', 'Tipo', 'sol'], ['extras', 'Extras', 'pena'], ['fecho', 'Carimbo', 'selo']].map(([k, aba, i]) => ({ k, aba, ic: i }));
 
 export default {
   components: { Modal, PlanoCampos, Passos },
@@ -28,7 +30,7 @@ export default {
     const lancs = vivo(() => db.fLanc.where('data').equals(R.hojeStr()).toArray(), []);
     const metaSono = vivo(() => lerMetaSono(), 480);
     const casaDados = casaVivo();
-    const aberto = ref(false), passo = ref(1), dia = ref(R.hojeStr());
+    const aberto = ref(false), passo = ref(0), selo = ref(''), dia = ref(R.hojeStr());
     const f = reactive({ acordei: '', tipo: 'normal', pular: [], horas: {}, extras: [], nome: '', hora: '' });
     const tl = reactive({ cel: '', red: '' }); // tempo de tela de hoje (Detox), em minutos
     const amanha = computed(() => DS.amanha(dia.value));
@@ -52,25 +54,30 @@ export default {
     const deitar = computed(() => (f.acordei ? DS.hhmm((DS.min(f.acordei) - (metaSono.value || 480) + 1440) % 1440) : ''));
 
     async function abrir() {
-      dia.value = R.hojeStr(); passo.value = 1;
+      dia.value = R.hojeStr(); passo.value = 0; selo.value = '';
       const p = planos.value[amanha.value], c = cfg.value || DS.CFG_PADRAO;
       Object.assign(f, { acordei: p?.acordei || DS.acordarDe(calc.value?.ocorrencias(amanha.value), c), tipo: p?.tipo || DS.tipoPadrao(c, amanha.value), pular: [...(p?.pular || [])], horas: { ...(p?.horas || {}) }, extras: [], nome: '', hora: '' });
       Object.assign(tl, { cel: '', red: '' }); try { const t = await db.dTela.get(dia.value); if (t) Object.assign(tl, { cel: t.celular ? hm(t.celular) : '', red: t.redes ? hm(t.redes) : '' }); } catch { /* ok */ }
+      inicial = JSON.stringify([f, tl]); const r = rascunho.ler('revisao', dia.value); if (r) { Object.assign(f, r.f); Object.assign(tl, r.tl); }
       aberto.value = true;
     }
-    const etapas = computed(() => ['hoje', 'tela', 'acordar', 'tipo', 'extras']);
-    const etapa = computed(() => etapas.value[passo.value - 1]);
-    function irPara(n) {
-      passo.value = Math.max(1, Math.min(n, etapas.value.length));
-    }
+    let inicial = '';
+    watch([f, tl], () => { if (aberto.value && !selo.value && JSON.stringify([f, tl]) !== inicial) rascunho.gravar('revisao', dia.value, { f, tl }); });
+    const linhas = computed(() => { const n = pendentes.value.length;
+      return [n ? n + (n > 1 ? ' pendentes' : ' pendente') : 'nada pendente', tl.cel || tl.red ? `${tl.cel || '–'} no celular, ${tl.red || '–'} em redes` : 'em branco', f.acordei, cfg.value?.tipos.find((t) => t.id === f.tipo)?.nome || '', f.extras.map((x) => x.nome).join(', ') || f.nome.trim() || 'nada anotado']; });
     async function concluir() {
+      if (selo.value) return; selo.value = new Date().toTimeString().slice(0, 5);
+      try { await gravar(); } catch (e) { selo.value = ''; avisar('Não salvou: ' + (e?.message || e) + '. Tente de novo.'); return; }
+      rascunho.apagar('revisao'); setTimeout(() => { if (selo.value) aberto.value = false; }, 1300);
+    }
+    async function gravar() {
       if (tl.cel !== '' || tl.red !== '') { const c = tl.cel === '' ? 0 : lerDuracao(tl.cel), r = tl.red === '' ? 0 : lerDuracao(tl.red); if (isNaN(c) || isNaN(r)) avisar('Tempo de tela não salvo: use 220, 3h40 ou 1h30min1s'); else await salvarTela(dia.value, Math.round(c), Math.round(r)); }
-      if (f.nome.trim()) f.extras.push({ nome: f.nome.trim(), hora: f.hora });
+      if (f.nome.trim()) { f.extras.push({ nome: f.nome.trim(), hora: f.hora }); f.nome = ''; }
       const p = planos.value[amanha.value];
       await DS.salvarPlano(amanha.value, { acordei: f.acordei, tipo: f.tipo, pular: f.pular, horas: f.horas, dispensado: false, previsto: !(p && !p.previsto && !p.dispensado) });
-      for (const x of f.extras) await salvarCompromisso({ tipo: 'comp', titulo: x.nome, data: amanha.value, hora: x.hora || '' });
+      while (f.extras.length) { const x = f.extras[0]; await salvarCompromisso({ tipo: 'comp', titulo: x.nome, data: amanha.value, hora: x.hora || '' }); f.extras.shift(); } // sai da lista ao salvar: repetir depois de um erro não duplica
       await DS.marcarRevisao(dia.value, { feita: true });
-      aberto.value = false; avisar('Boa noite! Amanhã está planejado' + (deitar.value ? ' · deite às ' + deitar.value : ''));
+      avisar('Boa noite! Amanhã está planejado' + (deitar.value ? ' · deite às ' + deitar.value : ''));
     }
     async function depois() { if (!(await DS.lerRevisao(dia.value))) await DS.marcarRevisao(dia.value, { dispensada: true }); aberto.value = false; }
 
@@ -85,35 +92,35 @@ export default {
     let t = null; const ev = () => abrir(), evc = (e) => conferir(!!e?.detail?.abertura);
     onMounted(() => { t = setInterval(() => conferir(), 30000); setTimeout(() => conferir(), 2000); window.addEventListener('abrir-revisao', ev); window.addEventListener('conferir-questionario', evc); });
     onUnmounted(() => { clearInterval(t); window.removeEventListener('abrir-revisao', ev); window.removeEventListener('conferir-questionario', evc); });
-    return { tl, META_TELA, etapas, etapa, cfg, aberto, passo, dia, amanha, f, resumo, pendentes, marcarP, paraAmanha, deitar, metaSono, irPara, concluir, depois, fmtR, fmtDur, hm };
+    return { ic, PARTES, selo, linhas, hojeTxt: () => new Date().toLocaleDateString('pt-BR'), dataTxt: computed(() => new Date(dia.value + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })), tl, META_TELA, cfg, aberto, passo, dia, amanha, f, resumo, pendentes, marcarP, paraAmanha, deitar, metaSono, concluir, depois, fmtR, fmtDur, hm };
   },
   template: `
-  <Passos v-if="aberto && cfg" titulo="🌙 Revisão da noite" :total="etapas.length" :passo="passo" @update:passo="irPara" fechar="Depois" concluir="Boa noite ✓" @fechar="depois" @concluir="concluir">
-    <template v-if="etapa==='hoje'">
-      <h3 class="pz-perg">Como foi hoje</h3>
-      <div v-if="resumo" class="rv-res">
-        <div><b>{{ resumo.p == null ? '–' : resumo.p + '%' }}</b><small>do dia · {{ resumo.f }}/{{ resumo.t }}</small></div>
-        <div><b>{{ resumo.litros.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) }} L</b><small>água · meta {{ resumo.meta.toLocaleString('pt-BR') }}</small></div>
-        <div><b>{{ resumo.passeios }} · {{ resumo.minLua }} min</b><small>passeios da Lua</small></div>
-        <div><b>{{ resumo.gastos == null ? '🔒' : fmtR(resumo.gastos) }}</b><small>gastos de hoje</small></div>
-      </div>
-      <div class="pz-sub">{{ pendentes.length ? 'Ficou pendente (' + pendentes.length + ')' : 'Nada pendente 🎉' }}</div>
-      <div class="rv-lista">
-        <div v-for="o in pendentes" :key="o.id" class="rv-pend">
-          <span class="cresce">{{ o.a.nome }}<small v-if="o.hora"> · {{ o.hora }}</small></span>
-          <button class="btn-st f" @click="marcarP(o, 'f')" aria-label="Fiz">✓</button>
-          <button class="btn-st n" @click="marcarP(o, 'n')" aria-label="Não fiz">✕</button>
-          <button class="btn-st rv-am" @click="paraAmanha(o)" aria-label="Passar para amanhã">→</button>
+  <Passos v-if="aberto && cfg" livro="noite" titulo="Revisão da noite" etiqueta="Descanse. Amanhã tem mais." :partes="PARTES" v-model:passo="passo" fechar="Depois" @fechar="depois" v-slot="{ k }">
+    <template v-if="k==='hoje'"><h2>Como foi hoje</h2><p class="dc-mao dc-sub">{{ dataTxt }}</p>
+      <template v-if="resumo">
+        <div class="dc-hoje"><div class="dc-anel" :style="{ '--p': resumo.p || 0 }"><b>{{ resumo.p == null ? '–' : resumo.p + '%' }}</b><small>{{ resumo.f }} de {{ resumo.t }}</small></div><div class="dc-foto"><img src="img/diario/s-refugio.webp" alt=""></div></div>
+        <div class="dc-fatos">
+          <div><span v-html="ic('gota')"></span><b class="dc-mao">{{ resumo.litros.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) }} L</b><small>de {{ resumo.meta.toLocaleString('pt-BR') }} L</small></div>
+          <div><span v-html="ic('pata')"></span><b class="dc-mao">{{ resumo.passeios }}</b><small>{{ resumo.minLua }} min</small></div>
+          <div><span v-html="ic('moeda')"></span><b class="dc-mao">{{ resumo.gastos == null ? 'trancado' : fmtR(resumo.gastos) }}</b><small>gastos</small></div>
         </div>
-      </div>
-      <p v-if="pendentes.length" class="pz-info">→ passa para amanhã e não conta no % de hoje.</p>
+      </template>
+      <h3>{{ pendentes.length ? 'Ficou pendente (' + pendentes.length + ')' : 'Nada pendente' }}</h3>
+      <div v-for="o in pendentes" :key="o.id" class="dc-car"><span class="dc-t">{{ o.a.nome }}<small>{{ o.hora || 'sem horário' }}</small></span>
+        <button class="dc-q" @click="marcarP(o, 'f')" :aria-label="'Fiz: ' + o.a.nome">✓</button><button class="dc-q" @click="marcarP(o, 'n')" :aria-label="'Não fiz: ' + o.a.nome">✕</button><button class="dc-q" @click="paraAmanha(o)" :aria-label="'Passar para amanhã: ' + o.a.nome">→</button></div>
+      <p v-if="pendentes.length" class="dc-nota">A seta passa para amanhã e não conta no % de hoje.</p>
     </template>
-    <template v-else-if="etapa==='tela'"><h3 class="pz-perg">Tempo de tela de hoje</h3>
-      <p class="pz-info">Abra o "Bem-estar digital" do celular e copie os números (ex.: 3h40, 1h30min1s, 1:30 ou 220 minutos). Pode pular.</p>
-      <div class="acoes" style="gap:10px"><label class="campo" style="flex:1">Celular<input v-model="tl.cel" type="text" :placeholder="'meta ' + hm(META_TELA.celular)"></label><label class="campo" style="flex:1">Redes sociais<input v-model="tl.red" type="text" :placeholder="'meta ' + hm(META_TELA.redes)"></label></div></template>
+    <template v-else-if="k==='tela'"><h2>Tempo de tela</h2><p class="dc-mao dc-sub">quanto o celular levou do dia?</p><img class="dc-des" src="img/diario/s-detox.webp" alt="">
+      <div class="dc-dupla"><label class="dc-bil fita"><span class="dc-rot"><span v-html="ic('cel')"></span>Celular</span><input v-model="tl.cel" type="text" placeholder="ex.: 3h40" autocomplete="off"><small>meta {{ hm(META_TELA.celular) }}</small></label>
+        <label class="dc-bil fita"><span class="dc-rot"><span v-html="ic('balao')"></span>Redes</span><input v-model="tl.red" type="text" placeholder="ex.: 1h10" autocomplete="off"><small>meta {{ hm(META_TELA.redes) }}</small></label></div>
+      <p class="dc-nota">Copie os números do Bem-estar digital (3h40, 1h30min1s, 1:30 ou 220 minutos). Pode deixar em branco.</p></template>
+    <template v-else-if="k==='fecho'"><h2>Fechar o dia</h2><p class="dc-mao dc-sub">confira e carimbe</p>
+      <button v-for="(t, i) in linhas" :key="i" class="dc-res" @click="passo = i"><span v-html="ic(PARTES[i].ic)"></span><span>{{ PARTES[i].aba }}</span><span class="dc-mao">{{ t }}</span></button>
+      <button class="dc-lugar" :class="{ posto: selo }" :disabled="!!selo" @click="concluir"><span v-if="selo" class="dc-carimbo">Dia registrado<small>{{ hojeTxt() }}, {{ selo }}</small></span><template v-else>Toque para carimbar</template></button></template>
     <template v-else>
-      <PlanoCampos :f="f" :dia="amanha" :cfg="cfg" :parte="etapa" :pergunta="etapa==='acordar' ? 'A que horas pretende acordar amanhã?' : ''"></PlanoCampos>
-      <div v-if="etapa==='acordar' && deitar" class="rv-dormir">🛏 Para dormir {{ fmtDur(metaSono) }}, deite às <b>{{ deitar }}</b></div>
+      <PlanoCampos :f="f" :dia="amanha" :cfg="cfg" :parte="k" :pergunta="{ acordar: 'Hora de acordar amanhã', tipo: 'Que dia será amanhã?', extras: 'algo diferente amanhã?' }[k]"></PlanoCampos>
+      <div v-if="k==='acordar' && deitar" class="dc-bil fita dc-dormir"><img src="img/diario/l-dormindo.webp" alt=""><span>Para dormir {{ fmtDur(metaSono) }}, deite às<b class="dc-mao">{{ deitar }}</b></span></div>
+      <img v-if="k==='tipo'" class="dc-des" src="img/diario/s-viagens.webp" alt=""><img v-if="k==='extras'" class="dc-des dc-lua" src="img/diario/l-correndo.webp" alt="">
     </template>
   </Passos>`
 };

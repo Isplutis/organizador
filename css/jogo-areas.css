@@ -75,7 +75,6 @@ main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras,
 main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .rot-aj { background: linear-gradient(160deg, rgba(242, 162, 74, .12) 0%, #1d1916 55%) !important; }
 main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .dp-chips button, main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .dp-pular button { border: 1px solid rgba(242, 162, 74,.35) !important; background: rgba(242, 162, 74,.06) !important; }
 main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .dp-chips button.on { background: linear-gradient(135deg, #F2A24A, #D98A35) !important; color: #14100A !important; }
-main:is(.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-trabalho, .tela-lore) .pz-nota { background: rgba(242, 162, 74,.12) !important; }
 main.tela-rotina { --az: #F2A24A !important; }
 
 main.tela-rotina .rs-dia.sel { background: rgba(242, 162, 74, .14) !important; }

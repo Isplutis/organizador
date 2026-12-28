@@ -1,10 +1,11 @@
 // Service Worker. Código: rede primeiro (sempre a versão mais nova quando online), cache como reserva offline.
 // Imagens: cache primeiro (não mudam dentro de uma versão). Trocou uma imagem mantendo o nome? Mude o CACHE.
-const CACHE = 'depois-da-queda-2.52.1';
+const CACHE = 'depois-da-queda-2.53.0';
 // Sem estes o app não abre offline: se um falhar, a instalação falha.
 const ARQUIVOS = [
   './', './index.html', './manifest.json',
-  './css/estilo.css', './css/evolucao.css', './css/inicio.css', './css/jogo-areas.css', './css/jogo-tema.css', './css/jogo.css', './css/pixel.css', './css/financas.css', './css/rotina.css',
+  './css/estilo.css', './css/evolucao.css', './css/inicio.css', './css/jogo-areas.css', './css/jogo-tema.css', './css/jogo.css', './css/pixel.css', './css/financas.css', './css/diario.css', './css/rotina.css',
+  './fontes/alegreya-latin-400-italic.woff2', './fontes/alegreya-latin-400-normal.woff2', './fontes/alegreya-latin-700-normal.woff2', './fontes/caveat-latin-600-normal.woff2', './fontes/im-fell-english-sc-latin-400-normal.woff2',
   './css/taverna.css', './css/tema.css', './fontes/fraunces-latin-wght-normal.woff2', './fontes/ibm-plex-mono-latin-500-normal.woff2',
   './fontes/ibm-plex-mono-latin-600-normal.woff2', './fontes/inter-latin-400-normal.woff2', './fontes/inter-latin-500-normal.woff2',
   './fontes/inter-latin-600-normal.woff2', './fontes/inter-latin-700-normal.woff2', './js/app.js', './js/cripto-nucleo.js', './js/dados/desafios.js',
@@ -44,6 +45,7 @@ const ARQUIVOS = [
 ];
 // Essenciais do visual: se uma falhar, a instalação continua. Postos, mapas, névoa e o resto entram no cache quando aparecem na tela.
 const IMAGENS = [
+  './img/diario/a-metas.webp', './img/diario/a-rotina.webp', './img/diario/a-viagens.webp', './img/diario/couro.webp', './img/diario/l-correndo.webp', './img/diario/l-dormindo.webp', './img/diario/l-sentada.webp', './img/diario/mesa.webp', './img/diario/papel-manha.webp', './img/diario/papel-noite.webp', './img/diario/s-detox.webp', './img/diario/s-refugio.webp', './img/diario/s-viagens.webp',
   './img/cena/refugio-base-amanhecer.webp', './img/cena/refugio-base-dia.webp', './img/cena/refugio-base-entardecer.webp', './img/cena/refugio-base-noite.webp',
   './img/jogo/bernardo-feliz.webp', './img/jogo/bernardo.webp', './img/jogo/lavinia-feliz.webp', './img/jogo/lavinia.webp', './img/jogo/lua.webp',
   './img/lua/alerta.webp', './img/lua/correndo.webp', './img/lua/curiosa.webp', './img/lua/deitada.webp', './img/lua/dormindo.webp', './img/lua/sentada.webp',

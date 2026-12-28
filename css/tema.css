@@ -10,7 +10,7 @@ body { color: var(--texto); }
 .topo h1, .modal h2 { font-weight: 800; letter-spacing: -.01em; }
 .marca { font-family: 'Fraunces', Georgia, serif; }
 /* cartões e blocos: arredondados e com sombra suave */
-.cartao, .caixa, .cartao-disc, .on-card, .on-grafico, .on-etapas, .on-rastreio, .hob-card, .ag-ritmo, .cur-card, .x-pl, .pos-ses, .mini-cartao, .on-resumo button, .pz {
+.cartao, .caixa, .cartao-disc, .on-card, .on-grafico, .on-etapas, .on-rastreio, .hob-card, .ag-ritmo, .cur-card, .x-pl, .pos-ses, .mini-cartao, .on-resumo button {
   border-radius: 4px; border-color: var(--borda); box-shadow: 0 8px 24px rgba(0, 0, 0, .22);
 }
 .cartao, .caixa, .on-card, .hob-card, .ag-ritmo { padding: 16px; }
@@ -24,10 +24,10 @@ input, select, textarea { border-radius: 4px; }
 .abas-seg button { border-radius: 4px; }
 .abas-seg button.ativo { background: rgba(255, 255, 255, .1); }
 /* coisas que ficam por cima precisam de fundo sólido */
-.modal, .pz { background: var(--opaco); }
+.modal { background: var(--opaco); }
 .modal { border: 1px solid var(--borda); border-bottom: 0; border-radius: 4px 4px 0 0; }
 @media (min-width: 900px) { .modal { border-radius: 4px; border-bottom: 1px solid var(--borda); } }
-.modal-fundo, .pz-fundo, .busca-fundo { background: rgba(8, 7, 6, 0.9); }
+.modal-fundo, .busca-fundo { background: rgba(8, 7, 6, 0.9); }
 .busca, .busca-topo { background: var(--opaco); }
 .anel > div, .mini-anel b { background: var(--opaco); }
 /* textos de seção */
