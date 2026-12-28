@@ -3,7 +3,7 @@
 // Só sai o que é de antes de 01/01/2027: rodar dias depois não toca no que já foi registrado em 2027.
 import { db, dbCru, agora } from '../db.js';
 import { limpar } from './limpeza-servico.js';
-import { desbloqueadoRecente, bancoAPartirDe } from './fin-servico.js';
+import { desbloqueadoRecente } from './fin-servico.js';
 
 export const CORTE = '2027-01-01';
 const INSTANTE = new Date(CORTE + 'T00:00').toISOString();
@@ -20,9 +20,9 @@ export const GRUPOS = [
   { k: 'medico', n: 'Saúde: parte médica', d: 'Ficha SOS e privada, consultas, exames e sintomas. As missões de saúde voltam ao começo.', t: ['sFicha', 'sConsultas', 'sSintomas', 'sExames'],
     depois: async () => { for (const m of await db.sMissoes.toArray()) if (velho(m)) await db.sMissoes.put({ ...m, etapas: (m.etapas || []).map((e) => ({ ...e, feito: false, feitoEm: null })), concluidaEm: null, atualizadoEm: agora() }); } },
   { k: 'treino', n: 'Treino', d: 'Treinos feitos. A meta semanal fica.', t: ['tTreinos'] },
-  { k: 'financas', n: 'Finanças', cifra: true, d: 'Gastos, entradas e contas pagas de 2026, e o que sobrou das telas antigas (banco, investimentos, contas fixas). O plano de 2027, os saldos, as contas cadastradas, os cartões e as categorias ficam.',
+  { k: 'financas', n: 'Finanças', cifra: true, d: 'Gastos, entradas e contas pagas de 2026 das telas antigas de Finanças. O Reconstrução não muda.',
     t: ['fLanc', 'fImport', 'fFixas', 'fPlanos', 'fInvest'], f: { fPlanos: (r) => !/^(mes|base|cfg)\|/.test(r.id), fFixas: (r) => !r.inicio || (r.fim || '9') < '2027-01' },
-    depois: async () => { await bancoAPartirDe(CORTE); await db.meta.put({ chave: 'finJogo', dias: {}, meses: {}, atualizadoEm: agora() }); } },
+    depois: async () => { await db.meta.put({ chave: 'finJogo', dias: {}, meses: {}, atualizadoEm: agora() }); } },
   { k: 'compras', n: 'Compras', d: 'Lista, carrinho, preços, compras feitas, desejos e pedidos.', t: ['lista', 'cmCompras', 'precosMercado', 'oDesejos', 'oPrecos', 'oPedidos'], depois: () => zerar('compJogo', { listas: {} }) },
   { k: 'itens', n: 'Itens da despensa', d: 'O cadastro dos itens e o saldo de cada um.', t: ['itens'] },
   { k: 'trabalho', n: 'Trabalho', d: 'Tarefas, missões, agenda, horas e revisões.', t: ['wTarefas', 'wPlanos', 'wHoras', 'wDistr', 'wRevisao', 'wAgenda'] },
@@ -33,7 +33,7 @@ export const GRUPOS = [
   { k: 'lavinia', n: 'Lavinia', d: 'Tempo juntos, massagens, tarefas extras e conversas. As datas especiais ficam.', t: ['lvReg'] },
   { k: 'jogo', n: 'Jogo', d: 'Chamados feitos, gastos e construções do ensaio. Nível, recursos, postos e troféus recomeçam.', t: ['jRegistros', 'jLivro'] }
 ];
-export const FICA = ['Metas, focos e sala de troféus das metas', 'Pós: disciplinas, aulas, atividades e tempo de estudo', 'Duolingo (score, rating e ofensiva) e Chess.com (rating e partidas)', 'Atividades da Rotina e tarefas da Casa', 'Tudo da Lua', 'Finanças: plano de 2027, saldos, contas cadastradas e categorias', 'Datas especiais, prêmios da Taverna, Chamados e ajustes do app'];
+export const FICA = ['Metas, focos e sala de troféus das metas', 'Pós: disciplinas, aulas, atividades e tempo de estudo', 'Duolingo (score, rating e ofensiva) e Chess.com (rating e partidas)', 'Atividades da Rotina e tarefas da Casa', 'Tudo da Lua', 'Finanças: tudo o que está no Reconstrução', 'Datas especiais, prêmios da Taverna, Chamados e ajustes do app'];
 
 const alvo = (g, t) => dbCru.table(t).filter((r) => velho(r) && (!g.f?.[t] || g.f[t](r)));
 export async function contar() {

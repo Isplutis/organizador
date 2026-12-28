@@ -5,6 +5,7 @@ import { db, dbCru, agora } from '../db.js';
 import { hojeStr, somaDias } from './rotina-servico.js';
 import * as E from './estudos-servico.js';
 import * as F from './fin-servico.js';
+import { vencimentoDe } from './fin-conta.js';
 import { feitasPor, vencimento } from './casa-servico.js';
 
 export const GRUPOS = [
@@ -14,13 +15,13 @@ export const GRUPOS = [
   { k: 'evolucao', n: 'Estudos', d: 'sessões de estudo da Pós e dos Cursos, rating do Duolingo e partidas do Chess.com.' },
   { k: 'lua', n: 'Lua', d: 'passeios e refeições. Vacinas, remédios, banhos e consultas ficam.' },
   { k: 'compras', n: 'Compras', d: 'preços anotados, itens já comprados, compras finalizadas e o consumo médio dos itens.' },
-  { k: 'financas', n: 'Finanças', d: 'gastos, entradas e marcas de conta paga. O plano, os saldos e as contas cadastradas ficam; compras no cartão com fatura que vence depois da data também.', cifra: true }
+  { k: 'financas', n: 'Finanças', d: 'gastos, entradas e contas pagas das telas antigas de Finanças. O Reconstrução não muda.', cifra: true }
 ];
 const ehCasa = (m) => (m.atividadeId || '').startsWith('casa:');
 const dataDoMeta = (k) => k.replace(/^(diaPlano|revisao)-/, '');
 
 // compra no cartão com fatura que vence na data ou depois fica: ela ainda vai sair do bolso
-function cartaoFica(l, cartoes, corte) { const k = l.cartaoId && cartoes.find((c) => c.id === l.cartaoId); return !!k && !!l.fatura && F.vencimentoDe(k, l.fatura) >= corte; }
+function cartaoFica(l, cartoes, corte) { const k = l.cartaoId && cartoes.find((c) => c.id === l.cartaoId); return !!k && !!l.fatura && vencimentoDe(k, l.fatura) >= corte; }
 
 const doRelogio = (x) => !x.excluido && (x.tipo === 'relogio' || x.tipo === 'estresse'); // números do Galaxy Watch (v2.48.0)
 export async function contar(corte) {
@@ -88,7 +89,6 @@ export async function limpar(corte, grupos) {
 async function limparFinancas(corte, t) {
   const cartoes = await db.fCartoes.toArray(), sai = (await db.fLanc.toArray()).filter((l) => !l.excluido && (l.data || '') < corte && !cartaoFica(l, cartoes, corte));
   for (const l of sai) await db.fLanc.put({ ...l, excluido: true, atualizadoEm: t });
-  await F.bancoAPartirDe(corte);
   let n = sai.length; // movimentos do banco que você ignorou, e os importados antes da v2.51.0
   for (const x of await db.fImport.toArray()) if ((x.data || '') < corte && !x.excluido) { await db.fImport.put({ ...x, status: 'apagado', excluido: true, atualizadoEm: t }); n++; }
   return n;

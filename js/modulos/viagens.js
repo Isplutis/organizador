@@ -5,6 +5,7 @@ import { db, vivo, lerNumero } from '../db.js';
 import { avisar, Modal, confirmar } from '../ui.js';
 import * as V from '../servicos/viagens-servico.js';
 import * as F from '../servicos/fin-servico.js';
+import { saldosCaixinhas } from '../servicos/resumo-servico.js';
 import * as P from '../servicos/pessoal-servico.js';
 import { hojeStr, somaDias } from '../servicos/rotina-servico.js';
 import Globo, { carregarMapa } from './viagens-globo.js';
@@ -87,7 +88,7 @@ export default {
     const malaN = computed(() => { const m = v.value?.mala || []; return { ok: m.filter((x) => x.ok).length, t: m.length }; });
     // orçamento (caixinha só com Finanças aberta)
     const finAberta = F.desbloqueadoRecente();
-    const caixas = vivo(async () => { const c = await F.saldosCaixinhas(); return c && Object.entries(c).map(([id, x]) => ({ id, ...x })); }, null);
+    const caixas = computed(() => { const c = saldosCaixinhas(); return c && Object.entries(c).map(([id, x]) => ({ id, ...x })); });
     const orc = computed(() => { if (!v.value) return null; const cx = caixas.value?.find((c) => c.id === v.value.orcamento?.caixinhaId); return { ...V.orcamento(v.value, cx ? cx.saldo : null, hoje), cx }; });
     const og = reactive({ aberto: false, total: '', caixinhaId: '' });
     const abrirOrc = () => Object.assign(og, { aberto: true, total: v.value.orcamento?.total || '', caixinhaId: v.value.orcamento?.caixinhaId || '' });

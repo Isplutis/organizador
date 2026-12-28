@@ -7,11 +7,11 @@ import { avisar, Modal } from '../ui.js';
 import * as DS from '../servicos/dia-servico.js';
 import { casaVivo } from '../servicos/casa-servico.js';
 import * as R from '../servicos/rotina-servico.js';
-import * as C from '../servicos/cripto-servico.js';
 import { diasDeEstudo, lerDuracao, hm } from '../servicos/estudos-servico.js';
 import { lerMeta as lerMetaSono, fmtDur } from '../servicos/sono-servico.js';
 import { salvarCompromisso } from '../servicos/extras-servico.js';
-import { fmtR, valorNovo } from '../servicos/fin-servico.js';
+import { fmtR } from '../servicos/fin-servico.js';
+import { rec } from '../servicos/resumo-servico.js';
 import PlanoCampos from './plano-campos.js';
 import { salvarTela, META_TELA } from '../servicos/detox-servico.js';
 import Passos, { ic, rascunho } from './passos.js';
@@ -27,7 +27,6 @@ export default {
     const metasEstudo = vivo(async () => Object.fromEntries((await db.meta.filter((m) => m.chave.startsWith('estudoMeta-')).toArray()).map((m) => [m.chave, m.minutos])), {});
     const inicioCont = vivo(() => db.meta.get('inicioContagem'), null);
     const luaHoje = vivo(() => db.luaReg.where('data').equals(R.hojeStr()).toArray(), []);
-    const lancs = vivo(() => db.fLanc.where('data').equals(R.hojeStr()).toArray(), []);
     const metaSono = vivo(() => lerMetaSono(), 480);
     const casaDados = casaVivo();
     const aberto = ref(false), passo = ref(0), selo = ref(''), dia = ref(R.hojeStr());
@@ -40,7 +39,7 @@ export default {
       const c = calc.value; if (!c) return null;
       const d = c.dia(dia.value), litros = c.litros(dia.value), meta = c.cfgEm(dia.value).limiar;
       const vivos = luaHoje.value.filter((r) => !r.excluido), pas = vivos.filter((r) => r.tipo === 'passeio');
-      const gastos = C.finAberta() ? lancs.value.reduce((a, l) => a + valorNovo(l), 0) : null;
+      const gastos = rec.dados?.lanc ? rec.dados.lanc.reduce((a, l) => a + (l[0] === R.hojeStr() ? l[3] : 0), 0) / 100 : null;
       return { p: d.t ? Math.round(d.f / d.t * 100) : null, f: d.f, t: d.t, litros, meta, passeios: pas.length, minLua: pas.reduce((a, p) => a + (p.min || 0), 0), refeicoes: vivos.filter((r) => r.tipo === 'refeicao').length, gastos };
     });
     const pendentes = computed(() => (calc.value ? calc.value.ocorrencias(dia.value).filter((o) => !o.a.agua && calc.value.status(o, dia.value) === 'p').sort((a, b) => (a.hora || '99').localeCompare(b.hora || '99')) : []));
@@ -102,7 +101,7 @@ export default {
         <div class="dc-fatos">
           <div><span v-html="ic('gota')"></span><b class="dc-mao">{{ resumo.litros.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) }} L</b><small>de {{ resumo.meta.toLocaleString('pt-BR') }} L</small></div>
           <div><span v-html="ic('pata')"></span><b class="dc-mao">{{ resumo.passeios }}</b><small>{{ resumo.minLua }} min</small></div>
-          <div><span v-html="ic('moeda')"></span><b class="dc-mao">{{ resumo.gastos == null ? 'trancado' : fmtR(resumo.gastos) }}</b><small>gastos</small></div>
+          <div><span v-html="ic('moeda')"></span><b class="dc-mao">{{ resumo.gastos == null ? '—' : fmtR(resumo.gastos) }}</b><small>gastos</small></div>
         </div>
       </template>
       <h3>{{ pendentes.length ? 'Ficou pendente (' + pendentes.length + ')' : 'Nada pendente' }}</h3>

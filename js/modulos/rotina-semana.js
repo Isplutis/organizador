@@ -287,7 +287,7 @@ export default {
     }
     const irPos = () => { location.hash = 'pos'; }, irTrab = () => { sessionStorage.setItem('trabAba', 'hoje'); location.hash = 'trabalho'; };
     // contas de Finanças que vencem hoje; com o cofre fechado aparece só o aviso, sem nome nem valor
-    const contas = computed(() => (ehHoje.value ? r.contasHoje.value : [])), irContas = () => { sessionStorage.setItem('finAba', 'prox'); location.hash = 'financas'; };
+    const contas = computed(() => (ehHoje.value ? r.contasHoje.value : [])), irContas = () => { location.hash = 'financas'; };
     // opções de um item: marcações, checklist e editar
     const novoIt = ref('');
     function abrirOpc(p) { if (p.livre || p.ch) return; const it = p.it || (p.comp ? { k: p.k, comp: p.comp } : { k: p.k, o: p.os?.[0] }); novoIt.value = '';

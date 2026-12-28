@@ -8,6 +8,7 @@ import * as PR from '../servicos/precos-servico.js';
 import * as HC from '../servicos/historico-compras-servico.js';
 import { hojeStr } from '../servicos/rotina-servico.js';
 import { corCat, emoCat } from './estoque-itemform.js';
+import { novoGasto } from '../servicos/resumo-servico.js';
 
 export default {
   components: { Modal, SeletorUnidade },
@@ -168,10 +169,10 @@ export default {
       await HC.finalizar(carrinho.value.id, { local: fz.local, data: fz.data, itens: fz.itens });
       fz.aberto = false; avisar('Compra salva no histórico · ' + PR.fmtR(fzTotal.value));
       sessionStorage.setItem('cmFin', fz.fin ? '1' : '0');
-      if (fz.fin) { sessionStorage.setItem('finNovo', JSON.stringify({ tipo: 'desp', descricao: 'Mercado' + (fz.local ? ' · ' + fz.local : ''), catNome: 'Mercado', valor: Math.round(fzTotal.value * 100) / 100, data: fz.data })); location.hash = 'financas'; }
+      if (fz.fin) { novoGasto({ nome: fz.local || 'Mercado', cat: 'mercado', valor: fzTotal.value, data: fz.data }); }
     }
     const gastoHoje = computed(() => Math.round(regs.value.filter((r) => !r.excluido && r.data === hoje).reduce((s, r) => s + (r.total || 0), 0) * 100) / 100);
-    function lancarGasto() { sessionStorage.setItem('finNovo', JSON.stringify({ tipo: 'desp', descricao: 'Mercado', catNome: 'Mercado', ...(gastoHoje.value > 0 ? { valor: gastoHoje.value } : {}) })); location.hash = 'financas'; }
+    function lancarGasto() { novoGasto({ nome: 'Mercado', cat: 'mercado', valor: gastoHoje.value }); }
 
     // histórico de preços (gráfico, média, mínimo) + preço previsto
     const ph = reactive({ aberto: false, l: null, prev: '', marca: '', cat: '', locais: [] });

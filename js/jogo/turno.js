@@ -30,7 +30,7 @@ import { DESAFIO } from './config.js';
 import * as DS from '../servicos/dia-servico.js';
 import { db, vivo } from '../db.js';
 import { podeConcluir } from '../modulos/checar-rotina.js';
-import { marcar, somaDias, beber as beberAgua, lerCfgAgua, versaoEm } from '../servicos/rotina-servico.js';
+import { marcar, somaDias, beber as beberAgua, desfazerAgua, lerCfgAgua, versaoEm } from '../servicos/rotina-servico.js';
 import { ATIV_PASSEIO, cuidadosVencidos, CATS as LUA_CATS } from '../servicos/lua-servico.js';
 import { capituloPais } from '../servicos/viagens-servico.js';
 import { atrasadas as atrasadasTrab } from '../servicos/trabalho-servico.js';
@@ -229,11 +229,6 @@ export default {
       if (LR) return { img: 'img/postos/p' + (p.regiao * 10 + p.idx) + '.webp', n: p.regiao * 10 + p.idx + 1, titulo: p.nome, texto: LR[p.idx]?.diario, radio: LR[p.idx]?.radio, trad: LR[p.idx]?.trad, prox: p.idx < 9 ? 'Próximo capítulo ao conquistar o posto ' + (p.idx + 2) + '.' : (p.regiao === 0 ? 'O próximo capítulo está depois da Passagem do Norte.' : 'O próximo capítulo está na próxima região.') };
       return { n: p.idx + 1, titulo: p.regiaoNome, texto: REGIOES_LORE[p.regiao], prox: '' };
     });
-    // ---------- plano do mês que vem (finPlanos guarda, em claro, só quais meses estão marcados como certos) ----------
-    const proxMes = (() => { const d = new Date(hoje + 'T12:00'); d.setDate(1); d.setMonth(d.getMonth() + 1); return d.toISOString().slice(0, 7); })();
-    const planoProx = vivo(async () => ((await db.meta.get('finPlanos'))?.meses || []).includes(proxMes), true);
-    const lembrarPlano = computed(() => +hoje.slice(8, 10) >= 25 && !planoProx.value);
-    const nomeProx = new Date(proxMes + '-15T12:00').toLocaleDateString('pt-BR', { month: 'long' });
     // Fase 6: livros terminados viram páginas do Diário do Vale (estante do Refúgio)
     const estanteDb = vivo(() => db.pLeituras.toArray(), []);
     const missoesSaude = vivo(async () => (await db.sMissoes.toArray()).filter((m) => !m.excluido && m.concluidaEm), []);
@@ -257,7 +252,6 @@ export default {
     const urgTrab = computed(() => atrasadasTrab(wTarefas.value, hoje));
     const irTrab = () => { sessionStorage.setItem('trabAba', 'hoje'); emit('ir', 'trabalho'); };
     const irLua = () => { sessionStorage.setItem('luaAba', 'saude'); emit('ir', 'lua'); };
-    const irPlanejar = () => { sessionStorage.setItem('finAba', 'plano'); emit('ir', 'financas'); };
     // Estudos: desafio diário de xadrez lembrado no Turno
     const eDes = vivo(() => db.eDesafio.toArray(), []);
     const estudoPend = computed(() => ({ desafio: !EH.diasDesafio(eDes.value).has(hoje) }));
@@ -326,16 +320,16 @@ export default {
       const pas = luaRegs.value.filter((r) => !r.excluido && r.tipo === 'passeio').length, mp = luaCfg.value ? LS.metaPasseio(luaCfg.value, hoje).meta : 0;
       const duo = missoes.value.filter(ehDuoM), duoF = duo.filter((m) => m.feito).length;
       return [
-        { k: 'agua', n: 'Água', cor: '#6FB7E0', v: fmt1(l) + '/' + fmt1(meta) + ' L', toque: '+250 ml', somar: async () => { await beberAgua(250); avisar('💧 +250 ml'); } },
-        { k: 'fruta', n: 'Frutas', cor: '#F2A24A', v: frutas.value + '/' + S.CONTADORES.fruta.meta, toque: '+1', somar: async () => { await S.somarDia('fruta', 1); avisar('🍎 +1 fruta'); } },
+        { k: 'agua', n: 'Água', cor: '#6FB7E0', v: fmt1(l) + '/' + fmt1(meta) + ' L', toque: '+500 ml', somar: async () => { await beberAgua(500); avisar('💧 +500 ml'); }, tem: l > 0, tirar: async () => { const u = await desfazerAgua(); avisar(u ? `↺ −${u.ml} ml` : 'Essa água veio de uma atividade: desmarque na Rotina'); } },
+        { k: 'fruta', n: 'Frutas', cor: '#F2A24A', v: frutas.value + '/' + S.CONTADORES.fruta.meta, toque: '+1', somar: async () => { await S.somarDia('fruta', 1); avisar('🍎 +1 fruta'); }, tem: frutas.value > 0, tirar: async () => { await S.somarDia('fruta', -1); avisar('↺ −1 fruta'); } },
         { k: 'lua', n: 'Passeios', cor: '#E2B6C4', v: pas + '/' + mp, toque: '+1', somar: () => { sessionStorage.setItem('luaAba', 'hoje'); emit('ir', 'lua'); } },
-        { k: 'duo', n: 'Duolingo', cor: '#7FCB9B', v: duoF + '/' + (duo.length || 1), toque: '+1', somar: () => { const m = duo.find((x) => !x.feito); return m ? cumprir(m) : emit('ir', 'alemao'); } }
+        { k: 'duo', n: 'Duolingo', cor: '#7FCB9B', v: duoF + '/' + (duo.length || 1), toque: '+1', somar: () => { const m = duo.find((x) => !x.feito); return m ? cumprir(m) : emit('ir', 'alemao'); }, tem: duoF > 0, tirar: () => cumprir(duo.findLast((x) => x.feito)) }
       ];
     });
     const irTransmissao = () => { sessionStorage.setItem('radioAba', 'arquivo'); emit('ir', 'radio'); };
     // v2.37.3: a tela cheia de estruturas mostra a cena do Refúgio no horário atual
     const fundoTela = () => { const d = new Date(); return 'url(' + new URL(imagemDaCena('refugio', periodoDe(d.getHours() * 60 + d.getMinutes()), matchMedia('(min-width: 900px)').matches), document.baseURI).href + ')'; }; // URL absoluta: em var() a relativa seria lida a partir de css/
-    return { fundoTela, obras, hojeLista, estudoPend, irEstudo, corMoral, postoTxt, contadores, oc, ocosMotivo, proximas, oficina, alternarMissao, trocarMissoes, totalRec, proxPremio, hist, irTransmissao, hm2, ontem, agoraMin, irNotif, radioAba, irRadio, radioTotal, radioFeitos, datasEsp, nd, addData, removerData, especialHoje, relatorios, semana, ensaio: hoje < '2027-01-01', missoesSaude, estante, mapaViajante, lembrarPlano, nomeProx, irPlanejar, agora, feitosHoje, nMissoes: computed(() => missoes.value.filter((m) => !m.justo).length), cumprir, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, lista, chamados, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
+    return { fundoTela, obras, hojeLista, estudoPend, irEstudo, corMoral, postoTxt, contadores, oc, ocosMotivo, proximas, oficina, alternarMissao, trocarMissoes, totalRec, proxPremio, hist, irTransmissao, hm2, ontem, agoraMin, irNotif, radioAba, irRadio, radioTotal, radioFeitos, datasEsp, nd, addData, removerData, especialHoje, relatorios, semana, ensaio: hoje < '2027-01-01', missoesSaude, estante, mapaViajante, agora, feitosHoje, nMissoes: computed(() => missoes.value.filter((m) => !m.justo).length), cumprir, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, lista, chamados, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
       E, jogo, diaN, faixaHoje, lavinia, recursos, posto, ultimo, descansoHoje, descansoValeu, comecar, descansar, gerenciando, rgDeAj, sairGerenciar, cfg, abrirCfg, fecharCfg, cfgDeAj, salvarCfg, voltarApresentacao, MORAL, fmtData };
   },
   template: `
@@ -360,7 +354,6 @@ export default {
         <button class="ap-l ap-add" @click="addData">Nova data especial</button>
       </div><p class="ap-nota">Aniversários e datas importantes viram um cartão no Refúgio e rendem um baú garantido no fim do dia.</p></section>
     </section>
-    <button v-if="secao === 'refugio' && lembrarPlano" class="tj-triagem tj-plano" @click="irPlanejar"><span class="tj-et">POSTO DE TROCA · PLANO DO MÊS</span><b>Confirme {{ nomeProx }} antes de começar</b><small>Em Finanças, na aba Plano: ajuste o mês e marque como certo.</small></button>
 
     <template v-if="jogo && !jogo.inicio">
       <div class="tj-hero"><div class="tj-hero-in">
@@ -422,7 +415,7 @@ export default {
         </section>
         <span class="rf-et3">MAIS DO DIA</span>
         <section class="rf-cont">
-          <button v-for="c in contadores" :key="c.k" @click="c.somar()"><b :style="{ color: c.cor }">{{ c.v }}</b><small>{{ c.n }}</small><small class="rf-cont-t" :style="{ color: c.cor }">{{ c.toque }}</small></button>
+          <div v-for="c in contadores" :key="c.k"><button @click="c.somar()"><b :style="{ color: c.cor }">{{ c.v }}</b><small>{{ c.n }}</small><small class="rf-cont-t" :style="{ color: c.cor }">{{ c.toque }}</small></button><button v-if="c.tirar" class="rf-cont-d" :disabled="!c.tem" :aria-label="'Desfazer ' + c.n" @click="c.tirar()">Desfazer</button></div>
         </section>
         <section class="rf-recbox" aria-label="Recursos"><div class="rf-box-cab"><span class="rf-et2" style="color:#FFC27A">RECURSOS · {{ totalRec }}</span><button class="tj-link" @click="$emit('ir', 'taverna')">Taverna ›</button></div>
           <div class="rf-rec6"><div v-for="r in recursos" :key="r.n"><b :style="{ color: r.cor }">{{ r.v }}</b><small>{{ r.n.length > 8 ? r.n.slice(0, 7) + '.' : r.n }}</small></div></div>

@@ -5,7 +5,8 @@ import { criarCalc, hojeStr, lerCfgAgua } from '../servicos/rotina-servico.js';
 import * as DS from '../servicos/dia-servico.js';
 import { casaVivo } from '../servicos/casa-servico.js';
 import { diasDeEstudo } from '../servicos/estudos-servico.js';
-import { fixasDeHoje, fmtR } from '../servicos/fin-servico.js';
+import { fmtR } from '../servicos/fin-servico.js';
+import { rec } from '../servicos/resumo-servico.js';
 import Form from './rotina-form.js';
 import Ajustes from './rotina-atividades.js';
 import { AjCab } from './aj-ui.js';
@@ -24,8 +25,8 @@ export default {
     const cfg = vivo(() => lerCfgAgua(), null);
     const viagens = vivo(() => db.viagens.toArray(), []);
     const sessoes = vivo(() => db.sessoes.toArray(), []);
-    const fixasFin = vivo(() => db.fFixas.toArray(), []), lancsFin = vivo(() => db.fLanc.toArray(), []);
-    const contasHoje = computed(() => fixasDeHoje(fixasFin.value, lancsFin.value, hoje.value).map((f) => ({ ...f, valorTxt: f._bloq ? '' : fmtR(f.valor) })));
+    const finJogo = vivo(() => db.meta.get('finJogo'), null); // com o cofre trancado só há as datas
+    const contasHoje = computed(() => (rec.dados ? rec.dados.vence.filter((x) => x.data === hoje.value).map((x) => ({ id: x.nome, nome: x.nome, valorTxt: fmtR(x.v / 100) })) : (finJogo.value?.vence || []).filter((d) => d === hoje.value).map((d) => ({ id: d, _bloq: true, valorTxt: '' }))));
     const inicioCont = vivo(() => db.meta.get('inicioContagem'), null);
     const metasEstudo = vivo(async () => Object.fromEntries((await db.meta.filter((m) => m.chave.startsWith('estudoMeta-')).toArray()).map((m) => [m.chave, m.minutos])), {});
     const hoje = ref(hojeStr());

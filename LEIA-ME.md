@@ -13,12 +13,11 @@ Regras de cálculo (precisa do Node) e todas as telas (precisa de Python e do Pl
     node testes/regras.mjs
     python -m http.server 8766
     python testes/telas.py
-    python testes/financas.py
-    python testes/banco.py
+    python testes/resumo.py
     python testes/diario.py
     python testes/trabalho.py
 
-O servidor (Cloudflare: lembretes e banco) não fica neste repositório; `testes/banco.py` simula as respostas dele.
+O servidor (Cloudflare: lembretes) não fica neste repositório. Finanças mora em outro app, o Reconstrução; aqui só se lê o resumo dele (`js/servicos/resumo-servico.js`).
 
 Mude a versão nos dois lugares: `VERSAO` em `js/modulos/config.js` e `CACHE` em `sw.js`.
 

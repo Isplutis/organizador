@@ -74,8 +74,8 @@ export const CONQUISTAS = [
   ['mochila-batedor', 'Viagens', 'Mochila de batedor', 'mala pronta antes de partir', 'Tudo no lugar antes do amanhecer. Batedor bom não volta para buscar nada.', 150, 1, (x) => x.malas],
   ['primeira-fronteira', 'Viagens', 'Primeira fronteira', 'visitar um país novo', 'Do outro lado da serra, o mundo continuava.', 200, 1, (x) => x.paisesN],
   ['cinco-bandeiras', 'Viagens', 'Cinco bandeiras', 'visitar 5 países novos', 'Cinco nomes novos pintados no mapa do Refúgio.', 500, 5, (x) => x.paisesN],
-  ['lanc-30', 'Finanças', 'Posto de troca', '30 dias com lançamento em Finanças', 'Quem anota o combustível nunca fica parado na estrada.', 200, 30, (x) => x.lancDias],
-  ['lanc-100', 'Finanças', 'Contador do Vale', '100 dias com lançamento', 'Os mercadores confiam nos seus números.', 400, 100, (x) => x.lancDias],
+  ['lanc-30', 'Finanças', 'Posto de troca', '30 dias com os gastos em dia no Reconstrução', 'Quem anota o combustível nunca fica parado na estrada.', 200, 30, (x) => x.lancDias],
+  ['lanc-100', 'Finanças', 'Contador do Vale', '100 dias com os gastos em dia', 'Os mercadores confiam nos seus números.', 400, 100, (x) => x.lancDias],
   ['bau-cheio', 'Finanças', 'Baú cheio', 'concluir uma meta de caixinha', 'O baú da viagem pesa. Do jeito bom.', 300, 1, (x) => x.metasCaixa]
 ].map(([id, cat, nome, crit, lore, xp, alvo, valor]) => ({ id, cat, nome, crit, lore, xp, alvo, valor }));
 

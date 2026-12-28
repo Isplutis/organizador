@@ -6,6 +6,7 @@ import * as DS from './dia-servico.js';
 import { casaVivo } from './casa-servico.js';
 import { diasDeEstudo } from './estudos-servico.js';
 import * as F from './fin-servico.js';
+import { saldosCaixinhas } from './resumo-servico.js';
 import * as P from './pessoal-servico.js';
 import { jogoAtual } from '../jogo/jogo-servico.js';
 
@@ -19,7 +20,7 @@ export function metasVivas() {
   const viagens = vivo(() => db.viagens.toArray(), []), cfg = vivo(() => lerCfgAgua(), null), inicioCont = vivo(() => db.meta.get('inicioContagem'), null);
   const metasEstudo = vivo(async () => Object.fromEntries((await db.meta.filter((m) => m.chave.startsWith('estudoMeta-')).toArray()).map((m) => [m.chave, m.minutos])), {});
   const finLiberado = F.desbloqueadoRecente();
-  const caixas = vivo(() => F.saldosCaixinhas(), null);
+  const caixas = computed(saldosCaixinhas);
   const casaDados = casaVivo(), planosDia = vivo(() => DS.lerPlanos(), {}), diaCfg = vivo(() => DS.lerCfg(), DS.CFG_PADRAO);
   const calc = computed(() => cfg.value && criarCalc({ casa: casaDados.value, planos: planosDia.value, diaCfg: diaCfg.value, atividades: atividades.value, marcacoes: marcacoes.value, agua: agua.value, cfg: cfg.value, hoje, viagens: viagens.value, estudoDias: diasDeEstudo(sessoes.value, metasEstudo.value), inicio: inicioCont.value?.data || '' }));
   // fontes do jogo: aulas da Pós, dias com meta da Pós, atividades da Rotina, Chamados do rádio

@@ -5,6 +5,7 @@ import { avisar, confirmar, Modal } from '../ui.js';
 import { hojeStr, somaDias } from '../servicos/rotina-servico.js';
 import * as O from '../servicos/online-servico.js';
 import * as E from '../servicos/estoque-servico.js';
+import { novoGasto } from '../servicos/resumo-servico.js';
 
 const num = (v) => (v == null || v === '' ? '' : String(v).replace('.', ','));
 
@@ -93,10 +94,8 @@ export default {
       const id = await O.comprar(d, { valor: v, compra: fc.compra, prazo: fc.prazo, primeiroPreco: d.primeiro });
       fc.aberto = false;
       irSeg('pedidos'); abrirPedido(id);
-      if (fc.lancar) {
-        sessionStorage.setItem('finNovo', JSON.stringify({ tipo: 'desp', valor: v, descricao: d.nome, catNome: 'Compras', data: fc.compra }));
-        location.hash = 'financas';
-      } else avisar('Virou pedido');
+      if (fc.lancar) novoGasto({ nome: d.nome, cat: 'lojas', sub: 'online', valor: v, data: fc.compra });
+      else avisar('Virou pedido');
     }
 
     // ---------- pedido: novo / editar ----------

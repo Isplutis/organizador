@@ -5,6 +5,7 @@ import { db, vivo, fmtNum, lerNumero } from '../db.js';
 import { avisar, Modal, confirmar } from '../ui.js';
 import * as L from '../servicos/lua-servico.js';
 import * as F from '../servicos/fin-servico.js';
+import { novoGasto } from '../servicos/resumo-servico.js';
 import { podeDose } from './checar-rotina.js';
 import { rechavear } from '../servicos/passos-servico.js';
 import { hojeStr, somaDias, marcarDia, marcar as marcarRotina, MOTIVOS_FORCA } from '../servicos/rotina-servico.js';
@@ -294,27 +295,19 @@ export default {
       if (pedirFim.value) { pedirFim.value = false; irAba('hoje'); novoPasseio(true); }
     });
     watch(pedirFim, (v) => { if (v) { pedirFim.value = false; irAba('hoje'); novoPasseio(true); } });
-    // lançar custos em Finanças (só com Finanças desbloqueada)
-    const fin = reactive({ aberto: false, reg: null, desc: '', sub: 'lua--2', origem: '', contas: [], cartoes: [] });
+    // lançar custos no Reconstrução; sub: categoria antiga do grupo Lua
     async function oferecerFinancas(reg, desc, sub = 'lua--2') {
       if (!(reg.valor > 0)) return;
-      if (!F.desbloqueadoRecente()) { await L.salvarReg({ ...reg, finPend: true }); avisar('Valor guardado. Para lançar em Finanças, abra o cofre (senha) e use “lançar” em Vet › Gastos.'); return; }
-      if (!(await confirmar({ titulo: 'Lançar em Finanças?', texto: `${desc}: ${F.fmtR(reg.valor)} no grupo Lua.`, ok: 'Escolher conta' }))) { await L.salvarReg({ ...reg, finPend: true }); return; }
-      const [cs, ks] = await Promise.all([db.fContas.toArray(), db.fCartoes.toArray()]);
-      Object.assign(fin, { aberto: true, reg, desc, sub, origem: '', contas: cs.filter((c) => !c.excluido), cartoes: ks.filter((k) => !k.excluido) });
-    }
-    async function lancarFin() {
-      if (!fin.origem) return avisar('Escolha a conta ou o cartão');
-      const [t, id] = fin.origem.split(':');
-      const lancId = await F.lancar({ tipo: 'desp', data: fin.reg.data, descricao: fin.desc, valor: fin.reg.valor, categoriaId: fin.sub, contaId: t === 'c' ? id : null, cartaoId: t === 'k' ? id : null, parcelas: 1 });
-      await L.salvarReg({ ...fin.reg, finPend: false, lancado: true, lancId: lancId || null }); fin.aberto = false; avisar('Lançado em Finanças');
+      const ok = await confirmar({ titulo: 'Lançar no Reconstrução?', texto: `${desc}: ${F.fmtR(reg.valor)}. O gasto abre preenchido, falta só escolher como pagou.`, ok: 'Abrir' });
+      await L.salvarReg({ ...reg, finPend: !ok, ...(ok ? { lancado: true } : {}) });
+      if (ok) novoGasto({ nome: desc, cat: 'lua', sub: { 'lua--0': 'racao', 'lua--1': 'remedio' }[sub], valor: reg.valor, data: reg.data });
     }
     const ctx = { D, regs, planos, vets, cfg, perfil: computed(() => perfilV.value || {}), irAba, novoPasseio, outroLevou, outraPessoa, itensHoje, marcarItem, oferecerFinancas, jogoLua, racao };
     ctxAtual = ctx; provide('lua', ctx);
     const fab = () => { if (aba.value === 'perfil') return; if (aba.value === 'hoje' || aba.value === 'rotina') novoPasseio(!!passeio.value); else window.dispatchEvent(new CustomEvent('lua-fab', { detail: aba.value })); };
     const ficha = ref(false);
     const alertaAj = computed(() => !perfilV.value?.nascimento);
-    return { ajPag, deAj, sairAj, ficha, aba, irAba, ps, salvarPasseio, descartarPasseio, fin, lancarFin, fab, alertaAj, cfg, D };
+    return { ajPag, deAj, sairAj, ficha, aba, irAba, ps, salvarPasseio, descartarPasseio, fab, alertaAj, cfg, D };
   },
   template: `
   <Ficha v-if="ficha" @fechar="ficha=false"></Ficha>
@@ -339,13 +332,6 @@ export default {
       <div class="lua-tg"><button v-for="q in (cfg.pessoas && cfg.pessoas.length ? cfg.pessoas : ['Eu'])" :key="q" :class="{ on: ps.quem===q }" @click="ps.quem=q">{{ q }}</button></div>
       <label class="campo">Observação <input v-model="ps.obs" placeholder="Ex.: encontrou outro cachorro, puxou muito…"></label>
       <div class="acoes"><button v-if="ps.crono" class="btn perigo" @click="descartarPasseio">Descartar</button><span class="espaco"></span><button class="btn" @click="ps.aberto=false">{{ ps.crono ? 'Continuar passeando' : 'Cancelar' }}</button><button class="btn primario" @click="salvarPasseio">Salvar</button></div>
-    </Modal>
-    <Modal v-if="fin.aberto" titulo="Lançar em Finanças" @fechar="fin.aberto=false">
-      <p>{{ fin.desc }} · <b>{{ fin.reg.valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) }}</b></p>
-      <label class="campo">Subcategoria <select v-model="fin.sub"><option value="lua--0">Ração e petiscos</option><option value="lua--1">Remédios da Lua</option><option value="lua--2">Veterinário e banho</option></select></label>
-      <label class="campo">Pago com <select v-model="fin.origem"><option value="" disabled>Escolha…</option><option v-for="c in fin.contas" :key="c.id" :value="'c:' + c.id">{{ c.nome }}</option><option v-for="k in fin.cartoes" :key="k.id" :value="'k:' + k.id">{{ k.nome }} (crédito)</option></select></label>
-      <p class="dica">Já está em Finanças › Próximos (exame, vacina)? Então toque em “Agora não” e marque como pago lá, para não contar duas vezes.</p>
-      <div class="acoes"><button class="btn" @click="fin.aberto=false">Agora não</button><button class="btn primario" @click="lancarFin">Lançar</button></div>
     </Modal>
   </section>`
 };

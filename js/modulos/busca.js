@@ -2,6 +2,7 @@
 import { ref, computed, onMounted, nextTick } from '../../lib/vue.esm-browser.prod.js';
 import { db } from '../db.js';
 import { desbloqueadoRecente, fmtR } from '../servicos/fin-servico.js';
+import { rec } from '../servicos/resumo-servico.js';
 
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 // seção de cada grupo (cor e ícone da aba)
@@ -22,7 +23,7 @@ export default {
       nextTick(() => campo.value?.focus());
       const [leit, metas, itens, lista, desejos, pedidos, atividades, disciplinas, cursos, lanc, cats] = await Promise.all([db.pLeituras.toArray(), db.pMetas.toArray(),
         db.itens.toArray(), db.lista.toArray(), db.oDesejos.toArray(), db.oPedidos.toArray(), db.atividades.toArray(),
-        db.disciplinas.toArray(), db.cursos.toArray(), fin ? db.fLanc.toArray() : [], fin ? db.fCategorias.toArray() : []]);
+        db.disciplinas.toArray(), db.cursos.toArray()]);
       const [chamados, casaT, trab, luaP, missoes] = await Promise.all([db.jChamados.toArray(), db.casaTarefas.toArray(), db.wTarefas.toArray(), db.luaPlanos.toArray(), db.sMissoes.toArray()]);
       dados.value = { leit, metas, itens, lista, desejos, pedidos, atividades, disciplinas, cursos, lanc, cats, chamados, casaT, trab, luaP, missoes };
     });
@@ -64,10 +65,8 @@ export default {
       add('Hobbies', semValor ? d.leit.filter((l) => !l.excluido && casa(l.titulo + ' ' + (l.detalhe || '')) && okData(l.fim || l.criadoEm)).map((l) => ({ k: 'r' + l.id, t: l.titulo, s: (l.detalhe ? l.detalhe + ' · ' : '') + ({ quero: 'quero', andamento: 'em andamento', concluido: 'concluído', abandonado: 'abandonado' })[l.status], ir: () => ir('estudos', { estudosAba: 'leit', leitStatus: l.status, leitTipo: '' }) })) : []);
       add('Metas', semValor ? d.metas.filter((m) => !m.excluido && casa(m.nome) && okData(m.inicio)).map((m) => ({ k: 'm' + m.id, t: m.nome, s: m.inicio.slice(0, 4), ir: () => ir('estudos', { estudosAba: 'metas' }) })) : []);
       if (fin) {
-        const ls = d.lanc.filter((l) => !l.excluido && l.tipo !== 'pg' && okData(l.data) && okValor(l.valorBRL ?? l.valor) && casa((l.descricao || '') + ' ' + (catPor[l.categoriaId]?.nome || '') + ' ' + (catPor[catPor[l.categoriaId]?.paiId]?.nome || '')))
-          .sort((a, b) => b.data.localeCompare(a.data));
-        const soma = ls.filter((l) => l.tipo === 'desp').reduce((s, l) => s + (l.valorBRL ?? l.valor), 0);
-        add('Finanças' + (ls.length ? ` · ${ls.length} lançamentos${soma ? ', despesas ' + fmtR(soma) : ''}` : ''), ls.map((l) => ({ k: 'f' + l.id, t: l.descricao || catPor[l.categoriaId]?.nome || 'Lançamento', s: fd(l.data) + ' · ' + (l.tipo === 'desp' ? '− ' : l.tipo === 'rec' ? '+ ' : '⇄ ') + fmtR(l.valorBRL ?? l.valor), ir: () => ir('financas', { finAba: 'gastos' }) })));
+        const ls = (rec.dados?.lanc || []).filter(([data, nome, desc, v, cat]) => okData(data) && okValor(v / 100) && casa([nome, desc, cat].join(' '))).sort((a, b) => b[0].localeCompare(a[0])); // últimos 180 dias
+        add('Finanças' + (ls.length ? ` · ${ls.length} gastos, ${fmtR(ls.reduce((s, l) => s + l[3], 0) / 100)}` : ''), ls.map((l, i) => ({ k: 'f' + i, t: l[2] ? l[1] + ' · ' + l[2] : l[1], s: fd(l[0]) + ' · ' + fmtR(l[3] / 100), ir: () => ir('financas', {}) })));
       }
       return grupos.map((g) => ({ ...g, sec: SECAO(g.nome) }));
     });

@@ -40,7 +40,6 @@ import Lavinia from './modulos/lavinia.js';
 import { periodo } from './modulos/abertura.js';
 import { garantirAgua, migracoes, hojeStr } from './servicos/rotina-servico.js';
 import { garantirEstudos } from './servicos/estudos-servico.js';
-import { garantirFinancas } from './servicos/fin-servico.js';
 import { garantirCasa } from './servicos/casa-servico.js';
 import NoJogo from './modulos/no-jogo.js';
 import Treino from './modulos/treino.js';
@@ -178,7 +177,7 @@ const App = {
 };
 
 // Dados automáticos (ids fixos, não duplicam entre aparelhos)
-iniciarCripto().then(garantirAgua).then(migracoes).then(garantirEstudos).then(garantirFinancas).then(garantirCasa).then(garantirChamadosNovos).then(() => db.meta.bulkDelete(['jogoCfg', 'jogoRevisao', 'jogoRiqueza'])).then(async () => { const c = await db.meta.get('luaCfg'); if (c) await LUA.garantirPasseio(); }).catch((e) => console.error(e));
+iniciarCripto().then(garantirAgua).then(migracoes).then(garantirEstudos).then(garantirCasa).then(garantirChamadosNovos).then(() => db.meta.bulkDelete(['jogoCfg', 'jogoRevisao', 'jogoRiqueza'])).then(async () => { const c = await db.meta.get('luaCfg'); if (c) await LUA.garantirPasseio(); }).catch((e) => console.error(e));
 
 instalarDicasSomem();
 const app = createApp(App);

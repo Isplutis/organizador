@@ -48,8 +48,8 @@ export function diasDoJogo(calc, { inicio, hoje, descansos = new Set(), bonus = 
   return r;
 }
 
-// Comércio: cada dia com pelo menos um lançamento em Finanças (só usa a data, que não é cifrada)
-// finJogo (fin-conta.js › resumoJogo): só sim/não e datas, nunca valores. dias, meses, estouro, saude70 (até 10% sem controle), metasMes (reserva no ritmo), conferido, faturas
+// Comércio: cada dia com gasto e tudo já categorizado no Reconstrução (só usa a data, que não é cifrada)
+// finJogo (resumo-servico.js › espalhar, calculado no Reconstrução): só sim/não e datas, nunca valores. dias, meses, estouro, saude70 (até 10% sem controle), metasMes (reserva no ritmo), conferido, faturas
 export function bonusFinancas(lancs, finJogo = null) {
   const r = {};
   for (const l of lancs) if (!l.excluido && l.data && !r[l.data]) r[l.data] = [{ id: 'fin|' + l.data, area: 'comercio' }];

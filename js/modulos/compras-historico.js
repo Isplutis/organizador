@@ -8,6 +8,7 @@ import { UNIDADES } from './unidades.js';
 import { lerNumero } from '../db.js';
 import { hojeStr } from '../servicos/rotina-servico.js';
 import { corCat, emoCat } from './estoque-itemform.js';
+import { novoGasto } from '../servicos/resumo-servico.js';
 
 export default {
   components: { Modal },
@@ -67,7 +68,7 @@ export default {
         const r = await HC.registrarCompra({ local: rg.local, data: rg.data, linhas });
         rg.aberto = false; avisar(`Compra registrada · ${r.n} item(ns) · ${fmtR(r.total)} · estoque atualizado`);
         sessionStorage.setItem('cmFin', rg.fin ? '1' : '0');
-        if (rg.fin && r.total > 0) { sessionStorage.setItem('finNovo', JSON.stringify({ tipo: 'desp', descricao: 'Mercado' + (rg.local ? ' · ' + rg.local : ''), catNome: 'Mercado', valor: r.total, data: rg.data })); location.hash = 'financas'; }
+        if (rg.fin && r.total > 0) { novoGasto({ nome: rg.local || 'Mercado', cat: 'mercado', valor: r.total, data: rg.data }); }
       } catch (e) { avisar(e.message); } finally { rg.salvando = false; }
     }
     return { rg, abrirRegistro, novaLinha, escolherNome, rgTotal, porUn, salvarRegistro, ativos, locaisV, tops, UNIDADES, emoCat, mes, mudarMes, porCat, porLocal, seisMeses, itensPorCat, compras, busca, fLocal, locais, filtradas, porMes, resumo, aberta, nomeMes, fd, fmtR, fmtNum, ed, editar, salvarEd, excluir };

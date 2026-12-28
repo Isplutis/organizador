@@ -29,7 +29,7 @@ export default {
     const abaF = ref(props.aba || sessionStorage.getItem('fichaAba') || 'sem');
     const irAba = (k) => { abaF.value = k; sessionStorage.setItem('fichaAba', k); };
     const { estado: E, jogo, hoje, chamados, registros, radios, calc, conquistas } = jogoVivo();
-    const lancDatas = vivo(async () => diasComLanc(await db.fLanc.toArray()), []);
+    const lancDatas = vivo(async () => diasComLanc(await db.fLanc.toArray(), await db.meta.get('finJogo')), []);
     const seg = segundaDe(hoje), segAnt = somaDias(seg, -7);
     // previsto/cumprido por área num intervalo de dias
     function notas(ini, fim) {

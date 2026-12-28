@@ -25,11 +25,35 @@ async function abrir(env, k) {
 }
 async function maisNovo(k, envs) { for (const env of envs.filter(Boolean).sort((a, b) => String(b.em).localeCompare(String(a.em)))) { const x = await abrir(env, k); if (x) return { env, x }; } return null; }
 
+// Jogo e Rotina leem 'finJogo', que fica em claro e por isso só guarda sim/não e datas (vale com o cofre trancado). Metas e Viagens guardam o id da caixinha.
+async function espalhar(x, em) {
+  if (!x.jogo) return;
+  const bancos = Object.fromEntries((x.caixas || []).map((c) => [{ Nubank: 'c-nubank', 'Mercado Pago': 'c-mp' }[c.banco], c.id]));
+  await db.transaction('rw', ['meta', 'fCaixinhas', 'pMetas', 'vViagens'], async () => {
+    const a = (await db.meta.get('finJogo')) || {}, j = x.jogo; if ((a.em || '') >= em) return; // outro aparelho já trouxe um mais novo
+    const n = { ...a, chave: 'finJogo', em, lanc: j.lanc, vence: [...new Set((x.vence || []).map((v) => v.data))], atualizadoEm: agora() };
+    for (const k of ['dias', 'meses', 'estouro', 'saude70', 'conferido']) n[k] = { ...a[k], ...j[k] };
+    n.metasMes = { ...j.metasMes, ...Object.fromEntries(Object.entries(a.metasMes || {}).filter((e) => e[1])) }; // só é avaliado até o dia 10: o que foi ganho fica
+    n.faturas = { ...Object.fromEntries(Object.entries(a.faturas || {}).filter(([k]) => !(k.split('|')[1] in j.estouro))), ...j.faturas }; // desmarcar uma fatura recente tira o ponto
+    await db.meta.put(n);
+    for (const c of await db.fCaixinhas.toArray()) { const novo = bancos[c.contaId]; if (!novo || novo === c.id) continue; // ligação com a caixinha antiga passa para a do Reconstrução
+      for (const m of await db.pMetas.filter((m) => m.caixinhaId === c.id).toArray()) await db.pMetas.update(m.id, { caixinhaId: novo, atualizadoEm: agora() });
+      for (const v of await db.vViagens.filter((v) => v.orcamento?.caixinhaId === c.id).toArray()) await db.vViagens.update(v.id, { orcamento: { ...v.orcamento, caixinhaId: novo }, atualizadoEm: agora() }); }
+  });
+}
+// { id: { saldo, nome } } em reais, ou null sem resumo aberto
+export const saldosCaixinhas = () => rec.dados?.caixas ? Object.fromEntries(rec.dados.caixas.map((c) => [c.id, { saldo: c.v / 100, nome: c.nome }])) : null;
+// Abre o Reconstrução no gasto já preenchido. O pedido passa pelo navegador, não pelo endereço: valor não fica no histórico
+export function novoGasto({ valor, ...g } = {}) {
+  ls('reconstrucao.novo', valor > 0 ? JSON.stringify({ ...g, v: Math.round(valor * 100) }) : null);
+  const u = RECONSTRUCAO + '#novo'; if (!window.open(u, '_blank')) location.href = u; // janela bloqueada: abre aqui mesmo
+}
+
 let vez = 0;
 export async function carregar() {
   const eu = ++vez, e = await db.meta.get('eloRec'); if (e?._bloq) { rec.dados = null; return; } // cofre trancado: nada aberto na memória
   marcar(!!e?.k); if (!e?.k) { rec.dados = null; return; }
-  const por = (r) => { if (eu !== vez || !r) return; rec.dados = r.x; rec.em = r.env.em; rec.erro = ''; ls(LS, JSON.stringify(r.env)); };
+  const por = (r) => { if (eu !== vez || !r) return; rec.dados = r.x; rec.em = r.env.em; rec.erro = ''; ls(LS, JSON.stringify(r.env)); espalhar(r.x, r.env.em).catch((x) => console.error('[resumo]', x)); };
   const perto = [await daqui(), guardado()]; por(await maisNovo(e.k, perto));
   try { const d = await lerDoDrive(ARQUIVO); if (d) por(await maisNovo(e.k, [...perto, d])); } catch (x) { console.warn('[resumo]', x); }
   if (eu === vez && !rec.dados) rec.erro = 'Ainda não achei o resumo. Abra o Reconstrução, em Dados, e toque em Sincronizar.';
@@ -42,3 +66,4 @@ export async function ligar(codigo) {
 }
 export async function desligar() { await db.meta.put({ chave: 'eloRec', k: '', atualizadoEm: agora() }); ls(LS, null); await carregar(); }
 watch(versao, carregar); // abriu ou trancou o cofre
+document.addEventListener('visibilitychange', () => { if (!document.hidden && rec.ligado) carregar(); }); // voltou do Reconstrução

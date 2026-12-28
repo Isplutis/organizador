@@ -63,7 +63,7 @@ export function jogoVivo(calcExterno = null) {
   const jogo = vivo(() => lerJogo(), null);
   const livro = vivo(() => db.jLivro.toArray(), []);
   // só a data dos lançamentos (campo não cifrado)
-  const lancDatas = vivo(async () => diasComLanc(await db.fLanc.toArray()).map((data) => ({ data })), []);
+  const lancDatas = vivo(async () => diasComLanc(await db.fLanc.toArray(), await db.meta.get('finJogo')).map((data) => ({ data })), []);
   const chamados = vivo(() => db.jChamados.toArray(), []);
   const registros = vivo(() => db.jRegistros.toArray(), []);
   const radios = vivo(async () => Object.fromEntries((await db.meta.filter((m) => m.chave.startsWith('radio-')).toArray()).map((m) => [m.chave.slice(6), m])), {});

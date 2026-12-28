@@ -12,7 +12,7 @@ import { AjCab, salvo } from './aj-ui.js';
 import { inscrito as notifInscrito } from '../servicos/notif-servico.js';
 import { sync, conectar, resolverPrimeira, desconectar, sincronizar, carregarLogin, ID_FIXO } from '../sync.js';
 
-export const VERSAO = '2.54.0';
+export const VERSAO = '2.55.0';
 
 export default {
   components: { Modal, Notificacoes, AjCab },
@@ -84,7 +84,7 @@ export default {
       ['mochila', 'Mochila', 'áreas visíveis', 'caixa'],
       ['rotina', 'Rotina', 'atividades, contagem e meu dia', 'calendario'],
       ['radio', 'Rádio', 'Chamados, Casa e Reserva', 'radio'],
-      ['financas', 'Finanças', 'plano, cartões, categorias, senha', 'etiqueta'],
+      ['financas', 'Finanças', 'senha, digital e bloqueio', 'etiqueta'],
       ['compras', 'Compras', 'categorias e itens', 'caixa'],
       ['lua', 'Lua', 'perfil, passeios, refeições e remédios', 'pata'],
       ['casa', 'Casa', 'tarefas, frequências e pessoas', 'estrela'],
