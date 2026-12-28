@@ -89,25 +89,38 @@ export default {
       const t = b && tarefas.value.find((x) => x.id === b.tarefaId); return t ? { ...b, t, agora: b.ini <= m } : null; });
 
     // ---------- check-ins (almoço = manhã; encerrar = tarde) ----------
-    const ck = reactive({ aberto: false, per: 'manha', sel: [], plan: {}, total: 0, nova: '', tipoNova: 'analise', encerrar: false });
+    const ck = reactive({ aberto: false, per: 'manha', sel: [], plan: {}, ini: 0, fim: 0, total: 0, pers: {}, exato: {}, nova: '', tipoNova: 'analise', encerrar: false });
     const ckItens = computed(() => tarefas.value.filter((t) => t.status === 'afazer' || t.status === 'fazendo' || (t.status === 'feito' && t.feitoEm === hoje)).sort(ordem));
     function abrirCk(per, encerrar = false) {
       const P = W.PERIODOS[per], fim = P.fim ?? Math.min(23 * 60, minAgora()), total = Math.max(0, fim - P.ini);
       if (!total) { avisar('A tarde ainda não começou: nada para registrar'); if (encerrar) abrirEnc(false); return; }
       const plan = W.planejadoNo(agenda.value, hoje, P.ini, fim);
-      Object.assign(ck, { aberto: true, per, plan, total, sel: Object.keys(plan).filter((id) => ckItens.value.some((t) => t.id === id)), nova: '', tipoNova: 'analise', encerrar });
+      Object.assign(ck, { aberto: true, per, plan, total, ini: P.ini, fim, pers: {}, exato: {}, sel: Object.keys(plan).filter((id) => ckItens.value.some((t) => t.id === id)), nova: '', tipoNova: 'analise', encerrar });
+      for (const id of ck.sel) { ck.pers[id] = plan[id].map((x) => [...x]); ck.exato[id] = true; }
     }
-    // o que estava na agenda conta as horas do bloco; o que sobra do período é dividido entre o que foi acrescentado
-    const ckHoras = computed(() => { const pl = ck.sel.filter((id) => ck.plan[id]), sem = ck.sel.filter((id) => !ck.plan[id]), usado = pl.reduce((a, id) => a + ck.plan[id], 0), resto = Math.max(0, ck.total - usado), r = {};
-      for (const id of pl) r[id] = sem.length ? ck.plan[id] : Math.round(ck.plan[id] * ck.total / (usado || 1)); for (const id of sem) r[id] = Math.round(resto / sem.length); return r; });
-    const ckMarcar = (id) => { const i = ck.sel.indexOf(id); if (i >= 0) ck.sel.splice(i, 1); else ck.sel.push(id); };
-    async function ckAdd() { const t = ck.nova.trim(); if (!t) return; const id = await W.salvarTarefa({ titulo: t, status: 'fazendo', prioridade: 'importante', tipo: ck.tipoNova, origem: 'eu' }); ck.sel.push(id); ck.nova = ''; }
+    // v2.53.2: cada tarefa tem o período exato. O que veio da agenda ou foi digitado fica fixo; o resto divide o tempo livre entre si
+    const ckOk = ([i, f]) => i != null && f != null && f > i;
+    const ckTodos = computed(() => ck.sel.flatMap((id) => ck.pers[id] || []).filter(ckOk));
+    const ckHoras = computed(() => Object.fromEntries(ck.sel.map((id) => [id, (ck.pers[id] || []).filter(ckOk).reduce((a, [i, f]) => a + f - i, 0)])));
+    const ckSoma = computed(() => Object.values(ckHoras.value).reduce((a, m) => a + m, 0)), ckSobre = computed(() => W.sobrepostos(ckTodos.value));
+    function ckDividir() { const autos = ck.sel.filter((id) => !ck.exato[id]), fixos = ck.sel.filter((id) => ck.exato[id]).flatMap((id) => ck.pers[id]).filter(ckOk);
+      W.repartir(ck.ini, ck.fim, fixos, autos.length).forEach((ps, k) => { ck.pers[autos[k]] = ps.length ? ps : [[null, null]]; }); }
+    function ckMarcar(id) { const i = ck.sel.indexOf(id); if (i >= 0) { ck.sel.splice(i, 1); delete ck.exato[id]; delete ck.pers[id]; } else { ck.sel.push(id); if (ck.plan[id]) { ck.pers[id] = ck.plan[id].map((x) => [...x]); ck.exato[id] = true; } } ckDividir(); }
+    const minDeHora = (v) => (v ? +v.slice(0, 2) * 60 + +v.slice(3, 5) : null);
+    function ckHora(id, k, lado, v) { ck.pers[id][k][lado] = minDeHora(v); ck.exato[id] = true; ckDividir(); }
+    function ckTempo(id, k, el) { const m = minutosDe(el.value), p = ck.pers[id][k]; if (!(m > 0)) { el.value = ckOk(p) ? hm(p[1] - p[0]) : ''; return avisar('Ex.: 1:30, 1h30, 1,5 ou 45min'); }
+      const ini = p[0] ?? ck.ini; if (ini + m >= 24 * 60) { el.value = ckOk(p) ? hm(p[1] - p[0]) : ''; return avisar('Esse tempo passa da meia-noite'); } p[0] = ini; p[1] = ini + m; el.value = hm(m); ck.exato[id] = true; ckDividir(); }
+    function ckMais(id) { ck.exato[id] = true; ck.pers[id].push([null, null]); ckDividir(); }
+    function ckMenos(id, k) { ck.exato[id] = true; ck.pers[id].splice(k, 1); ckDividir(); }
+    async function ckAdd() { const t = ck.nova.trim(); if (!t) return; const id = await W.salvarTarefa({ titulo: t, status: 'fazendo', prioridade: 'importante', tipo: ck.tipoNova, origem: 'eu' }); ck.nova = ''; if (!ck.sel.includes(id)) ckMarcar(id); }
     async function salvarCk() {
       if (!ck.sel.length) return avisar('Marque pelo menos 1');
-      const hs = ckHoras.value, itens = ck.sel.map((id) => { const t = tarefas.value.find((x) => x.id === id); return { tarefaId: id, tipo: t?.tipo || 'outro', minutos: hs[id] }; }).filter((x) => x.minutos > 0);
+      const ruim = ck.sel.find((id) => !ck.pers[id]?.length || !ck.pers[id].every(ckOk));
+      if (ruim) return avisar('Confira o horário de "' + (tarefas.value.find((x) => x.id === ruim)?.titulo || 'tarefa') + '": o fim precisa ser depois do começo');
+      const soma = ckSoma.value, itens = ck.sel.map((id) => ({ tarefaId: id, tipo: tarefas.value.find((x) => x.id === id)?.tipo || 'outro', minutos: ckHoras.value[id], periodos: ck.pers[id].map((x) => [...x]) }));
       await W.registrarCheckin(hoje, ck.per, itens);
       for (const id of ck.sel) { const t = tarefas.value.find((x) => x.id === id); if (t?.status === 'afazer') await W.moverTarefa(t, 'fazendo'); }
-      ck.aberto = false; avisar(hm(ck.total) + ' registradas · +10 XP');
+      ck.aberto = false; avisar(hm(soma) + ' registradas · +10 XP');
       if (ck.encerrar) setTimeout(() => abrirEnc(false), 400);
     }
 
@@ -195,7 +208,7 @@ export default {
 
     return { util, diaSem, folgaHoje, folgas, nf, porFolga, marcarFolga, acao, confirmarMis, fecharDia, andou, tv, travou, salvarTv, prazoAmanha, visto, lembretes, alternarLem, notifAqui, irNotif, hoje, aba, irAba, tarefas, plano, mis, valeXp, podeTrocar, atrasadas, fazendo, caixa, detox, definidoTxt, alternarFeita, virarTarefa, virarRapido, descartar,
       ed, nova, editar, salvarEd, excluirEd, mover, rp, abrirRp, salvarRp, filtro, colunas, enc, candidatas, abrirEnc, marcarEnc, addNova, salvarEnc,
-      agoraAg, hhmm, ck, ckItens, abrirCk, ckHoras, ckMarcar, ckAdd, salvarCk, dm, abrirDm, salvarDm, trocarPor, ORIGENS: W.ORIGENS, diasLongos, mediaSem, topTarefas,
+      agoraAg, hhmm, ck, ckItens, abrirCk, ckHoras, ckSoma, ckSobre, ckOk, ckHora, ckTempo, ckMais, ckMenos, ckMarcar, ckAdd, salvarCk, dm, abrirDm, salvarDm, trocarPor, ORIGENS: W.ORIGENS, diasLongos, mediaSem, topTarefas,
       semanaDias, porTipoSem, mxSem, hr, abrirHr, salvarHr, revAtual, rv, abrirRv, salvarRv, ehFimSemana, metasProf, irMetas,
       P: W.PRIORIDADES, TIPOS: W.TIPOS, STATUS: W.STATUS, fd, hm};
   },
@@ -302,11 +315,17 @@ export default {
     <button v-if="aba !== 'agenda'" class="fab of-fab" aria-label="Anotar algo do trabalho" @click="abrirDm">+</button>
 
     <Modal v-if="ck.aberto" :titulo="ck.per === 'manha' ? 'O que você fez de manhã?' : 'O que você fez à tarde?'" @fechar="ck.aberto=false">
-      <p class="suave">{{ ck.per === 'manha' ? '09:30 às 12:30' : 'das 13:30 até agora' }} · {{ hm(ck.total) }}. O que estava na agenda já vem marcado; o tempo que sobra é dividido entre o que você acrescentar.</p>
-      <button v-for="t in ckItens" :key="t.id" class="ck-it" :class="{ on: ck.sel.includes(t.id) }" :aria-pressed="ck.sel.includes(t.id)" @click="ckMarcar(t.id)"><span class="fz-ck">{{ ck.sel.includes(t.id) ? '✓' : '' }}</span><span><b>{{ t.titulo }}</b><small>{{ TIPOS[t.tipo] ? TIPOS[t.tipo].n : '' }}{{ ck.plan[t.id] ? ' · estava na agenda' : '' }}</small></span><span v-if="ck.sel.includes(t.id)" class="ck-h">{{ hm(ckHoras[t.id] || 0) }}</span></button>
+      <p class="suave">{{ ck.per === 'manha' ? '09:30 às 12:30' : 'das 13:30 até agora' }} · {{ hm(ck.total) }}. O que estava na agenda já vem marcado. Ajuste o começo e o fim, ou digite só o tempo; o que você não mexer divide o que sobra.</p>
+      <template v-for="t in ckItens" :key="t.id"><button class="ck-it" :class="{ on: ck.sel.includes(t.id) }" :aria-pressed="ck.sel.includes(t.id)" @click="ckMarcar(t.id)"><span class="fz-ck">{{ ck.sel.includes(t.id) ? '✓' : '' }}</span><span><b>{{ t.titulo }}</b><small>{{ TIPOS[t.tipo] ? TIPOS[t.tipo].n : '' }}{{ ck.plan[t.id] ? ' · estava na agenda' : '' }}</small></span><span v-if="ck.sel.includes(t.id)" class="ck-h">{{ hm(ckHoras[t.id] || 0) }}</span></button>
+        <div v-if="ck.sel.includes(t.id)" class="ck-per">
+          <div v-for="(p, k) in ck.pers[t.id]" :key="k" class="ck-pl"><label>De<input type="time" :value="p[0] == null ? '' : hhmm(p[0])" @change="ckHora(t.id, k, 0, $event.target.value)" :aria-label="'Começo de ' + t.titulo"></label><label>até<input type="time" :value="p[1] == null ? '' : hhmm(p[1])" @change="ckHora(t.id, k, 1, $event.target.value)" :aria-label="'Fim de ' + t.titulo"></label><label>Tempo<input type="text" :value="ckOk(p) ? hm(p[1] - p[0]) : ''" placeholder="1h30" @change="ckTempo(t.id, k, $event.target)" :aria-label="'Tempo de ' + t.titulo"></label><button v-if="ck.pers[t.id].length > 1" class="ck-x" aria-label="Tirar este período" @click="ckMenos(t.id, k)">×</button></div>
+          <button class="fz-link" @click="ckMais(t.id)">+ outro período</button>
+        </div></template>
       <form class="dx-gat-add" style="margin-top:8px" @submit.prevent="ckAdd"><input v-model="ck.nova" placeholder="Outra coisa (fora do quadro)" aria-label="Outra coisa"><button class="btn" type="submit">Pôr</button></form>
       <div class="fz-sub"><button v-for="(t, k) in TIPOS" :key="k" class="chip" :class="{ ativo: ck.tipoNova===k }" @click="ck.tipoNova = k">{{ t.n }}</button></div>
-      <div class="acoes"><span class="espaco"></span><button class="btn" @click="ck.aberto=false">Depois</button><button class="btn primario" :disabled="!ck.sel.length" @click="salvarCk">Registrar {{ hm(ck.total) }}</button></div>
+      <p v-if="ckSobre" class="tb-aviso">Há horários sobrepostos: o mesmo tempo seria contado duas vezes.</p>
+      <p v-else-if="ck.sel.length && ckSoma !== ck.total" class="suave">{{ ckSoma < ck.total ? 'Ficam ' + hm(ck.total - ckSoma) + ' sem registro.' : hm(ckSoma - ck.total) + ' além do período.' }}</p>
+      <div class="acoes"><span class="espaco"></span><button class="btn" @click="ck.aberto=false">Depois</button><button class="btn primario" :disabled="!ck.sel.length" @click="salvarCk">Registrar {{ hm(ckSoma) }}</button></div>
     </Modal>
     <Modal v-if="dm.aberto" :titulo="dm.trocar ? 'Sai qual missão?' : 'Anotar'" @fechar="dm.aberto=false">
       <template v-if="!dm.trocar">

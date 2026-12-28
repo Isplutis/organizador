@@ -16,6 +16,7 @@ Regras de cálculo (precisa do Node) e todas as telas (precisa de Python e do Pl
     python testes/financas.py
     python testes/banco.py
     python testes/diario.py
+    python testes/trabalho.py
 
 O servidor (Cloudflare: lembretes e banco) não fica neste repositório; `testes/banco.py` simula as respostas dele.
 

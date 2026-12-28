@@ -49,9 +49,9 @@ export function missoesStatus(plano, tarefas) {
 }
 
 // ---------- horas ----------
-export async function lancarHoras({ data = hojeStr(), tipo = 'analise', minutos, tarefaId = '', origem = 'manual', nota = '' }) {
+export async function lancarHoras({ data = hojeStr(), tipo = 'analise', minutos, tarefaId = '', origem = 'manual', nota = '', periodos = null }) {
   const m = Math.round(+minutos || 0); if (m < 1) return null;
-  const id = uid(); await db.wHoras.put({ id, data, tipo, minutos: m, tarefaId, origem, nota, excluido: false, atualizadoEm: agora() }); return id;
+  const id = uid(); await db.wHoras.put({ id, data, tipo, minutos: m, tarefaId, origem, nota, ...(periodos ? { periodos } : {}), excluido: false, atualizadoEm: agora() }); return id;
 }
 export function horasPorTipo(horas, de, ate) { const r = {}; for (const h of horas.filter((x) => vivo(x) && x.data >= de && x.data <= ate)) r[h.tipo] = (r[h.tipo] || 0) + h.minutos; return r; }
 
@@ -62,15 +62,25 @@ export async function salvarBloco(b) {
   await db.wAgenda.put({ ...(atual || {}), id, data: b.data, ini: +b.ini, dur: +b.dur, tarefaId: b.tarefaId, criadoEm: atual?.criadoEm || agora(), excluido: false, atualizadoEm: agora() });
 }
 export const excluirBloco = (id) => db.wAgenda.update(id, { excluido: true, atualizadoEm: agora() });
-// minutos planejados por tarefa num período do dia (a0..a1 em minutos)
+// períodos planejados por tarefa num trecho do dia (a0..a1 em minutos): { tarefaId: [[ini, fim]] }
 export function planejadoNo(blocos, dia, a0, a1) {
-  const r = {}; for (const b of blocos) if (vivo(b) && b.data === dia && b.ini < a1 && b.ini + b.dur > a0) r[b.tarefaId] = (r[b.tarefaId] || 0) + Math.min(b.ini + b.dur, a1) - Math.max(b.ini, a0);
+  const r = {}; for (const b of blocos) if (vivo(b) && b.data === dia && b.ini < a1 && b.ini + b.dur > a0) (r[b.tarefaId] ||= []).push([Math.max(b.ini, a0), Math.min(b.ini + b.dur, a1)]);
   return r;
 }
 // ---------- check-ins (v2.26.0): almoço registra a manhã; encerrar registra a tarde ----------
 export const PERIODOS = { manha: { n: 'de manhã', ini: 9 * 60 + 30, fim: 12 * 60 + 30 }, tarde: { n: 'à tarde', ini: 13 * 60 + 30, fim: null } };
 export const checkinFeito = (horas, dia, per) => horas.some((h) => vivo(h) && h.data === dia && h.origem === 'checkin-' + per);
-export async function registrarCheckin(dia, per, itens) { for (const x of itens) await lancarHoras({ data: dia, tipo: x.tipo, minutos: x.minutos, tarefaId: x.tarefaId, origem: 'checkin-' + per }); }
+export async function registrarCheckin(dia, per, itens) { for (const x of itens) await lancarHoras({ data: dia, tipo: x.tipo, minutos: x.minutos, tarefaId: x.tarefaId, origem: 'checkin-' + per, periodos: x.periodos }); }
+// divide o tempo livre de a0 a a1 (fora dos períodos fixos) em n partes iguais e seguidas; cada parte é uma lista de [ini, fim] em minutos
+export function repartir(a0, a1, fixos, n) {
+  const livres = []; let c = a0;
+  for (const [i, f] of fixos.filter(([i, f]) => f > a0 && i < a1).sort((x, y) => x[0] - y[0])) { if (i > c) livres.push([c, i]); c = Math.max(c, f); }
+  if (c < a1) livres.push([c, a1]);
+  const tot = livres.reduce((a, [i, f]) => a + f - i, 0);
+  return Array.from({ length: n }, (_, k) => { const de = Math.round(tot * k / n), ate = Math.round(tot * (k + 1) / n), r = []; let p = 0;
+    for (const [i, f] of livres) { const x = Math.max(de, p), y = Math.min(ate, p + f - i); if (y > x) r.push([i + x - p, i + y - p]); p += f - i; } return r; });
+}
+export function sobrepostos(periodos) { const o = [...periodos].sort((a, b) => a[0] - b[0]); let fim = -1; for (const [i, f] of o) { if (i < fim) return true; fim = Math.max(fim, f); } return false; }
 // urgência: troca uma missão por outra sem mexer em quando o plano foi escolhido (o XP continua valendo)
 export async function trocarMissao(plano, saiId, entraId) {
   await db.wPlanos.put({ ...plano, ids: plano.ids.map((id) => (id === saiId ? entraId : id)), trocasUrgentes: (plano.trocasUrgentes || 0) + 1, atualizadoEm: agora() });

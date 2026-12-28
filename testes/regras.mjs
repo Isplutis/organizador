@@ -186,3 +186,12 @@ console.log('regras ok');
   assert.equal(N.ritmoDe({ minutos: 40, rel: { dist: 2000 } }), 120); assert.equal(N.ritmoDe({ minutos: 40 }), null);
   assert.equal(N.constancia(L, '2027-01-18', 2).seq, 2); assert.equal(N.constancia(L, '2027-01-14', 2).seq, 2); assert.equal(N.constancia(L, '2027-01-26', 2).seq, 0);
   assert.equal(N.porEstilo([t('2027-01-05', 1000, 130, { est: { crawl: { m: 600, s: 40 } } })])[0].pct, 60); }
+
+// v2.53.2: check-in do Trabalho com período exato
+{ const s = fs.readFileSync(new URL('../js/servicos/trabalho-servico.js', import.meta.url), 'utf8'), pega = (n) => { const i = s.indexOf('export function ' + n); return s.slice(i, s.indexOf(n === 'sobrepostos' ? '\n' : '\n}\n', i) + 2); };
+  const T = await import('data:text/javascript,' + encodeURIComponent('const vivo=(x)=>x&&!x.excluido;' + ['planejadoNo', 'repartir', 'sobrepostos'].map((n) => pega(n).replace(/\/$/, '')).join('\n')));
+  assert.deepEqual(T.repartir(570, 750, [], 1), [[[570, 750]]]); assert.deepEqual(T.repartir(570, 750, [], 2), [[[570, 660]], [[660, 750]]]);
+  assert.deepEqual(T.repartir(570, 750, [[600, 660]], 1), [[[570, 600], [660, 750]]]); assert.deepEqual(T.repartir(570, 750, [[500, 800]], 2), [[], []]); assert.deepEqual(T.repartir(570, 750, [], 0), []);
+  assert.equal(T.repartir(0, 100, [], 7).flat().reduce((a, [i, f]) => a + f - i, 0), 100);
+  assert.equal(T.sobrepostos([[600, 660], [570, 600]]), false); assert.equal(T.sobrepostos([[570, 700], [580, 590], [650, 720]]), true);
+  assert.deepEqual(T.planejadoNo([{ data: 'd', ini: 540, dur: 60, tarefaId: 'a' }, { data: 'd', ini: 720, dur: 90, tarefaId: 'a' }], 'd', 570, 750), { a: [[570, 600], [720, 750]] }); console.log('check-in ok'); }
