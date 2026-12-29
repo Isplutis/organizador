@@ -1,5 +1,6 @@
 // Lua (pet): perfil, passeios, saúde (vacinas, preventivos, remédios, peso, sintomas, exames, bucal), alimentação, banho, veterinários e consultas.
 // Tabelas: luaReg (registros com data), luaPlanos (o que se repete/agenda), luaVets (contatos). Configurações em meta 'luaPerfil' e 'luaCfg'.
+import { horaSemEla } from './casa-servico.js';
 import { db, agora, uid } from '../db.js';
 import { hojeStr, somaDias, difDias, marcar, versaoEm, podeEditar } from './rotina-servico.js';
 import { rechavear, passeiosNosHorarios } from './passos-servico.js';
@@ -120,16 +121,17 @@ export function idadeTxt(nasc, hoje = hojeStr()) {
   return a ? `${a} ano${a > 1 ? 's' : ''}${r ? ' e ' + r + (r > 1 ? ' meses' : ' mês') : ''}` : `${r} ${r === 1 ? 'mês' : 'meses'}`;
 }
 
+// fora: períodos de "Lavinia fora"; muda só a hora mostrada, a marcação continua no horário do cadastro
 // ---- itens no To-Do da Rotina (lembretes que não contam no %) ----
-export function itensRotina(dia, { regs, planos, cfg, hoje = hojeStr() }) {
-  const R = regs.filter(vivo), out = [];
+export function itensRotina(dia, { regs, planos, cfg, hoje = hojeStr(), fora = [] }) {
+  const R = regs.filter(vivo), out = [], naHora = (h) => horaSemEla('lua', h, fora, dia);
   for (const p of planos.filter(vivo)) {
     if (p.ativo === false) continue;
     if (p.cat === 'remedio') {
       if ((p.inicio && dia < p.inicio) || (p.fim && dia > p.fim)) continue;
       for (const h of horariosEm(p, dia)) {
         const feito = R.find((r) => r.tipo === 'dose' && r.planoId === p.id && r.data === dia && r.hora === h);
-        out.push({ k: `lua-d-${p.id}-${dia}-${h}`, hora: h, titulo: `💊 ${p.nome}${p.dose ? ' · ' + p.dose : ''}`, sub: feito?.quem ? 'remédio da Lua · ' + feito.quem + ' deu' : 'remédio da Lua', feito: !!feito, podeFeito: true, lua: { acao: 'dose', plano: p, hora: h, reg: feito } });
+        out.push({ k: `lua-d-${p.id}-${dia}-${h}`, hora: naHora(h), titulo: `💊 ${p.nome}${p.dose ? ' · ' + p.dose : ''}`, sub: feito?.quem ? 'remédio da Lua · ' + feito.quem + ' deu' : 'remédio da Lua', feito: !!feito, podeFeito: true, lua: { acao: 'dose', plano: p, hora: h, reg: feito } });
       }
     } else if (p.proxima && (p.proxima === dia || (dia === hoje && p.proxima < hoje))) {
       const atras = p.proxima < dia ? ` · atrasado desde ${p.proxima.slice(8, 10)}/${p.proxima.slice(5, 7)}` : '';
@@ -140,7 +142,7 @@ export function itensRotina(dia, { regs, planos, cfg, hoje = hojeStr() }) {
   for (const a of R.filter((r) => r.tipo === 'aplicacao' && r.data === dia)) out.push({ k: `lua-a-${a.id}`, hora: '', titulo: `${CATS[a.cat]?.ic || '🐾'} ${a.nome} da Lua`, sub: a.quem ? a.quem + ' fez' : 'feito', feito: true, podeFeito: true, lua: { acao: 'desfazer', reg: a } });
   horariosEm(cfg.refeicoes, dia).forEach((h, i) => {
     const feito = R.find((r) => r.tipo === 'refeicao' && r.data === dia && r.slot === i);
-    out.push({ k: `lua-r-${dia}-${i}`, hora: h, titulo: `🥣 Refeição da Lua`, sub: (cfg.refeicoes.racao || 'alimentação') + (feito?.quem ? ' · ' + feito.quem + ' deu' : ''), feito: !!feito, podeFeito: true, lua: { acao: 'refeicao', slot: i, hora: h, reg: feito, avisos: cfg.refeicoes.avisos } });
+    out.push({ k: `lua-r-${dia}-${i}`, hora: naHora(h), titulo: `🥣 Refeição da Lua`, sub: (cfg.refeicoes.racao || 'alimentação') + (feito?.quem ? ' · ' + feito.quem + ' deu' : ''), feito: !!feito, podeFeito: true, lua: { acao: 'refeicao', slot: i, hora: h, reg: feito, avisos: cfg.refeicoes.avisos } });
   });
   return out;
 }

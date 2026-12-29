@@ -4,6 +4,7 @@
 // - tempo juntos (1 toque) e conversas/combinados: fora do jogo
 import { db, uid, agora } from '../db.js';
 import { SEXTAS, RESERVA, PRESENTES, INICIO_SEXTAS } from '../dados/sextas.js';
+import { ligacaoEm } from './casa-servico.js';
 import { avisoDe } from './passos-servico.js';
 import { hojeStr, somaDias, inicioSemana, semanalFeito, semanalDesfazer } from './rotina-servico.js';
 
@@ -116,12 +117,12 @@ export function bonusLavinia({ regs = [], marcacoes = [] }, inicio = '', hoje = 
 }
 
 // ---------- Números da semana (domingo a sábado) ----------
-export function semana({ regs = [], marcacoes = [] }, hoje = hojeStr()) {
+export function semana({ regs = [], marcacoes = [], fora = [] }, hoje = hojeStr()) {
   const ini = inicioSemana(hoje), fim = somaDias(ini, 6), dentro = (d) => d >= ini && d <= fim;
   const vivos = regs.filter((x) => !x.excluido && dentro(x.data));
   const ok = (id, f) => new Set(marcacoes.filter((m) => m.atividadeId === id && m.valor === 'f' && dentro(m.data) && f(m)).map((m) => m.data)).size;
   return {
-    noites: ok('r27-fogueira', () => true),
+    noites: ok('r27-fogueira', (m) => !ligacaoEm(fora, m.data)),
     tarefas: vivos.filter((x) => x.tipo === 'tarefa').length,
     juntosMin: vivos.filter((x) => x.tipo === 'juntos').reduce((a, x) => a + (x.min || 0), 0),
     massagens: vivos.filter((x) => x.tipo === 'massagem').length,

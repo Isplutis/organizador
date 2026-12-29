@@ -6,6 +6,7 @@ import { avisar } from '../ui.js';
 import * as DS from '../servicos/dia-servico.js';
 import { ic, relogio } from './passos.js';
 import { criarCalc, lerCfgAgua } from '../servicos/rotina-servico.js';
+import { lerCfg as lerCfgCasa, periodosFora } from '../servicos/casa-servico.js';
 import { nomeDe } from '../servicos/passos-servico.js';
 
 const TIC = { normal: 'sol', home: 'casa', folga: 'folga', doente: 'doente' };
@@ -14,10 +15,10 @@ export default {
   props: { f: Object, dia: String, cfg: Object, parte: String, pergunta: String },
   setup(props) {
     const atividades = vivo(() => db.atividades.toArray(), []), aguaCfg = vivo(() => lerCfgAgua(), null);
-    const aba = ref('pular');
+    const aba = ref('pular'), foraP = vivo(async () => periodosFora(await lerCfgCasa()), []);
     const ocs = computed(() => {
       if (!aguaCfg.value) return [];
-      const c = criarCalc({ atividades: atividades.value, marcacoes: [], agua: [], cfg: aguaCfg.value, hoje: props.dia });
+      const c = criarCalc({ atividades: atividades.value, marcacoes: [], agua: [], cfg: aguaCfg.value, hoje: props.dia, casa: { tarefas: [], periodos: foraP.value } });
       return c.ocorrencias(props.dia).filter((o) => !o.a.agua);
     });
     const deDia = computed(() => { const m = new Map(); for (const o of ocs.value) { const id = o.a.id + (o.hora ? '|' + o.hora : ''); m.set(id, { id, nome: nomeDe(o.a, o.hora), hora: o.hora }); } return [...m.values()]; });

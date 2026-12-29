@@ -252,5 +252,6 @@ export async function ajustesUnicos() {
     await rd.tirarTrabalho(); // 29/12 (v2.59.0)
     await rd.mostrarTrabalho(); // 29/12 (v2.60.0)
     await rd.tirarChamadosLavinia(); // 29/12 (v2.61.0)
+    await rd.semanaMestrado(); // 29/12 (v2.62.0)
   } catch (e) { console.error('ajustesUnicos', e); }
 }

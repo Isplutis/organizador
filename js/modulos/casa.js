@@ -74,13 +74,14 @@ export default {
         <div v-for="t in pausadas" :key="t.id" class="cs2-l"><button class="cs2-t" :aria-label="'Editar ' + t.nome" @click="editar(t)"><i aria-hidden="true">{{ t.ic || '🔧' }}</i><span><b>{{ t.nome }}</b><small>{{ freqTxt(t) }}</small></span></button><button class="btn" :aria-label="'Ativar ' + t.nome" @click="ativar(t)">Ativar</button></div>
       </details>
       <section class="f3-card cs2-fora">
-        <div class="cs2-tog"><span><b>Lavinia fora (mestrado)</b><small>{{ ligado ? 'ligado desde ' + (cfg.fora.desde || '').split('-').reverse().slice(0, 2).join('/') + ': as tarefas abaixo estão na sua Rotina' : 'desligado: nada muda até você ligar' }}</small></span>
+        <div class="cs2-tog"><span><b>Lavinia fora (mestrado)</b><small>{{ ligado ? 'ligado desde ' + (cfg.fora.desde || '').split('-').reverse().slice(0, 2).join('/') + ': ela viaja no domingo e volta na sexta à tarde' : 'desligado: ligue na semana da mudança; nas férias dela, desligue' }}</small></span>
           <button class="cs2-sw" :class="{ on: ligado }" role="switch" :aria-checked="ligado" aria-label="Lavinia fora" @click="setFora(!ligado)"></button></div>
         <details :open="ligado"><summary>{{ ligado ? 'Na sua Rotina agora' : 'O que passa para você quando ligar' }} ({{ fora.length + passam.length }})</summary>
-        <button v-for="t in fora" :key="t.id" class="cs2-t cs2-lf" @click="editar(t)"><i aria-hidden="true">{{ t.ic }}</i><span><b>{{ t.nome }}</b><small>{{ freqTxt(t) }}{{ t.hora ? ' · ' + t.hora : '' }}</small></span><span class="cs2-ed">editar</span></button>
+        <p class="dica">Muda também: <b>seg, ter e qui</b>, 20:30, ligação com ela no lugar do tempo livre · <b>quarta</b>, sair para o futebol às 19:50, e o remédio e a refeição da Lua das 20:00 passam para 19:45 · <b>massagem</b> 2x por semana.</p>
+        <button v-for="t in fora" :key="t.id" class="cs2-t cs2-lf" @click="editar(t)"><i aria-hidden="true">{{ t.ic }}</i><span><b>{{ t.nome }}</b><small>{{ freqTxt(t) }}{{ t.hora ? ' · ' + t.hora : '' }}{{ t.quem === 'nos' ? ' · nós dois' : '' }}</small></span><span class="cs2-ed">editar</span></button>
         <div v-for="t in passam" :key="t.id" class="cs2-t cs2-lf"><i aria-hidden="true">{{ t.ic }}</i><span><b>{{ t.nome }}</b><small>manutenção · {{ ligado ? 'agora é sua' : 'hoje é da Lavinia' }}</small></span></div>
         <button class="btn largo" @click="novo(true)">+ Tarefa para quando ela estiver fora</button>
-        <p class="dica">Vale todos os dias, inclusive no fim de semana. Desligou, tudo volta para ela, sem perder o histórico.</p></details>
+        <p class="dica">As tarefas valem também no fim de semana. Desligou, tudo volta para ela, sem perder o histórico.</p></details>
       </section>
 
     <Modal v-if="ed.aberto" :titulo="ed.v.id ? 'Alterar' : (ed.v.fora ? 'Nova tarefa (Lavinia fora)' : 'Nova manutenção')" @fechar="ed.aberto=false">

@@ -194,3 +194,9 @@ export async function mostrarTrabalho() {
 export async function tirarChamadosLavinia() {
   for (const c of await db.jChamados.toArray()) if (!c.excluido && c.ativo === false && ['sair com a lavinia', 'presente para a lavinia'].includes(norm(c.nome))) await mexe('jChamados', c, { excluido: true });
 }
+
+// v2.62.0: tarefas de "Lavinia fora" na semana do mestrado. Uma vez por tarefa (campo f6200, que sincroniza).
+const FORA_TAREFAS = { 'fora-cozinhar': { freq: 'semanal', dias: [0], quem: 'nos' }, 'fora-roupa': { freq: 'semanal', dias: [0, 3] }, 'fora-varrer': { freq: 'diaria', dias: [] }, 'fora-banheiro': { freq: 'semanal', dias: [4] } };
+export async function semanaMestrado() {
+  for (const [id, m] of Object.entries(FORA_TAREFAS)) { const t = await db.casaTarefas.get(id); if (t && !t.excluido && !t.f6200) await mexe('casaTarefas', t, { ...m, f6200: true }); }
+}

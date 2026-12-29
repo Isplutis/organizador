@@ -4,6 +4,7 @@ import { db, vivo } from '../db.js';
 import { avisar, checar, confirmar, Modal } from '../ui.js';
 import { hojeStr, somaDias, versaoEm } from '../servicos/rotina-servico.js';
 import * as LV from '../servicos/lavinia-servico.js';
+import { lerCfg as lerCfgCasa, periodosFora, metaMassagem } from '../servicos/casa-servico.js';
 import { TIPOS, GASTOS } from '../dados/sextas.js';
 
 const fmtD = (s) => (s ? s.slice(8, 10) + '/' + s.slice(5, 7) : '');
@@ -16,8 +17,9 @@ export default {
     const hoje = hojeStr();
     const tarefasHoje = computed(() => regs.value.filter((x) => !x.excluido && x.tipo === 'tarefa' && x.data === hoje).sort((a, b) => a.hora.localeCompare(b.hora)));
     const bonus = computed(() => LV.bonusCasa(tarefasHoje.value.length));
-    const sem = computed(() => LV.semana({ regs: regs.value, marcacoes: marcacoes.value }, hoje));
-    const metaM = vivo(async () => versaoEm((await db.atividades.get(LV.ID_MASSAGEM))?.versoes || [], hoje)?.vezes || 3, 3); // a mesma meta do Rádio
+    const foraP = vivo(async () => periodosFora(await lerCfgCasa()), []);
+    const sem = computed(() => LV.semana({ regs: regs.value, marcacoes: marcacoes.value, fora: foraP.value }, hoje));
+    const metaM = vivo(async () => metaMassagem(versaoEm((await db.atividades.get(LV.ID_MASSAGEM))?.versoes || [], hoje)?.vezes || 3, periodosFora(await lerCfgCasa()), hoje), 3); // a mesma meta do Rádio
     const juntosHoje = computed(() => regs.value.find((x) => x.id === 'juntos|' + hoje && !x.excluido)?.min || 0);
     const conversas = computed(() => regs.value.filter((x) => !x.excluido && x.tipo === 'conversa').sort((a, b) => b.data.localeCompare(a.data)));
     const aRever = (c) => c.rever && c.rever <= hoje && (!c.revisado || c.revisado < c.rever);

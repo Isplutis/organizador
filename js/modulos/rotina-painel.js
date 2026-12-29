@@ -1,5 +1,6 @@
 // Rotina › Mês (v2.27.0, protótipo aprovado em 15/12): nota do mês vs mês anterior, "O que fazer agora", calendário colorido pelo %,
 // ofensivas e recordes, hábitos vs mês anterior e outras áreas (Lavinia).
+import { lerCfg as lerCfgCasa, periodosFora, ligacaoEm } from '../servicos/casa-servico.js';
 import { ref, computed, inject } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
 import * as R from '../servicos/rotina-servico.js';
@@ -90,9 +91,10 @@ export const Painel = {
     // outras áreas: Lavinia
     const lvReg = vivo(() => db.lvReg.toArray(), []);
     const marcs = vivo(() => db.marcacoes.where('atividadeId').equals('r27-fogueira').toArray(), []);
+    const foraP = vivo(async () => periodosFora(await lerCfgCasa()), []);
     const outras = computed(() => {
       const no = (d, m) => d && d.startsWith(m);
-      const noites = new Set(marcs.value.filter((m) => m.valor === 'f' && no(m.data, mes.value)).map((m) => m.data)).size;
+      const noites = new Set(marcs.value.filter((m) => m.valor === 'f' && no(m.data, mes.value) && !ligacaoEm(foraP.value, m.data)).map((m) => m.data)).size;
       const regs = lvReg.value.filter((x) => !x.excluido && no(x.data, mes.value));
       return { noites, tarefas: regs.filter((x) => x.tipo === 'tarefa').length, juntos: regs.filter((x) => x.tipo === 'juntos').reduce((a, x) => a + (x.min || 0), 0),
         massagens: regs.filter((x) => x.tipo === 'massagem').length, massagemMin: regs.filter((x) => x.tipo === 'massagem').reduce((a, x) => a + (x.min || 0), 0) };

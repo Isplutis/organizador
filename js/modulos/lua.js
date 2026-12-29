@@ -5,6 +5,7 @@ import { db, vivo, fmtNum, lerNumero } from '../db.js';
 import { avisar, Modal, confirmar } from '../ui.js';
 import * as L from '../servicos/lua-servico.js';
 import * as F from '../servicos/fin-servico.js';
+import { lerCfg as lerCfgCasa, periodosFora } from '../servicos/casa-servico.js';
 import { novoGasto } from '../servicos/resumo-servico.js';
 import { podeDose } from './checar-rotina.js';
 import { rechavear, passeiosNosHorarios } from '../servicos/passos-servico.js';
@@ -276,7 +277,8 @@ export default {
     const jogoLua = computed(() => { const E = EJ.value; if (!E) return null; const H = { animada: ['animada', 'A moral da semana está firme: ela corre na frente na trilha.'], tranquila: ['tranquila', 'Cochila perto do fogo.'], preocupada: ['inquieta', 'A semana está difícil; ela fica de olho em você.'], abatida: ['abatida', 'A Névoa chegou. Um passeio ajuda os dois.'] }[E.luaHumor] || ['tranquila', '']; return { humor: H[0], txt: H[1], laco: E.atrib?.laco?.nivel || 1, xpNoNivel: E.atrib?.laco?.xpNoNivel || 0, xpProx: E.atrib?.laco?.xpProx || 0, faixa: faixaMoral(E.moralSemana ?? null) }; });
     const saldos = vivo(() => mapaSaldos(), {}), itensEst = vivo(() => db.itens.toArray(), []);
     const racao = computed(() => itensEst.value.filter((i) => !i.excluido && /ra[cç][aã]o/i.test(i.nome || '')).map((i) => ({ ...i, saldo: saldos.value[i.id] || 0 })).filter((i) => i.saldo <= 0 || i.saldo < (i.qtdReposicaoPadrao || 1) * 0.5));
-    const itensHoje = computed(() => L.itensRotina(hojeStr(), { regs: regs.value, planos: planos.value, cfg: cfg.value }).sort((a, b) => (a.hora || '00:00').localeCompare(b.hora || '00:00')));
+    const foraP = vivo(async () => periodosFora(await lerCfgCasa()), []);
+    const itensHoje = computed(() => L.itensRotina(hojeStr(), { regs: regs.value, planos: planos.value, cfg: cfg.value, fora: foraP.value }).sort((a, b) => (a.hora || '00:00').localeCompare(b.hora || '00:00')));
     async function marcarItem(x, quem = null) { if (!x.feito && !quem) { const ok = await podeDose(x); if (!ok) return; if (ok === 'alt') quem = 'Lavinia'; } await L.marcarRotina(x, hojeStr(), !x.feito, quem); }
     const outraPessoa = computed(() => (cfg.value.pessoas || []).find((q) => q !== 'Eu') || 'Lavinia');
     async function outroLevou() { const d = new Date(); await L.registrarPasseio({ data: hojeStr(), inicio: hm(d), min: 0, xixi: true, coco: false, quem: outraPessoa.value, obs: '' }); avisar('🐾 Passeio com ' + outraPessoa.value + ' registrado · conta na meta'); }

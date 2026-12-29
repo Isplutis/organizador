@@ -5,6 +5,7 @@ import { CONTADORES, somarDia } from '../servicos/saude-servico.js';
 import { db, vivo, fmtNum } from '../db.js';
 import * as A from '../servicos/extras-servico.js';
 import * as LU from '../servicos/lua-servico.js';
+import { lerCfg as lerCfgCasa, periodosFora } from '../servicos/casa-servico.js';
 import { passeio, tocarPasseio, abrirPasseio } from './lua-estado.js';
 import * as DS from '../servicos/dia-servico.js';
 import { avisar, Modal } from '../ui.js';
@@ -103,8 +104,9 @@ export default {
     const compromissos = vivo(() => db.aCompromissos.toArray(), []);
     // lembretes da Lua (remédios, refeições, preventivos, banho): não contam no %
     const luaRegs = vivo(() => db.luaReg.toArray(), []), luaPlanos = vivo(() => db.luaPlanos.toArray(), []), luaCfg = vivo(() => LU.lerCfg(), LU.CFG_PADRAO);
+    const foraP = vivo(async () => periodosFora(await lerCfgCasa()), []);
     const compsDia = computed(() => [...A.itensDoDia(sel.value, { hoje: r.hoje.value, compromissos: compromissos.value, fixas: [], lancs: [], cartoes: [], pedidos: [], viagens: [], cursos: [], disciplinas: [], google: [] }),
-      ...LU.itensRotina(sel.value, { regs: luaRegs.value, planos: luaPlanos.value, cfg: luaCfg.value, hoje: r.hoje.value })]);
+      ...LU.itensRotina(sel.value, { regs: luaRegs.value, planos: luaPlanos.value, cfg: luaCfg.value, hoje: r.hoje.value, fora: foraP.value })]);
     // sem horário primeiro (para lembrar cedo); depois por horário, com os compromissos intercalados
     // Resolvidas (feitas, falhas e compromissos feitos) saem das listas e vão para o bloco no fim — só em dias editáveis
     const ehTopo = (o) => o.a.id === 'estudar-pos' && o.st !== 'f' && o.st !== 'o';
@@ -210,7 +212,7 @@ export default {
     const corArea = (o) => (o.a.cor ? o.a.cor : AREAS[areaDe(o)]?.cor || '#F2A24A');
     const LACO = AREAS.laco.cor, rotulo = (t) => String(t).replace(/^[^\p{L}\p{N}]+/u, '');
     // checklist e onde ele é guardado, para cada tipo de item
-    const alvoDe = (it) => { if (it.o) return it.o.a.agua ? null : it.o.a.casa ? { tabela: 'casaTarefas', id: it.o.a.id.slice(5), hora: it.o.horaOrig ?? it.o.hora } : { tabela: 'atividades', id: it.o.a.id, hora: it.o.horaOrig ?? it.o.hora };
+    const alvoDe = (it) => { if (it.o) return it.o.a.agua || it.o.a.base ? null : it.o.a.casa ? { tabela: 'casaTarefas', id: it.o.a.id.slice(5), hora: it.o.horaOrig ?? it.o.hora } : { tabela: 'atividades', id: it.o.a.id, hora: it.o.horaOrig ?? it.o.hora };
       return alvoLua(it.comp); };
     const avisoIt = (it) => (it.o ? P.avisoDe(it.o.a.avisos, it.o.horaOrig ?? it.o.hora) : avisoLua(it.comp));
     const metaIt = vivo(() => db.meta.where('chave').startsWith('itens-').toArray(), []);
@@ -278,7 +280,7 @@ export default {
     // opções de um item: marcações, checklist e editar
     const novoIt = ref(''), alvoAviso = (it) => (it.o ? it.o.a.avisos?.[it.o.horaOrig ?? it.o.hora] : avisoLua(it.comp));
     function abrirOpc(p) { if (p.livre || p.ch) return; const it = p.it || (p.comp ? { k: p.k, comp: p.comp } : { k: p.k, o: p.os?.[0] }); novoIt.value = '';
-      opc.value = { k: p.k, nome: p.nome || p.a.nome, sub: p.sub, hora: p.hora || '', it, a: it.o && !it.o.a.casa ? it.o.a : null, alvo: alvoDe(it), itens: [...P.itensDe(alvoAviso(it))] }; }
+      opc.value = { k: p.k, nome: p.nome || p.a.nome, sub: p.sub, hora: p.hora || '', it, a: it.o && !it.o.a.casa ? it.o.a.base || it.o.a : null, alvo: alvoDe(it), itens: [...P.itensDe(alvoAviso(it))] }; }
     // o item aberto acompanha os dados (marcou, muda na hora)
     const opcIts = computed(() => { const x = opc.value; if (!x) return []; if (x.it.comp) return [{ k: x.k, comp: compsDia.value.find((c) => c.k === x.it.comp.k) || x.it.comp }];
       return ocs.value.filter((o) => (x.hora || x.it.o?.a.casa ? o.id === x.it.o.id : o.a.id === x.it.o?.a.id && !o.hora)).map((o) => ({ k: o.id, o, h: o.hora })); });

@@ -14,6 +14,13 @@ export async function lerCfg() { const c = await db.meta.get('casaCfg'); return 
 // períodos em que ela esteve fora: [{ de, ate (o dia da volta, não conta) | null }]. Antes da v2.47.0 só existia "desde".
 export const periodosFora = (cfg) => cfg?.fora?.periodos || (cfg?.fora?.on ? [{ de: cfg.fora.desde || '', ate: null }] : []);
 const foraEm = (periodos, s) => periodos.find((p) => p.de <= s && (!p.ate || s < p.ate)) || null;
+// semana do mestrado (v2.62.0): ela viaja no domingo à tarde e volta na sexta à tarde. Ligado, de segunda a quinta ela não está.
+export const semEla = (periodos, s) => !!foraEm(periodos || [], s) && [1, 2, 3, 4].includes(new Date(s + 'T12:00').getDay());
+export const ligacaoEm = (periodos, s) => semEla(periodos, s) && new Date(s + 'T12:00').getDay() !== 3; // na quarta tem futebol
+export const metaMassagem = (vezes, periodos, s) => (foraEm(periodos || [], s) ? Math.min(vezes, 2) : vezes);
+// quarta sem ela: ninguém está em casa às 20:00, então ele sai para o futebol às 19:50 e a Lua recebe antes, às 19:45
+export const HORA_QUARTA = { lua: { '20:00': '19:45' }, 'r27-sairfut': { '19:35': '19:50' } };
+export const horaSemEla = (k, h, periodos, s) => (HORA_QUARTA[k]?.[h] && semEla(periodos, s) && new Date(s + 'T12:00').getDay() === 3 ? HORA_QUARTA[k][h] : h);
 export async function mudarFora(on, hoje = hojeStr()) {
   const c = await lerCfg();
   const periodos = periodosFora(c).map((p) => (p.ate ? p : { ...p, ate: hoje })).filter((p) => !p.ate || p.de < p.ate);
@@ -111,7 +118,7 @@ function naData(t, s) {
 // dados da Casa para o cálculo da Rotina (usar dentro de setup)
 export function casaVivo() {
   const t = vivo(() => db.casaTarefas.toArray(), []), c = vivo(() => lerCfg(), { pessoas: [] });
-  return computed(() => ({ tarefas: paraRotina(t.value, c.value), pessoas: c.value.pessoas || [] }));
+  return computed(() => ({ tarefas: paraRotina(t.value, c.value), periodos: periodosFora(c.value), pessoas: c.value.pessoas || [] }));
 }
 // próximas manutenções (para a Casa e o Rádio › Próximos)
 export function proximas(tarefas, cfg, marcacoes, hoje = hojeStr()) {

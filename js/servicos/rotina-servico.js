@@ -52,6 +52,9 @@ export function criarCalc({ atividades, marcacoes, agua, cfg, hoje, viagens = []
   for (const r of agua) if (!r.excluido) litrosDia[r.data] = (litrosDia[r.data] || 0) + r.ml / 1000;
   const litros = (s) => Math.round((litrosDia[s] || 0) * 1000) / 1000;
   const cfgEm = (s) => versaoEm(cfg.versoes, s) || { meta: 3, limiar: 2.5 };
+  const fora = casa?.periodos || [], ligacoes = new Map();
+  // com a Lavinia fora, o tempo livre vira ligação; `base` guarda a atividade de verdade, para editar
+  const ligacao = (a) => { if (!ligacoes.has(a)) ligacoes.set(a, { ...a, nome: 'Ligação com a Lavinia', avisos: {}, base: a }); return ligacoes.get(a); };
   const casaFeitas = casa ? CA.feitasPor(marcacoes) : {};
   const vivas = atividades.filter((a) => !a.excluido);
   const fixas = vivas.filter((a) => a.tipo === 'fixo');
@@ -98,7 +101,7 @@ export function criarCalc({ atividades, marcacoes, agua, cfg, hoje, viagens = []
       if (!ativaEm(a, s) || (folga && DO_TRABALHO.includes(a.id))) continue;
       const hs = versaoEm(a.versoes, s)?.horarios?.[dow];
       if (!hs) continue;
-      (hs.length ? hs : [null]).forEach((h) => r.push({ a, hora: h || '', id: `${s}|${a.id}|${h || ''}`, ...(a.opcionais?.includes(h) ? { opc: true } : {}) }));
+      (hs.length ? hs.map((h) => CA.horaSemEla(a.id, h, fora, s)) : [null]).forEach((h) => r.push({ a: a.id === 'r27-fogueira' && CA.ligacaoEm(fora, s) ? ligacao(a) : a, hora: h || '', id: `${s}|${a.id}|${h || ''}`, ...(a.opcionais?.includes(h) ? { opc: true } : {}) }));
     }
     for (const a of semanais) {
       if (!ativaEm(a, s) || !ehAleatoria(a, s) || s > hoje) continue; // futuro fica em segredo
@@ -161,7 +164,7 @@ export function criarCalc({ atividades, marcacoes, agua, cfg, hoje, viagens = []
   function semanaAtual(a, s) {
     const seg = inicioSemana(s), dom = somaDias(seg, 6);
     const datas = a.estudo ? [...estudoDias].filter((d) => d >= seg && d <= dom) : (sem[a.id] || []).filter((d) => d >= seg && d <= dom);
-    return { feitos: datas.length, noDia: datas.filter((d) => d === s).length, meta: vSem(a, s).vezes || 1 };
+    return { feitos: datas.length, noDia: datas.filter((d) => d === s).length, meta: a.id === 'r27-massagem' ? CA.metaMassagem(vSem(a, s).vezes || 1, fora, s) : vSem(a, s).vezes || 1 };
   }
   // só as semanais não aleatórias
   function semanaisAtivas(s) { return semanais.filter((a) => ativaEm(a, s) && !ehAleatoria(a, s)); }

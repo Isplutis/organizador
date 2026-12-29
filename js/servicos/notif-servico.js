@@ -5,7 +5,7 @@
 import { db, agora } from '../db.js';
 import { hojeStr, somaDias, criarCalc, lerCfgAgua, versaoEm } from './rotina-servico.js';
 import * as DS from './dia-servico.js';
-import { lerCfg as lerCfgCasa, paraRotina } from './casa-servico.js';
+import { lerCfg as lerCfgCasa, paraRotina, periodosFora } from './casa-servico.js';
 import { cuidadosVencidos, itensRotina, lerCfg as lerCfgLua } from './lua-servico.js';
 import { avisoLua } from './lavinia-servico.js';
 import { avisoDe, nomeDe } from './passos-servico.js';
@@ -140,7 +140,7 @@ export async function planejar(cfg) {
   const fmtL = (l) => String(Math.round(l * 10) / 10).replace('.', ',');
   const precisaCalc = I.rotina?.on, cfgCasa = await lerCfgCasa(); // paraRotina: sem as tarefas de "Lavinia fora" quando ela está em casa
   const calc = precisaCalc ? criarCalc({ atividades: await db.atividades.toArray(), marcacoes: await db.marcacoes.where('data').anyOf(dias).toArray(), agua: await db.agua.where('data').anyOf(dias).toArray(),
-    cfg: cfgA, hoje, viagens, planos: await DS.lerPlanos(), diaCfg: await DS.lerCfg(), casa: { tarefas: paraRotina(await db.casaTarefas.toArray(), cfgCasa), pessoas: cfgCasa.pessoas || [] } }) : null;
+    cfg: cfgA, hoje, viagens, planos: await DS.lerPlanos(), diaCfg: await DS.lerCfg(), casa: { tarefas: paraRotina(await db.casaTarefas.toArray(), cfgCasa), periodos: periodosFora(cfgCasa), pessoas: cfgCasa.pessoas || [] } }) : null;
   const luaPlanos = I.lua?.on || I.luaDia?.on ? await db.luaPlanos.toArray() : [], luaRegs = I.luaDia?.on ? await db.luaReg.where('data').anyOf(dias).toArray() : [], cfgLua = await lerCfgLua();
   for (const d of dias) {
     if (cfg.viagem && emViagem(d)) continue;
@@ -163,7 +163,7 @@ export async function planejar(cfg) {
     }
     // Remédios e refeições da Lua (v2.40.0)
     const naoFiz = I.luaDia?.on ? await db.meta.get('itens-' + d) : null; // marcado "não fiz" não lembra
-    if (I.luaDia?.on) for (const x of itensRotina(d, { regs: luaRegs, planos: luaPlanos, cfg: cfgLua, hoje })) {
+    if (I.luaDia?.on) for (const x of itensRotina(d, { regs: luaRegs, planos: luaPlanos, cfg: cfgLua, hoje, fora: periodosFora(cfgCasa) })) {
       if (!x.hora || x.feito || naoFiz?.m?.['nf:' + x.k]?.length || !['dose', 'refeicao'].includes(x.lua?.acao)) continue;
       const av = avisoLua(x), m = I.luaDia.min ?? 10;
       addEm('luaDia', d, hm(x.hora) + m, x.titulo, (m ? `Era às ${x.hora} e ainda não foi marcado.` : `Hora marcada: ${x.hora}.`) + (av ? ' ☐ ' + av.i.join(', ') : ''), 'rotina', '|' + x.k);
