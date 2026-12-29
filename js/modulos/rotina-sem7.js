@@ -29,7 +29,7 @@ export default {
     const NOME = (x) => R.DIAS[SG.indexOf(x.sg)];
     const habitos = computed(() => HABITOS.map(([id, nome]) => ({ id, nome, cor: AREAS[areaDe({ id, a: r.atividades.value.find((a) => a.id === id) || { id } })]?.cor,
       dias: dias.value.map((x) => { const l = x.ocs.filter((y) => y.o.a.id === id && y.st !== 'j'); return !l.length ? 'na' : x.fut ? '' : l.every((y) => c.value.feito(y.st)) ? 'on' : ''; }) })).filter((h) => h.dias.some((x) => x !== 'na')));
-    const metas = computed(() => { const ref7 = atual.value ? r.hoje.value : R.somaDias(ini.value, 6); return c.value.semanaisAtivas(ref7).map((a) => ({ a, ...c.value.semanaAtual(a, ref7) })); });
+    const metas = computed(() => { const ref7 = atual.value ? r.hoje.value : R.somaDias(ini.value, 6); return c.value.semanaisAtivas(ref7).filter((a) => a.estudo).map((a) => ({ a, ...c.value.semanaAtual(a, ref7) })); });
     const casa = computed(() => dias.value.flatMap((x) => x.ocs.filter((y) => y.o.a.casa).map((y) => ({ k: y.o.id, n: y.o.a.nome, sg: x.sg, ok: c.value.feito(y.st) }))));
     const horas = [6, 8, 10, 12, 14, 16, 18, 20, 22].map((h) => ({ h, top: (h * 60 - H0) * PX }));
     return { dias, mudar, atual, titulo, media, extremos, NOME, habitos, metas, casa, horas, AREAS, LEG, alt: (1410 - H0) * PX, irCasa: () => { location.hash = 'casa'; } };

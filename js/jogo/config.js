@@ -84,7 +84,7 @@ export const CHAMADOS_SUGERIDOS = [
 // Chamados novos (06/12). vezesDepois: sobe sozinho depois de 4 semanas seguidas cumprindo a frequência atual.
 export const CHAMADOS_NOVOS = [
   { id: 'sug-colorir', nome: 'Colorir', jogoNome: 'Mapas a lápis', lore: 'Colorir os mapas velhos acalma a cabeça. E um mapa colorido é um mapa que ninguém esquece.', vezes: 1, vezesDepois: 2, periodo: 'semana', tamanho: 'rapido', area: 'foco', dias: [] },
-  { id: 'sug-ler', nome: 'Ler', jogoNome: 'Páginas à luz de vela', lore: 'Cada página salva da cidade é um pedaço do mundo que não se perdeu.', vezes: 2, vezesDepois: 3, periodo: 'semana', tamanho: 'rapido', area: 'foco', dias: [] },
+  { id: 'sug-ler', nome: 'Ler', jogoNome: 'Páginas à luz de vela', lore: 'Cada página salva da cidade é um pedaço do mundo que não se perdeu.', vezes: 2, periodo: 'semana', tamanho: 'rapido', area: 'foco', dias: [] },
   { id: 'sug-filme', nome: 'Filme sem celular', jogoNome: 'Sessão do projetor', lore: 'Com a Lavinia, celular em outro cômodo. No projetor da vila ninguém olha para outra luz.', vezes: 1, periodo: 'semana', tamanho: 'medio', area: 'laco', dias: [] },
   { id: 'sug-cafeteira', nome: 'Limpar a cafeteira', jogoNome: 'Café sem ferrugem', lore: 'Café de verdade é luxo. Máquina limpa, café sem gosto de ferrugem.', vezes: 1, periodo: 'semana', tamanho: 'rapido', area: 'engenho', dias: [6, 0] },
   { id: 'sug-aspirador', nome: 'Limpar o aspirador', jogoNome: 'Respiro do motor', lore: 'Motor entupido puxa menos. Filtro limpo, casa limpa.', vezes: 1, periodo: 'semana', tamanho: 'rapido', area: 'engenho', dias: [6, 0] },

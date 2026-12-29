@@ -52,7 +52,7 @@ export async function salvarConversa({ id, assunto, combinado, rever }) {
 export async function conversaRevisada(id) { await db.lvReg.update(id, { revisado: hojeStr(), atualizadoEm: agora() }); }
 export async function excluirConversa(id) { await db.lvReg.update(id, { excluido: true, atualizadoEm: agora() }); }
 
-// ---------- Massagem (v2.28.0): r27-massagem, 4x por semana em qualquer dia, sem mínimo, fora do jogo ----------
+// ---------- Massagem (v2.28.0): r27-massagem, 3x por semana (Metas da semana, no Rádio) em qualquer dia, sem mínimo, fora do jogo ----------
 // Cronômetro pela hora de início (localStorage): continua certo com a tela bloqueada ou o app fechado.
 export const ID_MASSAGEM = 'r27-massagem';
 const CRON_M = 'lvMassagem', ZERO = { inicio: null, acumulado: 0 };
@@ -62,7 +62,7 @@ export const decorridoM = (c, t = Date.now()) => (c.acumulado || 0) + (c.inicio 
 export function iniciarM() { const c = lerCronM(); if (!c.inicio) gravarCronM({ ...c, inicio: Date.now() }); return lerCronM(); }
 export function pausarM() { const c = lerCronM(); if (c.inicio) gravarCronM({ inicio: null, acumulado: decorridoM(c) }); return lerCronM(); }
 export function descartarM() { gravarCronM({ ...ZERO }); return lerCronM(); }
-// grava os minutos (mínimo 1) e marca a Rotina; o cronômetro só zera depois de gravar
+// grava os minutos (mínimo 1) e conta nas Metas da semana; o cronômetro só zera depois de gravar
 export async function encerrarM() {
   const min = Math.max(1, Math.round(decorridoM(lerCronM()) / 60000)), data = hojeStr();
   await db.lvReg.add({ id: uid(), tipo: 'massagem', data, hora: hhmm(), min, atualizadoEm: agora(), excluido: false });

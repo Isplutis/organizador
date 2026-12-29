@@ -1,11 +1,11 @@
-// Rotina › Dia (v2.40.0): resumo do dia, cartão Agora, Casa e Chamados, passo a passo, sem horário e Metas da semana.
+// Rotina › Dia (v2.40.0): resumo do dia, cartão Agora, Casa e Chamados, passo a passo e sem horário. As Metas da semana ficam no Rádio (v2.57.0).
 import { icone } from '../icones.js';
 import { ref, computed, inject, provide, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
 import { CONTADORES, somarDia } from '../servicos/saude-servico.js';
 import { db, vivo, fmtNum } from '../db.js';
 import * as A from '../servicos/extras-servico.js';
 import * as LU from '../servicos/lua-servico.js';
-import { passeio, tocarPasseio } from './lua-estado.js';
+import { passeio, tocarPasseio, abrirPasseio } from './lua-estado.js';
 import * as DS from '../servicos/dia-servico.js';
 import { avisar, Modal } from '../ui.js';
 import * as R from '../servicos/rotina-servico.js';
@@ -111,7 +111,7 @@ export default {
     const ehTopo = (o) => o.a.id === 'estudar-pos' && o.st !== 'f' && o.st !== 'o';
     // Passeio da Lua: uma linha por horário; quem marca é o passeio registrado na Lua (tocar hoje começa o cronômetro "Sair com a Lua"; ontem abre o registro; L grava na hora)
     const ehPasseio = (o) => o.a.id === LU.ATIV_PASSEIO;
-    const irPasseio = (hora = '') => { if (!editavel.value) return avisar('Só hoje e ontem podem ser alterados'); sessionStorage.setItem('luaPasseioRotina', sel.value + '|' + hora); location.hash = 'lua'; };
+    const irPasseio = (hora = '') => { if (!editavel.value) return avisar('Só hoje e ontem podem ser alterados'); opc.value = null; abrirPasseio(false, hora, sel.value); };
     const topo = computed(() => ocs.value.filter(ehTopo).map((o) => ({ k: o.id, o })));
     // tarefas da Casa ficam junto com o resto (07/12: só o degradê diferencia)
     // plano do dia (rotina adaptativa)
@@ -132,7 +132,7 @@ export default {
     const semanaisTodas = computed(() => c.value.semanaisAtivas(sel.value).map((a) => ({ a, ...c.value.semanaAtual(a, sel.value) })));
     // "Estudar a Pós" fica fixa no topo até a meta do dia ser cumprida
     const posTopo = computed(() => (sel.value === r.hoje.value ? semanaisTodas.value.find((w) => w.a.id === 'estudar-pos' && !w.noDia) : null));
-    const semanais = computed(() => semanaisTodas.value.filter((w) => w !== posTopo.value));
+    const semanais = computed(() => semanaisTodas.value.filter((w) => w.a.estudo && w !== posTopo.value));
     const soAgua = computed(() => !r.atividades.value.some((a) => !a.agua && !a.excluido));
 
     // ----- cabeçalho do dia -----
@@ -153,7 +153,6 @@ export default {
     });
     // itens da Lua: "Lavinia fez" conclui sem as perguntas (15/12)
     async function lavFez(x) { if (!R.podeEditar(sel.value)) return avisar('Só hoje e ontem podem ser alterados'); await LU.marcarRotina(x, sel.value, true, 'Lavinia'); avisar('✓ Lavinia fez · ' + x.titulo); }
-    async function fizSemanal(w) { if (await podeConcluir(w.a.id, '', sel.value)) await R.semanalFeito(sel.value, w.a.id); }
     async function marcar(o, v) {
       if (!editavel.value) return avisar('Bloqueado para alteração');
       if (ehPasseio(o)) {
@@ -306,7 +305,7 @@ export default {
     provide('rsCtx', { lavFez, forca, marcado, marcaIt, abre, abrirAcao, nomeDe: P.nomeDe, motivoDe, irCasa: () => { location.hash = 'casa'; }, icone, r, sel, editavel, marcar, feitoComp, irAgua, litros, cfgDia, fmtNum });
     const MOTIVOS = R.MOTIVOS_FORCA;
     return { passeioAndando: passeio, irPasseio, ehPasseio, nomeDe: P.nomeDe, novoLav, opcAv, mudarHora, fimDe: (o) => o.fim || P.hhmm(P.minutos(o.hora) + P.duracao(o.a, o.horaOrig ?? o.hora)), ciclo, simbolo, passos, periodos, atrasado, agoraP, posDia, nAtras, temaDia, fitaX, agoraMin, soltos, casaPend, semHoraDia, tocarPasso, irPos, irTrab, contas, irContas, abrirOpc, opcIts, novoIt, addIt, salvarItens, marcado, marcaIt, cont, durTxt: P.durTxt, hhmm: P.hhmm, mais, tocar, opc, fm, confirmarForca, MOTIVOS, posTopo, topo, planoTxt, abrirPlano, abrirRevisao, noite, prog, pProg, emTeste, tituloDia, ehHoje, vazioTxt, r, sel, dias, mudarSemana, ehSemanaAtual, pSemana, pMes, editavel, aviso, semanais, soAgua,
-      irLavinia: () => { location.hash = 'lavinia'; }, irEstudos: () => { sessionStorage.setItem('estudosAba', 'pos'); location.hash = 'estudos'; }, marcar, fizSemanal, lavFez, viagem, podeViagem, fmtData, R };
+      irEstudos: () => { sessionStorage.setItem('estudosAba', 'pos'); location.hash = 'estudos'; }, marcar, lavFez, viagem, podeViagem, fmtData, R };
   },
   template: `
   <div class="rs">
@@ -396,14 +395,9 @@ export default {
           <button class="linha-info" @click="r.editar(w.a)">
             <strong>{{ w.a.nome }}</strong>
             <span class="rs-pontos" :aria-label="w.feitos + ' de ' + w.meta"><i v-for="n in Math.max(w.meta, w.feitos)" :key="n" :class="{ on: n <= w.feitos, bonus: n > w.meta }"></i></span>
-            <span class="suave">{{ w.feitos }} de {{ w.meta }} {{ w.a.estudo ? 'dias' : '' }}{{ w.feitos > w.meta ? ' (bônus!)' : '' }}{{ w.a.estudo ? ' · completa pelo cronômetro' : '' }}</span>
+            <span class="suave">{{ w.feitos }} de {{ w.meta }} dias{{ w.feitos > w.meta ? ' (bônus!)' : '' }} · completa pelo cronômetro</span>
           </button>
-          <button v-if="w.a.estudo" class="btn" @click="irEstudos">Estudar</button>
-          <button v-else-if="w.a.id === 'r27-massagem'" class="btn" @click="irLavinia">Cronometrar</button>
-          <template v-else-if="editavel">
-            <button v-if="w.noDia" class="btn" @click="R.semanalDesfazer(sel, w.a.id)">Desfazer</button>
-            <button class="btn primario rs-fiz" @click="fizSemanal(w)">+ Fiz</button>
-          </template>
+          <button class="btn" @click="irEstudos">Estudar</button>
         </div></section>
       </template>
       <section v-if="semHoraDia.length" class="pdia-cx"><h2>Sem horário</h2>

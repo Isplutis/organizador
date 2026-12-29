@@ -2,7 +2,7 @@
 import { ref, reactive, computed, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
 import { avisar, checar, confirmar, Modal } from '../ui.js';
-import { hojeStr, somaDias } from '../servicos/rotina-servico.js';
+import { hojeStr, somaDias, versaoEm } from '../servicos/rotina-servico.js';
 import * as LV from '../servicos/lavinia-servico.js';
 
 const fmtD = (s) => (s ? s.slice(8, 10) + '/' + s.slice(5, 7) : '');
@@ -16,6 +16,7 @@ export default {
     const tarefasHoje = computed(() => regs.value.filter((x) => !x.excluido && x.tipo === 'tarefa' && x.data === hoje).sort((a, b) => a.hora.localeCompare(b.hora)));
     const bonus = computed(() => LV.bonusCasa(tarefasHoje.value.length));
     const sem = computed(() => LV.semana({ regs: regs.value, marcacoes: marcacoes.value }, hoje));
+    const metaM = vivo(async () => versaoEm((await db.atividades.get(LV.ID_MASSAGEM))?.versoes || [], hoje)?.vezes || 3, 3); // a mesma meta do Rádio
     const juntosHoje = computed(() => regs.value.find((x) => x.id === 'juntos|' + hoje && !x.excluido)?.min || 0);
     const conversas = computed(() => regs.value.filter((x) => !x.excluido && x.tipo === 'conversa').sort((a, b) => b.data.localeCompare(a.data)));
     const aRever = (c) => c.rever && c.rever <= hoje && (!c.revisado || c.revisado < c.rever);
@@ -29,7 +30,7 @@ export default {
     const massagensHoje = computed(() => regs.value.filter((x) => !x.excluido && x.tipo === 'massagem' && x.data >= somaDias(hoje, -1)).sort((a, b) => (b.data + b.hora).localeCompare(a.data + a.hora)));
     const iniciarM = () => { cron.value = LV.iniciarM(); agoraMs.value = Date.now(); };
     const pausarM = () => { cron.value = LV.pausarM(); };
-    async function encerrarM() { const min = await LV.encerrarM(); cron.value = LV.lerCronM(); avisar('Massagem: ' + min + ' min · conta na Rotina'); }
+    async function encerrarM() { const min = await LV.encerrarM(); cron.value = LV.lerCronM(); avisar('Massagem: ' + min + ' min · conta nas Metas da semana'); }
     async function descartarM() { if (await confirmar({ titulo: 'Descartar o cronômetro?', texto: 'O tempo não é gravado.', ok: 'Descartar', perigo: true })) cron.value = LV.descartarM(); }
     async function desfazerM(r) { if (await confirmar({ titulo: 'Desfazer massagem?', texto: r.min + ' min às ' + r.hora, ok: 'Desfazer' })) await LV.desfazerMassagem(r); }
 
@@ -46,7 +47,7 @@ export default {
     async function salvarConv() { if (!conv.assunto.trim()) return avisar('Escreva o assunto'); await LV.salvarConversa(conv); conv.aberto = false; avisar('Combinado salvo'); }
     async function excluirConv() { if (await confirmar({ titulo: 'Excluir esta conversa?', ok: 'Excluir', perigo: true })) { await LV.excluirConversa(conv.id); conv.aberto = false; } }
 
-    return { cron, ms, relogio, massagensHoje, iniciarM, pausarM, encerrarM, descartarM, desfazerM, hm: (m) => (m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : '') : m + ' min'), hoje,
+    return { metaM, cron, ms, relogio, massagensHoje, iniciarM, pausarM, encerrarM, descartarM, desfazerM, hm: (m) => (m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : '') : m + ' min'), hoje,
       TAREFAS: Object.keys(LV.TAREFAS), JUNTOS: LV.JUNTOS, tarefasHoje, bonus, sem, juntosHoje, conversas, aRever, escolher, fiz, desfazer, conv, abrirConv, salvarConv, excluirConv, fmtD,
       marcarJuntos: LV.marcarJuntos, revisada: (c) => LV.conversaRevisada(c.id).then(() => avisar('Conferido')) };
   },
@@ -60,10 +61,10 @@ export default {
       <button class="btn largo lv-bt" @click="escolher = true">Fiz uma tarefa da casa</button>
     </div>
     <div class="cartao lv-hoje">
-      <span class="rotulo" style="margin-top:0">Massagem · {{ sem.massagens }}/4 na semana</span>
+      <span class="rotulo" style="margin-top:0">Massagem · {{ sem.massagens }}/{{ metaM }} na semana</span>
       <div class="lv-grande lv-cron" role="timer" aria-live="off">{{ relogio }}</div>
       <small class="suave">{{ cron.inicio ? 'Contando. Pode bloquear o celular e deixar de lado.' : ms ? 'Pausado.' : 'Qualquer dia, sem tempo mínimo. Fora do jogo.' }}{{ sem.massagemMin ? ' Semana: ' + hm(sem.massagemMin) + '.' : '' }}</small>
-      <div class="lv-barra"><i :style="{ width: Math.min(sem.massagens, 4) / 4 * 100 + '%' }"></i></div>
+      <div class="lv-barra"><i :style="{ width: Math.min(sem.massagens / metaM, 1) * 100 + '%' }"></i></div>
       <div class="acoes" style="margin-top:10px">
         <button v-if="!cron.inicio" class="btn primario" @click="iniciarM">{{ ms ? 'Continuar' : 'Iniciar' }}</button>
         <button v-else class="btn" @click="pausarM">Pausar</button>
@@ -80,7 +81,7 @@ export default {
     <div class="lv-nums">
       <div><b>{{ sem.noites }}</b><small>noites sem celular com ela</small></div>
       <div><b>{{ sem.tarefas }}</b><small>tarefas extras da casa</small></div>
-      <div><b>{{ sem.massagens }}/4</b><small>massagens</small></div>
+      <div><b>{{ sem.massagens }}/{{ metaM }}</b><small>massagens</small></div>
     </div>
 
     <span class="rotulo">Tempo juntos hoje</span>

@@ -105,6 +105,12 @@ export async function rotinaDefinitiva() {
     await sincPasseiosRotina(D);
   }
 
+  // ---------- Metas da semana (Rádio) e Ler ----------
+  const mas = await db.atividades.get('r27-massagem');
+  if (mas && !mas.aj2912) await db.atividades.update(mas.id, { aj2912: true, versoes: [...(mas.versoes || []).filter((v) => v.desde < D), { desde: D, vezes: 3, aleatoria: false }], atualizadoEm: depois(mas) });
+  const ler = await db.jChamados.get('sug-ler'); // Ler saiu da Rotina e virou Chamado: 2x por semana, sem subir para 3x
+  if (ler && !ler.excluido && !ler.aj2912) await db.jChamados.update(ler.id, { aj2912: true, ativo: true, vezes: 2, vezesDepois: null, atualizadoEm: depois(ler) });
+
   // ---------- lembretes, água, fruta e metas ----------
   const nt = await db.meta.get('notifCfg');
   if (nt?.itens && !nt.aj2912) {

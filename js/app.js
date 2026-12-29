@@ -161,7 +161,7 @@ const App = {
       </header>
       <main :class="[classeTela, tipoCena]"><component :is="atual.comp" v-bind="atual.props || {}" :key="aba + recarga" @ir="ir"></component><NoJogo :key="'nj-' + aba" :area="aba"></NoJogo></main>
       <CronFlutuante v-if="aba!=='estudos'" @abrir="ir('estudos')"></CronFlutuante>
-      <LuaFlutuante v-if="aba!=='lua'" @abrir="ir('lua')"></LuaFlutuante>
+      <LuaFlutuante :pilula="aba!=='lua'"></LuaFlutuante>
       <DiaPlano></DiaPlano>
       <DiaRevisao></DiaRevisao>
       <CasaDuplicadas></CasaDuplicadas>

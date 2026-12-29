@@ -32,8 +32,9 @@ const MetasVigia = { setup() { metasVivas(); return {}; }, template: '<span hidd
 import { DESAFIO } from './config.js';
 import { db, vivo } from '../db.js';
 import { podeConcluir } from '../modulos/checar-rotina.js';
-import { marcar, somaDias, beber as beberAgua, desfazerAgua, lerCfgAgua, versaoEm } from '../servicos/rotina-servico.js';
+import { marcar, semanalFeito, semanalDesfazer, somaDias, beber as beberAgua, desfazerAgua, lerCfgAgua, versaoEm } from '../servicos/rotina-servico.js';
 import { ATIV_PASSEIO, cuidadosVencidos, CATS as LUA_CATS } from '../servicos/lua-servico.js';
+import { ID_MASSAGEM } from '../servicos/lavinia-servico.js';
 import { capituloPais } from '../servicos/viagens-servico.js';
 import { atrasadas as atrasadasTrab } from '../servicos/trabalho-servico.js';
 import { areaDe } from './fontes.js';
@@ -198,6 +199,10 @@ export default {
     const feitosHoje = computed(() => missoes.value.filter((m) => m.feito).length);
     // Casa: tarefas semanais/mensais ficam na Rotina e valem Chamado; o Rádio só mostra (marcar aqui = marcar na Rotina)
     const casaChamados = computed(() => missoes.value.filter((m) => m.o.a.casa && m.o.a.chamado));
+    // v2.57.0: Metas da semana (lixo, massagem, amigos): qualquer dia, sem sorteio e sem perder nada; a massagem conta pelo cronômetro da Lavinia
+    const metasSem = computed(() => calc.value?.metasSemana(hoje) || []);
+    async function fizMeta(w) { if (!(await podeConcluir(w.a.id, '', hoje))) return; await semanalFeito(hoje, w.a.id); avisar('✓ ' + w.a.nome + ' · ' + (w.feitos + 1) + ' de ' + w.meta); }
+    async function desfazerMeta(w) { await semanalDesfazer(hoje, w.a.id); avisar('↺ ' + w.a.nome); }
     const agora = computed(() => {
       const p = missoes.value.filter((m) => !m.feito && !m.falhou && !m.justo); const c = p.filter((m) => m.hora).sort((a, b) => a.hora.localeCompare(b.hora));
       const x = c[0] || p[0]; return x ? { ...x, atrasada: !!x.hora && hm2(x.hora) < agoraMin.value - 30 } : null;
@@ -321,7 +326,7 @@ export default {
     const irTransmissao = () => { sessionStorage.setItem('radioAba', 'arquivo'); emit('ir', 'radio'); };
     // v2.37.3: a tela cheia de estruturas mostra a cena do Refúgio no horário atual
     const fundoTela = () => { const d = new Date(); return 'url(' + new URL(imagemDaCena('refugio', periodoDe(d.getHours() * 60 + d.getMinutes()), matchMedia('(min-width: 900px)').matches), document.baseURI).href + ')'; }; // URL absoluta: em var() a relativa seria lida a partir de css/
-    return { fundoTela, obras, hojeLista, estudoPend, xadNaRotina, irEstudo, corMoral, postoTxt, contadores, oc, ocosMotivo, proximas, oficina, alternarMissao, trocarMissoes, totalRec, proxPremio, hist, irTransmissao, hm2, ontem, agoraMin, irNotif, radioAba, irRadio, radioTotal, radioFeitos, datasEsp, nd, addData, removerData, especialHoje, relatorios, semana, ensaio: hoje < '2027-01-01', missoesSaude, estante, mapaViajante, agora, feitosHoje, nMissoes: computed(() => missoes.value.filter((m) => !m.justo).length), cumprir, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, dz, desafiosPosto, maq, MAQ_LORE, poderes, r27, lista, chamados, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
+    return { metasSem, fizMeta, desfazerMeta, ID_MASSAGEM, fundoTela, obras, hojeLista, estudoPend, xadNaRotina, irEstudo, corMoral, postoTxt, contadores, oc, ocosMotivo, proximas, oficina, alternarMissao, trocarMissoes, totalRec, proxPremio, hist, irTransmissao, hm2, ontem, agoraMin, irNotif, radioAba, irRadio, radioTotal, radioFeitos, datasEsp, nd, addData, removerData, especialHoje, relatorios, semana, ensaio: hoje < '2027-01-01', missoesSaude, estante, mapaViajante, agora, feitosHoje, nMissoes: computed(() => missoes.value.filter((m) => !m.justo).length), cumprir, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, dz, desafiosPosto, maq, MAQ_LORE, poderes, r27, lista, chamados, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
       E, jogo, diaN, faixaHoje, lavinia, recursos, posto, ultimo, descansoHoje, descansoValeu, comecar, descansar, gerenciando, rgDeAj, sairGerenciar, cfg, abrirCfg, fecharCfg, cfgDeAj, salvarCfg, voltarApresentacao, MORAL, fmtData };
   },
   template: `
@@ -484,6 +489,14 @@ export default {
                 <button v-else class="rd2-ck ir" :aria-label="'Resolver ' + x.t" @click="x.acao()">›</button>
               </div></template>
           </template>
+          <div v-if="metasSem.length" class="rd2-card">
+            <div class="sv-cab" style="margin: 0; padding: 0; border: 0"><b>Metas da semana</b><span>{{ metasSem.filter((w) => w.feitos >= w.meta).length }}/{{ metasSem.length }}</span></div>
+            <div v-for="w in metasSem" :key="w.a.id" class="ms-l" :class="{ ok: w.feitos >= w.meta }">
+              <span><b>{{ w.a.nome }}</b><small><span class="rs-pontos" aria-hidden="true"><i v-for="n in Math.max(w.meta, w.feitos)" :key="n" :class="{ on: n <= w.feitos, bonus: n > w.meta }"></i></span>{{ w.feitos }} de {{ w.meta }}</small></span>
+              <button v-if="w.a.id === ID_MASSAGEM" class="btn" @click="$emit('ir', 'lavinia')">Cronometrar</button>
+              <template v-else><button v-if="w.noDia" class="btn" :aria-label="'Desfazer: ' + w.a.nome" @click="desfazerMeta(w)">↺</button><button class="btn primario" :aria-label="'Fiz: ' + w.a.nome" @click="fizMeta(w)">+ Fiz</button></template>
+            </div>
+            <small>De domingo a sábado, no dia que der. Sem sorteio; se faltar, você não perde nada.</small></div>
           <div v-if="semana" class="rd2-card sv-card" :style="{ '--c': semana.evento.cor }">
             <b class="sv-ev">{{ semana.evento.ic }} {{ semana.evento.nome }}</b><small>{{ semana.evento.txt }}</small>
             <div class="sv-cab"><b>Expedição da semana</b><span>{{ semana.expedicao.filter((e) => e.feito >= e.alvo).length }}/3</span></div>
@@ -493,7 +506,7 @@ export default {
               <div class="sv-l" :class="{ ok: semana.desafio.feito >= semana.desafio.alvo }"><span>{{ semana.desafio.dica }}</span><b>{{ semana.desafio.feito }}/{{ semana.desafio.alvo }} XP</b><i><u :style="{ width: semana.desafio.feito / semana.desafio.alvo * 100 + '%' }"></u></i></div>
               <small>É o pilar com menos XP na semana passada. Bater a meta: +100 XP e baú.</small></template>
           </div>
-          <p class="rd2-nota">Só aparece o que é de verdade: Casa, Lua, Finanças, Trabalho e Saúde com prazo. Lazer (colorir, ler e filme) continua sorteado pelo rádio.</p>
+          <p class="rd2-nota">Só aparece o que é de verdade: Casa, Lua, Finanças, Trabalho e Saúde com prazo. Os Chamados ligados nos ajustes do Rádio são sorteados.</p>
           <button v-if="semana" class="rd-linha rd-pri" @click="$emit('ir', 'rotina')"><span aria-hidden="true">★</span><span><b>3 prioridades de hoje</b> · {{ semana.prioridades.total ? (semana.prioridades.total === 3 ? 'as 3: +30 XP de Disciplina' : 'escolha 3 para valer o bônus') : 'sem atividades na Rotina hoje' }}</span><b>{{ semana.prioridades.feitas }}/{{ semana.prioridades.total }}</b></button>
         </section>
         <RadioProximos v-if="radioAba === 'prox'" @ir="$emit('ir', $event)"></RadioProximos>

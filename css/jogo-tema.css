@@ -360,7 +360,7 @@ main.tela-lua .lua-foto { background: rgba(226, 182, 196, .2); }
 main.tela-lua .lua-btn-g { background: #E2B6C4; color: #14100A; } main.tela-lua .lua-btn-g.ativo { background: #F2A24A; outline-color: #F2A24A; }
 main.tela-lua .lua-chk-b { background: transparent; border-color: rgba(226, 182, 196, .5); color: #E2B6C4; } main.tela-lua .lua-chk-b.on { background: #E2B6C4; color: #14100A; border-color: #E2B6C4; }
 main.tela-lua .lua-sem-c i { background: rgba(236, 230, 220, .12); } main.tela-lua .lua-sem-c i.ok { background: #E2B6C4; }
-main.tela-lua :is(.lua-chips button.on, .lua-doses span.ok, .lua-tg button.on) { background: rgba(226, 182, 196, .25); color: #F6DCE4; border-color: #E2B6C4; }
+:is(main.tela-lua, .modal) :is(.lua-chips button.on, .lua-doses span.ok, .lua-tg button.on) { background: rgba(226, 182, 196, .25); color: #F6DCE4; border-color: #E2B6C4; }
 main.tela-lua .lua-btn-p { background: transparent; border-color: rgba(226, 182, 196, .55); color: #F6DCE4; }
 main.tela-lua .lua-sug { background: rgba(226, 182, 196, .06); border-color: rgba(226, 182, 196, .5); }
 main.tela-lua .lua-ic { background: rgba(226, 182, 196, .12); border-color: rgba(226, 182, 196, .3); }

@@ -36,7 +36,7 @@ export default {
     const lst = (arr) => (arr.length <= 1 ? arr.join('') : arr.slice(0, -1).join(', ') + ' e ' + arr[arr.length - 1]);
     const previa = computed(() => {
       if (ehAgua) return '';
-      if (f.tipo === 'semanal') { const n = parseInt(f.vezes, 10) || 0; return f.aleatoria ? `O app sorteia ${n} dia${n > 1 ? 's' : ''} por semana; você só descobre no próprio dia.` : `Aparece em “Nesta semana” com meta de ${n}x por semana.`; }
+      if (f.tipo === 'semanal') { const n = parseInt(f.vezes, 10) || 0; return f.aleatoria ? `O app sorteia ${n} dia${n > 1 ? 's' : ''} por semana; você só descobre no próprio dia.` : `Aparece no Rádio, em “Metas da semana”: ${n}x por semana, em qualquer dia, fora do %.`; }
       const ds = diasSel.value; if (!ds.length) return 'Escolha pelo menos um dia.';
       const nomeDias = ds.length === 7 ? 'todos os dias' : lst(ds.map((d) => R.DIAS[d].slice(0, 3).toLowerCase()));
       const pre = f.modoHora === 'ate' ? 'até' : 'às';

@@ -13,6 +13,8 @@ Regras de cálculo (precisa do Node) e todas as telas (precisa de Python e do Pl
     node testes/regras.mjs
     python -m http.server 8766
     python testes/telas.py
+    python testes/fundo.py    # nenhum texto solto em cima da imagem do topo
+    python testes/passeio.py  # passeio da Lua sem trocar de tela e Metas da semana
     python testes/resumo.py
     python testes/diario.py
     python testes/trabalho.py

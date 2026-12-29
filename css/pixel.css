@@ -191,3 +191,16 @@ input:not([type=checkbox], [type=radio], [type=range], [type=color]), select, te
 
 .dx-dia, .f5-seg button { background-color: rgba(18, 16, 14, .92); }
 .f5-seg button.on { background: linear-gradient(rgba(242, 162, 74, .16), rgba(242, 162, 74, .16)), #12100e; }
+
+/* v2.57.0: o conteúdo é uma folha por cima da cena; ao rolar, ela cobre a imagem e nenhum texto ou botão some */
+main { --folha: rgba(18, 16, 14, .95); --ini: 188px; } main.c-mapa { --ini: 140px; }
+main:is(.c-curta, .c-mapa) { background: linear-gradient(var(--folha), var(--folha)) 0 calc(var(--ini) - 12px + env(safe-area-inset-top)) / 100% 100% no-repeat; }
+@media (min-width: 900px) { main { --ini: 232px; } main.c-mapa { --ini: 170px; } }
+/* nas telas de cena inteira os cartões ficam soltos: quem não tinha fundo ganha */
+.fc-metas, main:is(.c-refugio, .c-radio, .c-taverna, .c-ficha) :is(.rd-pri, .tj-ev) { background: var(--folha); border-radius: 4px; }
+.fc-metas { padding: 10px; margin: 0 -10px; } .tj-ev { padding: 8px 10px; }
+/* voltar com cara de botão */
+.ap-voltar { min-height: 44px; padding: 0 14px 0 12px; background: rgba(18, 16, 14, .92); border: 1px solid #b27d44; border-radius: 4px; }
+/* Rádio › Metas da semana */
+.ms-l { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid rgba(178, 125, 68, .2); } .ms-l > span { flex: 1; min-width: 0; } .ms-l small { display: flex; align-items: center; gap: 8px; } .ms-l .btn { min-height: 44px; } .ms-l + small { display: block; margin-top: 8px; }
+.ms-l .rs-pontos i.on { background: #F2A24A; } .ms-l .rs-pontos i.bonus { background: #8FC27A; } .ms-l.ok b { color: #8FC27A; }

@@ -40,6 +40,7 @@ export const corDe = (a) => a.cor || COR_ID[a.id] || (a.agua ? '#A9D8F2' : PASTE
 import { aplicarPlano } from './dia-servico.js';
 import { ehFolga, DO_TRABALHO } from './folgas.js';
 import * as CA from './casa-servico.js';
+const METAS_NO_RADIO = '2026-12-29';
 export function criarCalc({ atividades, marcacoes, agua, cfg, hoje, viagens = [], estudoDias = new Set(), inicio = '', planos = {}, diaCfg = null, casa = null }) {
   const antesDoInicio = (s) => !!inicio && s < inicio;
   const marc = new Map(), marcEm = new Map(), motivos = new Map(), sem = {}, litrosDia = {};
@@ -131,13 +132,13 @@ export function criarCalc({ atividades, marcacoes, agua, cfg, hoje, viagens = []
   }
   // "Estudar a Pós": cada dia que atingiu a meta diária de estudo conta como feito
   const feitosNaSemana = (a, seg, dom) => (a.estudo ? [...estudoDias] : (sem[a.id] || [])).filter((d) => d >= seg && d <= dom).length;
-  // Semanas fechadas das semanais NÃO aleatórias (semana com viagem não conta)
+  // Semanas fechadas das semanais NÃO aleatórias (semana com viagem não conta). A partir de 29/12/2026 elas são as "Metas da semana" do Rádio, fora do %: só as semanas de antes contam
   function semanasFechadas(ini, fim) {
     const r = [];
     for (const a of semanais) {
       for (let seg = inicioSemana(a.criadoEm < ini ? ini : a.criadoEm); ; seg = somaDias(seg, 7)) {
         const dom = somaDias(seg, 6);
-        if (dom > fim || dom >= hoje) break;
+        if (dom > fim || dom >= hoje || (!a.estudo && dom >= METAS_NO_RADIO)) break;
         if (dom < ini || seg < a.criadoEm || antesDoInicio(seg) || (a.desativadoEm && a.desativadoEm <= dom) || emPausa(a, seg, dom) || ehAleatoria(a, seg)) continue;
         let temViagem = false; for (let s = seg; s <= dom; s = somaDias(s, 1)) if (viagemEm(s)) temViagem = true;
         if (temViagem) continue;
@@ -162,8 +163,10 @@ export function criarCalc({ atividades, marcacoes, agua, cfg, hoje, viagens = []
     const datas = a.estudo ? [...estudoDias].filter((d) => d >= seg && d <= dom) : (sem[a.id] || []).filter((d) => d >= seg && d <= dom);
     return { feitos: datas.length, noDia: datas.filter((d) => d === s).length, meta: vSem(a, s).vezes || 1 };
   }
-  // "Nesta semana": só as semanais não aleatórias
+  // só as semanais não aleatórias
   function semanaisAtivas(s) { return semanais.filter((a) => ativaEm(a, s) && !ehAleatoria(a, s)); }
+  // Metas da semana (Rádio › Hoje): qualquer dia, sem sorteio e sem perder nada
+  const metasSemana = (s) => semanaisAtivas(s).filter((a) => !a.estudo).map((a) => ({ a, ...semanaAtual(a, s) }));
   // Ranking de falhas até ontem (dias de viagem fora)
   function falhas(ini) {
     const fim = somaDias(hoje, -1), g = {};
@@ -228,7 +231,7 @@ export function criarCalc({ atividades, marcacoes, agua, cfg, hoje, viagens = []
     return vivas.filter((a) => ativaEm(a, s) && (a.tipo === 'semanal' ? ehAleatoria(a, s) : !!versaoEm(a.versoes, s)?.horarios?.[dow]));
   }
   const marcadoEm = (id) => marcEm.get(id);
-  return { marcaDe, motivoDe, marcadoEm, ocorrencias, status, dia, periodo, semanaAtual, semanaisAtivas, falhas, constancia, litros, cfgEm, inicioDados, antesDoInicio, inicio, viagemEm, feito, candidatasViagem, trips, hoje };
+  return { marcaDe, motivoDe, marcadoEm, ocorrencias, status, dia, periodo, semanaAtual, semanaisAtivas, metasSemana, falhas, constancia, litros, cfgEm, inicioDados, antesDoInicio, inicio, viagemEm, feito, candidatasViagem, trips, hoje };
 }
 
 // Número 0–1 estável a partir de um texto (sorteio reproduzível)
