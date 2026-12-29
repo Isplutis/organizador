@@ -67,9 +67,7 @@ export const TAMANHOS = { rapido: 'Rápido (5 min)', medio: 'Médio (15–30 min
 
 // Lista combinada (doc 49). Só entra no app se o usuário tocar em "Usar a lista combinada".
 export const CHAMADOS_SUGERIDOS = [
-  ['Ligar para a família', 'Chamar os seus no rádio', 'Do outro lado da serra, alguém espera o seu sinal.', 1, 'semana', 'medio', 'laco'],
-  ['Presente para a Lavinia', 'Achado para a Guardiã', 'Nas expedições, você sempre guarda algo para ela.', 1, 'mes', 'medio', 'laco'],
-  ['Sair com a Lavinia', 'Expedição a dois', 'Até no fim do mundo, há lugares para ver juntos.', 1, 'mes', 'grande', 'laco', [5, 6, 0]]
+  ['Ligar para a família', 'Chamar os seus no rádio', 'Do outro lado da serra, alguém espera o seu sinal.', 1, 'semana', 'medio', 'laco']
 ];
 // Chamados novos (06/12). vezesDepois: sobe sozinho depois de 4 semanas seguidas cumprindo a frequência atual.
 export const CHAMADOS_NOVOS = [

@@ -22,7 +22,8 @@ export async function lerArquivo(arquivo) {
   let d; try { d = JSON.parse(txt); } catch { throw new Error('arquivo inválido'); }
   if (!d?.tabelas || typeof d.tabelas !== 'object') throw new Error('não é um backup do Organizador');
   const total = Object.values(d.tabelas).reduce((s, t) => s + (Array.isArray(t) ? t.length : 0), 0);
-  return { dados: d, total, geradoEm: d.geradoEm || '' };
+  return { dados: d, total, geradoEm: d.geradoEm || '', parcial: !!d.parcial };
 }
 // juntar: só acrescenta/atualiza (vence o mais recente). substituir: apaga os dados atuais e põe os do arquivo.
-export const restaurar = (dados, modo) => modo === 'substituir' ? restaurarSubstituindo(dados) : mesclar(dados);
+// arquivo parcial (ex.: lugares das sextas) nunca substitui: apagaria todo o resto
+export const restaurar = (dados, modo) => modo === 'substituir' && dados.parcial ? Promise.reject(new Error('este arquivo só pode ser juntado')) : modo === 'substituir' ? restaurarSubstituindo(dados) : mesclar(dados);

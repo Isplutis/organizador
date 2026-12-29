@@ -189,3 +189,8 @@ export async function mostrarTrabalho() {
   await mexe('atividades', a, { tr2912: true, excluido: false, desativadoEm: null, pausas: (a.pausas || []).filter((p) => p.ate <= D),
     ...(vazio ? { versoes: [...(a.versoes || []).filter((v) => v.desde < D), { desde: D, horarios: ATIVIDADES.find((x) => x.id === ID).h }] } : {}) });
 }
+
+// v2.61.0: os dois Chamados desligados viraram as sextas e o presente do mês, na aba Lavinia
+export async function tirarChamadosLavinia() {
+  for (const c of await db.jChamados.toArray()) if (!c.excluido && c.ativo === false && ['sair com a lavinia', 'presente para a lavinia'].includes(norm(c.nome))) await mexe('jChamados', c, { excluido: true });
+}

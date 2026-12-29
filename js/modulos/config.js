@@ -12,7 +12,7 @@ import { AjCab, salvo } from './aj-ui.js';
 import { inscrito as notifInscrito } from '../servicos/notif-servico.js';
 import { sync, conectar, resolverPrimeira, desconectar, sincronizar, carregarLogin, ID_FIXO } from '../sync.js';
 
-export const VERSAO = '2.60.1';
+export const VERSAO = '2.61.0';
 
 export default {
   components: { Modal, Notificacoes, AjCab },
@@ -57,7 +57,7 @@ export default {
     async function escolherArquivo(e) {
       const f = e.target.files?.[0]; e.target.value = '';
       if (!f) return;
-      try { const r = await B.lerArquivo(f); bkDados = r.dados; bk.value = { total: r.total, geradoEm: r.geradoEm }; } catch (err) { avisar('Não foi possível ler: ' + err.message); }
+      try { const r = await B.lerArquivo(f); bkDados = r.dados; bk.value = { total: r.total, geradoEm: r.geradoEm, parcial: r.parcial }; } catch (err) { avisar('Não foi possível ler: ' + err.message); }
     }
     async function restaurar(modo) {
       if (modo === 'substituir' && !(await confirmar({ titulo: 'Substituir tudo?', texto: 'Apaga os dados atuais e coloca os do arquivo, neste aparelho e, na próxima sincronização, nos outros também.', ok: 'Apagar e substituir', perigo: true }))) return;
@@ -208,7 +208,7 @@ export default {
     <Modal v-if="bk" titulo="Restaurar backup" @fechar="bk=null">
       <p>Arquivo de {{ fmtData(bk.geradoEm.slice(0,10)) }} com {{ bk.total }} registros.</p>
       <button class="btn primario largo" @click="restaurar('juntar')">Juntar com os dados atuais (seguro)</button>
-      <button class="btn perigo largo" @click="restaurar('substituir')">Substituir tudo pelos dados do arquivo</button>
+      <button v-if="!bk.parcial" class="btn perigo largo" @click="restaurar('substituir')">Substituir tudo pelos dados do arquivo</button>
       <p class="dica ajuda">“Juntar” só acrescenta o que falta e atualiza o que for mais recente no arquivo; nada é apagado. Com a sincronização ligada, o resultado vai para o Drive em seguida.</p>
       <div class="acoes"><button class="btn" @click="bk=null">Cancelar</button></div>
     </Modal>

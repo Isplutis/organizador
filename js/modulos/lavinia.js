@@ -1,11 +1,10 @@
-// Lavinia (v2.24.0): sextas do ano (v2.60.0), tarefas extras da casa com os últimos passos, números da semana, tempo juntos e conversas/combinados.
+// Lavinia (v2.24.0): sextas do ano (v2.60.0), presente do mês (v2.61.0), tarefas extras da casa com os últimos passos, números da semana, tempo juntos e conversas/combinados.
 import { ref, reactive, computed, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
 import { avisar, checar, confirmar, Modal } from '../ui.js';
 import { hojeStr, somaDias, versaoEm } from '../servicos/rotina-servico.js';
 import * as LV from '../servicos/lavinia-servico.js';
 import { TIPOS, GASTOS } from '../dados/sextas.js';
-import { lerCfg as lerCfgCasa, foraLigado } from '../servicos/casa-servico.js';
 
 const fmtD = (s) => (s ? s.slice(8, 10) + '/' + s.slice(5, 7) : '');
 
@@ -37,15 +36,18 @@ export default {
     async function desfazerM(r) { if (await confirmar({ titulo: 'Desfazer massagem?', texto: r.min + ' min às ' + r.hora, ok: 'Desfazer' })) await LV.desfazerMassagem(r); }
 
     // Sextas
-    const longe = vivo(async () => foraLigado(await lerCfgCasa()), false), sxAno = ref(false), sx = reactive({ aberto: false, doAno: false });
-    const sexta = computed(() => LV.ideiaDe(LV.sextaDe(hoje), regs.value, longe.value));
-    const sextas = computed(() => LV.sextasDoAno(sexta.value.data.slice(0, 4)).map((d) => LV.ideiaDe(d, regs.value, longe.value)));
-    const mesesSx = computed(() => [...new Set(sextas.value.map((x) => x.data.slice(0, 7)))].map((m) => ({ m, nome: new Date(m + '-15T12:00').toLocaleDateString('pt-BR', { month: 'long' }), l: sextas.value.filter((x) => x.data.startsWith(m)) })));
-    const abrirSx = (x) => { Object.assign(sx, x, { aberto: true, doAno: sxAno.value }); sxAno.value = false; };
+    const sxAno = ref(false), sx = reactive({ aberto: false, doAno: false });
+    const sexta = computed(() => LV.ideiaDe(LV.sextaDe(hoje), regs.value));
+    const sextas = computed(() => LV.sextasDoAno(sexta.value.data.slice(0, 4)).map((d) => LV.ideiaDe(d, regs.value)));
+    const mesesSx = computed(() => [...new Set(sextas.value.map((x) => x.data.slice(0, 7)))].map((m) => ({ m, nome: nomeMes(m), l: sextas.value.filter((x) => x.data.startsWith(m)) })));
+    const mesHoje = hoje.slice(0, 7), pres = computed(() => LV.presenteDe(mesHoje < '2027-01' ? '2027-01' : mesHoje, regs.value));
+    const nomeMes = (m) => new Date(m + '-15T12:00').toLocaleDateString('pt-BR', { month: 'long' }), jaPode = (x) => (x.mes ? x.mes <= mesHoje : x.data <= hoje);
+    const entregar = () => LV.salvarPresente({ ...pres.value, feito: !pres.value.feito });
+    const abrirSx = (x) => { Object.assign(sx, { mes: '', tipo: '' }, x, { aberto: true, doAno: sxAno.value }); sxAno.value = false; };
     const fecharSx = () => { sx.aberto = false; sxAno.value = sx.doAno; };
-    async function salvarSx() { if (!sx.nome.trim()) return avisar('Escreva o que vão fazer'); await LV.salvarSexta(sx); fecharSx(); avisar('Sexta salva'); }
-    async function voltarSx() { await LV.voltarSexta(sx.data); fecharSx(); avisar('Voltou para a sugestão'); }
-    const trocarSx = () => LV.salvarSexta({ ...sexta.value, ...LV.outraIdeia(sexta.value.nome, regs.value, longe.value) });
+    async function salvarSx() { if (!sx.nome.trim()) return avisar(sx.mes ? 'Escreva o presente' : 'Escreva o que vão fazer'); await (sx.mes ? LV.salvarPresente(sx) : LV.salvarSexta(sx)); fecharSx(); avisar('Salvo'); }
+    async function voltarSx() { if (sx.mes) await LV.salvarPresente({ ...sx, feito: false }); await LV.voltarSexta(sx); fecharSx(); avisar('Voltou para a sugestão'); }
+    const trocarSx = () => LV.salvarSexta({ ...sexta.value, ...LV.outraIdeia(sexta.value.nome, regs.value) });
     const fizSx = () => LV.salvarSexta({ ...sexta.value, feito: !sexta.value.feito });
 
     const escolher = ref(false);
@@ -61,7 +63,7 @@ export default {
     async function salvarConv() { if (!conv.assunto.trim()) return avisar('Escreva o assunto'); await LV.salvarConversa(conv); conv.aberto = false; avisar('Combinado salvo'); }
     async function excluirConv() { if (await confirmar({ titulo: 'Excluir esta conversa?', ok: 'Excluir', perigo: true })) { await LV.excluirConversa(conv.id); conv.aberto = false; } }
 
-    return { TIPOS, GASTOS, longe, sexta, sextas, mesesSx, sx, sxAno, abrirSx, fecharSx, salvarSx, voltarSx, trocarSx, fizSx, metaM, cron, ms, relogio, massagensHoje, iniciarM, pausarM, encerrarM, descartarM, desfazerM, hm: (m) => (m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : '') : m + ' min'), hoje,
+    return { TIPOS, GASTOS, pres, nomeMes, jaPode, entregar, sexta, sextas, mesesSx, sx, sxAno, abrirSx, fecharSx, salvarSx, voltarSx, trocarSx, fizSx, metaM, cron, ms, relogio, massagensHoje, iniciarM, pausarM, encerrarM, descartarM, desfazerM, hm: (m) => (m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : '') : m + ' min'), hoje,
       TAREFAS: Object.keys(LV.TAREFAS), JUNTOS: LV.JUNTOS, tarefasHoje, bonus, sem, juntosHoje, conversas, aRever, escolher, fiz, desfazer, conv, abrirConv, salvarConv, excluirConv, fmtD,
       marcarJuntos: LV.marcarJuntos, revisada: (c) => LV.conversaRevisada(c.id).then(() => avisar('Conferido')) };
   },
@@ -70,13 +72,23 @@ export default {
     <div class="cartao lv-hoje">
       <span class="rotulo" style="margin-top:0">{{ sexta.data === hoje ? 'Sexta com a Lavinia · hoje' : 'Próxima sexta · ' + fmtD(sexta.data) }}</span>
       <div class="lv-grande lv-sx">{{ sexta.nome }}</div>
-      <small class="suave">{{ TIPOS[sexta.tipo] }} · {{ GASTOS[sexta.gasto] }}{{ longe ? ' · a distância' : '' }}</small>
-      <p v-if="sexta.prep" class="lv-prep">Deixar pronto: {{ sexta.prep }}</p>
+      <small class="suave">{{ TIPOS[sexta.tipo] }} · {{ GASTOS[sexta.gasto] }}</small>
+      <p v-if="sexta.prep" class="lv-prep">Deixar pronto até sexta à tarde: {{ sexta.prep }}</p>
       <div class="acoes" style="margin-top:10px">
         <button v-if="sexta.data === hoje" class="btn primario" :aria-pressed="sexta.feito" @click="fizSx">{{ sexta.feito ? '✓ Fizemos' : 'Fizemos' }}</button>
         <button v-if="!sexta.feito" class="btn" @click="trocarSx">Trocar ideia</button><button class="btn" @click="abrirSx(sexta)">Editar</button>
       </div>
       <button class="btn largo" style="margin-top:10px" @click="sxAno = true">Ver as sextas do ano · {{ sextas.filter((x) => x.feito).length }}/{{ sextas.length }}</button>
+    </div>
+    <div class="cartao lv-hoje">
+      <span class="rotulo" style="margin-top:0">Presente de {{ nomeMes(pres.mes) }} · entregar em {{ fmtD(pres.data) }}</span>
+      <div class="lv-grande lv-sx">{{ pres.nome }}</div>
+      <small class="suave">{{ GASTOS[pres.gasto] }}</small>
+      <p v-if="pres.prep" class="lv-prep">Deixar pronto: {{ pres.prep }}</p>
+      <div class="acoes" style="margin-top:10px">
+        <button v-if="jaPode(pres)" class="btn primario" :aria-pressed="pres.feito" @click="entregar">{{ pres.feito ? '✓ Entregue' : 'Entregue' }}</button>
+        <button class="btn" @click="abrirSx(pres)">Editar</button>
+      </div>
     </div>
     <div class="cartao lv-hoje">
       <span class="rotulo" style="margin-top:0">Hoje</span>
@@ -131,12 +143,12 @@ export default {
       </template>
       <div class="acoes"><span class="espaco"></span><button class="btn primario" @click="sxAno = false">Fechar</button></div>
     </Modal>
-    <Modal v-if="sx.aberto" :titulo="'Sexta, ' + fmtD(sx.data)" @fechar="fecharSx">
-      <label class="campo">O que vamos fazer<textarea v-model="sx.nome" rows="2" maxlength="120"></textarea></label>
+    <Modal v-if="sx.aberto" :titulo="sx.mes ? 'Presente de ' + nomeMes(sx.mes) : 'Sexta, ' + fmtD(sx.data)" @fechar="fecharSx">
+      <label class="campo">{{ sx.mes ? 'Presente' : 'O que vamos fazer' }}<textarea v-model="sx.nome" rows="2" maxlength="120"></textarea></label>
       <label class="campo">Deixar pronto<input v-model="sx.prep" maxlength="160"></label>
-      <div class="grade-2"><label class="campo">Tipo<select v-model="sx.tipo"><option v-for="(n, k) in TIPOS" :key="k" :value="k">{{ n }}</option></select></label>
+      <div class="grade-2"><label v-if="!sx.mes" class="campo">Tipo<select v-model="sx.tipo"><option v-for="(n, k) in TIPOS" :key="k" :value="k">{{ n }}</option></select></label>
         <label class="campo">Gasto<select v-model="sx.gasto"><option v-for="(n, k) in GASTOS" :key="k" :value="k">{{ n }}</option></select></label></div>
-      <template v-if="sx.data <= hoje"><label class="pdia-op"><input type="checkbox" v-model="sx.feito"> Fizemos</label>
+      <template v-if="jaPode(sx)"><label class="pdia-op"><input type="checkbox" v-model="sx.feito"> {{ sx.mes ? 'Entregue' : 'Fizemos' }}</label>
         <label class="campo">Como foi<input v-model="sx.nota" maxlength="160"></label></template>
       <div class="acoes"><button v-if="sx.mudada" class="btn" @click="voltarSx">Voltar à sugestão</button><span class="espaco"></span><button class="btn" @click="fecharSx">Cancelar</button><button class="btn primario" @click="salvarSx">Salvar</button></div>
     </Modal>
