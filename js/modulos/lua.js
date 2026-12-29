@@ -7,9 +7,10 @@ import * as L from '../servicos/lua-servico.js';
 import * as F from '../servicos/fin-servico.js';
 import { novoGasto } from '../servicos/resumo-servico.js';
 import { podeDose } from './checar-rotina.js';
-import { rechavear } from '../servicos/passos-servico.js';
-import { hojeStr, somaDias, marcarDia, marcar as marcarRotina, MOTIVOS_FORCA } from '../servicos/rotina-servico.js';
-import { passeio, iniciarPasseio, pararPasseio, pedirFim } from './lua-estado.js';
+import { rechavear, passeiosNosHorarios } from '../servicos/passos-servico.js';
+import { aplicarPlano } from '../servicos/dia-servico.js';
+import { hojeStr, somaDias, marcarDia, marcar as marcarRotina, versaoEm, MOTIVOS_FORCA } from '../servicos/rotina-servico.js';
+import { passeio, iniciarPasseio, tocarPasseio, pararPasseio, pedirFim } from './lua-estado.js';
 import { LuaSaude, LuaRotina, LuaVet, irCuidado } from './lua-abas.js';
 import Ficha from './lua-ficha.js';
 import { jogoVivo } from '../jogo/jogo-servico.js';
@@ -178,10 +179,21 @@ const Hoje = {
     const refeicoes = computed(() => itensHoje.value.filter((x) => x.lua?.acao === 'refeicao'));
     const med = computed(() => ({ comida: [refeicoes.value.filter((x) => x.feito).length, refeicoes.value.length], saude: D.value.alertas.length }));
     const chamados = computed(() => L.cuidadosVencidos(planosRaw.value).map((p) => ({ ...p, ic: L.CATS[p.cat]?.ic || '🐾' })));
-    const missoesFeitas = computed(() => itensHoje.value.filter((x) => x.feito).length);
+    // passeios da Rotina de hoje, um por horário (os mesmos da Rotina › Dia), junto com remédios e refeições
+    const atvPasseio = vivo(() => db.atividades.get(L.ATIV_PASSEIO), null), planoHoje = vivo(() => db.meta.get('diaPlano-' + hojeStr()), null), diaCfg = vivo(() => db.meta.get('diaCfg'), null);
+    const passeiosHoje = computed(() => {
+      const a = atvPasseio.value; if (!a || a.excluido || (a.desativadoEm && a.desativadoEm <= hojeStr())) return [];
+      const hs = versaoEm(a.versoes, hojeStr())?.horarios?.[new Date().getDay()] || [], feitos = passeiosNosHorarios(hs, [...D.value.passHoje].sort((x, y) => (x.inicio || '').localeCompare(y.inicio || '')));
+      return aplicarPlano(hs.map((hora, i) => ({ a, hora, reg: feitos[i] })), planoHoje.value, diaCfg.value).map((o) => { const h = o.horaOrig ?? o.hora, r = o.reg;
+        return { k: 'passeio-' + h, passeio: true, slot: h, hora: o.hora, reg: r, feito: !!r, titulo: '🐾 Passeio com a Lua', sub: r ? (r.quem && r.quem !== 'Eu' ? r.quem + ' levou' : 'às ' + r.inicio) + (r.min ? ' · ' + r.min + ' min' : '') : a.opcionais?.includes(h) ? 'se der tempo' : 'toque em ▶ para sair' }; });
+    });
+    const missoes = computed(() => [...itensHoje.value, ...passeiosHoje.value].sort((a, b) => (a.hora || '00:00').localeCompare(b.hora || '00:00')));
+    const levou = async (x) => { await L.passeioNoHorario(hojeStr(), x.slot, outraPessoa.value); avisar('🐾 ' + outraPessoa.value + ' levou a Lua'); };
+    async function desfazerPasseio(x) { if (!(await confirmar({ titulo: 'Desfazer o passeio?', texto: `Passeio das ${x.reg.inicio}. A Rotina também é ajustada.`, ok: 'Desfazer' }))) return; await L.excluirReg(x.reg.id); await L.sincPasseiosRotina(hojeStr()); }
+    const missoesFeitas = computed(() => missoes.value.filter((x) => x.feito).length);
     const agoraHM = computed(() => { const d = new Date(agoraMs.value); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); });
-    const proxK = computed(() => itensHoje.value.find((x) => !x.feito && x.hora && x.hora >= agoraHM.value.slice(0, 2) + ':00')?.k || null);
-    return { abrirProximo, forcaHoje, desfazerForca, fm, confirmarForca, MOTIVOS: MOTIVOS_FORCA, med, chamados, missoesFeitas, proxK, jogoLua, racao, D, cfg, perfil, passeio, decorrido, iniciarPasseio, novoPasseio, outroLevou, outraPessoa, pctMeta, proximos, itensHoje, marcarItem, irAba, mx7, DS, fd, fmtNum };
+    const proxK = computed(() => missoes.value.find((x) => !x.feito && x.hora && x.hora >= agoraHM.value.slice(0, 2) + ':00')?.k || null);
+    return { abrirProximo, forcaHoje, desfazerForca, fm, confirmarForca, MOTIVOS: MOTIVOS_FORCA, med, chamados, missoes, levou, desfazerPasseio, tocarPasseio, missoesFeitas, proxK, jogoLua, racao, D, cfg, perfil, passeio, decorrido, iniciarPasseio, novoPasseio, outroLevou, outraPessoa, pctMeta, proximos, itensHoje, marcarItem, irAba, mx7, DS, fd, fmtNum };
   },
   template: `
   <div class="lua-hoje">
@@ -203,7 +215,7 @@ const Hoje = {
         </div>
         <small class="lfz-mut">{{ D.minHoje }}/{{ D.metaHoje.minutos }} min de passeio hoje{{ D.seq ? ' · 🔥 ' + D.seq + (D.seq === 1 ? ' dia' : ' dias') + ' seguidos' : '' }}</small>
         <div class="lfz-bts">
-          <button v-if="!passeio" class="lua-btn-g" @click="iniciarPasseio">🐾 Sair com a {{ perfil.nome || 'Lua' }}</button>
+          <button v-if="!passeio" class="lua-btn-g" @click="iniciarPasseio()">🐾 Sair com a {{ perfil.nome || 'Lua' }}</button>
           <button v-else class="lua-btn-g ativo" @click="novoPasseio(true)">Passeando há <b class="num">{{ decorrido }}</b> · Voltei</button>
           <button class="lfz-b-sec" @click="novoPasseio(false)">+ passeio feito</button>
           <button class="lfz-b-sec" @click="outroLevou">🚶 {{ outraPessoa }} levou</button>
@@ -225,10 +237,12 @@ const Hoje = {
     </div>
     <div class="lua-col lua-col-d">
     <section class="lua-pag lua-o2">
-      <div class="lua-tit-l"><h3 class="lua-tit">Missões da Farejadora · hoje</h3><small class="suave">{{ missoesFeitas }} de {{ itensHoje.length }}</small></div>
-      <p v-if="!itensHoje.length" class="suave pequeno">Nada para hoje. Configure refeições no Perfil e remédios em Saúde.</p>
-      <div v-for="x in itensHoje" :key="x.k" class="lfz-miss" :class="{ ok: x.feito, agora: x.k === proxK }"><span class="lfz-h num">{{ x.hora || '—' }}</span><span class="lfz-t"><b>{{ x.titulo }}</b><small>{{ x.sub }}</small></span><button class="lua-chk-b" :class="{ on: x.feito }" :aria-label="(x.feito ? 'Desmarcar ' : 'Marcar ') + x.titulo" @click="marcarItem(x)">{{ x.feito ? '✓' : '' }}</button><button v-if="!x.feito && x.lua?.acao !== 'desfazer'" class="lua-chk-b" :aria-label="'Lavinia fez: ' + x.titulo" @click="marcarItem(x, 'Lavinia')">L</button></div>
-      <p class="dica ajuda">Valem como missões de Laço e também aparecem na Rotina (não contam no %).</p>
+      <div class="lua-tit-l"><h3 class="lua-tit">Missões da Farejadora · hoje</h3><small class="suave">{{ missoesFeitas }} de {{ missoes.length }}</small></div>
+      <p v-if="!missoes.length" class="suave pequeno">Nada para hoje. Configure refeições no Perfil e remédios em Saúde.</p>
+      <div v-for="x in missoes" :key="x.k" class="lfz-miss" :class="{ ok: x.feito, agora: x.k === proxK }"><span class="lfz-h num">{{ x.hora || '—' }}</span><span class="lfz-t"><b>{{ x.titulo }}</b><small>{{ x.sub }}</small><button v-if="x.passeio && !x.feito" class="lua-link" @click="novoPasseio(false, x.slot)">já saí: pôr o tempo</button></span>
+        <template v-if="x.passeio"><button class="lua-chk-b" :class="{ on: x.feito }" :aria-label="x.feito ? 'Desfazer o passeio das ' + x.hora : passeio ? 'Voltei do passeio' : 'Sair com a Lua, passeio das ' + x.hora" @click="x.feito ? desfazerPasseio(x) : tocarPasseio(x.slot)">{{ x.feito ? '✓' : passeio && passeio.slot === x.slot ? '■' : '▶' }}</button><button v-if="!x.feito" class="lua-chk-b" :aria-label="outraPessoa + ' levou no passeio das ' + x.hora" @click="levou(x)">L</button></template>
+        <template v-else><button class="lua-chk-b" :class="{ on: x.feito }" :aria-label="(x.feito ? 'Desmarcar ' : 'Marcar ') + x.titulo" @click="marcarItem(x)">{{ x.feito ? '✓' : '' }}</button><button v-if="!x.feito && x.lua?.acao !== 'desfazer'" class="lua-chk-b" :aria-label="'Lavinia fez: ' + x.titulo" @click="marcarItem(x, 'Lavinia')">L</button></template></div>
+      <p class="dica ajuda">Valem como missões de Laço e também aparecem na Rotina (só os passeios contam no %).</p>
     </section>
     <section v-if="chamados.length || racao.length || D.alertas.length" class="lua-pag lfz-ch">
       <h3 class="lua-tit lfz-tit-a">Chamados da Farejadora</h3>
@@ -267,10 +281,10 @@ export default {
     // passeio: registrar (do cronômetro ou depois)
     const ps = reactive({ aberto: false, crono: false, data: hojeStr(), inicio: '', min: '', xixi: true, coco: false, quem: 'Eu', obs: '' });
     let voltarRotina = false;
-    function novoPasseio(crono) {
+    function novoPasseio(crono, slot = '') {
       const d = new Date(); let ini = hm(d), min = '';
       if (crono && passeio.value) { const i = new Date(passeio.value.inicio); ini = hm(i); min = String(Math.max(1, Math.round((d - i) / 60000))); }
-      Object.assign(ps, { aberto: true, slot: '', crono, data: hojeStr(), inicio: ini, min, xixi: true, coco: false, quem: (cfg.value.pessoas || ['Eu'])[0] || 'Eu', obs: '' });
+      Object.assign(ps, { aberto: true, slot: slot || (crono && passeio.value?.slot) || '', crono, data: hojeStr(), inicio: !crono && slot ? slot : ini, min, xixi: true, coco: false, quem: (cfg.value.pessoas || ['Eu'])[0] || 'Eu', obs: '' });
     }
     async function salvarPasseio() {
       // v2.7.0: quando outra pessoa leva, a duração é opcional (0 = sem tempo)
@@ -290,7 +304,7 @@ export default {
     watch(() => ps.aberto, (v) => { if (!v) voltar(); });
     onMounted(() => {
       const dRot = sessionStorage.getItem('luaPasseioRotina');
-      if (dRot) { sessionStorage.removeItem('luaPasseioRotina'); sessionStorage.setItem('luaRotSec', 'passeios'); irAba('rotina'); novoPasseio(!!passeio.value); [ps.data, ps.slot] = dRot.split('|'); voltarRotina = true; return; }
+      if (dRot) { sessionStorage.removeItem('luaPasseioRotina'); sessionStorage.setItem('luaRotSec', 'passeios'); irAba('rotina'); { const [d, h] = dRot.split('|'); novoPasseio(false, h); ps.data = d; } voltarRotina = true; return; }
       if (pedirFim.value) { pedirFim.value = false; irAba('hoje'); novoPasseio(true); }
     });
     watch(pedirFim, (v) => { if (v) { pedirFim.value = false; irAba('hoje'); novoPasseio(true); } });

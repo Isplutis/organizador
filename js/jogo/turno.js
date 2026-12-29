@@ -14,6 +14,7 @@ import RefugioLazer from '../modulos/refugio-lazer.js';
 import * as S from '../servicos/saude-servico.js';
 import * as LS from '../servicos/lua-servico.js';
 import { DUO_IDS } from '../servicos/estudos-servico.js';
+import { tocarPasseio } from '../modulos/lua-estado.js';
 import { nomeDe } from '../servicos/passos-servico.js';
 import { XAD_IDS } from '../servicos/rotina-servico.js';
 import Rotina2027 from './rotina-2027-ui.js';
@@ -202,7 +203,7 @@ export default {
       const x = c[0] || p[0]; return x ? { ...x, atrasada: !!x.hora && hm2(x.hora) < agoraMin.value - 30 } : null;
     });
     async function cumprir(m) {
-      if (m.passeio) { sessionStorage.setItem('luaAba', 'hoje'); return emit('ir', 'lua'); }
+      if (m.passeio) { if (m.feito) { sessionStorage.setItem('luaAba', 'hoje'); return emit('ir', 'lua'); } return tocarPasseio(m.o.horaOrig ?? m.o.hora); }
       if (!m.feito && !(await podeConcluir(m.o.a.id, m.o.horaOrig ?? m.o.hora, hoje))) return;
       await marcar(hoje, m.o.a.id, m.o.horaOrig ?? m.o.hora, m.feito ? null : 'f');
       avisar(m.feito ? '↺ ' + m.nome + ' desmarcada' : '✓ ' + m.nome);

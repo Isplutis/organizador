@@ -5,6 +5,7 @@ import { CONTADORES, somarDia } from '../servicos/saude-servico.js';
 import { db, vivo, fmtNum } from '../db.js';
 import * as A from '../servicos/extras-servico.js';
 import * as LU from '../servicos/lua-servico.js';
+import { passeio, tocarPasseio } from './lua-estado.js';
 import * as DS from '../servicos/dia-servico.js';
 import { avisar, Modal } from '../ui.js';
 import * as R from '../servicos/rotina-servico.js';
@@ -108,7 +109,7 @@ export default {
     // sem horário primeiro (para lembrar cedo); depois por horário, com os compromissos intercalados
     // Resolvidas (feitas, falhas e compromissos feitos) saem das listas e vão para o bloco no fim — só em dias editáveis
     const ehTopo = (o) => o.a.id === 'estudar-pos' && o.st !== 'f' && o.st !== 'o';
-    // Passeio da Lua: uma linha por horário; quem marca é o passeio registrado na Lua (✓ abre o registro, L grava na hora)
+    // Passeio da Lua: uma linha por horário; quem marca é o passeio registrado na Lua (tocar hoje começa o cronômetro "Sair com a Lua"; ontem abre o registro; L grava na hora)
     const ehPasseio = (o) => o.a.id === LU.ATIV_PASSEIO;
     const irPasseio = (hora = '') => { if (!editavel.value) return avisar('Só hoje e ontem podem ser alterados'); sessionStorage.setItem('luaPasseioRotina', sel.value + '|' + hora); location.hash = 'lua'; };
     const topo = computed(() => ocs.value.filter(ehTopo).map((o) => ({ k: o.id, o })));
@@ -158,7 +159,7 @@ export default {
       if (ehPasseio(o)) {
         const h = o.horaOrig ?? o.hora;
         if (o.marca === 'f' || o.marca === 'o') { sessionStorage.setItem('luaRotSec', 'passeios'); sessionStorage.setItem('luaAba', 'rotina'); location.hash = 'lua'; return avisar('Para corrigir, edite o passeio aqui'); }
-        if (v === 'f') return irPasseio(h);
+        if (v === 'f') { if (!ehHoje.value) return irPasseio(h); opc.value = null; if (!passeio.value) avisar('🐾 Bom passeio! Toque em "Voltei" quando chegar'); return tocarPasseio(h); }
         if (v === 'o') { await LU.passeioNoHorario(sel.value, h, 'Lavinia'); return avisar('✓ Lavinia levou a Lua'); }
       }
       if (v === 'f' && o.marca !== 'f' && !(await podeConcluir(o.a.id, o.horaOrig ?? o.hora, sel.value))) return;
@@ -304,7 +305,7 @@ export default {
     }
     provide('rsCtx', { lavFez, forca, marcado, marcaIt, abre, abrirAcao, nomeDe: P.nomeDe, motivoDe, irCasa: () => { location.hash = 'casa'; }, icone, r, sel, editavel, marcar, feitoComp, irAgua, litros, cfgDia, fmtNum });
     const MOTIVOS = R.MOTIVOS_FORCA;
-    return { nomeDe: P.nomeDe, novoLav, opcAv, mudarHora, fimDe: (o) => o.fim || P.hhmm(P.minutos(o.hora) + P.duracao(o.a, o.horaOrig ?? o.hora)), ciclo, simbolo, passos, periodos, atrasado, agoraP, posDia, nAtras, temaDia, fitaX, agoraMin, soltos, casaPend, semHoraDia, tocarPasso, irPos, irTrab, contas, irContas, abrirOpc, opcIts, novoIt, addIt, salvarItens, marcado, marcaIt, cont, durTxt: P.durTxt, hhmm: P.hhmm, mais, tocar, opc, fm, confirmarForca, MOTIVOS, posTopo, topo, planoTxt, abrirPlano, abrirRevisao, noite, prog, pProg, emTeste, tituloDia, ehHoje, vazioTxt, r, sel, dias, mudarSemana, ehSemanaAtual, pSemana, pMes, editavel, aviso, semanais, soAgua,
+    return { passeioAndando: passeio, irPasseio, ehPasseio, nomeDe: P.nomeDe, novoLav, opcAv, mudarHora, fimDe: (o) => o.fim || P.hhmm(P.minutos(o.hora) + P.duracao(o.a, o.horaOrig ?? o.hora)), ciclo, simbolo, passos, periodos, atrasado, agoraP, posDia, nAtras, temaDia, fitaX, agoraMin, soltos, casaPend, semHoraDia, tocarPasso, irPos, irTrab, contas, irContas, abrirOpc, opcIts, novoIt, addIt, salvarItens, marcado, marcaIt, cont, durTxt: P.durTxt, hhmm: P.hhmm, mais, tocar, opc, fm, confirmarForca, MOTIVOS, posTopo, topo, planoTxt, abrirPlano, abrirRevisao, noite, prog, pProg, emTeste, tituloDia, ehHoje, vazioTxt, r, sel, dias, mudarSemana, ehSemanaAtual, pSemana, pMes, editavel, aviso, semanais, soAgua,
       irLavinia: () => { location.hash = 'lavinia'; }, irEstudos: () => { sessionStorage.setItem('estudosAba', 'pos'); location.hash = 'estudos'; }, marcar, fizSemanal, lavFez, viagem, podeViagem, fmtData, R };
   },
   template: `
@@ -353,7 +354,8 @@ export default {
           <div class="pdia-bts">
             <button v-if="agoraP.p.livre" class="btn primario" @click="irPos">Estudar a Pós</button>
             <button v-else-if="agoraP.p.andamento" class="btn primario" @click="irTrab">Abrir o Trabalho</button>
-            <button v-else class="btn primario" @click="tocarPasso(agoraP.p)">{{ agoraP.p.passeio ? 'Registrar passeio' : 'Concluir' }}</button>
+            <button v-else class="btn primario" @click="tocarPasso(agoraP.p)">{{ agoraP.p.passeio ? (passeioAndando ? 'Voltei' : 'Sair com a Lua') : 'Concluir' }}</button>
+            <button v-if="agoraP.p.passeio && !passeioAndando" class="btn" @click="irPasseio(agoraP.p.it.o.horaOrig ?? agoraP.p.it.o.hora)">Já saí</button>
             <button v-if="agoraP.p.lua" class="btn" @click="lavFez(agoraP.p.it.comp)">Lavinia fez</button>
             <button v-if="agoraP.p.passeio" class="btn" @click="marcar(agoraP.p.it.o, 'o')">Lavinia levou</button>
             <button v-if="agoraP.p.id === 'r27-pos'" class="btn" @click="irPos">⏱ Foco</button>
@@ -378,7 +380,7 @@ export default {
               <span class="pdia-h">{{ p.hora }}</span><span class="pdia-t"></span>
               <component :is="p.livre ? 'span' : 'button'" class="pdia-tx" @click="abrirOpc(p)"><b>{{ p.nome }}</b><small v-if="p.livre">{{ durTxt(p.fim - p.ini) }}: Pós extra, casa ou natação</small><small v-else-if="p.falhou">não feito</small><small v-else-if="atrasado(p)">ficou para trás{{ p.sub ? ' · ' + p.sub : '' }}</small><small v-else-if="p.sub">{{ p.sub }}</small><small v-if="p.aviso" class="pdia-av">{{ cont(p.it) }}</small></component>
               <span v-if="!p.livre" class="pdia-bk">
-                <button v-if="p.id !== 'comp' || p.it.comp.podeFeito" class="pdia-ck" :aria-pressed="p.ok" :aria-label="p.passeio ? 'Registrar passeio' : (p.ok ? 'Desmarcar ' : 'Concluir ') + p.nome + ', ' + p.hora" @click="tocarPasso(p)">{{ p.passeio && !p.ok && !p.justo ? '+' : simbolo(p) }}</button>
+                <button v-if="p.id !== 'comp' || p.it.comp.podeFeito" class="pdia-ck" :aria-pressed="p.ok" :aria-label="p.passeio && !p.ok ? (passeioAndando ? 'Voltei do passeio' : 'Sair com a Lua') + ', ' + p.hora : (p.ok ? 'Desmarcar ' : 'Concluir ') + p.nome + ', ' + p.hora" @click="tocarPasso(p)">{{ p.passeio && !p.ok && !p.justo ? (!ehHoje ? '+' : passeioAndando && passeioAndando.slot === (p.it.o.horaOrig ?? p.it.o.hora) ? '■' : '▶') : simbolo(p) }}</button>
               </span>
             </li>
           </ol>
@@ -413,6 +415,7 @@ export default {
     </div>
     <Modal v-if="opc" :titulo="opc.nome + (opc.hora ? ', ' + opc.hora : '')" @fechar="opc = null">
       <Item v-for="it in opcIts" :key="it.k" :it="it"></Item>
+      <button v-for="it in opcIts.filter((x) => editavel && x.o && ehPasseio(x.o) && !['f', 'o'].includes(x.o.marca))" :key="'p' + it.k" class="btn largo" @click="irPasseio(it.o.horaOrig ?? it.o.hora)">Já saí com ela: pôr o tempo</button>
       <div v-for="it in opcIts.filter((x) => editavel && x.o && x.o.hora && !x.o.a.casa)" :key="'h' + it.k" class="grade-2">
         <label class="campo">Horário só neste dia <input type="time" :value="it.o.hora" @change="mudarHora(it.o, $event.target.value)"></label>
         <label v-if="it.o.a.id === 'r27-abrir'" class="campo">Término só neste dia <input type="time" :value="fimDe(it.o)" @change="mudarHora(it.o, $event.target.value, 'fim')"></label></div>
