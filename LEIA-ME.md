@@ -17,7 +17,6 @@ Regras de cálculo (precisa do Node) e todas as telas (precisa de Python e do Pl
     python testes/passeio.py  # passeio da Lua sem trocar de tela e Metas da semana
     python testes/resumo.py
     python testes/diario.py
-    python testes/trabalho.py
 
 O servidor (Cloudflare: lembretes) não fica neste repositório. Finanças mora em outro app, o Reconstrução; aqui só se lê o resumo dele (`js/servicos/resumo-servico.js`).
 

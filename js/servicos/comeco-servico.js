@@ -25,7 +25,6 @@ export const GRUPOS = [
     depois: async () => { await db.meta.put({ chave: 'finJogo', dias: {}, meses: {}, atualizadoEm: agora() }); } },
   { k: 'compras', n: 'Compras', d: 'Lista, carrinho, preços, compras feitas, desejos e pedidos.', t: ['lista', 'cmCompras', 'precosMercado', 'oDesejos', 'oPrecos', 'oPedidos'], depois: () => zerar('compJogo', { listas: {} }) },
   { k: 'itens', n: 'Itens da despensa', d: 'O cadastro dos itens e o saldo de cada um.', t: ['itens'] },
-  { k: 'trabalho', n: 'Trabalho', d: 'Tarefas, missões, agenda, horas e revisões.', t: ['wTarefas', 'wPlanos', 'wHoras', 'wDistr', 'wRevisao', 'wAgenda'] },
   { k: 'cursos', n: 'Cursos (fora a Pós)', d: 'Cursos, aulas e tempo de estudo que não são da Pós, e os desafios diários de xadrez.', t: ['cursos', 'sessoes', 'eDesafio'], f: { cursos: (r) => r.id !== 'pos-puc', sessoes: (r) => r.cursoId !== 'pos-puc' } },
   { k: 'hobbies', n: 'Hobbies', d: 'Livros, filmes, séries e desafios.', t: ['pLeituras'], depois: () => zerar('hobDesafios', { lista: [] }) },
   { k: 'viagens', n: 'Viagens', d: 'Países do globo e viagens planejadas.', t: ['vPaises', 'vViagens'] },

@@ -1,5 +1,5 @@
 // Dias sem trabalho em dia útil (v2.47.0): feriados nacionais (cada um liga e desliga) e folgas avulsas.
-// Num dia de folga: sem missões, check-ins e lembretes do Trabalho, e Trabalho e prioridades saem da Rotina.
+// Num dia de folga: Trabalho e prioridades saem da Rotina. A lista fica em Rotina › Ajustes › Meu dia.
 // Meta 'folgas' { dias: { 'AAAA-MM-DD': true | false }, nomes: { dia: nome } } sincroniza; só guarda o que foge do padrão abaixo.
 import { shallowRef } from '../../lib/vue.esm-browser.prod.js';
 import { db, agora, liveQuery } from '../db.js';

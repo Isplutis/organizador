@@ -1,9 +1,10 @@
-// Rotina › Ajustes › Meu dia: horário padrão, pergunta da manhã e tipos de dia.
-import { ref, watch, computed } from '../../lib/vue.esm-browser.prod.js';
+// Rotina › Ajustes › Meu dia: horário padrão, pergunta da manhã, folgas e feriados e tipos de dia.
+import { ref, reactive, watch, computed } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
 import { avisar, confirmar } from '../ui.js';
 import * as DS from '../servicos/dia-servico.js';
 import { salvo } from './aj-ui.js';
+import { nomeFolga, marcarFolga, proximasFolgas } from '../servicos/folgas.js';
 import { versaoEm, hojeStr } from '../servicos/rotina-servico.js';
 
 const DIAS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
@@ -20,7 +21,9 @@ export default {
     function alternarDia(t, d) { for (const o of c.value.tipos) if (o !== t) o.dias = (o.dias || []).filter((x) => x !== d); alternar(t.dias, d); }
     function novo() { const t = { id: 't' + Date.now().toString(36), nome: 'Novo tipo', ic: '📌', ocultar: [], dias: [] }; c.value.tipos.push(t); aberto.value = t.id; }
     async function remover(t) { if (c.value.tipos.length < 2) return avisar('Mantenha ao menos um tipo'); if (await confirmar({ titulo: `Remover o tipo "${t.nome}"?`, ok: 'Remover', perigo: true })) { c.value.tipos = c.value.tipos.filter((x) => x !== t); await salvar(); } }
-    return { daRotina, c, aberto, DIAS, salvar, ativas, alternar, alternarDia, novo, remover };
+    const hoje = hojeStr(), folgas = computed(() => proximasFolgas(hoje)), nf = reactive({ d: '', nome: '' }), dataF = (d) => new Date(d + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' });
+    async function porFolga() { if (!nf.d || nf.d < hoje) return avisar('Escolha o dia da folga, de hoje em diante'); await marcarFolga(nf.d, true, nf.nome.trim()); avisar(nomeFolga(nf.d) + ' · ' + dataF(nf.d)); Object.assign(nf, { d: '', nome: '' }); }
+    return { hoje, folgas, nf, dataF, porFolga, marcarFolga, daRotina, c, aberto, DIAS, salvar, ativas, alternar, alternarDia, novo, remover };
   },
   template: `
   <div v-if="c" class="da ap">
@@ -30,6 +33,10 @@ export default {
       <label class="ap-l"><span class="ap-t"><b>Perguntar "Como vai ser seu dia?"</b><small>ao abrir o app, das 4h às 15h</small></span><span class="ap-sw"><input type="checkbox" v-model="c.perguntar" @change="salvar" aria-label="Perguntar como vai ser seu dia"><i></i></span></label>
       <label class="ap-l"><span class="ap-t"><b>Revisão da noite</b><small>a partir de</small></span><input type="time" v-model="c.revisaoHora" @change="salvar" :disabled="!c.revisar" style="width:96px"><span class="ap-sw"><input type="checkbox" v-model="c.revisar" @change="salvar" aria-label="Revisão da noite"><i></i></span></label>
     </div></section>
+    <section class="ap-sec"><h3>Folgas e feriados</h3><div class="ap-card">
+      <label v-for="x in folgas" :key="x.d" class="ap-l"><span class="ap-t"><b>{{ x.nome }}</b><small>{{ dataF(x.d) }}</small></span><span class="ap-sw"><input type="checkbox" :checked="x.on" @change="marcarFolga(x.d, !x.on)" :aria-label="x.nome + ', ' + dataF(x.d) + ': sem trabalho'"><i></i></span></label>
+      <form class="ap-l da-folga" @submit.prevent="porFolga"><input type="date" v-model="nf.d" :min="hoje" aria-label="Dia da folga"><input v-model="nf.nome" placeholder="Motivo (opcional)" aria-label="Motivo da folga"><button class="btn" type="submit">Pôr</button></form>
+    </div><p class="ap-nota">Nos dias ligados, Trabalho e prioridades saem da Rotina.</p></section>
     <section class="ap-sec"><h3>Tipos de dia</h3><div class="ap-card"><button class="ap-l ap-add" @click="novo">Novo tipo de dia</button></div></section>
     <div v-for="t in c.tipos" :key="t.id" class="cartao da-tipo">
       <div class="da-lin" @click="aberto = aberto===t.id ? null : t.id"><span class="da-ic">{{ t.ic }}</span><b class="cresce">{{ t.nome }}</b><small class="suave">{{ t.ocultar.length ? t.ocultar.length + ' oculta(s)' : 'todas' }} · {{ (t.dias||[]).map(d => DIAS[d]).join(' ') || 'sem dia padrão' }}</small><span>{{ aberto===t.id ? '▴' : '▾' }}</span></div>

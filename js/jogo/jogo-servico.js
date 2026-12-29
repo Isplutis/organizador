@@ -19,7 +19,6 @@ import { ROTINA_2027 } from './lore.js';
 import { desafiosResolvidos, niveisMaquina } from './desafios-servico.js';
 import * as LU from '../servicos/lua-servico.js';
 import { bonusViagens } from '../servicos/viagens-servico.js';
-import { bonusTrabalho } from '../servicos/trabalho-servico.js';
 import { bonusCompras } from '../servicos/compras-jogo.js';
 import { bonusLavinia } from '../servicos/lavinia-servico.js';
 import { bonusSemana, juntarNosDias, eventoEm, eventoDaSemana, domingoDe, progressoExpedicao, desafioDaSemana, xpPorPilar, statusPrioridades, EVENTOS, DICAS_PILAR } from './semana-servico.js';
@@ -97,7 +96,6 @@ export function jogoVivo(calcExterno = null) {
   const diaPlanos = vivo(() => DS.lerPlanos(), {});
   const datasEsp = vivo(async () => (await db.meta.get('datasEspeciais'))?.lista || [], []); // datas especiais (v2.1) // 3 prioridades do dia (Bom dia)
   const cItens = vivo(() => db.itens.toArray(), []), cMovs = vivo(() => db.movimentos.toArray(), []), compJogo = vivo(() => db.meta.get('compJogo'), null); // Compras (Fase 12)
-  const wTar = vivo(() => db.wTarefas.toArray(), []), wPla = vivo(() => db.wPlanos.toArray(), []), wHor = vivo(() => db.wHoras.toArray(), []), wRev = vivo(() => db.wRevisao.toArray(), []); const wAg = vivo(() => db.wAgenda.toArray(), []); // Trabalho (Fase 11)
   const xPart = vivo(() => db.xPartidas.toArray(), []), ccCache = vivo(() => db.meta.get('chesscomCache'), null); // Xadrez: rating do Chess.com (troféus)
   const vPai = vivo(() => db.vPaises.toArray(), []), vVia = vivo(() => db.vViagens.toArray(), []); // Viagens (Fase 8)
   const hobDes = vivo(async () => (await db.meta.get('hobDesafios'))?.lista || [], []);
@@ -114,11 +112,10 @@ export function jogoVivo(calcExterno = null) {
     const j = jogo.value;
     if (!j?.inicio || !calc.value) return null;
     try {
-      const dias = diasDoJogo(calc.value, { inicio: j.inicio, hoje, descansos: new Set(j.descansos || []), bonus: juntarBonus(bonusFinancas(lancDatas.value, finJogo.value), marcosDetox(habitos.value, recaidas.value, hoje), bonusEstudos(aulasC.value, eDesafio.value, hoje), bonusSaude({ missoes: sMiss.value, consultas: sCons.value, exames: sExa.value, pesos: sPeso.value, medidas: sMed.value, fotos: sFot.value }, hoje), bonusTreino(tTre.value, hoje), bonusViagens({ paises: vPai.value, viagens: vVia.value }, j.inicio, hoje), bonusTrabalho({ tarefas: wTar.value, planos: wPla.value, horas: wHor.value, revisoes: wRev.value, agenda: wAg.value }, j.inicio, hoje), bonusCompras({ itens: cItens.value, movimentos: cMovs.value, compJogo: compJogo.value }, j.inicio, hoje), LU.bonusLua({ regs: luaRegs.value, planos: luaPlanos.value }, j.inicio, hoje), bonusLavinia({ regs: lvReg.value, marcacoes: lvMarc.value }, j.inicio, hoje)), radios: radios.value, chamados: chamados.value.filter((c) => !c.excluido), registros: registros.value, metas: metas.value, leituras: leituras.value,
+      const dias = diasDoJogo(calc.value, { inicio: j.inicio, hoje, descansos: new Set(j.descansos || []), bonus: juntarBonus(bonusFinancas(lancDatas.value, finJogo.value), marcosDetox(habitos.value, recaidas.value, hoje), bonusEstudos(aulasC.value, eDesafio.value, hoje), bonusSaude({ missoes: sMiss.value, consultas: sCons.value, exames: sExa.value, pesos: sPeso.value, medidas: sMed.value, fotos: sFot.value }, hoje), bonusTreino(tTre.value, hoje), bonusViagens({ paises: vPai.value, viagens: vVia.value }, j.inicio, hoje), bonusCompras({ itens: cItens.value, movimentos: cMovs.value, compJogo: compJogo.value }, j.inicio, hoje), LU.bonusLua({ regs: luaRegs.value, planos: luaPlanos.value }, j.inicio, hoje), bonusLavinia({ regs: lvReg.value, marcacoes: lvMarc.value }, j.inicio, hoje)), radios: radios.value, chamados: chamados.value.filter((c) => !c.excluido), registros: registros.value, metas: metas.value, leituras: leituras.value,
         luaDia: (d) => (luaPorDia.value[d] || []).filter((r) => !r.excluido && LUA_ID[r.tipo]).map((r) => ({ k: LUA_ID[r.tipo](r) })) });
       const ctxSemana = { dias, aguaDias: new Set(aguaDias.value), listas: compJogo.value?.listas || {}, planos: diaPlanos.value,
-        posMin: (d) => posDias.value[d] || 0,
-        checkins: Object.fromEntries(Object.entries(wHor.value.reduce((m, h) => { if (!h.excluido && /^checkin-/.test(h.origem || '')) (m[h.data] ||= new Set()).add(h.origem); return m; }, {})).map(([d, s]) => [d, s.size])) };
+        posMin: (d) => posDias.value[d] || 0 };
       juntarNosDias(dias, bonusSemana(dias, ctxSemana, hoje)); ultimoCtx = ctxSemana;
       // dia especial (aniversários etc.): baú garantido no fim do dia (conta só a partir do dia em que a data foi cadastrada)
       for (const d of dias) for (const x of datasEsp.value) if (!x.excluido && x.md === d.data.slice(5) && d.data >= (x.desde || '') && d.data < hoje) d.itens.push({ feito: true, bonus: true, id: 'especial|' + x.id + '|' + d.data, area: 'laco', xp: 30, rec: 10, bau: true }); // Expedição, Desafio do pilar fraco, eventos com prêmio, 3 prioridades

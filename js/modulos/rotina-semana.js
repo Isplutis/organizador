@@ -10,7 +10,7 @@ import * as DS from '../servicos/dia-servico.js';
 import { avisar, Modal } from '../ui.js';
 import * as R from '../servicos/rotina-servico.js';
 import { ehUtil } from '../servicos/folgas.js';
-import { podeConcluir, podeDose, temAcao, abrirAcao } from './checar-rotina.js';
+import { podeConcluir, podeDose } from './checar-rotina.js';
 import * as P from '../servicos/passos-servico.js';
 import { avisoLua, alvoLua } from '../servicos/lavinia-servico.js';
 import { marcarChamado, lerRadios } from '../jogo/chamados-servico.js';
@@ -54,13 +54,12 @@ const Item = {
   </div>`
 };
 
-// Checklist de um item: ✓ meu, L da Lavinia (onde ela pode fazer) e, nos itens do Trabalho, o texto abre o lugar certo
+// Checklist de um item: ✓ meu, L da Lavinia (onde ela pode fazer)
 const Itens = {
   props: { it: Object, av: Object, tirar: Function },
   setup() { return inject('rsCtx'); },
   template: `<div v-for="t in av.i" :key="t" class="pdia-it">
-    <label class="pdia-op"><input type="checkbox" :checked="!!marcado(it, t)" :disabled="!editavel" :aria-label="t" @change="marcaIt(it, t, $event.target.checked)"><span v-if="!abre(av, t)">{{ t }}<small v-if="marcado(it, t) === 'L'" class="suave"> · Lavinia fez</small></span></label>
-    <button v-if="abre(av, t)" class="pdia-abre" @click="abrirAcao(av.a[t])">{{ t }} ›</button>
+    <label class="pdia-op"><input type="checkbox" :checked="!!marcado(it, t)" :disabled="!editavel" :aria-label="t" @change="marcaIt(it, t, $event.target.checked)"><span>{{ t }}<small v-if="marcado(it, t) === 'L'" class="suave"> · Lavinia fez</small></span></label>
     <button v-if="av.l && av.l.includes(t)" class="btn-st o" :class="{ on: marcado(it, t) === 'L' }" :disabled="!editavel" :aria-pressed="marcado(it, t) === 'L'" :aria-label="'Lavinia fez: ' + t" @click="marcaIt(it, t, marcado(it, t) === 'L' ? false : 'L')">L</button>
     <button v-if="tirar" class="btn" :aria-label="'Remover ' + t" @click="tirar(t)">×</button></div>`
 };
@@ -213,10 +212,9 @@ export default {
     // checklist e onde ele é guardado, para cada tipo de item
     const alvoDe = (it) => { if (it.o) return it.o.a.agua ? null : it.o.a.casa ? { tabela: 'casaTarefas', id: it.o.a.id.slice(5), hora: it.o.horaOrig ?? it.o.hora } : { tabela: 'atividades', id: it.o.a.id, hora: it.o.horaOrig ?? it.o.hora };
       return alvoLua(it.comp); };
-    const avisoIt = (it) => (it.o ? P.avisoDe(it.o.a.avisos, it.o.horaOrig ?? it.o.hora, ehUtil(sel.value)) : avisoLua(it.comp));
+    const avisoIt = (it) => (it.o ? P.avisoDe(it.o.a.avisos, it.o.horaOrig ?? it.o.hora) : avisoLua(it.comp));
     const metaIt = vivo(() => db.meta.where('chave').startsWith('itens-').toArray(), []);
     const marcado = (it, t) => { const a = alvoDe(it), l = a && metaIt.value.find((m) => m.chave === 'itens-' + sel.value)?.m?.[P.chaveItens(a)]; return l?.includes('L:' + t) ? 'L' : !!l?.includes(t); };
-    const abre = (av, t) => ehHoje.value && temAcao(av.a?.[t]);
     const marcaIt = (it, t, on) => R.marcarItemLista(sel.value, P.chaveItens(alvoDe(it)), t, on);
     const cont = (it) => { const i = avisoIt(it)?.i; return i ? `☐ ${i.filter((t) => marcado(it, t)).length}/${i.length}` : ''; };
     const passos = computed(() => {
@@ -273,7 +271,7 @@ export default {
       if (p.ch) { if (!editavel.value) return avisar('Bloqueado para alteração'); return marcarChamado(sel.value, p.ch, !p.ok); }
       return ciclo(p.it);
     }
-    const irPos = () => { location.hash = 'pos'; }, irTrab = () => { sessionStorage.setItem('trabAba', 'hoje'); location.hash = 'trabalho'; };
+    const irPos = () => { location.hash = 'pos'; };
     // contas de Finanças que vencem hoje; com o cofre fechado aparece só o aviso, sem nome nem valor
     const contas = computed(() => (ehHoje.value ? r.contasHoje.value : [])), irContas = () => { location.hash = 'financas'; };
     // opções de um item: marcações, checklist e editar
@@ -302,9 +300,9 @@ export default {
       if (ult) return marcar(ult, 'f'); // tudo feito: o toque desfaz o último
       abrirOpc(x);
     }
-    provide('rsCtx', { lavFez, forca, marcado, marcaIt, abre, abrirAcao, nomeDe: P.nomeDe, motivoDe, irCasa: () => { location.hash = 'casa'; }, icone, r, sel, editavel, marcar, feitoComp, irAgua, litros, cfgDia, fmtNum });
+    provide('rsCtx', { lavFez, forca, marcado, marcaIt, nomeDe: P.nomeDe, motivoDe, irCasa: () => { location.hash = 'casa'; }, icone, r, sel, editavel, marcar, feitoComp, irAgua, litros, cfgDia, fmtNum });
     const MOTIVOS = R.MOTIVOS_FORCA;
-    return { passeioAndando: passeio, irPasseio, ehPasseio, nomeDe: P.nomeDe, novoLav, opcAv, mudarHora, fimDe: (o) => o.fim || P.hhmm(P.minutos(o.hora) + P.duracao(o.a, o.horaOrig ?? o.hora)), ciclo, simbolo, passos, periodos, atrasado, agoraP, posDia, nAtras, temaDia, fitaX, agoraMin, soltos, casaPend, semHoraDia, tocarPasso, irPos, irTrab, contas, irContas, abrirOpc, opcIts, novoIt, addIt, salvarItens, marcado, marcaIt, cont, durTxt: P.durTxt, hhmm: P.hhmm, mais, tocar, opc, fm, confirmarForca, MOTIVOS, posTopo, topo, planoTxt, abrirPlano, abrirRevisao, noite, prog, pProg, emTeste, tituloDia, ehHoje, vazioTxt, r, sel, dias, mudarSemana, ehSemanaAtual, pSemana, pMes, editavel, aviso, semanais, soAgua,
+    return { passeioAndando: passeio, irPasseio, ehPasseio, nomeDe: P.nomeDe, novoLav, opcAv, mudarHora, fimDe: (o) => o.fim || P.hhmm(P.minutos(o.hora) + P.duracao(o.a, o.horaOrig ?? o.hora)), ciclo, simbolo, passos, periodos, atrasado, agoraP, posDia, nAtras, temaDia, fitaX, agoraMin, soltos, casaPend, semHoraDia, tocarPasso, irPos, contas, irContas, abrirOpc, opcIts, novoIt, addIt, salvarItens, marcado, marcaIt, cont, durTxt: P.durTxt, hhmm: P.hhmm, mais, tocar, opc, fm, confirmarForca, MOTIVOS, posTopo, topo, planoTxt, abrirPlano, abrirRevisao, noite, prog, pProg, emTeste, tituloDia, ehHoje, vazioTxt, r, sel, dias, mudarSemana, ehSemanaAtual, pSemana, pMes, editavel, aviso, semanais, soAgua,
       irEstudos: () => { sessionStorage.setItem('estudosAba', 'pos'); location.hash = 'estudos'; }, marcar, lavFez, viagem, podeViagem, fmtData, R };
   },
   template: `
@@ -352,7 +350,6 @@ export default {
           <template v-if="agoraP.eAgora"><span class="pdia-b"><i :style="{ width: agoraP.pct + '%' }"></i></span><p>Faltam {{ agoraP.falta }}</p></template>
           <div class="pdia-bts">
             <button v-if="agoraP.p.livre" class="btn primario" @click="irPos">Estudar a Pós</button>
-            <button v-else-if="agoraP.p.andamento" class="btn primario" @click="irTrab">Abrir o Trabalho</button>
             <button v-else class="btn primario" @click="tocarPasso(agoraP.p)">{{ agoraP.p.passeio ? (passeioAndando ? 'Voltei' : 'Sair com a Lua') : 'Concluir' }}</button>
             <button v-if="agoraP.p.passeio && !passeioAndando" class="btn" @click="irPasseio(agoraP.p.it.o.horaOrig ?? agoraP.p.it.o.hora)">Já saí</button>
             <button v-if="agoraP.p.lua" class="btn" @click="lavFez(agoraP.p.it.comp)">Lavinia fez</button>

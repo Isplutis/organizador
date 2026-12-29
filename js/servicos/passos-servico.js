@@ -8,10 +8,9 @@ export const durTxt = (m) => (m < 60 ? m + ' min' : Math.floor(m / 60) + 'h' + (
 // o texto de lembrete da v2.40.0 ({ t }) vira o primeiro item
 export const itensDe = (a) => a?.i ?? (a?.t ? [a.t] : []);
 export const chaveItens = ({ tabela, id, hora }) => `${tabela}:${id || ''}|${hora || ''}`;
-// l: itens que a Lavinia pode fazer · a: { item: ação } (abre o Trabalho ou soma num contador). Os do Trabalho saem em dia sem trabalho
-export const DO_TRABALHO_IT = ['missoes', 'manha', 'cafe', 'noite'];
-export function avisoDe(avisos, hora, util = true) {
-  const v = avisos?.[hora || ''], i = itensDe(v).filter((t) => util || !DO_TRABALHO_IT.includes(v.a?.[t]));
+// l: itens que a Lavinia pode fazer · a: { item: ação } (soma num contador)
+export function avisoDe(avisos, hora) {
+  const v = avisos?.[hora || ''], i = itensDe(v);
   return i.length ? { i, ...(v.l?.length ? { l: v.l } : {}), ...(v.a ? { a: v.a } : {}) } : null;
 }
 // passeios do dia em cada horário da Rotina: primeiro o horário escolhido (slot), depois o livre mais perto da hora em que saiu
@@ -37,7 +36,6 @@ export function rechavear(avisos, antes, depois) {
 export function nomeDe(a, hora) {
   const h = hora || '';
   if (a.id === 'r27-cafe' && h) return h < '10:30' ? 'Café da manhã' : h < '15:00' ? 'Almoço' : h < '18:00' ? 'Café da tarde' : 'Jantar';
-  if (a.id === 'r27-abrir' && h) return h < '18:00' ? 'Trabalho' : 'Check-in e planejar amanhã'; // 19:30: rotina antiga
   return a.nome;
 }
 const DUR = { 'r27-acordar': 5, 'r27-duo': 10, 'r27-ronda': 5, 'r27-gastos': 5, 'r27-futebol': 90, 'r27-luzes': 15, 'r27-escritorio': 20, 'r27-agua': 5, 'r27-prioridades': 5, 'r27-pia': 10, 'r27-sairfut': 25, 'r27-ler': 25, 'r27-mapa': 20, 'r27-financas': 20, 'r27-revisao': 10, 'lua-passeio': 30 };

@@ -23,6 +23,6 @@ export default {
         <span class="rd2-t"><b><span class="rd2-tag">{{ x.tag }}</span>{{ x.t }}</b><small>{{ x.s }}</small></span><span class="rd2-data">{{ dm(x.d) }}</span>
       </button>
     </template>
-    <p class="rd2-nota">Diárias e semanais ficam na Rotina; aqui entra o que tem prazo: Casa, Lua, Trabalho, Finanças (com o cofre aberto), Saúde e compromissos.</p>
+    <p class="rd2-nota">Diárias e semanais ficam na Rotina; aqui entra o que tem prazo: Casa, Lua, Finanças (com o cofre aberto), Saúde e compromissos.</p>
   </section>`
 };

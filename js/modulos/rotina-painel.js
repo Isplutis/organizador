@@ -1,5 +1,5 @@
 // Rotina › Mês (v2.27.0, protótipo aprovado em 15/12): nota do mês vs mês anterior, "O que fazer agora", calendário colorido pelo %,
-// ofensivas e recordes, hábitos vs mês anterior e outras áreas (horas trabalhadas e Lavinia).
+// ofensivas e recordes, hábitos vs mês anterior e outras áreas (Lavinia).
 import { ref, computed, inject } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
 import * as R from '../servicos/rotina-servico.js';
@@ -87,18 +87,14 @@ export const Painel = {
     const melhorDia = computed(() => [...atual.value.dias].filter((x) => !x.hoje && x.pct != null).sort((a, b) => b.pct - a.pct)[0] || null);
     const ofensivaHab = computed(() => c.value.constancia(R.somaDias(hoje.value, -90)).filter((x) => x.atual > 0).sort((a, b) => b.atual - a.atual)[0] || null);
 
-    // outras áreas: horas trabalhadas e Lavinia
-    const wHoras = vivo(() => db.wHoras.toArray(), []), lvReg = vivo(() => db.lvReg.toArray(), []);
+    // outras áreas: Lavinia
+    const lvReg = vivo(() => db.lvReg.toArray(), []);
     const marcs = vivo(() => db.marcacoes.where('atividadeId').equals('r27-fogueira').toArray(), []);
     const outras = computed(() => {
       const no = (d, m) => d && d.startsWith(m);
-      const minDe = (m) => wHoras.value.filter((h) => !h.excluido && no(h.data, m)).reduce((a, h) => a + h.minutos, 0);
-      const porDia = {}; for (const h of wHoras.value) if (!h.excluido && no(h.data, mes.value)) porDia[h.data] = (porDia[h.data] || 0) + h.minutos;
-      const diasT = Object.keys(porDia).length, mins = minDe(mes.value), minsAnt = minDe(antMes.value);
       const noites = new Set(marcs.value.filter((m) => m.valor === 'f' && no(m.data, mes.value)).map((m) => m.data)).size;
       const regs = lvReg.value.filter((x) => !x.excluido && no(x.data, mes.value));
-      return { mins, difMin: minsAnt ? mins - minsAnt : null, media: diasT ? Math.round(mins / diasT) : 0, longos: Object.values(porDia).filter((v) => v > 9 * 60).length,
-        noites, tarefas: regs.filter((x) => x.tipo === 'tarefa').length, juntos: regs.filter((x) => x.tipo === 'juntos').reduce((a, x) => a + (x.min || 0), 0),
+      return { noites, tarefas: regs.filter((x) => x.tipo === 'tarefa').length, juntos: regs.filter((x) => x.tipo === 'juntos').reduce((a, x) => a + (x.min || 0), 0),
         massagens: regs.filter((x) => x.tipo === 'massagem').length, massagemMin: regs.filter((x) => x.tipo === 'massagem').reduce((a, x) => a + (x.min || 0), 0) };
     });
     return { mes, mover, titulo, hoje, atual, ant, dif, rotulo, faltam, habitos, coach, sel, vazios, detalhe, abrirDia, seqDias, melhorDia, ofensivaHab, outras, nomeMes, antMes, corPct, hm, DOW, irDia: () => r.irAba('semana') };
@@ -142,7 +138,6 @@ export const Painel = {
 
     <h3 class="mp2-et">Outras áreas no mês</h3>
     <section class="mp2-caixa">
-      <div class="mp2-area"><span class="ic">💼</span><span class="t"><b>Horas trabalhadas</b><small>{{ outras.mins ? 'média ' + hm(outras.media) + ' por dia trabalhado' + (outras.longos ? ' · ' + outras.longos + (outras.longos > 1 ? ' dias' : ' dia') + ' acima de 9 h' : '') : 'registradas pelos check-ins do Trabalho' }}</small></span><span class="v">{{ hm(outras.mins) }}<small v-if="outras.difMin != null" :class="outras.difMin >= 0 ? 'up' : 'down'">{{ outras.difMin >= 0 ? '▲ ' : '▼ ' }}{{ hm(Math.abs(outras.difMin)) }}</small></span></div>
       <div class="mp2-area"><span class="ic">💞</span><span class="t"><b>Noites sem celular com ela</b><small>Lavinia</small></span><span class="v">{{ outras.noites }}</span></div>
       <div class="mp2-area"><span class="ic">🧽</span><span class="t"><b>Tarefas extras da casa</b><small>Lavinia{{ outras.juntos ? ' · tempo juntos: ' + hm(outras.juntos) : '' }}</small></span><span class="v">{{ outras.tarefas }}</span></div>
       <div class="mp2-area"><span class="ic">💆</span><span class="t"><b>Massagens</b><small>Lavinia{{ outras.massagemMin ? ' · ' + hm(outras.massagemMin) + ' no total' : '' }}</small></span><span class="v">{{ outras.massagens }}</span></div>

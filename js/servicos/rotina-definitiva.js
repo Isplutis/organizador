@@ -15,7 +15,7 @@ const U = [1, 2, 3, 4, 5], SQ = [1, 2, 4, 5], Q = [3], S = [6], DOM = [0], T = [
 const LOUCA = ['Lavou a louça?', 'E a louça em cima do fogão?', 'Limpou o fogão?', 'Fechou os armários?'];
 const JANELAS = 'Abriu as janelas?', CAMA = 'Arrumou a cama?', CREATINA = 'Colocou a creatina?';
 const acordar = { i: ['Escovou os dentes?', JANELAS, CAMA], l: [JANELAS, CAMA] }, creatina = { i: [CREATINA], a: { [CREATINA]: 'creatina' } };
-const louca = (item, acao) => ({ i: item ? [...LOUCA, item] : LOUCA, l: LOUCA, ...(item ? { a: { [item]: acao } } : {}) });
+const louca = () => ({ i: LOUCA, l: LOUCA });
 
 // de/para: marcações de hoje feitas nos horários antigos
 export const ATIVIDADES = [
@@ -25,11 +25,11 @@ export const ATIVIDADES = [
   { id: 'r27-escritorio', nome: 'Organizar o escritório para estudar', h: de([U, ['06:40']]), j: ['Mesa dos manuais', 'Mesa limpa, vela acesa, caderno aberto. O estudo começa antes da primeira página.', 'foco'] },
   { id: 'r27-pos', nome: 'Pós', h: de([U, ['07:10', '08:30']], [S, ['10:00', '11:00']]), para: { '06:30': '07:10', '07:05': '08:30' }, j: ['Manuais do Instituto', 'O Farol só abre a porta para quem terminou a formação.', 'foco'] },
   { id: 'r27-cafe', nome: 'Refeições', h: de([SQ, ['08:00', '12:30', '16:30', '20:10']], [Q, ['08:00', '12:30', '16:30', '21:45']], [S, ['09:00', '12:30']]), para: { '16:00': '16:30' },
-    av: { '08:00': louca(), '09:00': louca(), '12:30': louca('Check-in da manhã', 'manha'), '16:30': louca('A missão 1 andou?', 'cafe'), '20:10': louca(), '21:45': louca() }, j: ['Ranchos do dia', 'Sobrevivente que come mal não aguenta a subida da serra.', 'vigor'] },
+    av: { '08:00': louca(), '09:00': louca(), '12:30': louca(), '16:30': louca(), '20:10': louca(), '21:45': louca() }, j: ['Ranchos do dia', 'Sobrevivente que come mal não aguenta a subida da serra.', 'vigor'] },
   { id: 'r27-ronda', nome: 'Ronda da casa', h: de([U, ['09:20']]), para: { '09:25': '09:20' }, av: { '09:20': { i: ['Recolheu o que estava jogado?', 'Armários e portas fechadas?'], l: ['Recolheu o que estava jogado?', 'Armários e portas fechadas?'] } }, j: ['Ronda da torre', 'Porta fechada, nada largado no chão. Um Refúgio em ordem não chama atenção.', 'engenho'] },
-  { id: 'r27-prioridades', nome: 'Definir as prioridades do dia', h: de([U, ['09:25']]), av: { '09:25': { i: ['Confirmar as 3 missões do dia', 'Anotar no caderninho'], a: { 'Confirmar as 3 missões do dia': 'missoes' } } }, j: ['Três consertos', 'Três consertos por dia. O resto espera na prateleira.', 'disciplina'] },
+  { id: 'r27-prioridades', nome: 'Definir as prioridades do dia', h: de([U, ['09:25']]), av: { '09:25': { i: ['Anotar no caderninho'] } }, j: ['Três consertos', 'Três consertos por dia. O resto espera na prateleira.', 'disciplina'] },
   { id: 'r27-abrir', nome: 'Trabalho', h: de([U, ['09:30', '13:30', '17:00']]), av: { '09:30': { i: ['Está de camisa?', 'Pegou a garrafa d\'água?', 'Celular e relógio no modo Trabalho?'] },
-    '17:00': { i: ['Check-in da noite e planejar amanhã', 'Fechou as janelas da casa?'], l: ['Fechou as janelas da casa?'], a: { 'Check-in da noite e planejar amanhã': 'noite' } } }, j: ['Oficina aberta', 'Você conserta rádios e equipamentos para outros refúgios. Um turno de cada vez.', 'disciplina'] },
+    '17:00': { i: ['Fechou as janelas da casa?'], l: ['Fechou as janelas da casa?'] } }, j: ['Oficina aberta', 'Você conserta rádios e equipamentos para outros refúgios. Um turno de cada vez.', 'disciplina'] },
   { id: 'r27-fogueira', nome: 'Tempo livre com a Lavinia', h: de([SQ, ['20:30']]), para: { '20:00': '20:30' }, av: { '20:30': { i: ['Celular longe o tempo todo?'] } }, j: ['Hora da fogueira', 'O rádio desligado, o fogo aceso. Ninguém olha para telas.', 'laco'] },
   { id: 'r27-pia', nome: 'Garantir que a pia está limpa', h: de([SQ, ['22:00']], [Q, ['22:15']]), j: ['Última pia', 'Resto de comida chama praga, e praga chama coisa pior.', 'engenho'] },
   { id: 'r27-luzes', nome: 'Deitar para dormir', h: de([U, ['22:30']]), av: { '22:30': { i: ['Celular no chão?', 'Relógio e celular no modo Sono?'] } }, j: ['Apagar as luzes', 'Luz atrai os Ocos. Nenhuma tela acesa na torre.', 'disciplina'] },
@@ -128,10 +128,10 @@ export async function rotinaDefinitiva() {
 // Uma vez (meta rc2912, que sincroniza). Pelo nome: parte das tarefas foi criada por ele, com id aleatório.
 const SAI_RADIO = ['pos (noite)', 'puzzles de xadrez', 'revisar os gastos da semana', 'jogar pc com os amigos', 'arrumar o escritorio', 'limpar o aspirador', 'trocar lencois, fronhas e toalhas', 'investir',
   'separar dinheiro da lua de mel', 'atualizar a lista de compras', 'anotar conquistas do trabalho', 'pesquisar natacao', 'colorir', 'fazer a barba', 'limpar a cafeteira'];
+const mexe = (tab, r, m) => r && db[tab].update(r.id, { ...m, atualizadoEm: depois(r) });
 export async function radioECasa() {
   const usa = await db.atividades.get('r27-abrir');
   if (!usa || usa.excluido || await db.meta.get('rc2912')) return;
-  const mexe = (tab, r, m) => r && db[tab].update(r.id, { ...m, atualizadoEm: depois(r) });
   for (const c of await db.jChamados.toArray()) {
     if (c.excluido) continue;
     if (SAI_RADIO.includes(norm(c.nome))) await mexe('jChamados', c, { excluido: true });
@@ -152,4 +152,23 @@ export async function radioECasa() {
   const paradas = new Set((await db.atividades.toArray()).filter((a) => !a.excluido && a.desativadoEm).map((a) => norm(a.nome)));
   for (const c of await db.aCompromissos.where('data').aboveOrEqual(D).toArray()) if (!c.excluido && !c.repete && paradas.has(norm(c.titulo))) await mexe('aCompromissos', c, { excluido: true });
   await db.meta.put({ chave: 'rc2912', valor: true, atualizadoEm: NOVO });
+}
+
+// v2.59.0 (29/12, doc 50): o Trabalho saiu. Tira dos checklists os itens que abriam a aba, o hábito do Detox e duas tarefas antigas da Casa já cobertas pela Rotina.
+// Sem trava: depois da primeira vez não sobra nada para tirar.
+const ACOES_TRAB = ['missoes', 'manha', 'cafe', 'noite'];
+export function semTrabalho(avisos) {
+  const r = {};
+  for (const [h, v] of Object.entries(avisos || {})) {
+    const sai = Object.entries(v.a || {}).filter(([, x]) => ACOES_TRAB.includes(x)).map(([t]) => t);
+    if (!sai.length) { r[h] = v; continue; }
+    const { a, ...resto } = v, fica = Object.fromEntries(Object.entries(a).filter(([t]) => !sai.includes(t)));
+    const i = (v.i || []).filter((t) => !sai.includes(t)); if (i.length) r[h] = { ...resto, i, ...(Object.keys(fica).length ? { a: fica } : {}) };
+  }
+  return r;
+}
+export async function tirarTrabalho() {
+  for (const a of await db.atividades.toArray()) if (Object.values(a.avisos || {}).some((v) => Object.values(v?.a || {}).some((x) => ACOES_TRAB.includes(x)))) await mexe('atividades', a, { avisos: semTrabalho(a.avisos) });
+  const h = await db.dHabitos.get('dh-celular-trabalho'); if (h && !h.excluido) await mexe('dHabitos', h, { excluido: true });
+  for (const t of await db.casaTarefas.toArray()) if (!t.excluido && t.pausadaEm && ['organizacao geral: escritorio', 'tirar o lixo'].includes(norm(t.nome))) await mexe('casaTarefas', t, { excluido: true });
 }

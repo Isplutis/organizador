@@ -6,7 +6,7 @@ import { AjCab, salvo } from './aj-ui.js';
 
 // [rota, nome, cor, aviso, grupo]  grupo: d = todo dia, s = toda semana, v = às vezes (v2.21.0)
 export const AREAS_APP = [
-  ['rotina', 'Rotina', '#7FCB9B', '', 'd'], ['trabalho', 'Trabalho', '#C9A27A', '', 'd'], ['lua', 'Lua', '#E2B6C4', '', 'd'], ['lavinia', 'Lavinia', '#E8A0B4', '', 'd'], ['saude', 'Saúde', '#E58A80', '', 'd'],
+  ['rotina', 'Rotina', '#7FCB9B', '', 'd'], ['lua', 'Lua', '#E2B6C4', '', 'd'], ['lavinia', 'Lavinia', '#E8A0B4', '', 'd'], ['saude', 'Saúde', '#E58A80', '', 'd'],
   ['financas', 'Finanças', '#E6B85A', '', 'd'], ['pos', 'Pós', '#8C9EF0', '', 'd'], ['alemao', 'Alemão', '#E0C35B', '', 'd'], ['xadrez', 'Xadrez', '#C9C2B3', '', 'd'],
   ['casa', 'Casa', '#F5C542', 'manutenção', 's'], ['metas', 'Metas', '#B49BE0', '', 's'], ['treino', 'Treino', '#6FB3C8', '', 's'], ['detox', 'Detox', '#A8C97A', '', 's'],
   ['cursos', 'Cursos', '#7FA8E0', '', 'v'], ['hobbies', 'Hobbies', '#E0A458', '', 'v'], ['viagens', 'Viagens', '#5BC0BE', '', 'v'], ['futebol', 'Futebol', '#7FCB9B', '', 'v'],

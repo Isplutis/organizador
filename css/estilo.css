@@ -1111,40 +1111,7 @@ main.tela-rotina > section { padding-bottom: 84px; }
 .campo textarea { border-radius: 4px; border: 1px solid var(--borda); background: var(--fundo); padding: 10px; color: var(--texto); font: inherit; font-size: 15px; resize: vertical; }
 .lv-reg b { font: 600 15px var(--f-texto); } .lv-reg .linha-info { flex: 1; }
 
-/* v2.26.0: Trabalho › Agenda (estilo Teams) e check-ins */
-.ag { background: #161311; border: 1px solid var(--borda); border-radius: 4px; padding: 10px; } /* fundo sólido: a imagem do topo é fixa e apagava os dias ao rolar (v2.53.2) */
-.ag-top { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
-.ag-top b { flex: 1; text-align: center; font-size: 14px; }
-.ag-seg { display: flex; border: 1px solid var(--borda); border-radius: 4px; overflow: hidden; }
-.ag-seg button { background: none; border: 0; padding: 8px 12px; font-size: 13px; color: var(--suave); min-height: 40px; }
-.ag-seg button.on { background: #2B2412; color: var(--acento); }
-.ag-nav { background: var(--superficie); border: 1px solid var(--borda); border-radius: 4px; width: 40px; height: 40px; }
-.ag-wd { display: flex; gap: 3px; margin: 0 0 4px 40px; } .ag-wd span { flex: 1; text-align: center; font-size: 11px; color: var(--suave); } .ag-wd span.hoje { color: var(--acento); font-weight: 700; }
-.ag-grade { position: relative; border-top: 1px solid var(--borda); margin-top: 6px; }
-.ag-h { position: absolute; left: 0; right: 0; border-top: 1px solid #2e2823; font: 600 10px var(--f-num); color: var(--suave); }
-.ag-h span { position: absolute; top: -7px; left: 0; background: #161311; padding-right: 4px; }
-.ag-grade .ag-cols { position: absolute; left: 40px; right: 0; top: 0; bottom: 0; display: flex; flex-direction: row; align-items: stretch; gap: 3px; } /* .ag-cols da Água é em coluna: empilhava os dias */
-.ag-grade .ag-col { position: relative; flex: 1; } .ag-grade .ag-col.hoje { background: #201c18; }
-.ag-slot { position: absolute; left: 0; right: 0; background: none; border: 0; padding: 0; }
-.ag-slot:focus-visible { outline: 2px solid var(--acento); }
-.ag-bl { position: absolute; left: 1px; right: 1px; border: 0; border-left: 4px solid var(--c); border-radius: 4px; padding: 4px 6px; text-align: left; overflow: hidden; background: color-mix(in srgb, var(--c) 24%, #1b1815); color: var(--texto); font-size: 12px; line-height: 1.25; }
-.ag-bl b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ag-bl small { color: var(--suave); font-size: 11px; }
-.ag-bl.estreito { padding: 3px 4px; font-size: 10px; } .ag-bl.estreito small { display: none; }
-.ag-agora { position: absolute; left: 36px; right: 0; height: 2px; background: var(--perigo); z-index: 2; pointer-events: none; }
-.ag-tfs { display: flex; flex-direction: column; gap: 6px; max-height: 40vh; overflow: auto; }
-.ag-tf { display: flex; gap: 10px; align-items: center; text-align: left; background: var(--fundo); border: 1px solid var(--borda); border-radius: 4px; padding: 9px 10px; min-height: 48px; }
-.ag-tf.on { border-color: var(--acento); } .ag-tf i { width: 10px; height: 10px; border-radius: 3px; flex: none; } .ag-tf small { display: block; color: var(--suave); }
-.ag-hr { font: 600 15px var(--f-num); align-self: center; }
-
-.ck-it { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; background: var(--fundo); border: 1px solid var(--borda); border-radius: 4px; padding: 9px 10px; min-height: 48px; margin-top: 6px; }
-.ck-it.on { border-color: var(--acento); } .ck-it.on .fz-ck { background: var(--acento); } .ck-it .fz-ck { flex: none; display: grid; place-items: center; } .ck-it small { display: block; color: var(--suave); } .ck-it .ck-h { margin-left: auto; font: 600 12px var(--f-num); color: var(--positivo); }
-/* período exato de cada tarefa no check-in (v2.53.2) */
-.ck-per { margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--borda); border-top: 0; } .ck-pl { display: grid; grid-template-columns: 1fr 1fr .8fr auto; gap: 8px; align-items: end; margin-bottom: 6px; }
-.ck-pl label { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: 12px; color: var(--suave); } .ck-pl input { width: 100%; min-width: 0; min-height: 44px; box-sizing: border-box; padding: 0 6px; } .ck-x { width: 36px; min-height: 44px; border: 1px solid var(--borda); border-radius: 4px; background: none; color: inherit; }
-.ag-ho { grid-template-columns: 1fr 1fr; margin: 12px 0 8px; } .ag-bl.aberto { border-bottom: 2px dashed var(--c); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
-.ed-tt { display: flex; justify-content: space-between; align-items: baseline; margin-top: 10px; } .ed-per { border: 1px solid var(--borda); border-radius: 4px; padding: 8px 10px 4px; margin-top: 6px; } .ed-per > small { display: block; color: var(--suave); margin-bottom: 6px; } .ed-per > input { min-height: 44px; margin-bottom: 6px; }
 .tb-aviso { background: var(--zerado-fundo); border: 1px solid var(--zerado-borda); color: var(--zerado); border-radius: 4px; padding: 9px 11px; font-size: 13px; }
-.ag-bl { display: flex; flex-direction: column; align-items: stretch; } .ag-bl small { display: block; position: static; transform: none; } /* .ag-col small (Água) tirava o horário do bloco */
 /* v2.27.0: Rotina › Mês */
 .mp2 { display: flex; flex-direction: column; }
 .mp2-hero { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; padding: 14px; border-radius: 4px; border: 1px solid var(--borda); background: linear-gradient(160deg, #2f2924, var(--superficie) 70%); }

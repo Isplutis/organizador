@@ -26,9 +26,9 @@ async def main(exe=None):
             ctx = await b.new_context(viewport={'width': larg, 'height': alt}, locale='pt-BR', timezone_id='America/Sao_Paulo', service_workers='block')
             await ctx.add_init_script("sessionStorage.setItem('splashVisto','1'); localStorage.setItem('comecoDepois', new Date().toLocaleDateString('sv')); addEventListener('DOMContentLoaded', () => { const e = document.createElement('style'); e.textContent = '.mo-fundo, .pz-fundo, .dc-fundo { display: none !important }'; document.head.append(e); })")
             pg = await ctx.new_page(); await pg.goto(URL + '#refugio'); await pg.wait_for_timeout(3000)
-            await pg.evaluate("""async () => { const i = (m) => import(location.origin + '/js/' + m), J = await i('jogo/jogo-servico.js'), W = await i('servicos/trabalho-servico.js'), L = await i('servicos/lua-servico.js'), hoje = new Date().toLocaleDateString('sv');
+            await pg.evaluate("""async () => { const i = (m) => import(location.origin + '/js/' + m), J = await i('jogo/jogo-servico.js'), L = await i('servicos/lua-servico.js'), hoje = new Date().toLocaleDateString('sv');
               await J.iniciarJogo(new Date(Date.now() - 864e5 * 9).toLocaleDateString('sv')); await J.criarRotina2027(['acordar', 'pos', 'fogueira', 'futebol', 'duo', 'luzes', 'mapa']); await (await i('servicos/pessoal-servico.js')).usarMetasCombinadas(); await (await i('jogo/chamados-servico.js')).usarListaCombinada();
-              await W.salvarTarefa({ titulo: 'Tarefa', status: 'afazer', prioridade: 'urgente', tipo: 'analise', prazo: hoje }); await L.salvarPlano({ cat: 'remedio', nome: 'Remédio', horarios: ['08:00'], inicio: hoje }); await L.salvarPlano({ cat: 'vacina', nome: 'V10', intervaloDias: 365, proxima: hoje }); await L.registrarPasseio({ data: hoje, inicio: '06:10', min: 20, quem: 'Eu' });
+              await L.salvarPlano({ cat: 'remedio', nome: 'Remédio', horarios: ['08:00'], inicio: hoje }); await L.salvarPlano({ cat: 'vacina', nome: 'V10', intervaloDias: 365, proxima: hoje }); await L.registrarPasseio({ data: hoje, inicio: '06:10', min: 20, quem: 'Eu' });
               await (await i('servicos/lavinia-servico.js')).registrarTarefa('Louça'); }""")
             await pg.reload(); await pg.wait_for_timeout(3000)
             async def ver(onde):

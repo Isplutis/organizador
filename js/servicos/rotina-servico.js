@@ -335,7 +335,7 @@ export async function marcarItemLista(data, chave, texto, on) {
   const m = /^atividades:([^|]*)\|(.*)$/.exec(chave), a = m && await db.atividades.get(m[1]);
   if (a?.avisos?.[m[2]]?.a?.[texto] === 'creatina') await gravarContador(data, 'creatina', on ? 1 : 0);
 }
-// o item que tem uma ação ('missoes', 'manha', 'cafe', 'noite', 'creatina') na Rotina daquele dia
+// o item que tem uma ação ('creatina') na Rotina daquele dia
 export function itemDaAcao(atividades, data, acao) {
   for (const a of atividades) {
     if (!a.avisos || !ativaEm(a, data)) continue;
@@ -343,7 +343,7 @@ export function itemDaAcao(atividades, data, acao) {
   }
   return null;
 }
-// feito no Trabalho (ou na Saúde): o item correspondente da Rotina fica marcado
+// feito na Saúde: o item correspondente da Rotina fica marcado
 export async function marcarAcao(data, acao, on = true) { const x = itemDaAcao(await db.atividades.toArray(), data, acao); if (x) await gravarItem(data, x.chave, x.texto, on); }
 async function gravarItem(data, chave, texto, on) {
   await db.transaction('rw', db.meta, async () => {

@@ -31,10 +31,6 @@ export async function ajustesUnicos() {
     if (!(await db.dHabitos.get('dh-youtube'))) {
       await db.dHabitos.put({ id: 'dh-youtube', nome: 'Dormir com vídeo no YouTube', inicio: ENSAIO, ativo: true, excluido: false, atualizadoEm: NOVO });
     }
-    // 5) Detox: celular no horário de trabalho (só para marcar no app)
-    if (!(await db.dHabitos.get('dh-celular-trabalho'))) {
-      await db.dHabitos.put({ id: 'dh-celular-trabalho', nome: 'Celular no horário de trabalho (só vale para marcar no app)', inicio: '2026-12-07', ativo: true, excluido: false, atualizadoEm: NOVO });
-    }
     // 6) Juramento do alemão passa a contar sozinho pelo Score do Duolingo (Fase 10, aprovado em 07/12)
     const ja = await db.pMetas.get('meta27-jur-alemao');
     if (ja && !ja.excluido && ja.tipo === 'manual' && !ja.migScore) {
@@ -253,5 +249,6 @@ export async function ajustesUnicos() {
     // 29/12 (v2.56.0): a rotina definitiva de 2027
     const rd = await import('./rotina-definitiva.js'); await rd.rotinaDefinitiva();
     await rd.radioECasa(); // 29/12 (v2.58.0): Chamados e Casa reorganizados
+    await rd.tirarTrabalho(); // 29/12 (v2.59.0)
   } catch (e) { console.error('ajustesUnicos', e); }
 }

@@ -16,7 +16,7 @@ async def main(exe=None):
         await pg.goto('http://localhost:8766/#refugio'); await pg.wait_for_timeout(3000)
         await js("""async () => { const J = await import(location.origin + '/js/jogo/jogo-servico.js'); await J.iniciarJogo(new Date(Date.now() - 864e5 * 9).toLocaleDateString('sv')); await J.criarRotina2027(['acordar', 'pos', 'fogueira']); await (await import(location.origin + '/js/servicos/lua-servico.js')).salvarCfg({}); }""")
         await pg.reload(); await pg.wait_for_timeout(3000)
-        for tela in ('rotina', 'refugio', 'trabalho', 'lua'):
+        for tela in ('rotina', 'refugio', 'saude', 'lua'):
             await ir(tela); n = len(await regs())
             await js("async () => { (await import(location.origin + '/js/modulos/lua-estado.js')).iniciarPasseio(''); }"); await pg.wait_for_timeout(300)
             await pg.locator('.lua-flut, .lua-btn-g.ativo').first.click(); await pg.get_by_role('button', name='Salvar', exact=True).click(); await pg.wait_for_timeout(500)

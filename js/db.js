@@ -97,7 +97,9 @@ db.version(32).stores({ lvReg: 'id, data, tipo' });
 db.version(33).stores({ wAgenda: 'id, data' });
 // v34 (v2.39.0): atividades objetivas da Pós como itens (na unidade, seção ou subseção)
 db.version(34).stores({ posAtiv: 'id, unidadeId, secaoId' });
-// IMPORTANTE: fora a v31, novas versões só ACRESCENTAM tabelas/campos.
+// v35 (v2.59.0, 29/12): o Trabalho saiu do app; apaga as tabelas dele (doc 50 do projeto)
+db.version(35).stores({ wTarefas: null, wPlanos: null, wHoras: null, wDistr: null, wRevisao: null, wAgenda: null });
+// IMPORTANTE: fora a v31 e a v35, novas versões só ACRESCENTAM tabelas/campos.
 }
 esquema(db); esquema(dbCru);
 db.use(middlewareCripto);

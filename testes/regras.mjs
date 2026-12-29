@@ -36,7 +36,6 @@ console.log('regras ok');
   assert.deepEqual(novo.filter((x) => !x.livre).map((x) => [x.ini, x.fim]), [[570, 750], [750, 780], [810, 990], [1020, 1110], [1230, 1320], [1320, 1330], [1350, 1365]]);
   const hs = ['06:10', '13:00', '16:45', '19:10'], w = (inicio, slot) => ({ inicio, slot }), onde = (ps) => passeiosNosHorarios(hs, ps).map((x) => x?.inicio || '');
   assert.deepEqual(onde([w('06:20'), w('19:00')]), ['06:20', '', '', '19:00']); assert.deepEqual(onde([w('12:40', '16:45'), w('12:50')]), ['', '12:50', '12:40', '']); assert.equal(onde(Array(5).fill(w('08:00'))).filter(Boolean).length, 4);
-  const av = { '12:30': { i: ['louça', 'check-in'], l: ['louça'], a: { 'check-in': 'manha' } } }; assert.deepEqual(avisoDe(av, '12:30', false).i, ['louça']); assert.deepEqual(avisoDe(av, '12:30').i, ['louça', 'check-in']);
   console.log('passos ok'); }
 // v2.47.0: noite depois do trabalho estendido, folgas, "Lavinia fora" por período e quem vence na sincronização
 { const ler = (p) => fs.readFileSync(new URL('../js/' + p, import.meta.url), 'utf8'), fn = (t, a, b) => t.slice(t.indexOf(a), t.indexOf(b, t.indexOf(a)));
@@ -100,13 +99,7 @@ console.log('regras ok');
   assert.equal(N.constancia(L, '2027-01-18', 2).seq, 2); assert.equal(N.constancia(L, '2027-01-14', 2).seq, 2); assert.equal(N.constancia(L, '2027-01-26', 2).seq, 0);
   assert.equal(N.porEstilo([t('2027-01-05', 1000, 130, { est: { crawl: { m: 600, s: 40 } } })])[0].pct, 60); }
 
-// v2.53.2: check-in do Trabalho com período exato
-{ const s = fs.readFileSync(new URL('../js/servicos/trabalho-servico.js', import.meta.url), 'utf8'), pega = (n) => { const i = s.indexOf('export function ' + n); return s.slice(i, s.indexOf(n === 'sobrepostos' ? '\n' : '\n}\n', i) + 2); };
-  const T = await import('data:text/javascript,' + encodeURIComponent('const vivo=(x)=>x&&!x.excluido;' + ['planejadoNo', 'repartir', 'sobrepostos'].map((n) => pega(n).replace(/\/$/, '')).join('\n')));
-  assert.deepEqual(T.repartir(570, 750, [], 1), [[[570, 750]]]); assert.deepEqual(T.repartir(570, 750, [], 2), [[[570, 660]], [[660, 750]]]);
-  assert.deepEqual(T.repartir(570, 750, [[600, 660]], 1), [[[570, 600], [660, 750]]]); assert.deepEqual(T.repartir(570, 750, [[500, 800]], 2), [[], []]); assert.deepEqual(T.repartir(570, 750, [], 0), []);
-  assert.equal(T.repartir(0, 100, [], 7).flat().reduce((a, [i, f]) => a + f - i, 0), 100);
-  assert.equal(T.sobrepostos([[600, 660], [570, 600]]), false); assert.equal(T.sobrepostos([[570, 700], [580, 590], [650, 720]]), true);
-  assert.deepEqual(T.planejadoNo([{ data: 'd', ini: 540, dur: 60, tarefaId: 'a' }, { data: 'd', ini: 720, dur: 90, tarefaId: 'a' }], 'd', 570, 750), { a: [[570, 600], [720, 750]] });
-  const F = (await import('data:text/javascript,' + encodeURIComponent(s.split('\n').find((l) => l.startsWith('export const fimBloco'))))).fimBloco, b = { data: 'h', ini: 570, dur: 60, aberto: true };
-  assert.deepEqual([F(b, 'h', 700), F(b, 'h', 500), F(b, 'outro', 700), F({ ...b, aberto: false }, 'h', 700)], [700, 630, 630, 630]); console.log('check-in ok'); }
+// v2.59.0: os itens que abriam o Trabalho saem dos checklists; o resto fica
+{ const s = fs.readFileSync(new URL('../js/servicos/rotina-definitiva.js', import.meta.url), 'utf8'), i = s.indexOf('const ACOES_TRAB'), f = new Function(s.slice(i, s.indexOf('export async function tirarTrabalho')).replace('export ', '') + ';return semTrabalho')();
+  assert.deepEqual(f({ '06:05': { i: ['c'], a: { c: 'creatina' } }, '12:30': { i: ['louça', 'x'], l: ['louça'], a: { x: 'manha' } }, '09:25': { i: ['m'], a: { m: 'missoes' } }, '': { t: 'lembrar' } }),
+    { '06:05': { i: ['c'], a: { c: 'creatina' } }, '12:30': { i: ['louça'], l: ['louça'] }, '': { t: 'lembrar' } }); console.log('sem trabalho ok'); }

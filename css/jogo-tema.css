@@ -194,7 +194,7 @@ a.tj-btn { display: grid; place-items: center; text-decoration: none; }
 
 /* ===== Fase 6 · Rotina, Estudos (Evolução, Pós, Cursos, Alemão, Xadrez, Metas, Hobbies) e Finanças no visual do jogo ===== */
 :root { --m-rotina: #F2A24A; --m-estudos: #F2A24A; --m-financas: #F2A24A; --m-compras: #F2A24A; }
-.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-lua, .tela-trabalho, .tela-lore {
+.tela-rotina, .tela-detox, .tela-estudos, .tela-financas, .tela-compras, .tela-estoque, .tela-saude, .tela-treino, .tela-viagens, .tela-lua, .tela-lore {
   --w: rgba(25, 22, 19, 0.9); --wb: rgba(236, 230, 220, .10); --az: #F2A24A; --ev: #F2A24A; --azul: #F2A24A; --azul-claro: #FFD9A8; --c-rotina: #F2A24A; --c-desenv: #F2A24A; --trilho: rgba(236, 230, 220, .09); --mk: #F2A24A; --acento: #F2A24A;
   --cartao: rgba(25, 22, 19, 0.9); --borda: rgba(236, 230, 220, .10); --texto: #ECE6DC; --suave: #B3AA9C; }
 /* rótulos de seção em mono âmbar */
@@ -517,26 +517,6 @@ html body main[class][class] .fz :is(.caixa, .uni, .mini-cartao, .x-pl, .bx-item
 html body main[class][class] .fz .btn.primario { background: var(--fz) !important; border-color: var(--fz) !important; color: #14100A !important; }
 html body main[class][class] .fz select { background: rgba(25, 22, 19, 0.9) !important; border: 1px solid rgba(178, 125, 68, .3) !important; color: #ECE6DC !important; border-radius: 4px !important; min-height: 44px; }
 
-/* ===== Fase 11 · Trabalho (Oficina do Posto, cobre) ===== */
-.fz.of, .fz-hero.of { --fz: #C9A27A; } .tj-et.of { color: #C9A27A !important; }
-html body main[class][class] .fz .of-abas { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-
-.of-atraso { border-color: rgba(232, 105, 92, .45) !important; } .of-at { cursor: default; }
-.fz-btn.of-sec { background: rgba(236, 230, 220, .08); color: #ECE6DC; border: 1px solid rgba(178, 125, 68, .3); }
-.fz-it .fz-btn + .fz-btn { margin-left: -4px; }
-
-.of-quadro { display: grid; gap: 12px; } @media (min-width: 900px) { .of-quadro { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; } }
-.of-kc { display: flex; gap: 8px; align-items: center; padding: 9px 10px; border-radius: 4px; background: rgba(236, 230, 220, .05); border: 1px solid rgba(178, 125, 68, .3); border-left: 3px solid #F2A24A; }
-.of-kc.urgente { border-left-color: #E8695C; } .of-kc.espera { border-left-color: #B3AA9C; }
-.of-kc-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; } .of-kc-t b { font-size: 13.5px; } .of-kc-t small { font-size: 11.5px; color: #B3AA9C; }
-.of-mv { flex: none; width: 36px; height: 36px; border-radius: 4px; border: 1px solid rgba(201, 162, 122, .5); background: transparent; color: #C9A27A; font-size: 16px; cursor: pointer; }
-
-.of-pt { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; }
-html body main[class][class] .fz .fz-l b.of-txt { font: 600 13px/1.35 Inter, system-ui, sans-serif !important; text-align: right; max-width: 62%; }
-.of-et { display: block; margin: 8px 0 2px; font-size: 13px; color: #F2A24A; }
-.of-pick { width: 100%; background: none; border-left: 0; border-right: 0; border-top: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.of-pick .fz-ck { display: grid; place-items: center; }
-.of-fab { background: #C9A27A !important; color: #14100A !important; }
 /* Grade do dia estilo Teams (07/12): blocos lado a lado */
 .rc-bl b, .rc-bl small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rc-bl.estreito { padding: 3px 5px; border-left-width: 3px; } .rc-bl.estreito b { font-size: 11px; line-height: 1.15; white-space: normal; overflow-wrap: normal; word-break: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }

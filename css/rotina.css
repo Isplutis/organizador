@@ -44,7 +44,7 @@
 
 /* ---------- v2.40.0: passo a passo do dia, aba Semana e Trabalho › Hoje ---------- */
 .pdia-cx { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 4px; background: rgba(27, 23, 20, .95); border: 1px solid rgba(178, 125, 68, .3); }
-.pdia-cx > h2, .pdia-l > h2, .pdia-cab h2, .tb-h, .r7-nav h2 { margin: 0; font: 600 18px/1.2 'Fraunces', Georgia, serif; color: #ECE6DC; }
+.pdia-cx > h2, .pdia-l > h2, .pdia-cab h2, .r7-nav h2 { margin: 0; font: 600 18px/1.2 'Fraunces', Georgia, serif; color: #ECE6DC; }
 .pdia-cx p, .pdia-agora p { margin: 0; font-size: 13px; color: #B3AA9C; }
 .pdia-n { font: 600 13px ui-monospace, monospace; }
 .pdia-l { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 14px; } .pdia-l small { font-size: 13px; color: #B3AA9C; }
@@ -95,11 +95,6 @@
 .r7-hab { display: grid; grid-template-columns: minmax(92px, 1.7fr) repeat(7, minmax(0, 1fr)); gap: 5px; align-items: center; font-size: 13px; } .r7-hab small { text-align: center; font-size: 12px; color: #B3AA9C; }
 .r7-hab i { height: 24px; border-radius: 3px; background: #1a1613; border: 1px solid #3b332b; } .r7-hab i.on { background: var(--c); border-color: var(--c); } .r7-hab i.na { border: 0; background: none; }
 .r7-ir { width: auto !important; padding: 0 10px !important; font-size: 13px; }
-/* Trabalho › Hoje */
-.tb-grid { display: grid; gap: 12px; align-items: start; } .tb-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-@media (min-width: 900px) { .tb-grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); } }
-.tb-ed { border: 0; background: none; color: inherit; font: inherit; text-align: left; padding: 6px 0; min-height: 44px; cursor: pointer; }
-.tb-lem { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 48px; font-size: 14px; } .tb-lem.foi > span { color: #B3AA9C; }
 .modal .rs-linha.cresce { flex: none; min-height: 0; }
 .pdia-it { display: flex; align-items: center; gap: 8px; } .pdia-it > .pdia-op, .pdia-it > input { flex: 1; min-width: 0; } .pdia-it > .pdia-op:has(+ .pdia-abre) { flex: none; } .pdia-it > .btn { flex: none; }
 button.lfz-crono { display: block; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }

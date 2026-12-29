@@ -37,8 +37,8 @@ export default {
 
     // editar / adicionar / remover
     const ed = reactive({ aberto: false, v: null });
-    const novo = (ehFora) => Object.assign(ed, { aberto: true, v: { id: null, nome: '', ic: ehFora ? '🧽' : '🔧', freq: ehFora ? 'semanal' : 'mensal', cada: 15, dias: [], quem: 'eu', quemFora: '', fora: !!ehFora, inicio: R.somaDias(hoje, 7), hora: '' } });
-    const editar = (t) => Object.assign(ed, { aberto: true, v: { id: t.id, nome: t.nome, ic: t.ic || '🔧', freq: t.freq, cada: t.cada || 15, dias: [...(t.dias || [])], quem: t.quem || 'eu', quemFora: t.quemFora || '', fora: !!t.fora, inicio: t.inicio || '', hora: t.hora || '' } });
+    const novo = (ehFora) => Object.assign(ed, { aberto: true, parada: false, v: { id: null, nome: '', ic: ehFora ? '🧽' : '🔧', freq: ehFora ? 'semanal' : 'mensal', cada: 15, dias: [], quem: 'eu', quemFora: '', fora: !!ehFora, inicio: R.somaDias(hoje, 7), hora: '' } });
+    const editar = (t) => Object.assign(ed, { aberto: true, v: { id: t.id, nome: t.nome, ic: t.ic || '🔧', freq: t.freq, cada: t.cada || 15, dias: [...(t.dias || [])], quem: t.quem || 'eu', quemFora: t.quemFora || '', fora: !!t.fora, inicio: t.inicio || '', hora: t.hora || '' }, parada: !!t.pausadaEm });
     const alternarDia = (d) => { const i = ed.v.dias.indexOf(d); if (i >= 0) ed.v.dias.splice(i, 1); else ed.v.dias.push(d); };
     async function salvar() {
       const v = ed.v; if (!v.nome.trim()) return avisar('Dê um nome');
@@ -46,7 +46,7 @@ export default {
       const atual = v.id ? await db.casaTarefas.get(v.id) : null, prefixo = v.fora ? 'fora-' : 'mt-';
       const id = v.id || prefixo + Date.now().toString(36);
       await db.casaTarefas.put({ pessoas: [], rotina: true, desde: hoje, ordem: 99, ...(atual || {}), ...JSON.parse(JSON.stringify(v)), id, nome: v.nome.trim(), cada: +v.cada || 15,
-        quemFora: v.quem === 'lavinia' ? v.quemFora : '', noRadio: !v.fora && v.quem !== 'lavinia', pausadaEm: null, excluido: false, atualizadoEm: agora() });
+        quemFora: v.quem === 'lavinia' ? v.quemFora : '', noRadio: !v.fora && v.quem !== 'lavinia', pausadaEm: atual?.pausadaEm || null, excluido: false, atualizadoEm: agora() });
       ed.aberto = false; avisar(v.id ? 'Alterado' : 'Adicionado');
     }
     async function pausar() { await CA.pausar(ed.v.id); ed.aberto = false; avisar('Pausada: ' + ed.v.nome); }
@@ -70,8 +70,8 @@ export default {
       </section>
       <button class="btn largo" @click="novo(false)">+ Manutenção</button>
       <p class="dica">No dia de fazer, a manutenção entra na Rotina e vira Chamado no Rádio (de "Você" e "Nós dois"). Toque no nome para alterar, pausar ou remover.</p>
-      <details v-if="pausadas.length" class="f3-card"><summary>Pausadas ({{ pausadas.length }})</summary>
-        <div v-for="t in pausadas" :key="t.id" class="cs2-l"><span class="cs2-t"><i aria-hidden="true">{{ t.ic || '🔧' }}</i><span><b>{{ t.nome }}</b><small>{{ freqTxt(t) }}</small></span></span><button class="btn" :aria-label="'Ativar ' + t.nome" @click="ativar(t)">Ativar</button></div>
+      <details v-if="pausadas.length" class="f3-card"><summary>Pausadas ({{ pausadas.length }})</summary><p class="dica">Toque no nome para editar ou remover.</p>
+        <div v-for="t in pausadas" :key="t.id" class="cs2-l"><button class="cs2-t" :aria-label="'Editar ' + t.nome" @click="editar(t)"><i aria-hidden="true">{{ t.ic || '🔧' }}</i><span><b>{{ t.nome }}</b><small>{{ freqTxt(t) }}</small></span></button><button class="btn" :aria-label="'Ativar ' + t.nome" @click="ativar(t)">Ativar</button></div>
       </details>
       <section class="f3-card cs2-fora">
         <div class="cs2-tog"><span><b>Lavinia fora (mestrado)</b><small>{{ ligado ? 'ligado desde ' + (cfg.fora.desde || '').split('-').reverse().slice(0, 2).join('/') + ': as tarefas abaixo estão na sua Rotina' : 'desligado: nada muda até você ligar' }}</small></span>
@@ -95,7 +95,7 @@ export default {
         <div class="fz-sub"><button v-for="(n, k) in QUEM" :key="k" class="chip" :class="{ ativo: ed.v.quem===k }" @click="ed.v.quem = k">{{ n }}</button></div>
         <template v-if="ed.v.quem==='lavinia'"><span class="rotulo">Quando ela estiver fora</span>
           <div class="fz-sub"><button class="chip" :class="{ ativo: ed.v.quemFora==='eu' }" @click="ed.v.quemFora = 'eu'">Passa para você</button><button class="chip" :class="{ ativo: !ed.v.quemFora }" @click="ed.v.quemFora = ''">Continua com ela</button></div></template></template>
-      <div class="acoes"><button v-if="ed.v.id" class="btn perigo" @click="remover">Remover</button><button v-if="ed.v.id && !ed.v.fora" class="btn" @click="pausar">Pausar</button><span class="espaco"></span><button class="btn" @click="ed.aberto=false">Cancelar</button><button class="btn primario" @click="salvar">Salvar</button></div>
+      <div class="acoes"><button v-if="ed.v.id" class="btn perigo" @click="remover">Remover</button><button v-if="ed.v.id && !ed.v.fora && !ed.parada" class="btn" @click="pausar">Pausar</button><span class="espaco"></span><button class="btn" @click="ed.aberto=false">Cancelar</button><button class="btn primario" @click="salvar">Salvar</button></div>
     </Modal>
   </section>`
 };

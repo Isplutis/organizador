@@ -18,12 +18,12 @@ const escopoAtual = () => ESCOPO;
 try { ['cal.ativo', 'cal.ultimo', 'cal.cache', 'cal.enviados', 'agendaModo'].forEach((k) => localStorage.removeItem(k)); } catch { /* sem armazenamento */ }
 const TABELAS = ['sDia', 'categorias', 'itens', 'lista', 'atividades', 'marcacoes', 'agua', 'viagens',
   'cursos', 'disciplinas', 'unidades', 'secoes', 'aulas', 'posAtiv', 'sessoes', 'duoRating',
-  'fContas', 'fCartoes', 'fCategorias', 'fLanc', 'fCaixinhas', 'fFixas', 'oDesejos', 'oPrecos', 'oPedidos', 'precosMercado', 'pMetas', 'pLeituras', 'aCompromissos', 'fImport', 'sSono', 'sCochilos', 'lUnidades', 'xPartidas', 'luaReg', 'casaTarefas', 'casaNotas', 'cmCompras', 'luaPlanos', 'luaVets', 'jLivro', 'jImagens', 'fPlanos', 'fInvest', 'dHabitos', 'dRecaidas', 'dTela', 'jChamados', 'jRegistros', 'eDesafio', 'sPeso', 'sMedidas', 'sFotos', 'sFicha', 'sConsultas', 'sSintomas', 'sExames', 'sMissoes', 'tTreinos', 'tFichas', 'vPaises', 'vViagens', 'lScore', 'wTarefas', 'wPlanos', 'wHoras', 'wDistr', 'wRevisao', 'lvReg', 'wAgenda']; // vence o mais recente
+  'fContas', 'fCartoes', 'fCategorias', 'fLanc', 'fCaixinhas', 'fFixas', 'oDesejos', 'oPrecos', 'oPedidos', 'precosMercado', 'pMetas', 'pLeituras', 'aCompromissos', 'fImport', 'sSono', 'sCochilos', 'lUnidades', 'xPartidas', 'luaReg', 'casaTarefas', 'casaNotas', 'cmCompras', 'luaPlanos', 'luaVets', 'jLivro', 'jImagens', 'fPlanos', 'fInvest', 'dHabitos', 'dRecaidas', 'dTela', 'jChamados', 'jRegistros', 'eDesafio', 'sPeso', 'sMedidas', 'sFotos', 'sFicha', 'sConsultas', 'sSintomas', 'sExames', 'sMissoes', 'tTreinos', 'tFichas', 'vPaises', 'vViagens', 'lScore', 'lvReg']; // vence o mais recente
 // v2.37.0: a chave do servidor de avisos (onlineCfg) fica só no aparelho, fora do Drive e do backup
 // configurações que sincronizam (as demais, como 'mig-…', são do aparelho)
 const META_SINC = new Set(['agua', 'areasOcultas', 'casa1512', 'casaCfg', 'casaDupIgnoradas', 'casaSemente', 'casaTriagem', 'chesscomCache', 'cmLocais', 'comeco2027', 'compJogo', 'cripto', 'datasEspeciais', 'diaCfg', 'duoBase', 'eloRec',
   'fichaFoco', 'filme1512', 'finJogo', 'finPlanos', 'focosAno', 'folgas', 'frutaMeta', 'futCfg', 'geracao', 'hobDesafios', 'idiomasCfg', 'inicioContagem',
-  'jConquistas', 'jogo', 'jogoMercador', 'luaCfg', 'luaPerfil', 'momentosVistos', 'notifCfg', 'saudeCfg', 'sonoMeta', 'taverna', 'treinoCfg']);
+  'jConquistas', 'jogo', 'jogoMercador', 'luaCfg', 'luaPerfil', 'momentosVistos', 'notifCfg', 'rc2912', 'saudeCfg', 'sonoMeta', 'taverna', 'treinoCfg']);
 const sincMeta = (k) => META_SINC.has(k) || /^(diaPlano|itens|revisao|radio|estudoMeta)-/.test(k);
 
 const ls = {
