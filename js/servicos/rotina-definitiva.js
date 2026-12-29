@@ -176,7 +176,9 @@ export async function tirarTrabalho() {
 // v2.60.0 (29/12): os blocos de Trabalho não apareciam na Rotina dele. Uma vez (campo tr2912 na atividade): desfaz tudo o que esconde só essa atividade.
 // Pausa, horários vazios, "pular" (o formato antigo tirava os três blocos de uma vez) e tipo de dia que a oculta. Depois disso, o que ele mudar vale.
 export async function mostrarTrabalho() {
-  const ID = 'r27-abrir', a = await db.atividades.get(ID); if (!a || a.excluido || a.tr2912) return;
+  // v2.60.1: as de entrada gradual (Trabalho, Fruta) nasceram com início em 15/01/2027 e as migrações só trocavam os horários: ficavam fora até lá.
+  for (const { id } of ATIVIDADES) { const x = await db.atividades.get(id); if (x?.criadoEm > D) await mexe('atividades', x, { criadoEm: D }); }
+  const ID = 'r27-abrir', a = await db.atividades.get(ID); if (!a || a.tr2912) return;
   const cfg = await db.meta.get('diaCfg');
   if (cfg?.tipos?.some((t) => t.ocultar?.includes(ID))) await db.meta.put({ ...cfg, tipos: cfg.tipos.map((t) => ({ ...t, ocultar: (t.ocultar || []).filter((x) => x !== ID) })), atualizadoEm: depois(cfg) });
   for (const p of await db.meta.where('chave').startsWith('diaPlano-').toArray()) {
@@ -184,6 +186,6 @@ export async function mostrarTrabalho() {
     await db.meta.put({ ...p, pular: p.pular.filter((x) => x.split('|')[0] !== ID), atualizadoEm: depois(p) });
   }
   const h = versaoEm(a.versoes || [], hojeStr())?.horarios, vazio = ![1, 2, 3, 4, 5].every((d) => h?.[d]?.length);
-  await mexe('atividades', a, { tr2912: true, desativadoEm: null, pausas: (a.pausas || []).filter((p) => p.ate <= D),
+  await mexe('atividades', a, { tr2912: true, excluido: false, desativadoEm: null, pausas: (a.pausas || []).filter((p) => p.ate <= D),
     ...(vazio ? { versoes: [...(a.versoes || []).filter((v) => v.desde < D), { desde: D, horarios: ATIVIDADES.find((x) => x.id === ID).h }] } : {}) });
 }

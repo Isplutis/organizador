@@ -16,9 +16,9 @@ async def main(exe=None):
         await pg.goto('http://localhost:8766/#rotina'); await pg.wait_for_timeout(3000)
         await js("""async () => { const J = await import(location.origin + '/js/jogo/jogo-servico.js'); await J.criarRotina2027(['acordar', 'pos', 'fogueira']); await J.iniciarJogo('2026-12-15'); }"""); await abrir('rotina')
         LIMPA = "await db.atividades.update('r27-abrir', { tr2912: false });"; PLANO = "await db.meta.put({ chave: 'diaPlano-2026-12-29', tipo: 'normal', pular: %s, horas: {}, atualizadoEm: '2026-12-29T09:10:00Z' });"
-        for nome, c in {'pular antigo': PLANO % "['r27-abrir', 'r27-pos|07:10']", 'pausada': "await db.atividades.update('r27-abrir', { desativadoEm: '2026-12-29' });",
+        for nome, c in {'início em 15/01/2027': "await db.atividades.update('r27-abrir', { criadoEm: '2027-01-15', tr2912: true });", 'pular antigo': PLANO % "['r27-abrir', 'r27-pos|07:10']", 'pausada': "await db.atividades.update('r27-abrir', { desativadoEm: '2026-12-29' });",
                         'tipo de dia oculta': PLANO % '[]' + "const c = structuredClone((await import(location.origin + '/js/servicos/dia-servico.js')).CFG_PADRAO); c.tipos[0].ocultar = ['r27-abrir', 'r27-pia']; await db.meta.put({ ...c, chave: 'diaCfg' });",
-                        'sem horários': "const a = await db.atividades.get('r27-abrir'); await db.atividades.update(a.id, { versoes: [...a.versoes, { desde: '2026-12-29', horarios: {} }] });"}.items():
+                        'excluída': "await db.atividades.update('r27-abrir', { excluido: true });", 'sem horários': "const a = await db.atividades.get('r27-abrir'); await db.atividades.update(a.id, { versoes: [...a.versoes, { desde: '2026-12-29', horarios: {} }] });"}.items():
             await js('async () => {' + DB + LIMPA + c + '}'); await abrir('rotina'); ok('Trabalho volta: ' + nome, await blocos() == 3)
         ok('outras ocultas e puladas ficam', await js("async () => {" + DB + "return (await db.meta.get('diaCfg')).tipos[0].ocultar.join() === 'r27-pia'; }"))
         await js('async () => {' + DB + "await db.atividades.update('r27-abrir', { desativadoEm: '2026-12-29' }); }"); await abrir('rotina'); ok('pausar depois continua valendo', await blocos() == 0)
