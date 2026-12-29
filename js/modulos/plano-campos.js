@@ -6,6 +6,7 @@ import { avisar } from '../ui.js';
 import * as DS from '../servicos/dia-servico.js';
 import { ic, relogio } from './passos.js';
 import { criarCalc, lerCfgAgua } from '../servicos/rotina-servico.js';
+import { nomeDe } from '../servicos/passos-servico.js';
 
 const TIC = { normal: 'sol', home: 'casa', folga: 'folga', doente: 'doente' };
 
@@ -19,23 +20,24 @@ export default {
       const c = criarCalc({ atividades: atividades.value, marcacoes: [], agua: [], cfg: aguaCfg.value, hoje: props.dia });
       return c.ocorrencias(props.dia).filter((o) => !o.a.agua);
     });
-    const deDia = computed(() => { const m = new Map(); for (const o of ocs.value) if (!m.has(o.a.id)) m.set(o.a.id, { id: o.a.id, nome: o.a.nome, hora: o.hora }); return [...m.values()]; });
+    const deDia = computed(() => { const m = new Map(); for (const o of ocs.value) { const id = o.a.id + (o.hora ? '|' + o.hora : ''); m.set(id, { id, nome: nomeDe(o.a, o.hora), hora: o.hora }); } return [...m.values()]; });
     const tipoAtual = computed(() => props.cfg.tipos.find((t) => t.id === props.f.tipo));
     const ocultas = computed(() => new Set(tipoAtual.value?.ocultar || []));
     const padrao = computed(() => DS.acordarDe(ocs.value, props.cfg));
-    const desloc = computed(() => DS.deslocamento({ acordei: props.f.acordei }, props.cfg, padrao.value));
-    const horarios = computed(() => ocs.value.filter((o) => o.hora && !(props.f.pular || []).includes(o.a.id) && !ocultas.value.has(o.a.id)).map((o) => {
-      const k = o.a.id + '|' + o.hora, auto = DS.horaPlanejada(o, desloc.value);
-      return { k, nome: o.a.nome, orig: o.hora, auto, v: props.f.horas[k] || auto, manual: !!props.f.horas[k], outro: !!o.a.outraPessoa };
+    const horarios = computed(() => ocs.value.filter((o) => o.hora && !fora(o.a.id + '|' + o.hora)).map((o) => {
+      const k = o.a.id + '|' + o.hora, auto = o.hora;
+      return { k, nome: nomeDe(o.a, o.hora), auto, v: props.f.horas[k] || auto, manual: !!props.f.horas[k] };
     }).sort((a, b) => a.v.localeCompare(b.v)));
     function mudarHora(h, v) { if (!v || v === h.auto) delete props.f.horas[h.k]; else props.f.horas[h.k] = v; }
     function somar(min) { props.f.acordei = DS.hhmm(DS.min(props.f.acordei || padrao.value) + min); }
     const addExtra = () => { if (!props.f.nome.trim()) return avisar('Informe o que vai fazer'); props.f.extras.push({ nome: props.f.nome.trim(), hora: props.f.hora }); props.f.nome = ''; props.f.hora = ''; };
-    const alternarPular = (id) => { const l = props.f.pular, i = l.indexOf(id); if (i >= 0) l.splice(i, 1); else l.push(id); };
-    const fora = (id) => (props.f.pular || []).includes(id) || ocultas.value.has(id);
+    // 'id|hora' pula só aquele horário; o 'id' sozinho (planos de antes de 29/12) pula todos
+    const base = (id) => id.split('|')[0], oculta = (id) => ocultas.value.has(base(id));
+    const alternarPular = (id) => { const l = props.f.pular, i = l.findIndex((x) => x === id || x === base(id)); if (i >= 0) l.splice(i, 1); else l.push(id); };
+    const fora = (id) => (props.f.pular || []).some((x) => x === id || x === base(id)) || oculta(id);
     const desenho = computed(() => relogio(DS.min(props.f.acordei || padrao.value)));
     const dataTxt = computed(() => new Date(props.dia + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).replace('-feira', ''));
-    return { ic, TIC, fora, desenho, dataTxt, padrao, aba, deDia, tipoAtual, ocultas, desloc, horarios, mudarHora, somar, addExtra, alternarPular };
+    return { ic, TIC, fora, desenho, dataTxt, padrao, aba, deDia, tipoAtual, oculta, horarios, mudarHora, somar, addExtra, alternarPular };
   },
   template: `
   <div>
@@ -43,7 +45,7 @@ export default {
       <h2>{{ pergunta || 'A que horas acordou?' }}</h2><p class="dc-mao dc-sub">{{ dataTxt }}</p>
       <div v-html="desenho"></div>
       <div class="dc-hora"><button @click="somar(-15)">−15</button><input type="time" v-model="f.acordei" aria-label="Horário"><button @click="somar(15)">+15</button></div>
-      <p class="dc-nota dc-c">Padrão {{ padrao }} · <template v-if="cfg.deslocar === false">horários não mudam</template><template v-else-if="desloc">atividades {{ desloc > 0 ? 'mais tarde' : 'mais cedo' }} em <b>{{ Math.abs(desloc) }} min</b></template><template v-else>horários sem mudança</template></p>
+      <p class="dc-nota dc-c">Costuma ser às {{ padrao }}. Os horários do dia não mudam.</p>
     </template>
 
     <template v-else-if="parte==='tipo'">
@@ -63,12 +65,12 @@ export default {
       <h2>Quer ajustar algo?</h2><p class="dc-mao dc-sub">{{ aba==='pular' ? 'toque para riscar o que vai pular' : 'mude só o que precisar' }}</p>
       <div class="dc-seg"><button :aria-pressed="String(aba==='pular')" @click="aba='pular'">Pular{{ f.pular.length ? ' · ' + f.pular.length : '' }}</button><button :aria-pressed="String(aba==='horas')" @click="aba='horas'">Horários{{ Object.keys(f.horas).length ? ' · ' + Object.keys(f.horas).length : '' }}</button></div>
       <template v-if="aba==='pular'">
-        <button v-for="a in deDia" :key="a.id" class="dc-op" :class="{ pula: fora(a.id) }" :aria-pressed="String(!fora(a.id))" :disabled="ocultas.has(a.id)" @click="alternarPular(a.id)"><i>{{ fora(a.id) ? '' : '✓' }}</i><span>{{ a.nome }}</span><small>{{ ocultas.has(a.id) ? 'oculta' : a.hora }}</small></button>
+        <button v-for="a in deDia" :key="a.id" class="dc-op" :class="{ pula: fora(a.id) }" :aria-pressed="String(!fora(a.id))" :disabled="oculta(a.id)" @click="alternarPular(a.id)"><i>{{ fora(a.id) ? '' : '✓' }}</i><span>{{ a.nome }}</span><small>{{ oculta(a.id) ? 'oculta' : a.hora }}</small></button>
       </template>
       <template v-else><div v-for="h in horarios" :key="h.k" class="dc-ln">
-        <span>{{ h.nome }}<small v-if="h.outro"> · não muda</small></span>
+        <span>{{ h.nome }}</span>
         <input type="time" :value="h.v" @change="mudarHora(h, $event.target.value)" :aria-label="'Horário de ' + h.nome">
-        <button v-if="h.manual" class="dc-q" title="Voltar ao automático" aria-label="Voltar ao automático" @click="mudarHora(h, '')">↺</button>
+        <button v-if="h.manual" class="dc-q" title="Voltar ao normal" aria-label="Voltar ao normal" @click="mudarHora(h, '')">↺</button>
       </div></template>
     </template>
   </div>`

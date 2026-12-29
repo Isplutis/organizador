@@ -22,7 +22,7 @@ export default {
       nome: a?.nome || '', tipo: a?.tipo || 'fixo', modoHora: a?.modoHora || 'ate', vezes: v?.vezes || 1, dias,
       aleatoria: !!v?.aleatoria, outraPessoa: a?.outraPessoa || '', temOutra: !!a?.outraPessoa,
       temAgua: (a?.aguaMl || 0) > 0, aguaMl: String(a?.aguaMl || 500),
-      cor: a ? R.corDe(a) : R.PASTEIS[0], jogoNome: a?.jogoNome || '', jogoLore: a?.jogoLore || '', jogoArea: a?.jogoArea || '', noite: a?.noite || '',
+      cor: a ? R.corDe(a) : R.PASTEIS[0], jogoNome: a?.jogoNome || '', jogoLore: a?.jogoLore || '', jogoArea: a?.jogoArea || '',
       mesmo: unicos.size <= 1,
       horarios: [...(lista([0, 1, 2, 3, 4, 5, 6].find((d) => hor[d]) ?? 0))],
       porDia: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, [...lista(d)]]))
@@ -56,7 +56,7 @@ export default {
       // sem nome/lore no jogo: usa a sugestão (toda atividade tem lore)
       if (!f.jogoNome.trim() || !f.jogoLore.trim()) { const x = sugestao.value; if (!f.jogoNome.trim()) f.jogoNome = x.jogoNome; if (!f.jogoLore.trim()) f.jogoLore = x.jogoLore; }
       const dados = { id: a?.id, nome: f.nome, tipo: f.tipo, modoHora: f.modoHora, outraPessoa: f.temOutra ? f.outraPessoa : '', aguaMl: f.temAgua ? parseInt(f.aguaMl, 10) : 0,
-        jogoNome: f.jogoNome.trim(), jogoLore: f.jogoLore.trim(), jogoArea: f.jogoArea || '', noite: f.noite || '', cor: f.cor };
+        jogoNome: f.jogoNome.trim(), jogoLore: f.jogoLore.trim(), jogoArea: f.jogoArea || '', cor: f.cor };
       if (f.temAgua && !(parseInt(f.aguaMl, 10) > 0)) return avisar('Informe os ml de água');
       if (f.temOutra && !f.outraPessoa.trim()) return avisar('Informe o nome da outra pessoa');
       if (!ehAgua) {
@@ -142,7 +142,6 @@ export default {
         <label class="campo">Nome no jogo <input v-model="f.jogoNome" :placeholder="sugestao.jogoNome"></label>
         <label class="campo">Lore <textarea v-model="f.jogoLore" rows="2" :placeholder="sugestao.jogoLore"></textarea></label>
         <label class="campo">Área <select v-model="f.jogoArea"><option value="">Automática ({{ AREAS[areaAuto]?.nome }})</option><option v-for="(x, k) in AREAS" :key="k" :value="k">{{ x.nome }} ({{ x.rnome }})</option></select></label>
-        <label class="campo">Se o trabalho estender <select v-model="f.noite"><option value="">Não muda</option><option value="estudo">É o estudo da noite (encolhe)</option><option value="fogueira">É o tempo com a Lavinia (protegido)</option><option value="fim">É o fim do trabalho (vai para a hora em que parei)</option></select></label>
         <button type="button" class="btn" @click="sugerir">Usar a sugestão</button>
       </section>
 

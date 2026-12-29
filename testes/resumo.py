@@ -63,7 +63,7 @@ async def main(exe=None, real=None):
         # Refúgio: contadores com desfazer, faturas e gasto
         await A.ir('refugio'); await pg.wait_for_timeout(700); cont = pg.locator('.rf-cont'); base = await cont.inner_text(); ok('água soma 500', '+500 ml' in base and '+250' not in base, base)
         fru, agu = pg.get_by_role('button', name='Desfazer Frutas'), pg.get_by_role('button', name='Desfazer Água'); ok('nada a desfazer no começo', await fru.is_disabled() and await agu.is_disabled())
-        await cont.get_by_role('button', name='Frutas').first.click(); await cont.get_by_role('button', name='Água').first.click(); await pg.wait_for_timeout(600); t = await cont.inner_text(); ok('os toques contam', '1/3' in t and '0,5/' in t, t); await cont.screenshot(path='/tmp/o-cont.png')
+        await cont.get_by_role('button', name='Frutas').first.click(); await cont.get_by_role('button', name='Água').first.click(); await pg.wait_for_timeout(600); t = await cont.inner_text(); ok('os toques contam', '1/1' in t and '0,5/' in t, t); await cont.screenshot(path='/tmp/o-cont.png')
         await fru.click(); await agu.click(); await pg.wait_for_timeout(600); ok('desfazer volta ao que era', await cont.inner_text() == base and await fru.is_disabled(), await cont.inner_text())
         ref = pg.locator('.fn-ref'); ok('Refúgio mostra as faturas', '2.345,67' in await ref.inner_text()); await pg.evaluate("window.__u = []; window.open = (u) => { window.__u.push([u, localStorage.getItem('reconstrucao.novo')]); return {}; }; 0")
         await ref.get_by_role('button', name='+ Gasto').click(); await A.js("(await imp('servicos/resumo-servico')).novoGasto({ nome: 'Loja', cat: 'mercado', valor: 55.505, data: '2027-01-19' });")

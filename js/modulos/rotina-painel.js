@@ -3,7 +3,6 @@
 import { ref, computed, inject } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
 import * as R from '../servicos/rotina-servico.js';
-import { ehUtil } from '../servicos/folgas.js';
 
 const feito = (st) => st === 'f' || st === 'o';
 const pctDe = (f, t) => (t ? Math.round(f / t * 100) : null);
@@ -90,18 +89,16 @@ export const Painel = {
 
     // outras áreas: horas trabalhadas e Lavinia
     const wHoras = vivo(() => db.wHoras.toArray(), []), lvReg = vivo(() => db.lvReg.toArray(), []);
-    const marcs = vivo(() => db.marcacoes.where('atividadeId').anyOf('r27-abrir', 'r27-fogueira').toArray(), []);
+    const marcs = vivo(() => db.marcacoes.where('atividadeId').equals('r27-fogueira').toArray(), []);
     const outras = computed(() => {
-      const no = (d, m) => d && d.startsWith(m), uteis = (m) => { const { n } = limites(m); let k = 0; for (let d = 1; d <= n; d++) { const s = m + '-' + String(d).padStart(2, '0'); if (s <= hoje.value && ehUtil(s)) k++; } return k; };
+      const no = (d, m) => d && d.startsWith(m);
       const minDe = (m) => wHoras.value.filter((h) => !h.excluido && no(h.data, m)).reduce((a, h) => a + h.minutos, 0);
       const porDia = {}; for (const h of wHoras.value) if (!h.excluido && no(h.data, mes.value)) porDia[h.data] = (porDia[h.data] || 0) + h.minutos;
       const diasT = Object.keys(porDia).length, mins = minDe(mes.value), minsAnt = minDe(antMes.value);
-      const dias = new Set(marcs.value.filter((m) => m.valor === 'f' && no(m.data, mes.value) && m.atividadeId === 'r27-abrir' && m.hora >= '12:00').map((m) => m.data)).size;
-      const noites = new Set(marcs.value.filter((m) => m.valor === 'f' && no(m.data, mes.value) && m.atividadeId === 'r27-fogueira').map((m) => m.data)).size;
+      const noites = new Set(marcs.value.filter((m) => m.valor === 'f' && no(m.data, mes.value)).map((m) => m.data)).size;
       const regs = lvReg.value.filter((x) => !x.excluido && no(x.data, mes.value));
-      const diasAteHoje = Math.min(atual.value.n, mes.value === hoje.value.slice(0, 7) ? +hoje.value.slice(8) : atual.value.n);
       return { mins, difMin: minsAnt ? mins - minsAnt : null, media: diasT ? Math.round(mins / diasT) : 0, longos: Object.values(porDia).filter((v) => v > 9 * 60).length,
-        celTrab: dias, uteis: uteis(mes.value), noites, diasAteHoje, tarefas: regs.filter((x) => x.tipo === 'tarefa').length, juntos: regs.filter((x) => x.tipo === 'juntos').reduce((a, x) => a + (x.min || 0), 0),
+        noites, tarefas: regs.filter((x) => x.tipo === 'tarefa').length, juntos: regs.filter((x) => x.tipo === 'juntos').reduce((a, x) => a + (x.min || 0), 0),
         massagens: regs.filter((x) => x.tipo === 'massagem').length, massagemMin: regs.filter((x) => x.tipo === 'massagem').reduce((a, x) => a + (x.min || 0), 0) };
     });
     return { mes, mover, titulo, hoje, atual, ant, dif, rotulo, faltam, habitos, coach, sel, vazios, detalhe, abrirDia, seqDias, melhorDia, ofensivaHab, outras, nomeMes, antMes, corPct, hm, DOW, irDia: () => r.irAba('semana') };
@@ -146,8 +143,7 @@ export const Painel = {
     <h3 class="mp2-et">Outras áreas no mês</h3>
     <section class="mp2-caixa">
       <div class="mp2-area"><span class="ic">💼</span><span class="t"><b>Horas trabalhadas</b><small>{{ outras.mins ? 'média ' + hm(outras.media) + ' por dia trabalhado' + (outras.longos ? ' · ' + outras.longos + (outras.longos > 1 ? ' dias' : ' dia') + ' acima de 9 h' : '') : 'registradas pelos check-ins do Trabalho' }}</small></span><span class="v">{{ hm(outras.mins) }}<small v-if="outras.difMin != null" :class="outras.difMin >= 0 ? 'up' : 'down'">{{ outras.difMin >= 0 ? '▲ ' : '▼ ' }}{{ hm(Math.abs(outras.difMin)) }}</small></span></div>
-      <div class="mp2-area"><span class="ic">📵</span><span class="t"><b>Dias sem celular no trabalho</b><small>Lavinia</small></span><span class="v">{{ outras.celTrab }}/{{ outras.uteis }}</span></div>
-      <div class="mp2-area"><span class="ic">💞</span><span class="t"><b>Noites sem celular com ela</b><small>Lavinia</small></span><span class="v">{{ outras.noites }}/{{ outras.diasAteHoje }}</span></div>
+      <div class="mp2-area"><span class="ic">💞</span><span class="t"><b>Noites sem celular com ela</b><small>Lavinia</small></span><span class="v">{{ outras.noites }}</span></div>
       <div class="mp2-area"><span class="ic">🧽</span><span class="t"><b>Tarefas extras da casa</b><small>Lavinia{{ outras.juntos ? ' · tempo juntos: ' + hm(outras.juntos) : '' }}</small></span><span class="v">{{ outras.tarefas }}</span></div>
       <div class="mp2-area"><span class="ic">💆</span><span class="t"><b>Massagens</b><small>Lavinia{{ outras.massagemMin ? ' · ' + hm(outras.massagemMin) + ' no total' : '' }}</small></span><span class="v">{{ outras.massagens }}</span></div>
     </section>

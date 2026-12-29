@@ -25,8 +25,6 @@ export const excluirTarefa = (id) => db.wTarefas.update(id, { excluido: true, at
 export const replanejar = (t, prazo) => salvarTarefa({ ...t, prazo, replanejadaEm: hojeStr(), vezesReplanejada: (t.vezesReplanejada || 0) + 1 });
 export const atrasadas = (tarefas, hoje = hojeStr()) => tarefas.filter((t) => vivo(t) && t.status !== 'feito' && t.status !== 'caixa' && t.prazo && t.prazo < hoje).sort((a, b) => a.prazo.localeCompare(b.prazo));
 
-// vencem até o próximo dia útil (na sexta, inclui o fim de semana e a segunda)
-export const prazosDeAmanha = (tarefas, hoje = hojeStr()) => tarefas.filter((t) => vivo(t) && !['feito', 'caixa'].includes(t.status) && t.prazo > hoje && t.prazo <= proximoDiaUtil(hoje)).sort((a, b) => a.prazo.localeCompare(b.prazo));
 
 // ---------- missões do dia: as 3 escolhidas no "Encerrar o dia" anterior ----------
 export const planoDe = (planos, dia) => planos.find((p) => vivo(p) && p.id === dia) || null;
@@ -96,10 +94,6 @@ export function sobrepostos(periodos) { const o = [...periodos].sort((a, b) => a
 export async function trocarMissao(plano, saiId, entraId) {
   await db.wPlanos.put({ ...plano, ids: plano.ids.map((id) => (id === saiId ? entraId : id)), trocasUrgentes: (plano.trocasUrgentes || 0) + 1, atualizadoEm: agora() });
 }
-
-// ---------- revisão da semana (sexta) ----------
-export const sextaDe = (d) => { const dow = new Date(d + 'T12:00').getDay(); return somaDias(d, (5 - dow + 7) % 7 - (dow === 6 ? 7 : 0)); };
-export async function salvarRevisao(v, hoje = hojeStr()) { const id = sextaDe(hoje); await db.wRevisao.put({ ...JSON.parse(JSON.stringify(v)), id, feitoEm: hoje, excluido: false, atualizadoEm: agora() }); return id; }
 
 // ---------- jogo ----------
 // missões do dia cumpridas: +60 XP de Disciplina (sexta: baú) · revisão da semana: baú

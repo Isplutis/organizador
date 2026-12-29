@@ -92,7 +92,7 @@ export async function ajustesUnicos() {
       ];
       for (const [k, dias, hs, nome, jn, lore] of novas) {
         const id = 'r27-' + k, base = ROTINA_2027.find((x) => x.k === k), a = await db.atividades.get(id);
-        if (a?.excluido || a?.aj1312 || (k === 'cafe' && a)) continue; // café da manhã: só cria se faltar (o horário pode ser seu)
+        if (a?.excluido || a?.aj1312 || a?.aj2912 || (k === 'cafe' && a)) continue; // café da manhã: só cria se faltar (o horário pode ser seu)
         const horarios = Object.fromEntries(dias.map((d) => [d, [...hs]]));
         const versoes = [...(a?.versoes || []).filter((v) => v.desde < DESDE), { desde: DESDE, horarios }];
         const jogo = { jogoNome: jn || base?.jn || nome, jogoLore: lore || base?.lore || '', jogoArea: base?.area || 'vigor', noite: base?.noite || '' };
@@ -117,7 +117,7 @@ export async function ajustesUnicos() {
     { const DESDE = '2026-12-14';
       const juntar = async (id, outros, nome, jn) => {
         const a = await db.atividades.get(id);
-        if (!a || a.excluido || a.desativadoEm || a.junta1312) return;
+        if (!a || a.excluido || a.desativadoEm || a.junta1312 || a.aj2912) return;
         const hs = {}, somar = (x) => { const v = versaoEm(x.versoes, DESDE) || x.versoes[x.versoes.length - 1]; for (const [d, l] of Object.entries(v?.horarios || {})) hs[d] = [...new Set([...(hs[d] || []), ...l])].sort(); };
         somar(a);
         for (const o of outros) { const b = await db.atividades.get(o); if (b && !b.excluido && !b.desativadoEm) { somar(b); await db.atividades.update(o, { desativadoEm: DESDE, atualizadoEm: depois(b) }); } }
@@ -128,13 +128,13 @@ export async function ajustesUnicos() {
       await juntar('r27-pos', ['r27-possab'], 'Pós', 'Manuais do Instituto');
       await juntar('r27-lixo', ['r27-separarlixo'], 'Lixo', 'Lixo da ronda');
       // "500 ml ao acordar" entra no contador de Água
-      for (const id of ['r27-agua', 'beber-500-acordar']) { const ag = await db.atividades.get(id); if (ag && !ag.excluido && !ag.desativadoEm) await db.atividades.update(id, { desativadoEm: DESDE, atualizadoEm: depois(ag) }); } }
+      for (const id of ['r27-agua', 'beber-500-acordar']) { const ag = await db.atividades.get(id); if (ag && !ag.excluido && !ag.desativadoEm && !ag.aj2912) await db.atividades.update(id, { desativadoEm: DESDE, atualizadoEm: depois(ag) }); } }
     // 16) v2.24.0 (15/12): rotina refeita com o Bernardo, valendo a partir de 16/12 (o histórico antigo fica). Uma vez por atividade (campo aj1512).
     { const DESDE = '2026-12-16', U = [1, 2, 3, 4, 5], T = [0, 1, 2, 3, 4, 5, 6];
       const de = (...pares) => { const h = {}; for (const [dias, hs] of pares) for (const d of dias) h[d] = [...hs]; return h; };
       const horas = async (id, horarios) => {
         const a = await db.atividades.get(id);
-        if (!a || a.excluido || a.desativadoEm || a.aj1512) return;
+        if (!a || a.excluido || a.desativadoEm || a.aj1512 || a.aj2912) return;
         const hs = typeof horarios === 'function' ? horarios(versaoEm(a.versoes, DESDE)?.horarios || {}) : horarios;
         await db.atividades.update(id, { versoes: [...a.versoes.filter((v) => v.desde < DESDE), { desde: DESDE, horarios: hs }], aj1512: true, atualizadoEm: depois(a) });
       };
@@ -217,7 +217,7 @@ export async function ajustesUnicos() {
       const de = (...pares) => { const h = {}; for (const [dias, hs] of pares) for (const d of dias) h[d] = [...hs]; return h; };
       const mudar = async (id, horarios, nome) => {
         const a = await db.atividades.get(id);
-        if (!a || a.excluido || a.desativadoEm || a.aj2112) return;
+        if (!a || a.excluido || a.desativadoEm || a.aj2112 || a.aj2912) return;
         const hs = typeof horarios === 'function' ? horarios(versaoEm(a.versoes, DESDE)?.horarios || {}) : horarios;
         await db.atividades.update(id, { ...(nome ? { nome } : {}), versoes: [...a.versoes.filter((v) => v.desde < DESDE), { desde: DESDE, horarios: hs }], aj2112: true, atualizadoEm: depois(a) });
       };
@@ -258,5 +258,7 @@ export async function ajustesUnicos() {
       ['meta27-jur-chile', (m) => m.nome.startsWith('Lua de mel no Chile'), null]]) {
       const m = await db.pMetas.get(id); if (m && !m.excluido && !m.concluidaEm && se(m)) await db.pMetas.update(id, { ...(muda || { nome: m.nome.replace('Lua de mel no Chile', 'Lua de mel') }), atualizadoEm: depois(m) });
     }
+    // 29/12 (v2.56.0): a rotina definitiva de 2027
+    await (await import('./rotina-definitiva.js')).rotinaDefinitiva();
   } catch (e) { console.error('ajustesUnicos', e); }
 }

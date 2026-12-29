@@ -1,6 +1,6 @@
 // Estudos e Trabalho (v2.21.0): desafio diário de xadrez e bônus do jogo por aula concluída.
 import { db } from '../db.js';
-import { hojeStr, somaDias } from './rotina-servico.js';
+import { hojeStr, somaDias, marcar, XAD_IDS } from './rotina-servico.js';
 import { duoIdioma } from './estudos-servico.js';
 
 const agora = () => new Date().toISOString();
@@ -8,6 +8,9 @@ const agora = () => new Date().toISOString();
 // ---------- desafio diário de xadrez ----------
 export const DESAFIO_URL = 'https://www.chess.com/daily-chess-puzzle';
 export async function marcarDesafio(data, feito) {
+  // os desafios da Rotina (Duolingo e Chess.com) andam juntos com este
+  const naRotina = (await db.atividades.bulkGet(XAD_IDS)).filter((a) => a && !a.excluido && !a.desativadoEm);
+  if (naRotina.length) { for (const a of naRotina) await marcar(data, a.id, '', feito ? 'f' : null); return; }
   await db.eDesafio.put({ id: data, data, atualizadoEm: agora(), excluido: !feito });
 }
 export const diasDesafio = (regs) => new Set(regs.filter((r) => !r.excluido).map((r) => r.id));

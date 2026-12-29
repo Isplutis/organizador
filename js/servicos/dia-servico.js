@@ -4,7 +4,7 @@ import { db, agora } from '../db.js';
 import { ehFolga } from './folgas.js';
 
 export const CFG_PADRAO = {
-  acordar: '06:30', deslocar: true, perguntar: true, revisar: true, revisaoHora: '21:00',
+  acordar: '06:30', perguntar: true, revisar: true, revisaoHora: '21:00',
   tipos: [
     { id: 'normal', nome: 'Normal', ic: '☀️', ocultar: [], dias: [1, 2, 3, 4, 5] },
     { id: 'home', nome: 'Home office', ic: '🏠', ocultar: [], dias: [] },
@@ -21,37 +21,24 @@ export const min = (h) => { const [a, b] = String(h || '0:0').split(':').map(Num
 export const hhmm = (m) => { m = Math.max(0, Math.min(23 * 60 + 59, m)); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
 // hora de acordar daquele dia: a de "Acordar" na Rotina (muda por dia da semana); sem ela, a de Ajustes
 export const acordarDe = (ocs, cfg) => { const o = (ocs || []).find((x) => x.a?.id === 'r27-acordar' && x.hora); return o ? o.horaOrig ?? o.hora : cfg?.acordar || ''; };
-// Aplica o plano às ocorrências de um dia: remove ocultas/puladas e desloca horários pelo horário em que acordou
+// Aplica o plano às ocorrências de um dia: tira as ocultas/puladas ('id' ou 'id|hora') e troca os horários mudados à mão.
+// v2.56.0: nenhum horário muda sozinho (nem por acordar tarde, nem por o trabalho estender)
 export function aplicarPlano(ocs, plano, cfg) {
   if (!plano) return ocs;
-  // plano da manhã dispensado: ainda vale o "Trabalho estendeu"
-  if (plano.dispensado) return plano.trabalhoFim ? ajustarNoite(ocs, plano.trabalhoFim).sort((x, y) => (x.hora || '99').localeCompare(y.hora || '99') || x.a.nome.localeCompare(y.a.nome, 'pt-BR')) : ocs;
-  const tipo = (cfg?.tipos || []).find((t) => t.id === plano.tipo);
-  const fora = new Set([...(plano.pular || []), ...(tipo?.ocultar || [])]);
-  const off = deslocamento(plano, cfg, acordarDe(ocs, cfg));
-  const fixas = plano.horas || {};
-  let r = ocs.filter((o) => !fora.has(o.a.id)).map((o) => {
+  const tipo = plano.dispensado ? null : (cfg?.tipos || []).find((t) => t.id === plano.tipo);
+  const fora = new Set(plano.dispensado ? [] : [...(plano.pular || []), ...(tipo?.ocultar || [])]), horas = plano.horas || {};
+  return ocs.filter((o) => !fora.has(o.a.id) && !fora.has(o.a.id + '|' + o.hora)).map((o) => {
     if (!o.hora) return o;
-    const h = fixas[o.a.id + '|' + o.hora] || horaPlanejada(o, off);
-    return h !== o.hora ? { ...o, horaOrig: o.hora, hora: h } : o;
-  });
-  if (plano.trabalhoFim) r = ajustarNoite(r, plano.trabalhoFim);
-  return r
-    .sort((x, y) => (x.hora || '99').localeCompare(y.hora || '99') || x.a.nome.localeCompare(y.a.nome, 'pt-BR'));
+    const k = o.a.id + '|' + o.hora, h = horas[k] || o.hora, fim = horas[k + '|fim'];
+    return h !== o.hora || fim ? { ...o, horaOrig: o.hora, hora: h, ...(fim ? { fim } : {}) } : o;
+  }).sort((x, y) => (x.hora || '99').localeCompare(y.hora || '99') || x.a.nome.localeCompare(y.a.nome, 'pt-BR'));
 }
-// atividades que outra pessoa pode fazer (ex.: passear com a Lua) não acompanham a hora em que acordei
-export const horaPlanejada = (o, off) => (o.hora && off && !o.a.outraPessoa ? hhmm(min(o.hora) + off) : o.hora);
+// horário (ou término, lado 'fim') de uma atividade só naquele dia; vazio volta ao normal
+export async function mudarHora(dia, id, hora, novo, lado = '') {
+  const p = (await db.meta.get('diaPlano-' + dia)) || { previsto: true, pular: [] }, horas = { ...(p.horas || {}) }, k = id + '|' + hora + (lado ? '|' + lado : '');
+  if (novo && (lado || novo !== hora)) horas[k] = novo; else delete horas[k];
+  await salvarPlano(dia, { ...p, horas });
+}
 export const amanha = (dia) => { const d = new Date(dia + 'T12:00'); d.setDate(d.getDate() + 1); return d.toISOString().slice(0, 10); };
 export async function lerRevisao(dia) { return db.meta.get('revisao-' + dia); }
 export async function marcarRevisao(dia, v) { await db.meta.put({ chave: 'revisao-' + dia, ...v, atualizadoEm: agora() }); }
-export const deslocamento = (plano, cfg, base) => (cfg?.deslocar !== false && plano?.acordei && base ? min(plano.acordei) - min(base) : 0);
-
-// "Trabalho estendeu": fechar o trabalho vai para a hora em que parou e o que vem depois anda junto, até as 22:00.
-// Futebol (compromisso com hora) e o que já é das 22:00 em diante (Apagar as luzes) não mudam.
-export function ajustarNoite(ocs, fim) {
-  const fecha = ocs.find((o) => o.a?.id === 'r27-abrir' && o.hora >= '12:00'), off = fecha ? min(fim) - min(fecha.hora) : 0;
-  if (off <= 0) return ocs;
-  return ocs.map((o) => (!o.hora || o.hora < fecha.hora || o.hora >= '22:00' || o.a.id === 'r27-futebol' ? o
-    : { ...o, horaOrig: o.horaOrig ?? o.hora, hora: o === fecha ? fim : hhmm(Math.max(min(o.hora), Math.min(min(o.hora) + off, 22 * 60))) }));
-}
-export async function trabalhoEstendeu(dia, fim) { const p = (await lerPlanos())[dia] || {}; const { chave, ...resto } = p; await salvarPlano(dia, { ...resto, trabalhoFim: fim || null }); }

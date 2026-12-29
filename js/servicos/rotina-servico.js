@@ -97,7 +97,7 @@ export function criarCalc({ atividades, marcacoes, agua, cfg, hoje, viagens = []
       if (!ativaEm(a, s) || (folga && DO_TRABALHO.includes(a.id))) continue;
       const hs = versaoEm(a.versoes, s)?.horarios?.[dow];
       if (!hs) continue;
-      (hs.length ? hs : [null]).forEach((h) => r.push({ a, hora: h || '', id: `${s}|${a.id}|${h || ''}` }));
+      (hs.length ? hs : [null]).forEach((h) => r.push({ a, hora: h || '', id: `${s}|${a.id}|${h || ''}`, ...(a.opcionais?.includes(h) ? { opc: true } : {}) }));
     }
     for (const a of semanais) {
       if (!ativaEm(a, s) || !ehAleatoria(a, s) || s > hoje) continue; // futuro fica em segredo
@@ -113,7 +113,9 @@ export function criarCalc({ atividades, marcacoes, agua, cfg, hoje, viagens = []
     const d = difDias(s, hoje);
     if (d > 0) return 'x';
     if (o.a.agua) return litros(s) + 1e-9 >= cfgEm(s).limiar ? 'f' : d === 0 ? 'p' : 'n';
-    return marc.get(o.id) || (d === 0 ? 'p' : 'n');
+    const v = marc.get(o.id);
+    if (o.opc && (!v || v === 'n')) return 'j'; // opcional ("se der tempo"): só conta quando é feita
+    return v || (d === 0 ? 'p' : 'n');
   }
   // Dias de viagem não entram em nenhum percentual
   function dia(s, soMarcadas = false) {
@@ -248,8 +250,21 @@ export async function marcar(s, atividadeId, hora, valor, quem = null, motivo = 
       await db.agua.put({ id: regId, data: s, hora: `${z(d.getHours())}:${z(d.getMinutes())}`, ml: a.aguaMl, origem: a.nome, atualizadoEm: agora(), excluido: false });
     } else if (existe && !existe.excluido) await db.agua.update(regId, { excluido: true, atualizadoEm: agora() });
   }
+  const ok = valor === 'f' || valor === 'o';
+  // Fruta e Suco detox: marcar aqui acerta o contador da Saúde (e o contador marca aqui)
+  const tipo = { 'r27-fruta': 'fruta', 'r27-detox': 'detox' }[atividadeId];
+  if (tipo) { const meta = tipo === 'fruta' ? (await db.meta.get('frutaMeta'))?.valor || 3 : 1, n = (await db.sDia.get(s + '|' + tipo))?.n || 0; if (ok !== n >= meta) await gravarContador(s, tipo, ok ? meta : 0); }
+  // os dois desafios de xadrez (Duolingo e Chess.com) feitos = o desafio do dia, com a sequência e o XP
+  if (XAD_IDS.includes(atividadeId)) {
+    const vivos = (await db.atividades.bulkGet(XAD_IDS)).filter((x) => x && !x.excluido && !x.desativadoEm);
+    const feitos = (await db.marcacoes.where('data').equals(s).toArray()).filter((m) => XAD_IDS.includes(m.atividadeId) && (m.valor === 'f' || m.valor === 'o')).map((m) => m.atividadeId);
+    const todos = vivos.length > 0 && vivos.every((x) => feitos.includes(x.id)), d = await db.eDesafio.get(s);
+    if (todos !== !!(d && !d.excluido)) await db.eDesafio.put({ id: s, data: s, atualizadoEm: agora(), excluido: !todos });
+  }
   return true;
 }
+export const XAD_IDS = ['r27-xadduo', 'r27-xadcc'];
+const gravarContador = (data, tipo, n) => db.sDia.put({ id: data + '|' + tipo, data, tipo, n, atualizadoEm: agora(), excluido: false });
 // Força maior (v2.5.11): motivos rápidos para quem não pôde fazer por algo fora do seu controle
 export const MOTIVOS_FORCA = ['Chuva', 'Doença', 'Imprevisto', 'Trabalho estendeu', 'Sem acesso / local fechado'];
 // Marca todos os horários de uma atividade num dia (ex.: passeio da Lua com força maior, pela tela da Lua)
@@ -285,6 +300,11 @@ export async function salvarAtividade(dados) {
     const versoes = (a.versoes || []).filter((v) => v.desde !== hoje).concat(a.agua ? [] : [versao]);
     const horasDe = (h) => [...new Set(Object.values(h || {}).flatMap((l) => (l.length ? l : [''])))];
     const avisos = a.avisos && dados.horarios ? { avisos: rechavear(a.avisos, horasDe(versaoEm(a.versoes, hoje)?.horarios), horasDe(dados.horarios)) } : {};
+    // horário opcional que mudou continua opcional; passeio da Lua: a meta do dia é a quantidade de horários
+    if (a.opcionais && dados.horarios) avisos.opcionais = Object.keys(rechavear(Object.fromEntries(a.opcionais.map((h) => [h, true])), horasDe(versaoEm(a.versoes, hoje)?.horarios), horasDe(dados.horarios)));
+    if (a.id === 'lua-passeio' && dados.horarios) { const c = await db.meta.get('luaCfg'), porDia = { ...(c?.passeios?.porDia || {}) };
+      for (let d = 0; d < 7; d++) porDia[d] = { ...porDia[d], meta: Math.max(1, (dados.horarios[d] || []).filter((h) => !(avisos.opcionais || a.opcionais || []).includes(h)).length) };
+      await db.meta.put({ ...(c || { chave: 'luaCfg' }), passeios: { meta: 2, minutos: 30, horarios: [], ...(c?.passeios || {}), porDia }, atualizadoEm: agora() }); }
     await db.atividades.update(a.id, { ...avisos, nome: dados.nome.trim(), modoHora: dados.modoHora, outraPessoa, aguaMl, versoes: a.agua ? a.versoes : versoes, ...jogo, atualizadoEm: agora() });
   } else {
     await db.atividades.add({
@@ -294,20 +314,39 @@ export async function salvarAtividade(dados) {
   }
 }
 // Checklist de um item, por horário (v2.41.0). alvo: { tabela: 'atividades' | 'casaTarefas' | 'luaPlanos' | 'luaCfg', id?, hora }
-export async function salvarAviso(alvo, itens) {
-  const v = { i: [...new Set(itens.map((t) => String(t).trim().slice(0, 120)).filter(Boolean))] }, k = alvo.hora || '';
+// lav: itens novos que a Lavinia pode fazer; os marcados antes e as ações continuam nos itens que ficaram
+export async function salvarAviso(alvo, itens, lav = []) {
+  const i = [...new Set(itens.map((t) => String(t).trim().slice(0, 120)).filter(Boolean))], k = alvo.hora || '';
+  const juntar = (ant) => { const l = i.filter((t) => ant?.l?.includes(t) || lav.includes(t)), a = Object.fromEntries(Object.entries(ant?.a || {}).filter(([t]) => i.includes(t))); return { i, ...(l.length ? { l } : {}), ...(Object.keys(a).length ? { a } : {}) }; };
   if (alvo.tabela === 'luaCfg') {
     const c = await db.meta.get('luaCfg') || { chave: 'luaCfg' }, { CFG_PADRAO } = await import('./lua-servico.js'), rf = { ...CFG_PADRAO.refeicoes, ...(c.refeicoes || {}) };
-    return db.meta.put({ ...c, refeicoes: { ...rf, avisos: { ...(rf.avisos || {}), [k]: v } }, atualizadoEm: agora() });
+    return db.meta.put({ ...c, refeicoes: { ...rf, avisos: { ...(rf.avisos || {}), [k]: juntar(rf.avisos?.[k]) } }, atualizadoEm: agora() });
   }
   const x = await db.table(alvo.tabela).get(alvo.id); if (!x) return;
-  await db.table(alvo.tabela).update(alvo.id, { avisos: { ...(x.avisos || {}), [k]: v }, atualizadoEm: agora() });
+  await db.table(alvo.tabela).update(alvo.id, { avisos: { ...(x.avisos || {}), [k]: juntar(x.avisos?.[k]) }, atualizadoEm: agora() });
 }
 // itens marcados no dia (meta 'itens-AAAA-MM-DD', sincronizada): no dia seguinte começam desmarcados
+// on: true (fiz), 'L' (a Lavinia fez: guarda também 'L:' + item) ou false
 export async function marcarItemLista(data, chave, texto, on) {
+  await gravarItem(data, chave, texto, on);
+  const m = /^atividades:([^|]*)\|(.*)$/.exec(chave), a = m && await db.atividades.get(m[1]);
+  if (a?.avisos?.[m[2]]?.a?.[texto] === 'creatina') await gravarContador(data, 'creatina', on ? 1 : 0);
+}
+// o item que tem uma ação ('missoes', 'manha', 'cafe', 'noite', 'creatina') na Rotina daquele dia
+export function itemDaAcao(atividades, data, acao) {
+  for (const a of atividades) {
+    if (!a.avisos || !ativaEm(a, data)) continue;
+    for (const h of versaoEm(a.versoes, data)?.horarios?.[pd(data).getDay()] || []) { const t = Object.entries(a.avisos[h]?.a || {}).find(([, x]) => x === acao)?.[0]; if (t) return { chave: `atividades:${a.id}|${h}`, texto: t }; }
+  }
+  return null;
+}
+// feito no Trabalho (ou na Saúde): o item correspondente da Rotina fica marcado
+export async function marcarAcao(data, acao, on = true) { const x = itemDaAcao(await db.atividades.toArray(), data, acao); if (x) await gravarItem(data, x.chave, x.texto, on); }
+async function gravarItem(data, chave, texto, on) {
   await db.transaction('rw', db.meta, async () => {
     const k = 'itens-' + data, x = await db.meta.get(k) || { chave: k, m: {} }, l = new Set(x.m[chave] || []);
     if (on) l.add(texto); else l.delete(texto);
+    if (on === 'L') l.add('L:' + texto); else l.delete('L:' + texto);
     await db.meta.put({ ...x, m: { ...x.m, [chave]: [...l] }, atualizadoEm: agora() });
   });
 }
@@ -389,7 +428,7 @@ export async function salvarCfgAgua(mud) {
 // e calcula de quanto em quanto tempo beber o recipiente principal para fechar a meta.
 const hm2m = (h) => { const [a, b] = String(h || '0:0').split(':').map(Number); return a * 60 + (b || 0); };
 const m2hm = (m) => `${z(Math.floor(m / 60) % 24)}:${z(Math.round(m % 60))}`;
-export function ritmoAgua({ total, meta, acorda = '06:00', dorme = '22:00', agoraMin, ultimaHora = null, ml = 500 }) {
+export function ritmoAgua({ total, meta, acorda = '06:00', dorme = '22:30', agoraMin, ultimaHora = null, ml = 500 }) {
   const ini = hm2m(acorda), fim = hm2m(dorme), dur = Math.max(60, fim - ini);
   const restante = Math.max(0, meta - total);
   if (restante <= 0) {

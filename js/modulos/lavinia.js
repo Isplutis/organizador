@@ -78,8 +78,7 @@ export default {
 
     <span class="rotulo">Esta semana</span>
     <div class="lv-nums">
-      <div><b>{{ sem.celTrab }}/{{ sem.uteis }}</b><small>dias sem celular no trabalho</small></div>
-      <div><b>{{ sem.noites }}/{{ sem.dias }}</b><small>noites sem celular com ela</small></div>
+      <div><b>{{ sem.noites }}</b><small>noites sem celular com ela</small></div>
       <div><b>{{ sem.tarefas }}</b><small>tarefas extras da casa</small></div>
       <div><b>{{ sem.massagens }}/4</b><small>massagens</small></div>
     </div>

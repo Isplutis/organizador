@@ -1,5 +1,5 @@
 // Dias sem trabalho em dia útil (v2.47.0): feriados nacionais (cada um liga e desliga) e folgas avulsas.
-// Num dia de folga: sem missões, check-ins e lembretes do Trabalho, e "Trabalho: abrir e fechar" e "Revisão da semana" saem da Rotina.
+// Num dia de folga: sem missões, check-ins e lembretes do Trabalho, e Trabalho e prioridades saem da Rotina.
 // Meta 'folgas' { dias: { 'AAAA-MM-DD': true | false }, nomes: { dia: nome } } sincroniza; só guarda o que foge do padrão abaixo.
 import { shallowRef } from '../../lib/vue.esm-browser.prod.js';
 import { db, agora, liveQuery } from '../db.js';
@@ -10,7 +10,7 @@ export const FERIADOS = [['2026-12-25', 'Natal', true], ['2027-01-01', 'Ano-Novo
   ['2027-11-02', 'Finados', true], ['2027-11-15', 'Proclamação da República', true]];
 const PADRAO = Object.fromEntries(FERIADOS.map(([d, , on]) => [d, on]));
 // itens da Rotina que só existem em dia de trabalho
-export const DO_TRABALHO = ['r27-abrir', 'r27-revisao'];
+export const DO_TRABALHO = ['r27-abrir', 'r27-prioridades', 'r27-revisao'];
 
 const cfg = shallowRef({ dias: {}, nomes: {}, tipo: {} });
 liveQuery(async () => {

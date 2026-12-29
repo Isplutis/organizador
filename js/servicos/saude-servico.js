@@ -3,7 +3,7 @@
 import { db, uid } from '../db.js';
 import { liveQuery } from '../../lib/dexie.mjs';
 import { reactive } from '../../lib/vue.esm-browser.prod.js';
-import { hojeStr, somaDias, inicioSemana, marcar } from './rotina-servico.js';
+import { hojeStr, somaDias, inicioSemana, marcar, marcarAcao, versaoEm, pd } from './rotina-servico.js';
 
 const agora = () => new Date().toISOString();
 const toque = () => ({ atualizadoEm: agora(), excluido: false });
@@ -12,7 +12,7 @@ const toque = () => ({ atualizadoEm: agora(), excluido: false });
 // tipo → meta do dia e a atividade da Rotina que é marcada sozinha quando a meta é batida
 export const CONTADORES = reactive({
   fruta: { n: 'Frutas', ico: '🍎', meta: 3, un: 'porções', ativ: 'r27-fruta' },
-  creatina: { n: 'Creatina', ico: '💪', meta: 1, ativ: 'r27-creatina', dose: true }, // v2.7.0 (dose em g no saudeCfg.creatinaG)
+  creatina: { n: 'Creatina', ico: '💪', meta: 1, ativ: 'r27-agua', item: 'creatina', dose: true }, // v2.7.0 (dose em g no saudeCfg.creatinaG)
   detox: { n: 'Suco detox', ico: '🥤', meta: 1, ativ: 'r27-detox' }
 });
 // v2.55.1: atividade pausada (ou excluída) na Rotina esconde o contador; os registros ficam e ele volta ao reativar
@@ -36,8 +36,12 @@ export async function somarDia(tipo, delta, data = hojeStr()) {
   const id = data + '|' + tipo, ant = (await db.sDia.get(id))?.n || 0, n = Math.max(0, ant + delta), c = CONTADORES[tipo];
   await db.sDia.put({ id, data, tipo, n, ...toque() });
   // marca/desmarca a atividade da Rotina só ao cruzar a meta (não mexe numa marcação feita à mão)
-  const a = c?.ativ && await db.atividades.get(c.ativ);
-  if (a && !a.excluido && (ant >= c.meta) !== (n >= c.meta)) await marcar(data, c.ativ, '', n >= c.meta ? 'f' : null);
+  // (a creatina é um item da água ao acordar)
+  if (c && (ant >= c.meta) !== (n >= c.meta)) {
+    if (c.item) { await marcarAcao(data, c.item, n >= c.meta); return n; }
+    const a = await db.atividades.get(c.ativ), hora = versaoEm(a?.versoes, data)?.horarios?.[pd(data).getDay()]?.[0] || '';
+    if (a && !a.excluido) await marcar(data, c.ativ, hora, n >= c.meta ? 'f' : null);
+  }
   return n;
 }
 // ---------- peso e IMC ----------

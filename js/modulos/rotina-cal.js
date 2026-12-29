@@ -11,6 +11,8 @@ import Semana from './rotina-semana.js';
 import { jogoVivo } from '../jogo/jogo-servico.js';
 import { MORAL, ID_PASSEIO } from '../jogo/config.js';
 import { podeConcluir } from './checar-rotina.js';
+import { nomeDe, duracao } from '../servicos/passos-servico.js';
+import { passeioNoHorario } from '../servicos/lua-servico.js';
 
 const H0 = 5, PX = 64; // grade começa às 05:00; 64 px por hora (mais espaço para blocos lado a lado)
 const hm = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
@@ -19,7 +21,7 @@ const fmtD = (d) => { const t = new Date(d + 'T12:00').toLocaleDateString('pt-BR
 function blocosDoDia(c, d) {
   return c.ocorrencias(d).filter((o) => !o.a.agua).map((o) => {
     const st = c.status(o, d), area = AREAS[areaDe(o)];
-    return { o, st, feito: c.feito(st), falhou: st === 'n', nome: o.a.jogoNome || o.a.nome, real: o.a.nome, hora: o.hora || '', cor: area?.cor || '#F2A24A', dur: Math.max(20, +o.a.duracao || (o.a.noite === 'estudo' ? 60 : 30)) };
+    return { o, st, feito: c.feito(st), falhou: st === 'n', nome: o.a.jogoNome || o.a.nome, real: nomeDe(o.a, o.horaOrig ?? o.hora), hora: o.hora || '', cor: area?.cor || '#F2A24A', dur: Math.max(20, duracao(o.a, o.horaOrig ?? o.hora)) };
   });
 }
 
@@ -51,6 +53,7 @@ export const RotGrade = {
     const horas = Array.from({ length: 24 - H0 }, (_, i) => H0 + i);
     async function tocar(b) {
       if (!R.podeEditar(dia.value)) return avisar('Esse dia não pode mais ser editado');
+      if (b.o.a.id === ID_PASSEIO) { if (b.feito) { sessionStorage.setItem('luaAba', 'hoje'); location.hash = 'lua'; return; } await passeioNoHorario(dia.value, b.o.horaOrig ?? b.o.hora); return avisar('✓ ' + b.real); }
       if (!b.feito && !(await podeConcluir(b.o.a.id, b.o.horaOrig ?? b.o.hora, dia.value))) return;
       await R.marcar(dia.value, b.o.a.id, b.o.horaOrig ?? b.o.hora, b.feito ? null : 'f');
       avisar(b.feito ? '↺ ' + b.real : '✓ ' + b.real);

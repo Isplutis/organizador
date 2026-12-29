@@ -22,7 +22,7 @@ export default {
     const lista = computed(() => {
       if (!atividades.value || !tarefas.value || !ignoradas.value) return [];
       const ts = tarefas.value.filter((t) => !t.excluido).map((t) => ({ t, n: norm(t.nome) }));
-      return atividades.value.filter((a) => !a.excluido && !a.desativadoEm && !a.agua && !a.estudo && !ignoradas.value.includes(a.id)).map((a) => {
+      return atividades.value.filter((a) => !a.excluido && !a.desativadoEm && !a.agua && !a.estudo && !a.aj2912 && !ignoradas.value.includes(a.id)).map((a) => {
         const n = norm(a.nome), m = ts.find((x) => parecido(n, x.n));
         return m ? { a, t: m.t } : null;
       }).filter(Boolean);

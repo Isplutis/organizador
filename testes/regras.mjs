@@ -19,7 +19,7 @@ assert.equal(sala[0].total,1); assert.equal(sala[0].cartoes[0].repete,true); ass
 assert.equal(m.salaDe([],L,'2026')[0].total,0);
 console.log('regras ok');
 // v2.40.0: passo a passo do dia e lembretes por horário
-{ const { montarPassos, passoAgora, proximoPasso, rechavear, avisoDe, nomeDe, duracao } = await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(new URL('../js/servicos/passos-servico.js', import.meta.url), 'utf8')));
+{ const { montarPassos, passoAgora, proximoPasso, rechavear, avisoDe, nomeDe, duracao, passeiosNosHorarios } = await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(new URL('../js/servicos/passos-servico.js', import.meta.url), 'utf8')));
   const p = (id, hora, pronto = false) => ({ k: id + hora, id, hora, dur: duracao({ id }, hora), pronto });
   const dia = (feitos = []) => montarPassos([['r27-pos', '06:30'], ['r27-pos', '07:05'], ['r27-cafe', '08:00'], ['r27-ronda', '09:25'], ['r27-abrir', '09:30'], ['r27-cafe', '12:30'], ['r27-abrir', '19:30']].map(([i, h]) => p(i, h, feitos.includes(i + h))), { util: true });
   const L = dia();
@@ -31,15 +31,21 @@ console.log('regras ok');
   assert.deepEqual(rechavear({ '19:00': { t: 'x' } }, ['08:00', '19:00'], ['08:00', '20:00']), { '20:00': { t: 'x' } });
   assert.deepEqual(rechavear({ '19:00': { t: 'x' } }, ['19:00'], ['19:00', '20:00']), { '19:00': { t: 'x' } }); assert.equal(avisoDe({ '': { t: '' } }, ''), null);
   assert.deepEqual(avisoDe({ '': { t: 'x', q: true } }, ''), { i: ['x'] }); assert.equal(avisoDe({ '': { i: [] } }, ''), null);
-  const { horaPasseio: hp } = await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(new URL('../js/servicos/passos-servico.js', import.meta.url), 'utf8')));
-  assert.deepEqual([0, 1, 2, 3, 4].map((feitos) => hp({ feitos, meta: 4 })), ['06:05', '12:00', '17:00', '20:00', '20:00']); assert.equal(hp({ feitos: 2, meta: 2, fds: true }), '12:00');
+  // v2.56.0: três blocos de trabalho, passeio no horário mais perto e itens do trabalho só em dia útil
+  const novo = montarPassos([['r27-abrir', '09:30'], ['r27-cafe', '12:30'], ['r27-abrir', '13:30'], ['r27-abrir', '17:00'], ['r27-fogueira', '20:30'], ['r27-pia', '22:00'], ['r27-luzes', '22:30']].map(([i, h]) => p(i, h)), { util: true });
+  assert.deepEqual(novo.filter((x) => !x.livre).map((x) => [x.ini, x.fim]), [[570, 750], [750, 780], [810, 990], [1020, 1110], [1230, 1320], [1320, 1330], [1350, 1365]]);
+  const hs = ['06:10', '13:00', '16:45', '19:10'], w = (inicio, slot) => ({ inicio, slot }), onde = (ps) => passeiosNosHorarios(hs, ps).map((x) => x?.inicio || '');
+  assert.deepEqual(onde([w('06:20'), w('19:00')]), ['06:20', '', '', '19:00']); assert.deepEqual(onde([w('12:40', '16:45'), w('12:50')]), ['', '12:50', '12:40', '']); assert.equal(onde(Array(5).fill(w('08:00'))).filter(Boolean).length, 4);
+  const av = { '12:30': { i: ['louça', 'check-in'], l: ['louça'], a: { 'check-in': 'manha' } } }; assert.deepEqual(avisoDe(av, '12:30', false).i, ['louça']); assert.deepEqual(avisoDe(av, '12:30').i, ['louça', 'check-in']);
   console.log('passos ok'); }
 // v2.47.0: noite depois do trabalho estendido, folgas, "Lavinia fora" por período e quem vence na sincronização
 { const ler = (p) => fs.readFileSync(new URL('../js/' + p, import.meta.url), 'utf8'), fn = (t, a, b) => t.slice(t.indexOf(a), t.indexOf(b, t.indexOf(a)));
-  const D = ler('servicos/dia-servico.js'), nh = new Function(fn(D, 'export const min =', '// Aplica').replace(/export /g, '') + fn(D, 'export function ajustarNoite', 'export async function trabalhoEstendeu').replace('export ', '') + ';return { ajustarNoite, acordarDe }')();
-  const o = (id, hora) => ({ a: { id }, hora }), noite = [o('r27-abrir', '09:30'), o('r27-abrir', '19:30'), o('r27-gastos', '19:45'), o('r27-futebol', '20:00'), o('r27-fogueira', '21:45'), o('r27-luzes', '22:30')];
-  assert.deepEqual(nh.ajustarNoite(noite, '20:30').map((x) => x.hora), ['09:30', '20:30', '20:45', '20:00', '22:00', '22:30']);
-  assert.equal(nh.ajustarNoite(noite, '19:00'), noite);
+  // v2.56.0: horário só muda à mão; pular tira só aquele horário
+  const Ds = ler('servicos/dia-servico.js'), nh = new Function(fn(Ds, 'export function aplicarPlano', '// horário (ou término').replace('export ', '') + fn(Ds, 'export const acordarDe', '// Aplica').replace('export ', '') + ';return { aplicarPlano, acordarDe }')();
+  const o = (id, hora) => ({ a: { id, nome: id }, hora }), dia = [o('r27-acordar', '06:00'), o('r27-cafe', '12:30'), o('r27-abrir', '17:00'), o('r27-cafe', '20:10')];
+  assert.deepEqual(nh.aplicarPlano(dia, { acordei: '09:00', trabalhoFim: '21:00' }).map((x) => x.hora), ['06:00', '12:30', '17:00', '20:10']);
+  assert.deepEqual(nh.aplicarPlano(dia, { dispensado: true, horas: { 'r27-cafe|12:30': '13:10', 'r27-abrir|17:00|fim': '19:40' }, pular: ['r27-cafe'] }).map((x) => [x.hora, x.fim]), [['06:00', undefined], ['13:10', undefined], ['17:00', '19:40'], ['20:10', undefined]]);
+  assert.deepEqual(nh.aplicarPlano(dia, { pular: ['r27-cafe|12:30'] }).map((x) => x.hora), ['06:00', '17:00', '20:10']); assert.deepEqual(nh.aplicarPlano(dia, { pular: ['r27-cafe'] }).map((x) => x.hora), ['06:00', '17:00']);
   assert.equal(nh.acordarDe([{ a: { id: 'r27-acordar' }, hora: '06:30', horaOrig: '06:00' }], { acordar: '06:30' }), '06:00'); assert.equal(nh.acordarDe([], { acordar: '06:30' }), '06:30');
   const Fg = ler('servicos/folgas.js'), fg = (cfg) => new Function('cfg', fn(Fg, 'export const FERIADOS', '// itens da Rotina').replace(/export /g, '') + fn(Fg, 'export const ehFolga', 'export const nomeFolga').replace(/export /g, '') + ';return { ehFolga, ehUtil }')({ value: { dias: {}, nomes: {}, tipo: {}, ...cfg } });
   assert.deepEqual(['2026-12-24', '2026-12-25', '2026-12-26', '2027-02-09'].map(fg({}).ehUtil), [true, false, false, true]);

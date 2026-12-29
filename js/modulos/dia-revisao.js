@@ -14,6 +14,8 @@ import { fmtR } from '../servicos/fin-servico.js';
 import { rec } from '../servicos/resumo-servico.js';
 import PlanoCampos from './plano-campos.js';
 import { salvarTela, META_TELA } from '../servicos/detox-servico.js';
+import { nomeDe } from '../servicos/passos-servico.js';
+import { ATIV_PASSEIO, passeioNoHorario } from '../servicos/lua-servico.js';
 import Passos, { ic, rascunho } from './passos.js';
 
 const PARTES = [['hoje', 'Hoje', 'lua'], ['tela', 'Tela', 'cel'], ['acordar', 'Acordar', 'rel'], ['tipo', 'Tipo', 'sol'], ['extras', 'Extras', 'pena'], ['fecho', 'Carimbo', 'selo']].map(([k, aba, i]) => ({ k, aba, ic: i }));
@@ -43,12 +45,13 @@ export default {
       return { p: d.t ? Math.round(d.f / d.t * 100) : null, f: d.f, t: d.t, litros, meta, passeios: pas.length, minLua: pas.reduce((a, p) => a + (p.min || 0), 0), refeicoes: vivos.filter((r) => r.tipo === 'refeicao').length, gastos };
     });
     const pendentes = computed(() => (calc.value ? calc.value.ocorrencias(dia.value).filter((o) => !o.a.agua && calc.value.status(o, dia.value) === 'p').sort((a, b) => (a.hora || '99').localeCompare(b.hora || '99')) : []));
-    async function marcarP(o, v) { if (v === 'f' && !(await podeConcluir(o.a.id, o.horaOrig ?? o.hora, dia.value))) return; await R.marcar(dia.value, o.a.id, o.horaOrig ?? o.hora, v); }
+    const nomeP = (o) => nomeDe(o.a, o.horaOrig ?? o.hora);
+    async function marcarP(o, v) { if (v === 'f' && o.a.id === ATIV_PASSEIO) return passeioNoHorario(dia.value, o.horaOrig ?? o.hora); if (v === 'f' && !(await podeConcluir(o.a.id, o.horaOrig ?? o.hora, dia.value))) return; await R.marcar(dia.value, o.a.id, o.horaOrig ?? o.hora, v); }
     async function paraAmanha(o) {
-      await salvarCompromisso({ tipo: 'comp', titulo: o.a.nome, data: amanha.value, hora: o.hora || '' });
+      await salvarCompromisso({ tipo: 'comp', titulo: nomeP(o), data: amanha.value, hora: o.hora || '' });
       const p = planos.value[dia.value] || {};
-      await DS.salvarPlano(dia.value, { ...p, dispensado: false, pular: [...new Set([...(p.pular || []), o.a.id])] });
-      avisar(o.a.nome + ' → amanhã');
+      await DS.salvarPlano(dia.value, { ...p, dispensado: false, pular: [...new Set([...(p.pular || []), o.a.id + (o.hora ? '|' + (o.horaOrig ?? o.hora) : '')])] });
+      avisar(nomeP(o) + ' → amanhã');
     }
     const deitar = computed(() => (f.acordei ? DS.hhmm((DS.min(f.acordei) - (metaSono.value || 480) + 1440) % 1440) : ''));
 
@@ -91,7 +94,7 @@ export default {
     let t = null; const ev = () => abrir(), evc = (e) => conferir(!!e?.detail?.abertura);
     onMounted(() => { t = setInterval(() => conferir(), 30000); setTimeout(() => conferir(), 2000); window.addEventListener('abrir-revisao', ev); window.addEventListener('conferir-questionario', evc); });
     onUnmounted(() => { clearInterval(t); window.removeEventListener('abrir-revisao', ev); window.removeEventListener('conferir-questionario', evc); });
-    return { ic, PARTES, selo, linhas, hojeTxt: () => new Date().toLocaleDateString('pt-BR'), dataTxt: computed(() => new Date(dia.value + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })), tl, META_TELA, cfg, aberto, passo, dia, amanha, f, resumo, pendentes, marcarP, paraAmanha, deitar, metaSono, concluir, depois, fmtR, fmtDur, hm };
+    return { ic, PARTES, selo, linhas, hojeTxt: () => new Date().toLocaleDateString('pt-BR'), dataTxt: computed(() => new Date(dia.value + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })), tl, META_TELA, cfg, aberto, passo, dia, amanha, f, resumo, pendentes, nomeP, marcarP, paraAmanha, deitar, metaSono, concluir, depois, fmtR, fmtDur, hm };
   },
   template: `
   <Passos v-if="aberto && cfg" livro="noite" titulo="Revisão da noite" etiqueta="Descanse. Amanhã tem mais." :partes="PARTES" v-model:passo="passo" fechar="Depois" @fechar="depois" v-slot="{ k }">
@@ -105,8 +108,8 @@ export default {
         </div>
       </template>
       <h3>{{ pendentes.length ? 'Ficou pendente (' + pendentes.length + ')' : 'Nada pendente' }}</h3>
-      <div v-for="o in pendentes" :key="o.id" class="dc-car"><span class="dc-t">{{ o.a.nome }}<small>{{ o.hora || 'sem horário' }}</small></span>
-        <button class="dc-q" @click="marcarP(o, 'f')" :aria-label="'Fiz: ' + o.a.nome">✓</button><button class="dc-q" @click="marcarP(o, 'n')" :aria-label="'Não fiz: ' + o.a.nome">✕</button><button class="dc-q" @click="paraAmanha(o)" :aria-label="'Passar para amanhã: ' + o.a.nome">→</button></div>
+      <div v-for="o in pendentes" :key="o.id" class="dc-car"><span class="dc-t">{{ nomeP(o) }}<small>{{ o.hora || 'sem horário' }}</small></span>
+        <button class="dc-q" @click="marcarP(o, 'f')" :aria-label="'Fiz: ' + nomeP(o)">✓</button><button class="dc-q" @click="marcarP(o, 'n')" :aria-label="'Não fiz: ' + nomeP(o)">✕</button><button class="dc-q" @click="paraAmanha(o)" :aria-label="'Passar para amanhã: ' + nomeP(o)">→</button></div>
       <p v-if="pendentes.length" class="dc-nota">A seta passa para amanhã e não conta no % de hoje.</p>
     </template>
     <template v-else-if="k==='tela'"><h2>Tempo de tela</h2><p class="dc-mao dc-sub">quanto o celular levou do dia?</p><img class="dc-des" src="img/diario/s-detox.webp" alt="">

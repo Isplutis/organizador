@@ -2,12 +2,13 @@
 // Guardadas no plano do dia (meta diaPlano-AAAA-MM-DD → prioridades: [ids de ocorrência]).
 import { computed } from '../../lib/vue.esm-browser.prod.js';
 import { avisar } from '../ui.js';
+import { nomeDe } from '../servicos/passos-servico.js';
 
 export default {
   props: { ocs: { type: Array, default: () => [] }, modelValue: { type: Array, default: () => [] } },
   emits: ['update:modelValue'],
   setup(props, { emit }) {
-    const lista = computed(() => props.ocs.filter((o) => !o.a?.agua).map((o) => ({ id: o.id, nome: o.a?.nome || o.t?.nome || 'Atividade', hora: o.hora || '' })).sort((a, b) => (a.hora || '99').localeCompare(b.hora || '99')));
+    const lista = computed(() => props.ocs.filter((o) => !o.a?.agua).map((o) => ({ id: o.id, nome: (o.a && nomeDe(o.a, o.horaOrig ?? o.hora)) || o.t?.nome || 'Atividade', hora: o.hora || '' })).sort((a, b) => (a.hora || '99').localeCompare(b.hora || '99')));
     function alternar(id) {
       const v = [...props.modelValue], i = v.indexOf(id);
       if (i >= 0) v.splice(i, 1); else if (v.length < 3) v.push(id); else return avisar('São 3 prioridades: desmarque uma');

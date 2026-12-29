@@ -14,6 +14,8 @@ import RefugioLazer from '../modulos/refugio-lazer.js';
 import * as S from '../servicos/saude-servico.js';
 import * as LS from '../servicos/lua-servico.js';
 import { DUO_IDS } from '../servicos/estudos-servico.js';
+import { nomeDe } from '../servicos/passos-servico.js';
+import { XAD_IDS } from '../servicos/rotina-servico.js';
 import Rotina2027 from './rotina-2027-ui.js';
 import Refugio from './refugio.js';
 import FinRefugio from '../modulos/fin-refugio.js';
@@ -27,7 +29,6 @@ import { metasVivas } from '../servicos/metas-vivas.js';
 // roda em segundo plano no Início: registra metas concluídas (o XP entra mesmo sem abrir a aba Metas)
 const MetasVigia = { setup() { metasVivas(); return {}; }, template: '<span hidden></span>' };
 import { DESAFIO } from './config.js';
-import * as DS from '../servicos/dia-servico.js';
 import { db, vivo } from '../db.js';
 import { podeConcluir } from '../modulos/checar-rotina.js';
 import { marcar, somaDias, beber as beberAgua, desfazerAgua, lerCfgAgua, versaoEm } from '../servicos/rotina-servico.js';
@@ -127,17 +128,6 @@ export default {
       avisar('+' + L.xp + ' XP · ' + L.nome + (sub === 'livroFim' ? ' · baú garantido!' : ''));
     }
     const desfazerLazer = async () => { if (ultimoLazer.value) { await CH.desfazerRegistro(ultimoLazer.value.id); avisar('Último registro desfeito'); } };
-    // ---------- trabalho estendeu ----------
-    const planoHoje = vivo(() => db.meta.get('diaPlano-' + hoje), null);
-    const trabFim = computed(() => planoHoje.value?.trabalhoFim || '');
-    const trab = ref(null);
-    const agoraHM = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
-    const abrirTrab = () => { trab.value = { fim: trabFim.value || agoraHM() }; };
-    async function salvarTrab(limpar = false) {
-      const fim = trab.value.fim;
-      await DS.trabalhoEstendeu(hoje, limpar ? null : fim); trab.value = null;
-      avisar(limpar ? 'Noite de volta ao normal' : 'A noite foi reorganizada a partir das ' + fim);
-    }
     const r27 = ref(false);
     // telas do jogo (tela cheia por cima do app)
     const tela = ref(null);
@@ -199,7 +189,7 @@ export default {
     const missao = (o) => {
       const c = calc.value, a = o.a, sug = (!a.jogoNome || !a.jogoLore) ? loreSugerida(a.nome, areaDe(o)) : null;
       const area = AREAS[areaDe(o)];
-      return { o, id: o.id || (a.id + '|' + (o.hora || '')), nome: a.jogoNome || sug.jogoNome, real: a.nome, lore: a.jogoLore || sug.jogoLore, hora: o.hora || '', nota: o.nota || '',
+      return { o, id: o.id || (a.id + '|' + (o.hora || '')), nome: a.jogoNome || sug.jogoNome, real: nomeDe(a, o.horaOrig ?? o.hora), lore: a.jogoLore || sug.jogoLore, hora: o.hora || '', nota: o.nota || '',
         feito: c.feito(o.st), falhou: o.st === 'n', justo: o.st === 'j', outro: o.st === 'o', outraPessoa: a.outraPessoa || '', area: area?.nome || '', cor: area?.cor || '#F2A24A', passeio: a.id === ATIV_PASSEIO, estudo: a.noite === 'estudo' || areaDe(o) === 'foco' };
     };
     const ocsHoje = computed(() => (calc.value ? calc.value.ocorrencias(hoje).filter((o) => !o.a.agua).map((o) => ({ ...o, st: calc.value.status(o, hoje) })) : []));
@@ -255,6 +245,7 @@ export default {
     // Estudos: desafio diário de xadrez lembrado no Turno
     const eDes = vivo(() => db.eDesafio.toArray(), []);
     const estudoPend = computed(() => ({ desafio: !EH.diasDesafio(eDes.value).has(hoje) }));
+    const xadNaRotina = computed(() => missoes.value.some((m) => XAD_IDS.includes(m.o.a.id)));
     const irEstudo = () => emit('ir', 'xadrez');
 
     // ---------- Rádio: pendentes (selo na barra de baixo) ----------
@@ -329,7 +320,7 @@ export default {
     const irTransmissao = () => { sessionStorage.setItem('radioAba', 'arquivo'); emit('ir', 'radio'); };
     // v2.37.3: a tela cheia de estruturas mostra a cena do Refúgio no horário atual
     const fundoTela = () => { const d = new Date(); return 'url(' + new URL(imagemDaCena('refugio', periodoDe(d.getHours() * 60 + d.getMinutes()), matchMedia('(min-width: 900px)').matches), document.baseURI).href + ')'; }; // URL absoluta: em var() a relativa seria lida a partir de css/
-    return { fundoTela, obras, hojeLista, estudoPend, irEstudo, corMoral, postoTxt, contadores, oc, ocosMotivo, proximas, oficina, alternarMissao, trocarMissoes, totalRec, proxPremio, hist, irTransmissao, hm2, ontem, agoraMin, irNotif, radioAba, irRadio, radioTotal, radioFeitos, datasEsp, nd, addData, removerData, especialHoje, relatorios, semana, ensaio: hoje < '2027-01-01', missoesSaude, estante, mapaViajante, agora, feitosHoje, nMissoes: computed(() => missoes.value.filter((m) => !m.justo).length), cumprir, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, dz, desafiosPosto, maq, MAQ_LORE, poderes, trabFim, trab, abrirTrab, salvarTrab, r27, lista, chamados, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
+    return { fundoTela, obras, hojeLista, estudoPend, xadNaRotina, irEstudo, corMoral, postoTxt, contadores, oc, ocosMotivo, proximas, oficina, alternarMissao, trocarMissoes, totalRec, proxPremio, hist, irTransmissao, hm2, ontem, agoraMin, irNotif, radioAba, irRadio, radioTotal, radioFeitos, datasEsp, nd, addData, removerData, especialHoje, relatorios, semana, ensaio: hoje < '2027-01-01', missoesSaude, estante, mapaViajante, agora, feitosHoje, nMissoes: computed(() => missoes.value.filter((m) => !m.justo).length), cumprir, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, dz, desafiosPosto, maq, MAQ_LORE, poderes, r27, lista, chamados, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
       E, jogo, diaN, faixaHoje, lavinia, recursos, posto, ultimo, descansoHoje, descansoValeu, comecar, descansar, gerenciando, rgDeAj, sairGerenciar, cfg, abrirCfg, fecharCfg, cfgDeAj, salvarCfg, voltarApresentacao, MORAL, fmtData };
   },
   template: `
@@ -405,7 +396,7 @@ export default {
         <section v-if="especialHoje.length" class="tj-radio tj-esp"><span class="tj-et" style="color:#E2B6C4">HOJE É UM DIA ESPECIAL</span><b v-for="x in especialHoje" :key="x.id" class="tj-esp-t">{{ x.nome }}</b><small>A fogueira está mais alta hoje. Ao fim do dia, um baú garantido.</small></section>
         <section class="rf-box" aria-label="Próximas da Rotina"><div class="rf-box-cab"><span class="rf-et2" style="color:#7FCB9B">PRÓXIMAS DA ROTINA</span><button class="tj-link" @click="$emit('ir', 'rotina')">o dia ›</button></div>
           <button v-for="m in proximas" :key="m.id" class="rf-ln" :aria-label="'Cumprir ' + m.real" @click="cumprir(m)"><span class="rf-ln-h" :class="{ atras: m.hora && hm2(m.hora) < agoraMin - 30 }">{{ m.hora || 'hoje' }}</span><span class="rf-ln-t">{{ m.real }}</span><span class="rf-ck"></span></button>
-          <button v-if="estudoPend.desafio" class="rf-ln" @click="irEstudo"><span class="rf-ln-h">até 0h</span><span class="rf-ln-t">Desafio diário de xadrez</span><i class="rf-ir">›</i></button>
+          <button v-if="estudoPend.desafio && !xadNaRotina" class="rf-ln" @click="irEstudo"><span class="rf-ln-h">até 0h</span><span class="rf-ln-t">Desafio diário de xadrez</span><i class="rf-ir">›</i></button>
           <p v-if="!proximas.length" class="rf-nota">{{ nMissoes ? 'Tudo da Rotina cumprido hoje. A fogueira está acesa.' : 'Sem atividades na Rotina hoje.' }}</p>
         </section>
         <section v-if="oficina" class="rf-box" aria-label="Missões do Trabalho"><div class="rf-box-cab"><span class="rf-et2" style="color:#C9A27A">OFICINA · MISSÕES DE HOJE</span><span class="rf-et2" style="color:#C9A27A">{{ oficina.feitas }}/{{ oficina.total || 3 }}{{ oficina.vale ? ' · +60 XP' : '' }}</span></div>
@@ -510,7 +501,6 @@ export default {
         <template v-if="secao === 'refugio'">
         <p v-if="ultimo" class="tj-ev">{{ fmtData(ultimo.data) }} · {{ ultimo.texto }}</p>
         <div class="tj-acoes">
-          <button class="tj-btn2" :class="{ on: !!trabFim }" @click="abrirTrab">{{ trabFim ? 'Parei às ' + trabFim : 'Trabalho estendeu' }}</button>
           <button class="tj-btn2" :class="{ on: descansoHoje }" @click="descansar">{{ descansoHoje ? (descansoValeu ? 'Descansando hoje ✓' : 'Descanso da semana já usado') : 'Descansar hoje' }}</button>
         </div>
         </template>
@@ -536,11 +526,6 @@ export default {
     <DesafioTome v-if="dz === 'tome'" :regiao="posto.regiao" :posto="E.posto" @fechar="dz = null"/>
     <DesafioDecifrar v-if="dz === 'decifrar'" :regiao="posto.regiao" :posto="E.posto" @fechar="dz = null"/>
     <DesafioMaquina v-if="dz === 'maquina'" :nivel="maq.n + 1" @fechar="dz = null"/>
-    <Modal v-if="trab" titulo="Trabalho estendeu" @fechar="trab = null">
-      <p class="dica ajuda">O que vem depois do trabalho (gastos, jantar e tempo com a Lavinia) anda junto, até as 22:00. Futebol e Apagar as luzes não mudam.</p>
-      <label class="campo">Parei de trabalhar às <input type="time" v-model="trab.fim"></label>
-      <div class="acoes"><button v-if="trabFim" class="btn" @click="salvarTrab(true)">Voltar ao normal</button><span class="espaco"></span><button class="btn" @click="trab = null">Cancelar</button><button class="btn primario" :disabled="!trab.fim" @click="salvarTrab()">Salvar</button></div>
-    </Modal>
     <ChamadosLista v-if="lista" :chamados="chamados" @fechar="lista = false"/>
   </div>`
 };

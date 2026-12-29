@@ -2,7 +2,7 @@
 // Tabelas: luaReg (registros com data), luaPlanos (o que se repete/agenda), luaVets (contatos). Configurações em meta 'luaPerfil' e 'luaCfg'.
 import { db, agora, uid } from '../db.js';
 import { hojeStr, somaDias, difDias, marcar, versaoEm, podeEditar } from './rotina-servico.js';
-import { rechavear } from './passos-servico.js';
+import { rechavear, passeiosNosHorarios } from './passos-servico.js';
 
 export const ATIV_PASSEIO = 'lua-passeio';
 export const CFG_PADRAO = { passeios: { meta: 2, minutos: 30, horarios: [] }, refeicoes: { horarios: ['08:00', '19:00'], gDia: 0, racao: '' }, pessoas: ['Eu', 'Lavinia'] };
@@ -18,25 +18,21 @@ export async function lerPerfil() { return (await db.meta.get('luaPerfil')) || {
 export async function salvarPerfil(p) { await db.meta.put({ ...p, chave: 'luaPerfil', atualizadoEm: agora() }); }
 export async function lerCfg() { const c = await db.meta.get('luaCfg'); return { ...CFG_PADRAO, ...(c || {}), passeios: { ...CFG_PADRAO.passeios, ...(c?.passeios || {}) }, refeicoes: { ...CFG_PADRAO.refeicoes, ...(c?.refeicoes || {}) } }; }
 // Meta de passeios do dia (v2.7.0): padrão + exceções por dia da semana em passeios.porDia { '0'..'6': { meta, minutos } }
-export function metaPasseio(cfg, dia) { const o = cfg?.passeios?.porDia?.[new Date(dia + 'T12:00').getDay()] || {}; return { meta: o.meta ?? cfg?.passeios?.meta ?? 2, minutos: o.minutos ?? cfg?.passeios?.minutos ?? 30 }; }
+// passeiosAntes (29/12): os dias de antes continuam com a meta que valia
+export function metaPasseio(cfg, dia) { const p = cfg?.passeiosAntes && dia < cfg.passeiosAntes.ate ? cfg.passeiosAntes : cfg?.passeios, o = p?.porDia?.[new Date(dia + 'T12:00').getDay()] || {}; return { meta: o.meta ?? p?.meta ?? 2, minutos: o.minutos ?? p?.minutos ?? 30 }; }
 // horários de antes de uma mudança: [{ ate (dia em que mudou), horarios }]; os dias anteriores continuam com os que valiam
 const guardarHorarios = (antes, depois) => { const h = hojeStr(), a = antes?.horarios || [], l = (antes?.horariosAntes || []); return JSON.stringify(a) === JSON.stringify(depois?.horarios || []) || l.some((x) => x.ate === h) ? l : [...l, { ate: h, horarios: a }]; };
 export const horariosEm = (x, dia) => (x?.horariosAntes || []).find((v) => dia < v.ate)?.horarios || x?.horarios || [];
 export async function salvarCfg(c) {
   const a = await db.meta.get('luaCfg');
   if (c.refeicoes) c = { ...c, refeicoes: { ...c.refeicoes, horariosAntes: guardarHorarios(a?.refeicoes || CFG_PADRAO.refeicoes, c.refeicoes) } };
-  await db.meta.put({ ...c, chave: 'luaCfg', atualizadoEm: agora() }); await garantirPasseio(c);
+  await db.meta.put({ ...a, ...c, chave: 'luaCfg', atualizadoEm: agora() }); await garantirPasseio();
 }
 
-// Atividade de passeio na Rotina (conta no %): desde a v2.14.0 sem horário fixo — 1 item por dia, feito quando a meta do dia é batida
+// Atividade de passeio na Rotina (conta no %). Os horários moram na Rotina: aqui só cria se faltar (pausada continua pausada)
 export async function garantirPasseio() {
-  const TODOS = () => Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, []]));
-  const a = await db.atividades.get(ATIV_PASSEIO);
-  if (!a) { await db.atividades.put({ id: ATIV_PASSEIO, nome: 'Passear com a Lua 🐾', tipo: 'fixo', modoHora: 'ate', agua: false, outraPessoa: 'Lavinia', versoes: [{ desde: hojeStr(), horarios: TODOS() }], criadoEm: hojeStr(), desativadoEm: null, atualizadoEm: agora(), excluido: false }); return; }
-  const atual = versaoEm(a.versoes, hojeStr())?.horarios || {};
-  if (JSON.stringify(atual) === JSON.stringify(TODOS()) && !a.excluido && !a.desativadoEm) return;
-  const versoes = [...(a.versoes || []).filter((v) => v.desde < hojeStr()), { desde: hojeStr(), horarios: TODOS() }];
-  await db.atividades.update(ATIV_PASSEIO, { versoes, excluido: false, desativadoEm: null, atualizadoEm: agora() });
+  if (await db.atividades.get(ATIV_PASSEIO)) return;
+  await db.atividades.put({ id: ATIV_PASSEIO, nome: 'Passeio com a Lua', tipo: 'fixo', modoHora: 'as', agua: false, outraPessoa: 'Lavinia', versoes: [{ desde: hojeStr(), horarios: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, []])) }], criadoEm: hojeStr(), desativadoEm: null, atualizadoEm: agora(), excluido: false });
 }
 
 // ---- registros ----
@@ -51,13 +47,15 @@ export const excluirPlano = (id) => db.luaPlanos.update(id, { excluido: true, at
 export async function salvarVet(v) { const id = v.id || uid(); await db.luaVets.put({ excluido: false, ...v, id, atualizadoEm: agora() }); return id; }
 export const excluirVet = (id) => db.luaVets.update(id, { excluido: true, atualizadoEm: agora() });
 
-// Passeio: salva e acerta a atividade da Rotina — os primeiros N passeios do dia preenchem os N horários da meta
+// Passeio: salva e acerta a atividade da Rotina — cada passeio preenche o horário escolhido (slot) ou o mais perto
 // (outra pessoa levou = "outra pessoa fez"); excluir um passeio desfaz a marcação. Só hoje/ontem são editáveis.
 export async function registrarPasseio(p) {
   const id = await salvarReg({ tipo: 'passeio', ...p });
   await sincPasseiosRotina(p.data);
   return id;
 }
+// direto na Rotina, sem abrir a aba da Lua: um passeio naquele horário
+export const passeioNoHorario = (data, hora, quem = 'Eu') => registrarPasseio({ data, inicio: hora || new Date().toTimeString().slice(0, 5), slot: hora || '', min: 0, xixi: true, coco: false, quem, obs: '' });
 export async function sincPasseiosRotina(dia) {
   const a = await db.atividades.get(ATIV_PASSEIO);
   if (!a || a.excluido || !podeEditar(dia)) return;
@@ -69,9 +67,10 @@ export async function sincPasseiosRotina(dia) {
     if (v !== atual && (v || atual === 'f' || atual === 'o')) await marcar(dia, ATIV_PASSEIO, '', v, v === 'o' ? ps[0]?.quem : null);
     return;
   }
+  const noHorario = passeiosNosHorarios(hs, ps);
   for (let i = 0; i < hs.length; i++) {
-    const v = i < ps.length ? (ps[i].quem && ps[i].quem !== 'Eu' ? 'o' : 'f') : null, atual = marcs.find((m) => m.hora === hs[i])?.valor || null;
-    if (v !== atual && (v || atual === 'f' || atual === 'o')) await marcar(dia, ATIV_PASSEIO, hs[i], v);
+    const p = noHorario[i], v = p ? (p.quem && p.quem !== 'Eu' ? 'o' : 'f') : null, atual = marcs.find((m) => m.hora === hs[i])?.valor || null;
+    if (v !== atual && (v || atual === 'f' || atual === 'o')) await marcar(dia, ATIV_PASSEIO, hs[i], v, p?.quem || null);
   }
 }
 

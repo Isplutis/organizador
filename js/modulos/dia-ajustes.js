@@ -1,4 +1,4 @@
-// Rotina › Ajustes › Meu dia: horário padrão, deslocamento, pergunta da manhã e tipos de dia.
+// Rotina › Ajustes › Meu dia: horário padrão, pergunta da manhã e tipos de dia.
 import { ref, watch, computed } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
 import { avisar, confirmar } from '../ui.js';
@@ -27,7 +27,6 @@ export default {
     <section class="ap-sec"><h3>Meu dia</h3><div class="ap-card">
       <div v-if="daRotina" class="ap-l"><span class="ap-t"><b>Costumo acordar</b><small>{{ daRotina }} · vem de “Acordar”, na sua Rotina</small></span></div>
       <label v-else class="ap-l"><span class="ap-t"><b>Costumo acordar às</b></span><input type="time" v-model="c.acordar" @change="salvar" style="width:110px"></label>
-      <label class="ap-l"><span class="ap-t"><b>Mover os horários</b><small>conforme a hora em que acordei</small></span><span class="ap-sw"><input type="checkbox" v-model="c.deslocar" @change="salvar" aria-label="Mover os horários conforme a hora em que acordei"><i></i></span></label>
       <label class="ap-l"><span class="ap-t"><b>Perguntar "Como vai ser seu dia?"</b><small>ao abrir o app, das 4h às 15h</small></span><span class="ap-sw"><input type="checkbox" v-model="c.perguntar" @change="salvar" aria-label="Perguntar como vai ser seu dia"><i></i></span></label>
       <label class="ap-l"><span class="ap-t"><b>Revisão da noite</b><small>a partir de</small></span><input type="time" v-model="c.revisaoHora" @change="salvar" :disabled="!c.revisar" style="width:96px"><span class="ap-sw"><input type="checkbox" v-model="c.revisar" @change="salvar" aria-label="Revisão da noite"><i></i></span></label>
     </div></section>

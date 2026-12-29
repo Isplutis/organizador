@@ -31,17 +31,17 @@ const Ajustes = {
     const vetsLista = computed(() => inject2().D.value.vets);
     const vetSos = computed(() => vetsLista.value.find((v) => v.id === p.vetConfianca) || vetsLista.value[0] || null);
     const tel = (t) => 'tel:' + String(t || '').replace(/[^\d+]/g, '');
-    const p = reactive({}), c = reactive({ meta: 2, minutos: 30, horarios: '', refeicoes: '', gDia: '', racao: '', pessoas: '', porDia: [] });
+    const p = reactive({}), c = reactive({ minutos: 30, refeicoes: '', gDia: '', racao: '', pessoas: '', porDia: [] });
     const DSEM = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
     watch(perfil, (v) => Object.assign(p, { nome: 'Lua', especie: 'Cachorro', sexo: 'Fêmea', raca: '', pelagem: '', nascimento: '', adocao: '', castrada: false, microchip: '', alergias: '', sangue: '', plano: '', pesoMin: '', pesoMax: '', tutor: '', telefone: '', emergencia24: '', vetConfianca: '', docs: [], ...JSON.parse(JSON.stringify(v || {})) }), { immediate: true });
-    watch(cfg, (v) => Object.assign(c, { meta: v.passeios.meta, minutos: v.passeios.minutos, horarios: v.passeios.horarios.join(', '), refeicoes: v.refeicoes.horarios.join(', '), gDia: v.refeicoes.gDia || '', racao: v.refeicoes.racao || '', pessoas: (v.pessoas || []).join(', '), porDia: DSEM.map((_, d) => ({ meta: v.passeios.porDia?.[d]?.meta ?? '', minutos: v.passeios.porDia?.[d]?.minutos ?? '' })) }), { immediate: true });
+    watch(cfg, (v) => Object.assign(c, { minutos: v.passeios.minutos, refeicoes: v.refeicoes.horarios.join(', '), gDia: v.refeicoes.gDia || '', racao: v.refeicoes.racao || '', pessoas: (v.pessoas || []).join(', '), porDia: DSEM.map((_, d) => ({ minutos: v.passeios.porDia?.[d]?.minutos ?? '' })) }), { immediate: true });
     const horas = (t) => t.split(/[,;\s]+/).map((x) => x.trim()).filter((x) => /^\d{1,2}:\d{2}$/.test(x)).map((x) => x.padStart(5, '0')).sort();
     async function salvarPerfil() { try { await L.salvarPerfil({ ...JSON.parse(JSON.stringify(p)), pesoMin: p.pesoMin ? lerNumero(String(p.pesoMin)) : null, pesoMax: p.pesoMax ? lerNumero(String(p.pesoMax)) : null }); avisar('Perfil salvo'); } catch (e) { avisar('Erro ao salvar: ' + e.message); } }
     async function salvarCfg() {
-      const meta = Math.max(1, Math.min(6, parseInt(c.meta, 10) || 1)), porDia = {};
+      const porDia = JSON.parse(JSON.stringify(cfg.value.passeios.porDia || {})); // a quantidade por dia vem dos horários na Rotina
       // exceções por dia da semana: campo vazio = usa o padrão
-      c.porDia.forEach((x, d) => { const m = String(x.meta).trim() === '' ? null : Math.max(1, Math.min(6, parseInt(x.meta, 10) || 1)), mi = String(x.minutos).trim() === '' ? null : Math.max(0, parseInt(x.minutos, 10) || 0); if (m != null || mi != null) porDia[d] = { ...(m != null ? { meta: m } : {}), ...(mi != null ? { minutos: mi } : {}) }; });
-      await L.salvarCfg({ passeios: { meta, minutos: parseInt(c.minutos, 10) || 0, horarios: horas(c.horarios), porDia }, refeicoes: { ...(cfg.value.refeicoes.avisos ? { avisos: rechavear(JSON.parse(JSON.stringify(cfg.value.refeicoes.avisos)), cfg.value.refeicoes.horarios || [], horas(c.refeicoes)) } : {}), horarios: horas(c.refeicoes), gDia: c.gDia ? lerNumero(String(c.gDia)) : 0, racao: c.racao.trim() }, pessoas: c.pessoas.split(',').map((x) => x.trim()).filter(Boolean) });
+      c.porDia.forEach((x, d) => { const mi = String(x.minutos).trim() === '' ? null : Math.max(0, parseInt(x.minutos, 10) || 0); const { minutos, ...resto } = porDia[d] || {}; porDia[d] = { ...resto, ...(mi != null ? { minutos: mi } : {}) }; });
+      await L.salvarCfg({ passeios: { ...JSON.parse(JSON.stringify(cfg.value.passeios)), minutos: parseInt(c.minutos, 10) || 0, porDia }, refeicoes: { ...JSON.parse(JSON.stringify(cfg.value.refeicoes)), ...(cfg.value.refeicoes.avisos ? { avisos: rechavear(JSON.parse(JSON.stringify(cfg.value.refeicoes.avisos)), cfg.value.refeicoes.horarios || [], horas(c.refeicoes)) } : {}), horarios: horas(c.refeicoes), gDia: c.gDia ? lerNumero(String(c.gDia)) : 0, racao: c.racao.trim() }, pessoas: c.pessoas.split(',').map((x) => x.trim()).filter(Boolean) });
       salvo(); // v2.19.0: salva ao sair de cada campo
     }
     async function escolherFoto(ev) {
@@ -125,15 +125,14 @@ const Ajustes = {
 
     <section v-else class="lua-pag pilha">
       <h3 class="lua-tit">Passeios</h3>
-      <div class="grade-2"><label class="campo">Meta de passeios por dia <input v-model="c.meta" @change="salvarCfg" type="number" min="1" max="6"></label><label class="campo">Minutos por dia (total) <input v-model="c.minutos" @change="salvarCfg" type="number" min="0"></label></div>
-      <label class="campo">Horários dos passeios <input v-model="c.horarios" @change="salvarCfg" placeholder="ao acordar, 12:00, 17:00, 20:00"></label>
-      <h3 class="lua-tit">Meta por dia da semana</h3>
-      <p class="dica">Deixe em branco para usar o padrão ({{ c.meta }} passeio(s) · {{ c.minutos }} min).</p>
+      <label class="campo">Minutos por dia (total) <input v-model="c.minutos" @change="salvarCfg" type="number" min="0"></label>
+      <h3 class="lua-tit">Minutos por dia da semana</h3>
+      <p class="dica">Deixe em branco para usar o padrão ({{ c.minutos }} min).</p>
       <div class="lua-pd"><span></span><small>Passeios</small><small>Minutos</small>
         <template v-for="(x, d) in c.porDia" :key="d"><span>{{ DSEM[d] }}</span>
-          <input v-model="x.meta" @change="salvarCfg" type="number" min="1" max="6" :placeholder="String(c.meta)" :aria-label="'Passeios na ' + DSEM[d]">
+          <b>{{ cfg.passeios.porDia?.[d]?.meta ?? cfg.passeios.meta }}</b>
           <input v-model="x.minutos" @change="salvarCfg" type="number" min="0" :placeholder="String(c.minutos)" :aria-label="'Minutos na ' + DSEM[d]"></template></div>
-      <p class="dica ajuda" style="margin-top:10px">Vira a atividade “Passear com a Lua 🐾” na Rotina (conta no %). Registrar um passeio marca o próximo horário; se quem levou não foi você, conta como “outra pessoa fez”.</p>
+      <p class="dica ajuda" style="margin-top:10px">Os horários e a quantidade vêm de “Passeio com a Lua”, em Rotina › Ajustes › Atividades. Registrar um passeio marca o horário mais perto; se quem levou não foi você, conta como “outra pessoa fez”.</p>
       <h3 class="lua-tit">Refeições</h3>
       <label class="campo">Horários das refeições <input v-model="c.refeicoes" @change="salvarCfg" placeholder="08:00, 19:00"></label>
       <div class="grade-2"><label class="campo">Ração atual <input v-model="c.racao" @change="salvarCfg" placeholder="marca e linha"></label><label class="campo">Gramas por dia <input v-model="c.gDia" @change="salvarCfg" inputmode="decimal"></label></div>
@@ -271,13 +270,13 @@ export default {
     function novoPasseio(crono) {
       const d = new Date(); let ini = hm(d), min = '';
       if (crono && passeio.value) { const i = new Date(passeio.value.inicio); ini = hm(i); min = String(Math.max(1, Math.round((d - i) / 60000))); }
-      Object.assign(ps, { aberto: true, crono, data: hojeStr(), inicio: ini, min, xixi: true, coco: false, quem: (cfg.value.pessoas || ['Eu'])[0] || 'Eu', obs: '' });
+      Object.assign(ps, { aberto: true, slot: '', crono, data: hojeStr(), inicio: ini, min, xixi: true, coco: false, quem: (cfg.value.pessoas || ['Eu'])[0] || 'Eu', obs: '' });
     }
     async function salvarPasseio() {
       // v2.7.0: quando outra pessoa leva, a duração é opcional (0 = sem tempo)
       const min = String(ps.min).trim() === '' && ps.quem !== 'Eu' ? 0 : parseInt(ps.min, 10); if (!(min > 0) && min !== 0) return avisar('Informe a duração em minutos');
       if (ps.data < somaDias(hojeStr(), -60)) return avisar('Data muito antiga');
-      await L.registrarPasseio({ data: ps.data, inicio: ps.inicio, min, xixi: ps.xixi, coco: ps.coco, quem: ps.quem, obs: ps.obs.trim() });
+      await L.registrarPasseio({ data: ps.data, inicio: ps.inicio, ...(ps.slot ? { slot: ps.slot } : {}), min, xixi: ps.xixi, coco: ps.coco, quem: ps.quem, obs: ps.obs.trim() });
       if (ps.crono) pararPasseio();
       ps.aberto = false; avisar('Passeio registrado 🐾');
       voltar();
@@ -291,7 +290,7 @@ export default {
     watch(() => ps.aberto, (v) => { if (!v) voltar(); });
     onMounted(() => {
       const dRot = sessionStorage.getItem('luaPasseioRotina');
-      if (dRot) { sessionStorage.removeItem('luaPasseioRotina'); sessionStorage.setItem('luaRotSec', 'passeios'); irAba('rotina'); novoPasseio(!!passeio.value); ps.data = dRot; voltarRotina = true; return; }
+      if (dRot) { sessionStorage.removeItem('luaPasseioRotina'); sessionStorage.setItem('luaRotSec', 'passeios'); irAba('rotina'); novoPasseio(!!passeio.value); [ps.data, ps.slot] = dRot.split('|'); voltarRotina = true; return; }
       if (pedirFim.value) { pedirFim.value = false; irAba('hoje'); novoPasseio(true); }
     });
     watch(pedirFim, (v) => { if (v) { pedirFim.value = false; irAba('hoje'); novoPasseio(true); } });

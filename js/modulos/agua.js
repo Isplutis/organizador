@@ -92,7 +92,7 @@ export default {
       outro.aberto = false; await beber(ml);
     }
     // Meta
-    const cf = reactive({ aberto: false, meta: '', limiar: '', acorda: '06:00', dorme: '22:00' });
+    const cf = reactive({ aberto: false, meta: '', limiar: '', acorda: '06:00', dorme: '22:30' });
     const abrirCfg = () => Object.assign(cf, { aberto: true, meta: fmtNum(cfgH.value.meta), limiar: fmtNum(cfgH.value.limiar), acorda: r.cfg.value.acorda || '06:00', dorme: r.cfg.value.dorme || '22:00' });
     async function salvarCfg() {
       const meta = lerNumero(cf.meta), limiar = lerNumero(cf.limiar);

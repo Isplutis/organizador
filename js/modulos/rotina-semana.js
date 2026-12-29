@@ -9,8 +9,7 @@ import * as DS from '../servicos/dia-servico.js';
 import { avisar, Modal } from '../ui.js';
 import * as R from '../servicos/rotina-servico.js';
 import { ehUtil } from '../servicos/folgas.js';
-import { duoIdioma } from '../servicos/estudos-servico.js';
-import { podeConcluir, podeDose } from './checar-rotina.js';
+import { podeConcluir, podeDose, temAcao, abrirAcao } from './checar-rotina.js';
 import * as P from '../servicos/passos-servico.js';
 import { avisoLua, alvoLua } from '../servicos/lavinia-servico.js';
 import { marcarChamado, lerRadios } from '../jogo/chamados-servico.js';
@@ -25,22 +24,16 @@ const Item = {
   props: { it: Object },
   setup() { return inject('rsCtx'); },
   template: `
- <div v-if="it.passeio" class="linha rs-linha rs-passeio cresce" :class="{ ok: it.passeio.feitos >= it.passeio.meta && !it.passeio.forca, falhou: it.passeio.atrasado, justo: !!it.passeio.forca && !it.passeio.prox }">
-    <button class="linha-info" @click="irPasseio" aria-label="Registrar passeio"><strong><span v-html="icone('pata', 16)"></span> Passear com a Lua</strong><small class="suave">{{ it.passeio.forca && !it.passeio.prox ? it.passeio.feitos + ' feito(s) hoje' : it.passeio.feitos + ' de ' + it.passeio.meta }}{{ it.passeio.prox ? ' · próximo ' + it.passeio.prox + (it.passeio.atrasado ? ' (atrasado)' : '') : it.passeio.forca ? '' : ' · meta cumprida' }}{{ it.passeio.min ? ' · ' + it.passeio.min + ' min hoje' : '' }}</small><small v-if="it.passeio.forca" class="suave rs-justo">☂ {{ it.passeio.forca.n }} com força maior{{ it.passeio.forca.motivo ? ' · ' + it.passeio.forca.motivo : '' }} · não conta no %</small></button>
-    <button v-if="editavel" class="btn-st f rs-pas-add" @click="irPasseio" aria-label="Registrar passeio">+</button>
-    <button v-if="editavel && (it.passeio.forca || it.passeio.feitos < it.passeio.meta)" class="btn-st j" :class="{ on: !!it.passeio.forca }" @click="forcaPasseio(it.passeio)" :aria-label="it.passeio.forca ? 'Desfazer força maior do passeio' : 'Passeio não deu por força maior'">☂</button>
-  </div>
-  <div v-else-if="it.comp" class="linha rs-linha lembrete-comp cresce" :class="{ ok: it.comp.feito, 'lembrete-lua': it.comp.lua }">
+  <div v-if="it.comp" class="linha rs-linha lembrete-comp cresce" :class="{ ok: it.comp.feito, 'lembrete-lua': it.comp.lua }">
     <span class="linha-info"><strong>{{ it.comp.titulo }}</strong><small class="suave">{{ it.comp.pas ? it.comp.sub : it.comp.lua ? (it.comp.sub || 'Lua') + ' · não conta no %' : 'compromisso' + (it.comp.sub ? ' · ' + it.comp.sub : '') }}</small></span>
     <button v-if="it.comp.podeFeito" class="btn-st f" :class="{ on: it.comp.feito }" @click="feitoComp(it.comp)" aria-label="Feito">✓</button>
     <button v-if="it.comp.podeFeito && it.comp.lua && !it.comp.feito && it.comp.lua.acao !== 'desfazer'" class="btn-st o" @click="lavFez(it.comp)" :aria-label="'Lavinia fez: ' + it.comp.titulo">L</button>
   </div>
   <div v-else class="linha rs-linha cresce" :class="{ ok: it.o.st==='f' || it.o.st==='o', falhou: it.o.st==='n', justo: it.o.st==='j', 'casa-it': it.o.a.casa }">
     <button class="linha-info" @click="it.o.a.casa ? irCasa() : r.editar(it.o.a)" :aria-label="'Editar ' + it.o.a.nome">
-      <strong><span v-if="it.o.a.casa" class="casa-ic">{{ it.o.a.ic }}</span>{{ it.o.a.nome }}</strong>
+      <strong><span v-if="it.o.a.casa" class="casa-ic">{{ it.o.a.ic }}</span>{{ nomeDe(it.o.a, it.o.horaOrig ?? it.o.hora) }}</strong>
       <span v-if="it.o.a.casa && !it.o.hora && it.o.st!=='o'" class="suave">casa{{ it.o.a.chamado ? ' · vale Chamado' : '' }}{{ it.o.atrasada ? ' · atrasada ' + it.o.atrasada + ' dia(s)' : '' }}</span>
       <span v-if="it.o.a.agua" class="suave">{{ fmtNum(litros) }} / {{ fmtNum(cfgDia.meta) }} L · conclui com {{ fmtNum(cfgDia.limiar) }} L</span>
-      <span v-else-if="it.o.a.duo" class="suave">Hoje: {{ duoIdioma(sel) }}{{ it.o.marca==='o' ? ' · ' + it.o.a.outraPessoa + ' fez' : '' }}</span>
       <span v-else-if="it.h && it.h!=='—'" class="suave" :class="{ 'tl-atraso': it.atrasada }">{{ it.atrasada ? it.atrasoTxt : (it.o.a.modoHora === 'ate' ? 'até ' + it.h : 'às ' + it.h) }}{{ it.o.marca==='o' ? ' · ' + it.o.a.outraPessoa + ' fez' : '' }}</span>
       <span v-else-if="it.o.surpresa || it.o.marca==='o'" class="suave">{{ it.o.surpresa ? 'Surpresa do dia' : '' }}{{ it.o.marca==='o' ? it.o.a.outraPessoa + ' fez' : '' }}</span>
       <span v-if="it.o.marca==='j'" class="suave rs-justo">☂ força maior{{ motivoDe(it.o.id) ? ' · ' + motivoDe(it.o.id) : '' }} · não conta no %</span>
@@ -60,9 +53,20 @@ const Item = {
   </div>`
 };
 
+// Checklist de um item: ✓ meu, L da Lavinia (onde ela pode fazer) e, nos itens do Trabalho, o texto abre o lugar certo
+const Itens = {
+  props: { it: Object, av: Object, tirar: Function },
+  setup() { return inject('rsCtx'); },
+  template: `<div v-for="t in av.i" :key="t" class="pdia-it">
+    <label class="pdia-op"><input type="checkbox" :checked="!!marcado(it, t)" :disabled="!editavel" :aria-label="t" @change="marcaIt(it, t, $event.target.checked)"><span v-if="!abre(av, t)">{{ t }}<small v-if="marcado(it, t) === 'L'" class="suave"> · Lavinia fez</small></span></label>
+    <button v-if="abre(av, t)" class="pdia-abre" @click="abrirAcao(av.a[t])">{{ t }} ›</button>
+    <button v-if="av.l && av.l.includes(t)" class="btn-st o" :class="{ on: marcado(it, t) === 'L' }" :disabled="!editavel" :aria-pressed="marcado(it, t) === 'L'" :aria-label="'Lavinia fez: ' + t" @click="marcaIt(it, t, marcado(it, t) === 'L' ? false : 'L')">L</button>
+    <button v-if="tirar" class="btn" :aria-label="'Remover ' + t" @click="tirar(t)">×</button></div>`
+};
+
 export default {
   emits: ['grade'],
-  components: { Item, Modal },
+  components: { Item, Itens, Modal },
   setup() {
     const r = inject('rot');
     const sel = ref(sessionStorage.getItem('rotinaDia') || r.hoje.value); sessionStorage.removeItem('rotinaDia');
@@ -104,21 +108,9 @@ export default {
     // sem horário primeiro (para lembrar cedo); depois por horário, com os compromissos intercalados
     // Resolvidas (feitas, falhas e compromissos feitos) saem das listas e vão para o bloco no fim — só em dias editáveis
     const ehTopo = (o) => o.a.id === 'estudar-pos' && o.st !== 'f' && o.st !== 'o';
-    // Passeio da Lua: um item fixo (meta do dia, próximo horário previsto) + cada passeio salvo no horário real
+    // Passeio da Lua: uma linha por horário; quem marca é o passeio registrado na Lua (✓ abre o registro, L grava na hora)
     const ehPasseio = (o) => o.a.id === LU.ATIV_PASSEIO;
-    const passeiosDia = computed(() => luaRegs.value.filter((x) => !x.excluido && x.tipo === 'passeio' && x.data === sel.value).sort((a, b) => (a.inicio || '').localeCompare(b.inicio || '')));
-    const passeioIt = computed(() => {
-      const sl = ocs.value.filter(ehPasseio).sort((a, b) => (a.hora || '').localeCompare(b.hora || ''));
-      if (!sl.length) return null;
-      // força maior (☂) nos horários que faltavam: saem da meta do dia e não ficam pendentes
-      const justos = sl.filter((o) => o.st === 'j');
-      // v2.19.2: feitos = passeios registrados no dia; previstos = meta do dia (padrão ou exceção do dia da semana)
-      const feitos = passeiosDia.value.length, pend = sl.filter((o) => o.st !== 'f' && o.st !== 'o' && o.st !== 'j');
-      const prox = pend[0]?.hora || '', dn = new Date(), agoraHM = String(dn.getHours()).padStart(2, '0') + ':' + String(dn.getMinutes()).padStart(2, '0');
-      const forca = justos.length ? { n: justos.length, motivo: c.value.motivoDe(justos[0].id), ocs: justos } : null;
-      return { k: 'lua-passeio-fixo', h: prox || sl[sl.length - 1].hora || '23:59', passeio: { meta: LU.metaPasseio(luaCfg.value, sel.value).meta, feitos, prox, forca, atrasado: !!prox && sel.value === r.hoje.value && prox < agoraHM, min: passeiosDia.value.reduce((a, x) => a + (x.min || 0), 0) } };
-    });
-    function irPasseio() { if (!editavel.value) return avisar('Só hoje e ontem podem ser alterados'); sessionStorage.setItem('luaPasseioRotina', sel.value); location.hash = 'lua'; }
+    const irPasseio = (hora = '') => { if (!editavel.value) return avisar('Só hoje e ontem podem ser alterados'); sessionStorage.setItem('luaPasseioRotina', sel.value + '|' + hora); location.hash = 'lua'; };
     const topo = computed(() => ocs.value.filter(ehTopo).map((o) => ({ k: o.id, o })));
     // tarefas da Casa ficam junto com o resto (07/12: só o degradê diferencia)
     // plano do dia (rotina adaptativa)
@@ -126,8 +118,8 @@ export default {
     const planoTxt = computed(() => {
       if (sel.value !== r.hoje.value) return null;
       const p = planosDia.value[sel.value]; if (!p || p.dispensado) return { vazio: true };
-      const t = diaCfgV.value.tipos.find((x) => x.id === p.tipo), d = DS.deslocamento(p, diaCfgV.value, DS.acordarDe(c.value.ocorrencias(sel.value), diaCfgV.value));
-      return { txt: `${t ? t.ic + ' ' + t.nome : ''} · acordei ${p.acordei}${d ? ` (${d > 0 ? '+' : '−'}${Math.abs(d)} min)` : ''}${p.pular?.length ? ' · ' + p.pular.length + ' pulada(s)' : ''}` };
+      const t = diaCfgV.value.tipos.find((x) => x.id === p.tipo);
+      return { txt: `${t ? t.ic + ' ' + t.nome : ''} · ${p.acordei ? 'acordei ' + p.acordei : 'dia ajustado'}${p.pular?.length ? ' · ' + p.pular.length + ' pulada(s)' : ''}` };
     });
     const abrirPlano = () => window.dispatchEvent(new CustomEvent('abrir-plano-dia'));
     const abrirRevisao = () => window.dispatchEvent(new CustomEvent('abrir-revisao'));
@@ -163,25 +155,25 @@ export default {
     async function fizSemanal(w) { if (await podeConcluir(w.a.id, '', sel.value)) await R.semanalFeito(sel.value, w.a.id); }
     async function marcar(o, v) {
       if (!editavel.value) return avisar('Bloqueado para alteração');
+      if (ehPasseio(o)) {
+        const h = o.horaOrig ?? o.hora;
+        if (o.marca === 'f' || o.marca === 'o') { sessionStorage.setItem('luaRotSec', 'passeios'); sessionStorage.setItem('luaAba', 'rotina'); location.hash = 'lua'; return avisar('Para corrigir, edite o passeio aqui'); }
+        if (v === 'f') return irPasseio(h);
+        if (v === 'o') { await LU.passeioNoHorario(sel.value, h, 'Lavinia'); return avisar('✓ Lavinia levou a Lua'); }
+      }
       if (v === 'f' && o.marca !== 'f' && !(await podeConcluir(o.a.id, o.horaOrig ?? o.hora, sel.value))) return;
       await R.marcar(sel.value, o.a.id, o.horaOrig ?? o.hora, o.marca === v ? null : v, v === 'o' && o.t?.pessoas?.length === 1 ? o.t.pessoas[0] : null);
     }
     // Força maior (v2.5.11): não feita por algo fora do seu controle; não conta no % nem como falha
-    const fm = ref(null); // { o | passeio, motivo }
+    const fm = ref(null); // { o, motivo }
     function forca(o) {
       if (!editavel.value) return avisar('Bloqueado para alteração');
       if (o.marca === 'j') return R.marcar(sel.value, o.a.id, o.horaOrig ?? o.hora, null).then(() => avisar('↺ Força maior desfeita'));
       fm.value = { o, motivo: '' };
     }
-    async function forcaPasseio(ps) {
-      if (!editavel.value) return avisar('Bloqueado para alteração');
-      if (ps?.forca) { for (const o of ps.forca.ocs) await R.marcar(sel.value, o.a.id, o.horaOrig ?? o.hora, null); return avisar('↺ Força maior do passeio desfeita'); }
-      fm.value = { passeio: true, motivo: '' };
-    }
     async function confirmarForca() {
       const x = fm.value; fm.value = null;
-      if (x.passeio) await R.marcarDia(sel.value, LU.ATIV_PASSEIO, 'j', x.motivo);
-      else await R.marcar(sel.value, x.o.a.id, x.o.horaOrig ?? x.o.hora, 'j', null, x.motivo);
+      await R.marcar(sel.value, x.o.a.id, x.o.horaOrig ?? x.o.hora, 'j', null, x.motivo);
       avisar('☂ Força maior registrada' + (x.motivo ? ' · ' + x.motivo : '') + ': não conta como falha');
     }
     const motivoDe = (id) => c.value.motivoDe(id);
@@ -190,13 +182,13 @@ export default {
     const fmtData = (x) => R.pd(x).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 
     // ----- itens sem horário: um cartão por atividade, com contador (v2.15.0) -----
-    const CONT = Object.fromEntries(Object.entries(CONTADORES).map(([k, x]) => [x.ativ, { k, ...x }]));
+    const CONT = Object.fromEntries(Object.entries(CONTADORES).filter(([, x]) => !x.item).map(([k, x]) => [x.ativ, { k, ...x }]));
     const sDia = vivo(() => db.sDia.toArray(), []);
     const nCont = (k) => sDia.value.find((x) => x.id === sel.value + '|' + k)?.n || 0;
     const ofensivas = computed(() => { const m = {}; if (sel.value !== r.hoje.value) return m; for (const x of c.value.constancia(R.somaDias(r.hoje.value, -45))) m[x.id] = x.atual; return m; });
     const cartoes = computed(() => {
       const g = new Map();
-      for (const o of ocs.value) { if (ehTopo(o) || ehPasseio(o)) continue; if (o.hora || o.a.casa) continue; const k = o.a.id; if (!g.has(k)) g.set(k, []); g.get(k).push(o); }
+      for (const o of ocs.value) { if (ehTopo(o) || o.hora || o.a.casa) continue; const k = o.a.id; if (!g.has(k)) g.set(k, []); g.get(k).push(o); }
       const l = [];
       for (const [k, os] of g) {
         const a = os[0].a, cont = CONT[a.id];
@@ -219,39 +211,36 @@ export default {
     const corArea = (o) => (o.a.cor ? o.a.cor : AREAS[areaDe(o)]?.cor || '#F2A24A');
     const LACO = AREAS.laco.cor, rotulo = (t) => String(t).replace(/^[^\p{L}\p{N}]+/u, '');
     // checklist e onde ele é guardado, para cada tipo de item
-    const alvoDe = (it) => { if (it.passeio) return { tabela: 'atividades', id: LU.ATIV_PASSEIO, hora: '' };
-      if (it.o) return it.o.a.agua ? null : it.o.a.casa ? { tabela: 'casaTarefas', id: it.o.a.id.slice(5), hora: it.o.horaOrig ?? it.o.hora } : { tabela: 'atividades', id: it.o.a.id, hora: it.o.horaOrig ?? it.o.hora };
+    const alvoDe = (it) => { if (it.o) return it.o.a.agua ? null : it.o.a.casa ? { tabela: 'casaTarefas', id: it.o.a.id.slice(5), hora: it.o.horaOrig ?? it.o.hora } : { tabela: 'atividades', id: it.o.a.id, hora: it.o.horaOrig ?? it.o.hora };
       return alvoLua(it.comp); };
-    const avisoIt = (it) => (it.passeio ? P.avisoDe(r.atividades.value.find((a) => a.id === LU.ATIV_PASSEIO)?.avisos, '') : it.o ? P.avisoDe(it.o.a.avisos, it.o.horaOrig ?? it.o.hora) : avisoLua(it.comp));
+    const avisoIt = (it) => (it.o ? P.avisoDe(it.o.a.avisos, it.o.horaOrig ?? it.o.hora, ehUtil(sel.value)) : avisoLua(it.comp));
     const metaIt = vivo(() => db.meta.where('chave').startsWith('itens-').toArray(), []);
-    const marcado = (it, t) => { const a = alvoDe(it); return !!a && !!metaIt.value.find((m) => m.chave === 'itens-' + sel.value)?.m?.[P.chaveItens(a)]?.includes(t); };
+    const marcado = (it, t) => { const a = alvoDe(it), l = a && metaIt.value.find((m) => m.chave === 'itens-' + sel.value)?.m?.[P.chaveItens(a)]; return l?.includes('L:' + t) ? 'L' : !!l?.includes(t); };
+    const abre = (av, t) => ehHoje.value && temAcao(av.a?.[t]);
     const marcaIt = (it, t, on) => R.marcarItemLista(sel.value, P.chaveItens(alvoDe(it)), t, on);
     const cont = (it) => { const i = avisoIt(it)?.i; return i ? `☐ ${i.filter((t) => marcado(it, t)).length}/${i.length}` : ''; };
     const passos = computed(() => {
       const b = [], fut = sel.value > r.hoje.value;
       const pos = ocs.value.filter((o) => o.a.id === 'r27-pos' && o.hora);
       for (const o of ocs.value) {
-        if (!o.hora || ehTopo(o) || ehPasseio(o)) continue;
+        if (!o.hora || ehTopo(o)) continue;
         const ok = o.st === 'f' || o.st === 'o', it = { k: o.id, o, h: o.hora };
-        const n = pos.length > 1 && o.a.id === 'r27-pos' ? `${o.a.nome}, bloco ${pos.indexOf(o) + 1}` : P.nomeDe(o.a, o.hora);
-        const hOrig = o.horaOrig ?? o.hora;
-        b.push({ k: o.id, id: o.a.id, hora: o.hora, dur: P.duracao(o.a, hOrig), nome: n, it, cor: corArea(o), ok, falhou: !ok && !!o.marca && o.marca !== 'j', justo: o.st === 'j', pronto: ok || !!o.marca || fut, conta: true,
-          sub: o.st === 'o' ? o.a.outraPessoa + ' fez' : o.st === 'j' ? 'força maior' : o.nota || '', aviso: avisoIt(it) });
+        const n = pos.length > 1 && o.a.id === 'r27-pos' ? `${o.a.nome}, bloco ${pos.indexOf(o) + 1}` : P.nomeDe(o.a, o.horaOrig ?? o.hora) + (o.opc ? ' (se der tempo)' : '');
+        const hOrig = o.horaOrig ?? o.hora, dur = o.fim > o.hora ? P.minutos(o.fim) - P.minutos(o.hora) : P.duracao(o.a, hOrig);
+        b.push({ k: o.id, id: o.a.id, hora: o.hora, dur, nome: n, passeio: ehPasseio(o), opc: o.opc, it, cor: corArea(o), ok, falhou: !ok && !!o.marca && o.marca !== 'j', justo: o.marca === 'j', pronto: ok || !!o.marca || fut, conta: !o.opc || ok,
+          sub: o.st === 'o' ? o.a.outraPessoa + ' fez' : o.marca === 'j' ? 'força maior' : o.nota || (o.horaOrig ? 'horário mudado só hoje' : ''), aviso: avisoIt(it) });
       }
       for (const x of compsDia.value) { if (!x.hora) continue; const it = { k: x.k, comp: x, h: x.hora };
         b.push({ k: x.k, id: x.lua ? 'lua-item' : 'comp', hora: x.hora, dur: x.lua ? 5 : 60, nome: rotulo(x.titulo), it, lua: !!x.lua, cor: x.lua ? LACO : '#9CD3E4', ok: !!x.feito, falhou: !x.feito && naoFiz(x), pronto: !!x.feito || naoFiz(x) || fut, conta: false, sub: x.sub || (x.lua ? '' : 'compromisso'), aviso: avisoIt(it) }); }
-      const pi = passeioIt.value;
-      if (pi) { const ps = pi.passeio, ok = ps.feitos >= ps.meta && !ps.forca; b.push({ k: 'passeio', id: LU.ATIV_PASSEIO, hora: P.horaPasseio({ feitos: ps.feitos, meta: ps.meta, fds: [0, 6].includes(R.pd(sel.value).getDay()), horarios: luaCfg.value?.passeios?.horarios }), dur: 25, nome: 'Passear com a Lua', it: pi, passeio: true, cor: LACO, ok, justo: !!ps.forca, pronto: ok || !!ps.forca || fut, conta: true,
-        sub: ps.forca ? 'força maior' : `${ps.feitos} de ${ps.meta} hoje` + (ps.min ? ` · ${ps.min} min` : ''), aviso: avisoIt(pi) }); }
       return P.montarPassos(b, { util: ehUtil(sel.value) });
     });
     const periodos = computed(() => [['Manhã', 0, 720], ['Tarde', 720, 1080], ['Noite', 1080, 1500]].map(([nome, a, b]) => { const l = passos.value.filter((p) => p.ini >= a && p.ini < b), c = l.filter((p) => p.conta); return { nome, l, f: c.filter((p) => p.ok).length, t: c.length }; }).filter((x) => x.l.length));
-    const atrasado = (p) => ehHoje.value && !p.livre && !p.pronto && p.fim <= agoraMin.value;
+    const atrasado = (p) => ehHoje.value && !p.livre && !p.opc && !p.pronto && p.fim <= agoraMin.value;
     const agoraP = computed(() => { if (!ehHoje.value) return null; const a = P.passoAgora(passos.value, agoraMin.value), prox = P.proximoPasso(passos.value, agoraMin.value);
       const p = a || prox; return p ? { p, eAgora: !!a, prox: a ? prox : null, falta: P.durTxt(a ? p.fim - agoraMin.value : p.ini - agoraMin.value), pct: a ? Math.round((agoraMin.value - p.ini) / (p.fim - p.ini) * 100) : 0 } : { vazio: true }; });
     const posDia = computed(() => { const l = passos.value.filter((p) => p.id === 'r27-pos'), s = (x) => x.reduce((a, p) => a + p.fim - p.ini, 0); return { t: s(l), f: s(l.filter((p) => p.ok)) }; });
     const nAtras = computed(() => passos.value.filter((p) => p.conta && atrasado(p)).length);
-    const temaDia = computed(() => { const tem = (id) => passos.value.some((p) => p.id === id); return [posDia.value.t ? 'Pós ' + P.durTxt(posDia.value.t) : '', tem('r27-abrir') ? 'trabalho' : '', tem('r27-futebol') ? 'futebol' : '', tem('r27-revisao') ? 'revisão da semana' : '', tem('r27-mapa') ? 'plano da semana' : ''].filter(Boolean).join(' · '); });
+    const temaDia = computed(() => { const tem = (id) => passos.value.some((p) => p.id === id); return [posDia.value.t ? 'Pós ' + P.durTxt(posDia.value.t) : '', tem('r27-abrir') ? 'trabalho' : '', tem('r27-futebol') ? 'futebol' : '', tem('r27-mapa') ? 'plano da semana' : ''].filter(Boolean).join(' · '); });
     const FITA = [330, 1410], fitaX = (m) => Math.max(0, Math.min(100, (m - FITA[0]) / (FITA[1] - FITA[0]) * 100));
     // ----- Casa e Chamados: vencem no dia ou estão atrasados, sem horário -----
     const radios = vivo(() => lerRadios(), {}), chams = vivo(() => db.jChamados.toArray(), []), jReg = vivo(() => db.jRegistros.toArray(), []);
@@ -281,7 +270,6 @@ export default {
     }
     const simbolo = (p) => (p.ok ? (p.it?.o?.marca === 'o' || p.it?.comp?.lua?.reg?.quem === 'Lavinia' ? 'L' : '✓') : p.falhou ? '✕' : p.justo ? '☂' : '');
     async function tocarPasso(p) {
-      if (p.passeio) return irPasseio();
       if (p.ch) { if (!editavel.value) return avisar('Bloqueado para alteração'); return marcarChamado(sel.value, p.ch, !p.ok); }
       return ciclo(p.it);
     }
@@ -289,18 +277,21 @@ export default {
     // contas de Finanças que vencem hoje; com o cofre fechado aparece só o aviso, sem nome nem valor
     const contas = computed(() => (ehHoje.value ? r.contasHoje.value : [])), irContas = () => { location.hash = 'financas'; };
     // opções de um item: marcações, checklist e editar
-    const novoIt = ref('');
+    const novoIt = ref(''), alvoAviso = (it) => (it.o ? it.o.a.avisos?.[it.o.horaOrig ?? it.o.hora] : avisoLua(it.comp));
     function abrirOpc(p) { if (p.livre || p.ch) return; const it = p.it || (p.comp ? { k: p.k, comp: p.comp } : { k: p.k, o: p.os?.[0] }); novoIt.value = '';
-      opc.value = { k: p.k, nome: p.nome || p.a.nome, sub: p.passeio ? '' : p.sub, hora: p.hora || '', it, a: it.o && !it.o.a.casa ? it.o.a : null, alvo: alvoDe(it), itens: [...(avisoIt(it)?.i || [])] }; }
+      opc.value = { k: p.k, nome: p.nome || p.a.nome, sub: p.sub, hora: p.hora || '', it, a: it.o && !it.o.a.casa ? it.o.a : null, alvo: alvoDe(it), itens: [...P.itensDe(alvoAviso(it))] }; }
     // o item aberto acompanha os dados (marcou, muda na hora)
-    const opcIts = computed(() => { const x = opc.value; if (!x) return []; if (x.it.passeio) return passeioIt.value ? [passeioIt.value] : []; if (x.it.comp) return [{ k: x.k, comp: compsDia.value.find((c) => c.k === x.it.comp.k) || x.it.comp }];
+    const opcIts = computed(() => { const x = opc.value; if (!x) return []; if (x.it.comp) return [{ k: x.k, comp: compsDia.value.find((c) => c.k === x.it.comp.k) || x.it.comp }];
       return ocs.value.filter((o) => (x.hora || x.it.o?.a.casa ? o.id === x.it.o.id : o.a.id === x.it.o?.a.id && !o.hora)).map((o) => ({ k: o.id, o, h: o.hora })); });
-    async function salvarItens(l) { opc.value.itens = l; await R.salvarAviso(opc.value.alvo, l); }
-    async function addIt() { const t = novoIt.value.trim(); if (!t) return; novoIt.value = ''; if (!opc.value.itens.includes(t)) await salvarItens([...opc.value.itens, t]); }
+    async function salvarItens(l, lav) { opc.value.itens = l; await R.salvarAviso(opc.value.alvo, l, lav); }
+    const novoLav = ref(false);
+    async function addIt() { const t = novoIt.value.trim(); if (!t) return; novoIt.value = ''; if (!opc.value.itens.includes(t)) await salvarItens([...opc.value.itens, t], novoLav.value ? [t] : []); novoLav.value = false; }
+    // o aviso do item aberto, sempre atual (marcar, adicionar e remover mudam na hora)
+    const opcAv = computed(() => { const it = opcIts.value[0]; return it ? avisoIt(it) : null; });
+    const mudarHora = (o, v, lado) => DS.mudarHora(sel.value, o.a.id, o.horaOrig ?? o.hora, v, lado).then(() => avisar(lado ? 'Término mudado só neste dia' : 'Horário mudado só neste dia'));
     const opc = ref(null); // cartão com as opções abertas
     const mais = ref(false); // v2.18.0: ⋯ Mais do dia (números, prioridades, Pós, planejar, grade, novo hábito, viagem)
     async function tocar(x) {
-      if (x.passeio) return irPasseio();
       if (!editavel.value) return avisar(sel.value > r.hoje.value ? 'Dia futuro: não dá para marcar' : 'Bloqueado para alteração');
       if (x.a.agua) { if (sel.value !== r.hoje.value) return irAgua(); await R.beber(500); return avisar('💧 +500 ml'); }
       if (x.cont) { const n = nCont(x.cont.k); await somarDia(x.cont.k, n >= x.cont.meta ? -n : 1, sel.value); return; }
@@ -311,9 +302,9 @@ export default {
       if (ult) return marcar(ult, 'f'); // tudo feito: o toque desfaz o último
       abrirOpc(x);
     }
-    provide('rsCtx', { lavFez, forca, forcaPasseio, motivoDe, irCasa: () => { location.hash = 'casa'; }, icone, r, sel, editavel, marcar, feitoComp, irPasseio, irAgua, litros, cfgDia, duoIdioma, fmtNum });
+    provide('rsCtx', { lavFez, forca, marcado, marcaIt, abre, abrirAcao, nomeDe: P.nomeDe, motivoDe, irCasa: () => { location.hash = 'casa'; }, icone, r, sel, editavel, marcar, feitoComp, irAgua, litros, cfgDia, fmtNum });
     const MOTIVOS = R.MOTIVOS_FORCA;
-    return { ciclo, simbolo, passos, periodos, atrasado, agoraP, posDia, nAtras, temaDia, fitaX, agoraMin, soltos, casaPend, semHoraDia, tocarPasso, irPos, irTrab, contas, irContas, abrirOpc, opcIts, novoIt, addIt, salvarItens, marcado, marcaIt, cont, durTxt: P.durTxt, hhmm: P.hhmm, mais, tocar, opc, fm, confirmarForca, MOTIVOS, posTopo, topo, planoTxt, abrirPlano, abrirRevisao, noite, prog, pProg, emTeste, tituloDia, ehHoje, vazioTxt, r, sel, dias, mudarSemana, ehSemanaAtual, pSemana, pMes, editavel, aviso, semanais, soAgua,
+    return { nomeDe: P.nomeDe, novoLav, opcAv, mudarHora, fimDe: (o) => o.fim || P.hhmm(P.minutos(o.hora) + P.duracao(o.a, o.horaOrig ?? o.hora)), ciclo, simbolo, passos, periodos, atrasado, agoraP, posDia, nAtras, temaDia, fitaX, agoraMin, soltos, casaPend, semHoraDia, tocarPasso, irPos, irTrab, contas, irContas, abrirOpc, opcIts, novoIt, addIt, salvarItens, marcado, marcaIt, cont, durTxt: P.durTxt, hhmm: P.hhmm, mais, tocar, opc, fm, confirmarForca, MOTIVOS, posTopo, topo, planoTxt, abrirPlano, abrirRevisao, noite, prog, pProg, emTeste, tituloDia, ehHoje, vazioTxt, r, sel, dias, mudarSemana, ehSemanaAtual, pSemana, pMes, editavel, aviso, semanais, soAgua,
       irLavinia: () => { location.hash = 'lavinia'; }, irEstudos: () => { sessionStorage.setItem('estudosAba', 'pos'); location.hash = 'estudos'; }, marcar, fizSemanal, lavFez, viagem, podeViagem, fmtData, R };
   },
   template: `
@@ -355,15 +346,16 @@ export default {
         <template v-else>
           <div class="pdia-l"><span class="pdia-q">{{ agoraP.eAgora ? 'Agora' : 'A seguir, em ' + agoraP.falta }}</span><span class="pdia-n">{{ hhmm(agoraP.p.ini) }} às {{ hhmm(agoraP.p.fim) }}</span></div>
           <h2>{{ agoraP.p.nome }}</h2>
-          <template v-if="agoraP.p.aviso"><label v-for="t in agoraP.p.aviso.i" :key="t" class="pdia-op"><input type="checkbox" :checked="marcado(agoraP.p.it, t)" :disabled="!editavel" @change="marcaIt(agoraP.p.it, t, $event.target.checked)"> {{ t }}</label></template>
+          <Itens v-if="agoraP.p.aviso" :it="agoraP.p.it" :av="agoraP.p.aviso"></Itens>
           <p v-if="agoraP.p.livre">{{ casaPend.length ? 'Casa hoje: ' + casaPend.join(', ') + '.' : 'A casa está em dia. Dá para adiantar a Pós.' }}</p>
           <p v-else-if="agoraP.p.sub">{{ agoraP.p.sub }}</p>
           <template v-if="agoraP.eAgora"><span class="pdia-b"><i :style="{ width: agoraP.pct + '%' }"></i></span><p>Faltam {{ agoraP.falta }}</p></template>
           <div class="pdia-bts">
             <button v-if="agoraP.p.livre" class="btn primario" @click="irPos">Estudar a Pós</button>
             <button v-else-if="agoraP.p.andamento" class="btn primario" @click="irTrab">Abrir o Trabalho</button>
-            <button v-else class="btn primario" @click="tocarPasso(agoraP.p)">{{ agoraP.p.passeio ? 'Registrar passeio' : agoraP.p.id === 'r27-abrir' && agoraP.p.hora < '12:00' ? 'Começar' : agoraP.p.id === 'r27-revisao' ? 'Fazer a revisão' : 'Concluir' }}</button>
+            <button v-else class="btn primario" @click="tocarPasso(agoraP.p)">{{ agoraP.p.passeio ? 'Registrar passeio' : 'Concluir' }}</button>
             <button v-if="agoraP.p.lua" class="btn" @click="lavFez(agoraP.p.it.comp)">Lavinia fez</button>
+            <button v-if="agoraP.p.passeio" class="btn" @click="marcar(agoraP.p.it.o, 'o')">Lavinia levou</button>
             <button v-if="agoraP.p.id === 'r27-pos'" class="btn" @click="irPos">⏱ Foco</button>
           </div>
           <p v-if="agoraP.prox">Depois: <b>{{ agoraP.prox.nome }}</b>, às {{ hhmm(agoraP.prox.ini) }}</p>
@@ -421,10 +413,14 @@ export default {
     </div>
     <Modal v-if="opc" :titulo="opc.nome + (opc.hora ? ', ' + opc.hora : '')" @fechar="opc = null">
       <Item v-for="it in opcIts" :key="it.k" :it="it"></Item>
+      <div v-for="it in opcIts.filter((x) => editavel && x.o && x.o.hora && !x.o.a.casa)" :key="'h' + it.k" class="grade-2">
+        <label class="campo">Horário só neste dia <input type="time" :value="it.o.hora" @change="mudarHora(it.o, $event.target.value)"></label>
+        <label v-if="it.o.a.id === 'r27-abrir'" class="campo">Término só neste dia <input type="time" :value="fimDe(it.o)" @change="mudarHora(it.o, $event.target.value, 'fim')"></label></div>
       <template v-if="opc.alvo">
         <p class="pdia-q">Checklist</p>
-        <div v-for="t in opc.itens" :key="t" class="pdia-it"><label class="pdia-op"><input type="checkbox" :checked="marcado(opc.it, t)" :disabled="!editavel" @change="marcaIt(opc.it, t, $event.target.checked)"> {{ t }}</label><button class="btn" :aria-label="'Remover ' + t" @click="salvarItens(opc.itens.filter((x) => x !== t))">×</button></div>
+        <Itens v-if="opcAv" :it="opcIts[0]" :av="opcAv" :tirar="(t) => salvarItens(opc.itens.filter((x) => x !== t))"></Itens>
         <div class="pdia-it"><input v-model="novoIt" maxlength="120" aria-label="Novo item" placeholder="Ex.: colocar o ômega 3" @keyup.enter="addIt"><button class="btn" @click="addIt">Adicionar</button></div>
+        <label class="pdia-op"><input type="checkbox" v-model="novoLav"> A Lavinia pode fazer este item novo</label>
         <p class="dica">Só conclui com tudo marcado. Os itens voltam desmarcados no dia seguinte{{ opc.hora ? '; vale só para este horário' : '' }}.</p>
       </template>
       <div class="acoes"><button v-if="opc.a" class="btn" @click="r.editar(opc.a); opc = null">Editar atividade</button><span class="espaco"></span><button class="btn primario" @click="opc = null">Fechar</button></div>
@@ -447,7 +443,7 @@ export default {
       <div class="acoes"><span class="espaco"></span><button class="btn primario" @click="mais = false">Pronto</button></div>
     </Modal>
     <Modal v-if="fm" titulo="Não deu por força maior" @fechar="fm = null">
-      <p class="dica">{{ fm.passeio ? 'Passeio da Lua' : fm.o.a.nome }}: não conta como falha nem entra no % do dia (também não dá XP).</p>
+      <p class="dica">{{ nomeDe(fm.o.a, fm.o.horaOrig ?? fm.o.hora) }}: não conta como falha nem entra no % do dia (também não dá XP).</p>
       <div class="rg-op"><button v-for="m in MOTIVOS" :key="m" type="button" :class="{ on: fm.motivo === m }" @click="fm.motivo = fm.motivo === m ? '' : m">{{ m }}</button></div>
       <label class="campo">Motivo (opcional) <input v-model="fm.motivo" maxlength="80" placeholder="Ex.: estava chovendo" @keyup.enter="confirmarForca"></label>
       <div class="acoes"><span class="espaco"></span><button class="btn" @click="fm = null">Cancelar</button><button class="btn primario" @click="confirmarForca">☂ Registrar</button></div>

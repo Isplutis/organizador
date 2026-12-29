@@ -42,8 +42,7 @@ export default {
       if (f.nome.trim()) { f.extras.push({ nome: f.nome.trim(), hora: f.hora }); f.nome = ''; }
       await DS.salvarPlano(dia.value, { acordei: f.acordei, tipo: f.tipo, pular: f.pular, horas: f.horas, prioridades: f.prio, dispensado: false, previsto: false });
       while (f.extras.length) { const x = f.extras[0]; await salvarCompromisso({ tipo: 'comp', titulo: x.nome, data: dia.value, hora: x.hora || '' }); f.extras.shift(); } // sai da lista ao salvar: repetir depois de um erro não duplica
-      const d = DS.deslocamento({ acordei: f.acordei }, cfg.value, DS.acordarDe(ocsHoje.value, cfg.value));
-      avisar('Bom dia! ' + (d ? `Horários ${d > 0 ? '+' : '−'}${Math.abs(d)} min` : 'Dia planejado'));
+      avisar('Bom dia! Dia planejado');
     }
     async function agoraNao() {
       const p = planos.value?.[dia.value];

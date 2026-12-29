@@ -6,7 +6,7 @@ import { areaDe } from '../jogo/fontes.js';
 import { AREAS } from '../jogo/config.js';
 
 const SG = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
-const HABITOS = [['r27-pos', 'Pós'], ['lua-passeio', 'Passeio da Lua'], ['r27-duo', 'Alemão e Xadrez'], ['r27-gastos', 'Gastos do dia'], ['r27-luzes', 'Luzes']];
+const HABITOS = [['r27-pos', 'Pós'], ['lua-passeio', 'Passeio da Lua'], ['r27-duo', 'Duolingo'], ['r27-gastos', 'Gastos do dia'], ['r27-luzes', 'Deitar às 22:30']];
 const H0 = 330, PX = .47; // o mapa começa às 05:30; 0,47 px por minuto
 const LEG = [['foco', 'Estudo'], ['laco', 'Lavinia e Lua'], ['disciplina', 'Trabalho e disciplina'], ['vigor', 'Corpo e refeições'], ['engenho', 'Casa'], ['comercio', 'Dinheiro']];
 
@@ -19,7 +19,7 @@ export default {
     const dias = computed(() => SG.map((sg, i) => {
       const d = R.somaDias(ini.value, i), ocs = c.value.ocorrencias(d).map((o) => ({ o, st: c.value.status(o, d) })), fut = d > r.hoje.value;
       const v = ocs.filter((x) => x.st !== 'j'), f = v.filter((x) => c.value.feito(x.st)).length;
-      const passos = P.montarPassos(ocs.filter((x) => x.o.hora && x.o.a.id !== 'lua-passeio').map(({ o }) => ({ k: o.id, id: o.a.id, hora: o.hora, dur: P.duracao(o.a, o.horaOrig ?? o.hora), nome: P.nomeDe(o.a, o.hora), cor: AREAS[areaDe(o)]?.cor })), { util: i > 0 && i < 6 })
+      const passos = P.montarPassos(ocs.filter((x) => x.o.hora).map(({ o }) => ({ k: o.id, id: o.a.id, hora: o.hora, dur: P.duracao(o.a, o.horaOrig ?? o.hora), nome: P.nomeDe(o.a, o.horaOrig ?? o.hora), cor: AREAS[areaDe(o)]?.cor })), { util: i > 0 && i < 6 })
         .map((p) => ({ ...p, top: Math.max(0, (p.ini - H0) * PX), h: Math.max(3, (p.fim - p.ini) * PX - 1), txt: p.id === 'r27-pos' && p.fim - p.ini >= 30 ? 'Pós' : p.id === 'r27-futebol' ? 'Fut.' : '' }));
       return { d, sg, fut, hoje: d === r.hoje.value, p: fut || !v.length ? null : Math.round(f / v.length * 100), ocs, passos };
     }));

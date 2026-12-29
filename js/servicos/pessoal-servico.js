@@ -309,7 +309,7 @@ const M27 = [
   // curto (janeiro)
   ['enc-pos', 'Pós: 40 aulas em janeiro', 'auto', 'pos', '', 40, 'mes', { mes: '2027-01' }],
   ['enc-disc', 'Cadastrar as 12 disciplinas da Pós', 'manual', null, 'disciplinas', 12, 'mes', { mes: '2027-01' }],
-  ['enc-luzes', '20 noites com o celular fora do quarto', 'auto', 'atividade', 'Apagar as luzes', 20, 'mes', { mes: '2027-01' }],
+  ['enc-luzes', '20 noites de semana com o celular no chão', 'auto', 'atividade', 'Deitar para dormir', 20, 'mes', { mes: '2027-01' }],
   ['enc-acordar', 'Acordar até 06:30 em 18 dias', 'auto', 'atividade', 'Acordar', 18, 'mes', { mes: '2027-01' }],
   ['enc-manha', 'Estudo da manhã (1 h) em 18 dias', 'auto', 'posDias', '', 18, 'mes', { mes: '2027-01' }],
   ['enc-duo', 'Duolingo todos os dias', 'auto', 'duo', '', 31, 'mes', { mes: '2027-01' }],
@@ -317,7 +317,7 @@ const M27 = [
   ['enc-10', 'Separar 10% do salário', 'manual', null, 'vez', 1, 'mes', { mes: '2027-01' }],
   ['enc-cc', 'Chess.com: 20 partidas em janeiro', 'auto', 'ccPartidas', '', 20, 'mes', { mes: '2027-01' }],
   ['enc-de', 'Alemão: concluir 2 unidades em janeiro', 'auto', 'deUnidades', '', 2, 'mes', { mes: '2027-01' }],
-  ['enc-fruta', '3 porções de fruta por dia', 'auto', 'atividade', 'Comer 3 porções de fruta', 31, 'mes', { mes: '2027-01' }],
+  ['enc-fruta', '1 fruta por dia', 'auto', 'atividade', 'Comer uma fruta', 31, 'mes', { mes: '2027-01' }],
   ['enc-presente', 'Presente do mês para a Lavinia', 'manual', null, 'vez', 1, 'mes', { mes: '2027-01' }],
   // médio (1º trimestre)
   ['con-pos', 'Pós: 130 aulas no trimestre', 'auto', 'pos', '', 130, 'trimestre', { ano: '2027', tri: 1 }],
@@ -327,7 +327,6 @@ const M27 = [
   ['con-alemao', 'Alemão: concluir a Seção 1 do Duolingo', 'manual', null, 'seção', 1, 'trimestre', { ano: '2027', tri: 1 }],
   ['con-cc', 'Chess.com: rating 550 (rápida) até março', 'auto', 'ccRating', 'rapida', 550, 'trimestre', { ano: '2027', tri: 1 }],
   ['con-de', 'Alemão: 6 unidades no trimestre', 'auto', 'deUnidades', '', 6, 'trimestre', { ano: '2027', tri: 1 }],
-  ['con-diario', 'Diário do mecânico: 12 semanas', 'auto', 'atividade', 'Revisão da semana', 12, 'trimestre', { ano: '2027', tri: 1 }],
   // longo (2027)
   ['jur-pos', 'Terminar a Pós (554 aulas)', 'auto', 'pos', '', 554, 'ano', { ano: '2027' }],
   ['jur-alemao', 'Alemão: Duolingo Score 30 (início do A2)', 'manual', null, 'score', 30, 'ano', { ano: '2027' }, 2],
