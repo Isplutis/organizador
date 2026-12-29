@@ -13,7 +13,7 @@ export default {
     const c = ref(null), aberto = ref(null);
     watch(fonte, (v) => { if (v && !c.value) c.value = JSON.parse(JSON.stringify(v)); }, { immediate: true });
     const salvar = async () => { await DS.salvarCfg(c.value); salvo(); };
-    const ativas = () => atividades.value.filter((a) => !a.excluido && !a.pausada && !a.agua).sort((x, y) => x.nome.localeCompare(y.nome, 'pt-BR'));
+    const ativas = () => atividades.value.filter((a) => !a.excluido && !a.desativadoEm && !a.agua).sort((x, y) => x.nome.localeCompare(y.nome, 'pt-BR'));
     // com "Acordar" na Rotina, a hora de cada dia vem dela
     const daRotina = computed(() => { const a = atividades.value.find((x) => x.id === 'r27-acordar' && !x.excluido && !x.desativadoEm), h = a && versaoEm(a.versoes, hojeStr())?.horarios; return h ? [[1, 'seg a sex'], [6, 'sáb'], [0, 'dom']].filter(([d]) => h[d]?.[0]).map(([d, n]) => n + ' ' + h[d][0]).join(' · ') : ''; });
     function alternar(lista, v) { const i = lista.indexOf(v); if (i >= 0) lista.splice(i, 1); else lista.push(v); }

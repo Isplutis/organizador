@@ -68,7 +68,7 @@ export const SaudeResumo = {
         ['ativ', 'Passos', fn(v.passos), `meta ${fn(M.value.passos)}${v.ativo != null ? ' · ' + hm(v.ativo) + ' ativos' : ''}`],
         ['sono', 'Pontuação do sono', fn(v.score), v.real != null ? (v.score != null ? G.faixa('score', v.score)[1] + ' · ' : '') + hm(v.real) + ' de sono' : v.score != null ? G.faixa('score', v.score)[1] : 'sem registro'],
         ['mente', 'Estresse', e ? NIVEIS[e.pct.indexOf(mx)] : '–', e ? mx + '% do tempo' : 'sem print neste dia'],
-        ['nutri', 'Água', fn(v.agua || 0, 1) + ' L', `meta ${fn(M.value.agua, 1)} L · ${v.fruta || 0} de ${cont('fruta')} frutas`],
+        ['nutri', 'Água', fn(v.agua || 0, 1) + ' L', `meta ${fn(M.value.agua, 1)} L${S.CONTADORES.fruta.off ? '' : ` · ${v.fruta || 0} de ${cont('fruta')} frutas`}`],
         ['vit', 'Antioxidante', fn(v.antiox), G.faixa('antiox', v.antiox)?.[1] || 'sem registro'],
         ['vit', 'Índice AGEs', fn(v.ages), G.faixa('ages', v.ages)?.[1] || 'sem registro']];
     });
@@ -183,7 +183,7 @@ export const SaudeNutri = {
   components: { Cartao, Agua, Modal },
   setup() {
     const sv = inject('sv'), rot = inject('rot'), x = computed(() => sv.D.value[sv.dia.value] || {}), ehHoje = computed(() => sv.dia.value === sv.hoje.value);
-    const conts = computed(() => Object.entries(S.CONTADORES).map(([k, c]) => ({ k, ...c, v: x.value[k] || 0 })));
+    const conts = computed(() => Object.entries(S.CONTADORES).filter(([, c]) => !c.off).map(([k, c]) => ({ k, ...c, v: x.value[k] || 0 })));
     const quando = () => (ehHoje.value ? ' hoje' : ' em ' + dd(sv.dia.value));
     async function somar(c, d) { const n = await S.somarDia(c.k, d, sv.dia.value); if (d > 0) avisar(n >= c.meta ? (n === c.meta ? '✓ ' + c.n + ': meta do dia batida' : c.ico + ' ' + n + quando()) : c.ico + ' ' + n + ' de ' + c.meta); }
     async function alternar(c) { await S.somarDia(c.k, c.v ? -1 : 1, sv.dia.value); if (!c.v) avisar('✓ ' + c.n + (c.dose && sv.cfg.value.creatinaG ? ' · ' + fn(sv.cfg.value.creatinaG, 1) + ' g' : '') + quando()); }
@@ -195,18 +195,18 @@ export const SaudeNutri = {
     async function beber(ml) { await R.beber(ml, sv.dia.value); avisar(`+${ml} ml em ${dd(sv.dia.value)}`); }
     async function desfazer() { const u = await R.desfazerAgua(sv.dia.value); avisar(u ? `Removido: ${u.ml} ml` : 'Nada para desfazer neste dia'); }
     const g = computed(() => ({ agua: { tipo: 'barras', series: [['agua', '#4AA8F0']], f: (v) => fn(v, 1), meta: sv.M.value.agua }, fruta: { tipo: 'barras', series: [['fruta', CORES[1]]], f: (v) => fn(v, 1), meta: S.CONTADORES.fruta.meta } }));
-    const quadros = computed(() => { const l = diasAte(sv.dia.value, 30); return [['creatina', 'Creatina', '#ffd98a'], ['detox', 'Suco detox', CORES[1]]].map(([k, t, c]) => { const q = l.map((d) => ({ d, on: !!sv.D.value[d]?.[k] })); return { k, t, c, q, n: q.filter((y) => y.on).length }; }); });
+    const quadros = computed(() => { const l = diasAte(sv.dia.value, 30); return [['creatina', 'Creatina', '#ffd98a'], ['detox', 'Suco detox', CORES[1]]].filter(([k]) => !S.CONTADORES[k].off).map(([k, t, c]) => { const q = l.map((d) => ({ d, on: !!sv.D.value[d]?.[k] })); return { k, t, c, q, n: q.filter((y) => y.on).length }; }); });
     return { sv, x, ehHoje, conts, somar, alternar, dose, fruta, salvarDose, salvarFruta, recs, beber, desfazer, g, quadros, fn, dd };
   },
   template: `<div class="rl-g">
     <div v-if="ehHoje" class="rl-largo"><Agua></Agua></div>
     <section v-else class="f3-card"><h3>Água em {{ dd(sv.dia.value) }}</h3><div><b class="rl-n rl-gr">{{ fn(x.agua || 0, 2) }} L</b> <small>de {{ fn(sv.M.value.agua, 1) }} L</small></div>
       <div class="rl-fila"><button v-for="r in recs" :key="r.id" class="btn" @click="beber(r.ml)">+ {{ r.ml }} ml</button><button class="btn" :disabled="!x.agua" @click="desfazer">↶ Desfazer</button></div><small>Mudar a água de um dia passado também muda a Rotina daquele dia.</small></section>
-    <section class="f3-card" :class="{ 'rl-largo': false }"><h3>Do dia</h3>
+    <section v-if="conts.length" class="f3-card" :class="{ 'rl-largo': false }"><h3>Do dia</h3>
       <div v-for="c in conts" :key="c.k" class="sd-cont"><span class="sd-cont-n"><b>{{ c.ico }} {{ c.n }}</b><small v-if="c.k === 'fruta'">{{ c.v }} de {{ c.meta }} {{ c.meta === 1 ? 'porção' : c.un }}{{ c.v >= c.meta ? ' ✓' : '' }}<button class="fc-link" @click="fruta.n = c.meta; fruta.aberto = true"> · alterar meta</button></small><small v-else-if="c.dose"><button class="fc-link" @click="dose.g = sv.cfg.value.creatinaG || ''; dose.aberto = true">{{ sv.cfg.value.creatinaG ? fn(sv.cfg.value.creatinaG, 1) + ' g por dia · alterar' : 'definir a dose (g)' }}</button></small><small v-else>1× ao dia</small></span>
         <template v-if="c.k === 'fruta'"><button class="btn-icone" :aria-label="'Desfazer ' + c.n" :disabled="!c.v" @click="somar(c, -1)">↶</button><button class="btn primario" :aria-label="'Somar ' + c.n" @click="somar(c, 1)">+1</button></template>
         <button v-else class="btn" :class="{ primario: !c.v }" :aria-pressed="!!c.v" :aria-label="(c.v ? 'Desmarcar ' : 'Marcar ') + c.n" @click="alternar(c)">{{ c.v ? '✓ feito' : 'Tomei' }}</button></div></section>
-    <Cartao titulo="Frutas por dia" campo="fruta" :g="g.fruta"></Cartao><Cartao titulo="Água por dia (L)" campo="agua" :g="g.agua" :largo="ehHoje"></Cartao>
+    <Cartao v-if="conts.some((c) => c.k === 'fruta')" titulo="Frutas por dia" campo="fruta" :g="g.fruta"></Cartao><Cartao titulo="Água por dia (L)" campo="agua" :g="g.agua" :largo="ehHoje"></Cartao>
     <section v-for="q in quadros" :key="q.k" class="f3-card"><div class="rl-cab"><h3>{{ q.t }}</h3><small>{{ q.n }} em 30 dias</small></div><div class="rl-quad"><i v-for="y in q.q" :key="y.d" :style="y.on ? { background: q.c } : null" :data-tip="dd(y.d) + (y.on ? ': feito' : ': não')"></i></div></section>
     <Modal v-if="fruta.aberto" titulo="Meta de frutas" @fechar="fruta.aberto = false"><label class="campo">Porções por dia <input v-model="fruta.n" inputmode="numeric" @keyup.enter="salvarFruta"></label>
       <div class="acoes"><span class="espaco"></span><button class="btn" @click="fruta.aberto = false">Cancelar</button><button class="btn primario" @click="salvarFruta">Salvar</button></div></Modal>

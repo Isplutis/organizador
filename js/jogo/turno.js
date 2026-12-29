@@ -324,7 +324,7 @@ export default {
         { k: 'fruta', n: 'Frutas', cor: '#F2A24A', v: frutas.value + '/' + S.CONTADORES.fruta.meta, toque: '+1', somar: async () => { await S.somarDia('fruta', 1); avisar('🍎 +1 fruta'); }, tem: frutas.value > 0, tirar: async () => { await S.somarDia('fruta', -1); avisar('↺ −1 fruta'); } },
         { k: 'lua', n: 'Passeios', cor: '#E2B6C4', v: pas + '/' + mp, toque: '+1', somar: () => { sessionStorage.setItem('luaAba', 'hoje'); emit('ir', 'lua'); } },
         { k: 'duo', n: 'Duolingo', cor: '#7FCB9B', v: duoF + '/' + (duo.length || 1), toque: '+1', somar: () => { const m = duo.find((x) => !x.feito); return m ? cumprir(m) : emit('ir', 'alemao'); }, tem: duoF > 0, tirar: () => cumprir(duo.findLast((x) => x.feito)) }
-      ];
+      ].filter((c) => !S.CONTADORES[c.k]?.off);
     });
     const irTransmissao = () => { sessionStorage.setItem('radioAba', 'arquivo'); emit('ir', 'radio'); };
     // v2.37.3: a tela cheia de estruturas mostra a cena do Refúgio no horário atual

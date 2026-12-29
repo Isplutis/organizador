@@ -15,6 +15,8 @@ export const CONTADORES = reactive({
   creatina: { n: 'Creatina', ico: '💪', meta: 1, ativ: 'r27-creatina', dose: true }, // v2.7.0 (dose em g no saudeCfg.creatinaG)
   detox: { n: 'Suco detox', ico: '🥤', meta: 1, ativ: 'r27-detox' }
 });
+// v2.55.1: atividade pausada (ou excluída) na Rotina esconde o contador; os registros ficam e ele volta ao reativar
+liveQuery(() => db.atividades.bulkGet(Object.values(CONTADORES).map((c) => c.ativ))).subscribe({ next: (l) => { Object.values(CONTADORES).forEach((c, i) => { c.off = !!(l[i]?.excluido || l[i]?.desativadoEm); }); }, error: (e) => console.error('[contadores]', e) });
 // v2.38.0: meta de frutas editável (chave própria porque sincroniza; saudeCfg é do aparelho)
 liveQuery(() => db.meta.get('frutaMeta')).subscribe({ next: (c) => { CONTADORES.fruta.meta = c?.valor || 3; }, error: (e) => console.error('[frutas]', e) });
 export async function salvarMetaFruta(n) {
