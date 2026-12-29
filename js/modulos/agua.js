@@ -21,7 +21,7 @@ export default {
     const rit = computed(() => {
       const d = new Date(), cfg = r.cfg.value, rec = cfg.recipientes?.[0];
       const ult = registros.value[0];
-      return R.ritmoAgua({ total: total.value, meta: cfgH.value.meta, acorda: cfg.acorda || '06:00', dorme: cfg.dorme || '22:00',
+      return R.ritmoAgua({ total: total.value, meta: cfgH.value.meta, acorda: cfg.acorda || '06:00', dorme: cfg.dorme || '22:30',
         agoraMin: d.getHours() * 60 + d.getMinutes(), ultimaHora: ult?.hora ?? null, ml: rec?.ml || 500 });
     });
     const recP = computed(() => r.cfg.value.recipientes?.[0] || { nome: 'Garrafa', ml: 500 });
@@ -46,7 +46,7 @@ export default {
     // projeção realista: o que já bebeu + a média dos seus dias proporcional ao que falta do dia acordado
     const projecao = computed(() => {
       const cfg = r.cfg.value, d = new Date(), agora = d.getHours() * 60 + d.getMinutes();
-      const [ah, am] = (cfg.acorda || '06:00').split(':').map(Number), [dh, dm] = (cfg.dorme || '22:00').split(':').map(Number);
+      const [ah, am] = (cfg.acorda || '06:00').split(':').map(Number), [dh, dm] = (cfg.dorme || '22:30').split(':').map(Number);
       const ini = ah * 60 + am, fim = dh * 60 + dm, frac = Math.max(0, Math.min(1, (fim - agora) / Math.max(1, fim - ini)));
       const base = est.value.media7 > 0 ? est.value.media7 : cfgH.value.meta;
       return Math.round((total.value + base * frac) * 10) / 10;
@@ -93,7 +93,7 @@ export default {
     }
     // Meta
     const cf = reactive({ aberto: false, meta: '', limiar: '', acorda: '06:00', dorme: '22:30' });
-    const abrirCfg = () => Object.assign(cf, { aberto: true, meta: fmtNum(cfgH.value.meta), limiar: fmtNum(cfgH.value.limiar), acorda: r.cfg.value.acorda || '06:00', dorme: r.cfg.value.dorme || '22:00' });
+    const abrirCfg = () => Object.assign(cf, { aberto: true, meta: fmtNum(cfgH.value.meta), limiar: fmtNum(cfgH.value.limiar), acorda: r.cfg.value.acorda || '06:00', dorme: r.cfg.value.dorme || '22:30' });
     async function salvarCfg() {
       const meta = lerNumero(cf.meta), limiar = lerNumero(cf.limiar);
       if (!(meta > 0) || !(limiar > 0) || limiar > meta) return avisar('Valores inválidos (o mínimo não pode passar da meta)');
@@ -132,7 +132,7 @@ export default {
       </template>
       <template v-else>
         <div class="entre"><b>{{ rit.estado==='acima' ? 'Acima do ritmo' : rit.estado==='abaixo' ? 'Abaixo do ritmo' : rit.estado==='fim' ? 'Dia encerrado' : 'No ritmo' }}</b><span v-if="rit.estado==='acima' || rit.estado==='abaixo'" class="ag-dif">{{ rit.dif > 0 ? '+' : '−' }}{{ Math.round(Math.abs(rit.dif) * 1000) }} ml</span></div>
-        <span v-if="rit.estado!=='fim'">1 {{ recP.nome.toLowerCase() }} ({{ recP.ml }} ml) a cada {{ fmtIntervalo(rit.intervalo) }} · faltam {{ rit.doses }} até {{ r.cfg.value.dorme || '22:00' }}</span>
+        <span v-if="rit.estado!=='fim'">1 {{ recP.nome.toLowerCase() }} ({{ recP.ml }} ml) a cada {{ fmtIntervalo(rit.intervalo) }} · faltam {{ rit.doses }} até {{ r.cfg.value.dorme || '22:30' }}</span>
         <span v-if="rit.estado!=='fim'" class="ag-prox">Próxima <b>{{ rit.estado==='abaixo' ? 'agora' : rit.proxima }}</b></span>
       </template>
       <small class="suave">Pela sua média, você deve terminar o dia com ~{{ fmtNum(projecao) }} L.</small>
