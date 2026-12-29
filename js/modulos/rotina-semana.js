@@ -26,7 +26,7 @@ const Item = {
   setup() { return inject('rsCtx'); },
   template: `
   <div v-if="it.comp" class="linha rs-linha lembrete-comp cresce" :class="{ ok: it.comp.feito, 'lembrete-lua': it.comp.lua }">
-    <span class="linha-info"><strong>{{ it.comp.titulo }}</strong><small class="suave">{{ it.comp.pas ? it.comp.sub : it.comp.lua ? (it.comp.sub || 'Lua') + ' · não conta no %' : 'compromisso' + (it.comp.sub ? ' · ' + it.comp.sub : '') }}</small></span>
+    <span class="linha-info"><strong>{{ it.comp.titulo }}</strong><small class="suave">{{ it.comp.pas ? it.comp.sub : it.comp.lua ? (it.comp.sub || 'Lua') + ' · não conta no %' : it.comp.comp?.de ? it.comp.sub : 'compromisso' + (it.comp.sub ? ' · ' + it.comp.sub : '') }}</small></span>
     <button v-if="it.comp.podeFeito" class="btn-st f" :class="{ on: it.comp.feito }" @click="feitoComp(it.comp)" aria-label="Feito">✓</button>
     <button v-if="it.comp.podeFeito && it.comp.lua && !it.comp.feito && it.comp.lua.acao !== 'desfazer'" class="btn-st o" @click="lavFez(it.comp)" :aria-label="'Lavinia fez: ' + it.comp.titulo">L</button>
   </div>

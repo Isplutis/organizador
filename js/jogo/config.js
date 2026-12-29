@@ -62,33 +62,19 @@ export const LAZER = {
   serieFim: { nome: 'Série terminada', xp: 50, rec: 15, max: 2, bau: true }
 };
 // Rádio do dia: quantos Chamados por dia (dias úteis / fim de semana) e teto
-export const RADIO = { util: 2, fimSemana: 2, max: 3 }; // 06/12: dias úteis de 1 para 2 (aprovado)
+export const RADIO = { util: 1, fimSemana: 1, max: 3 }; // 29/12: de 2 para 1 (só 3 Chamados ligados)
 export const TAMANHOS = { rapido: 'Rápido (5 min)', medio: 'Médio (15–30 min)', grande: 'Grande (1 h+)' };
 
-// Lista combinada em 04/12/2026 (doc 09). Só entra no app se o usuário tocar em "Usar a lista combinada".
+// Lista combinada (doc 49). Só entra no app se o usuário tocar em "Usar a lista combinada".
 export const CHAMADOS_SUGERIDOS = [
-  ['Ligar para a família', 'Chamar os seus no rádio', 'Do outro lado da serra, alguém espera o seu sinal.', 2, 'semana', 'rapido', 'laco'],
-  ['Arrumar o escritório', 'Bancada da oficina', 'Ferramenta perdida é conserto que não sai.', 1, 'semana', 'medio', 'engenho', [6]],
-  ['Atualizar a lista de compras', 'Inventário da despensa', 'Despensa sem inventário é fome na semana que vem.', 2, 'semana', 'rapido', 'comercio'],
-  ['Revisar os gastos da semana', 'Contar o Combustível', 'Quem não conta o combustível fica parado na estrada.', 1, 'semana', 'medio', 'comercio', [0]],
-  ['Separar dinheiro da lua de mel', 'Baú da viagem ao mar', 'Você e a Lavinia juraram ver o mar quando o mundo acalmar.', 1, 'mes', 'medio', 'comercio'],
-  ['Investir', 'Plantar sementes', 'O que se planta hoje alimenta o inverno.', 1, 'mes', 'medio', 'comercio'],
+  ['Ligar para a família', 'Chamar os seus no rádio', 'Do outro lado da serra, alguém espera o seu sinal.', 1, 'semana', 'medio', 'laco'],
   ['Presente para a Lavinia', 'Achado para a Guardiã', 'Nas expedições, você sempre guarda algo para ela.', 1, 'mes', 'medio', 'laco'],
-  ['Treino em casa (15 min)', 'Fortalecer o corpo', 'A subida da serra cobra pernas e pulmão.', 3, 'semana', 'medio', 'vigor'],
-  ['Jogar PC com os amigos', 'Noite no posto de troca', 'Rádios cruzados, conversa fiada, risada. Ninguém sobrevive sozinho.', 1, 'semana', 'medio', 'laco', [5, 6]],
-  ['Melhoria da casa', 'Reforçar o Refúgio', 'Toda torre começou com uma tábua pregada.', 2, 'mes', 'grande', 'engenho'],
-  ['Anotar conquistas do trabalho', 'Diário do mecânico', 'Quem anota o que consertou sabe quanto vale.', 1, 'semana', 'rapido', 'comercio', [5]],
-  ['Sair com a Lavinia', 'Expedição a dois', 'Até no fim do mundo, há lugares para ver juntos.', 2, 'mes', 'grande', 'laco', [5, 6, 0]],
-  ['Pesquisar natação', 'Encontrar o lago limpo', 'Dizem que há um lago sem Névoa perto da serra.', 1, 'mes', 'grande', 'vigor']
+  ['Sair com a Lavinia', 'Expedição a dois', 'Até no fim do mundo, há lugares para ver juntos.', 1, 'mes', 'grande', 'laco', [5, 6, 0]]
 ];
 // Chamados novos (06/12). vezesDepois: sobe sozinho depois de 4 semanas seguidas cumprindo a frequência atual.
 export const CHAMADOS_NOVOS = [
-  { id: 'sug-colorir', nome: 'Colorir', jogoNome: 'Mapas a lápis', lore: 'Colorir os mapas velhos acalma a cabeça. E um mapa colorido é um mapa que ninguém esquece.', vezes: 1, vezesDepois: 2, periodo: 'semana', tamanho: 'rapido', area: 'foco', dias: [] },
   { id: 'sug-ler', nome: 'Ler', jogoNome: 'Páginas à luz de vela', lore: 'Cada página salva da cidade é um pedaço do mundo que não se perdeu.', vezes: 2, periodo: 'semana', tamanho: 'rapido', area: 'foco', dias: [] },
-  { id: 'sug-filme', nome: 'Filme sem celular', jogoNome: 'Sessão do projetor', lore: 'Com a Lavinia, celular em outro cômodo. No projetor da vila ninguém olha para outra luz.', vezes: 1, periodo: 'semana', tamanho: 'medio', area: 'laco', dias: [] },
-  { id: 'sug-cafeteira', nome: 'Limpar a cafeteira', jogoNome: 'Café sem ferrugem', lore: 'Café de verdade é luxo. Máquina limpa, café sem gosto de ferrugem.', vezes: 1, periodo: 'semana', tamanho: 'rapido', area: 'engenho', dias: [6, 0] },
-  { id: 'sug-aspirador', nome: 'Limpar o aspirador', jogoNome: 'Respiro do motor', lore: 'Motor entupido puxa menos. Filtro limpo, casa limpa.', vezes: 1, periodo: 'semana', tamanho: 'rapido', area: 'engenho', dias: [6, 0] },
-  { id: 'sug-roupa-de-cama', nome: 'Trocar lençóis, fronhas e toalhas', jogoNome: 'Roupa de cama limpa', lore: 'Lençol limpo era luxo de antes da Queda. Aqui, é escolha.', vezes: 1, periodo: 'semana', tamanho: 'medio', area: 'engenho', dias: [1] }
+  { id: 'sug-filme', nome: 'Filme sem celular', jogoNome: 'Sessão do projetor', lore: 'Com a Lavinia, celular em outro cômodo. No projetor da vila ninguém olha para outra luz.', vezes: 1, periodo: 'semana', tamanho: 'medio', area: 'laco', dias: [] }
 ];
 
 // Desafios de conhecimento por posto (índice dentro da região, 0–9)

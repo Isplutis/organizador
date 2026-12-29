@@ -52,7 +52,7 @@ console.log('regras ok');
   assert.equal(fg({ tipo: { '2026-12-23': true } }).ehUtil('2026-12-23'), false); assert.equal(fg({ dias: { '2026-12-25': false }, tipo: { '2026-12-25': true } }).ehUtil('2026-12-25'), true);
   const C = ler('servicos/casa-servico.js'), cs = new Function(fn(C, 'export const periodosFora', 'export async function mudarFora').replace(/export /g, '') + 'const ehFixa = (t) => t.freq === "diaria" || t.freq === "semanal";' + fn(C, 'function naData', '// dados da Casa') + ';return { periodosFora, naData }')();
   const per = cs.periodosFora({ fora: { on: true, desde: '2027-01-05' } }), louca = { fora: true, freq: 'diaria', quem: 'eu', periodos: per }, gel = { freq: 'mensal', quem: 'lavinia', quemFora: 'eu', periodos: per };
-  assert.equal(cs.naData(louca, '2027-01-04'), null); assert.ok(cs.naData(louca, '2027-01-05')); assert.equal(cs.naData(louca, '2027-01-09'), null);
+  assert.equal(cs.naData(louca, '2027-01-04'), null); assert.ok(cs.naData(louca, '2027-01-05')); assert.ok(cs.naData(louca, '2027-01-09')); // sábado também (v2.58.0)
   assert.equal(cs.naData(gel, '2027-01-04').rotina, false); assert.equal(cs.naData(gel, '2027-01-05').rotina, undefined);
   const vence = new Function(fn(ler('sync.js'), 'const venceDrive', 'let aplicando') + ';return venceDrive')();
   assert.deepEqual([vence({ atualizadoEm: '2' }, { atualizadoEm: '1' }), vence({ atualizadoEm: '1' }, { atualizadoEm: '2' }), vence({ atualizadoEm: '1', a: 1 }, { atualizadoEm: '1', a: 2 }), vence({ atualizadoEm: '1', a: 1 }, { atualizadoEm: '1', a: 1 }), vence({}, undefined)], [true, false, true, false, true]);

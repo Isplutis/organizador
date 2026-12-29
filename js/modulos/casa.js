@@ -1,5 +1,6 @@
 // Casa = Manutenção do Refúgio (v2.31.0, protótipo aprovado em 15/12): manutenções periódicas com quem faz e próxima data,
-// e "Lavinia fora" (mestrado), que põe as tarefas dela na Rotina com um toque. Tudo editável: adicionar, alterar, remover.
+// e "Lavinia fora" (mestrado), que põe as tarefas dela na Rotina com um toque. Tudo editável: adicionar, alterar, pausar, remover.
+// v2.58.0: uma lista só (até domingo e depois), com as pausadas e "Lavinia fora" no fim.
 // As marcações continuam em "marcacoes" (casa:<id>) e contam na Rotina; manutenção de "Você"/"Nós dois" vale Chamado no jogo.
 import { ref, reactive, computed } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo, agora } from '../db.js';
@@ -19,9 +20,10 @@ export default {
     const hoje = R.hojeStr();
     const tarefas = vivo(() => db.casaTarefas.toArray(), []), cfg = vivo(() => CA.lerCfg(), { pessoas: [] });
     const marcs = vivo(() => db.marcacoes.where('atividadeId').startsWith('casa:').toArray(), []);
-    const aba = ref(sessionStorage.getItem('casaAba') || 'manut'); const irAba = (k) => { aba.value = k; sessionStorage.setItem('casaAba', k); };
     const vivas = computed(() => tarefas.value.filter((t) => !t.excluido && !t.pausadaEm));
-    const manut = computed(() => CA.proximas(vivas.value.filter((t) => !t.fora), cfg.value, marcs.value, hoje));
+    const domingo = R.somaDias(hoje, (7 - new Date(hoje + 'T12:00').getDay()) % 7);
+    const grupos = computed(() => { const l = CA.proximas(vivas.value.filter((t) => !t.fora), cfg.value, marcs.value, hoje), ate = (x) => !!x.prox && x.prox <= domingo; return [['ATÉ DOMINGO', l.filter(ate)], ['DEPOIS', l.filter((x) => !ate(x))]].filter(([, x]) => x.length); });
+    const pausadas = computed(() => tarefas.value.filter((t) => !t.excluido && t.pausadaEm && !t.id.startsWith('cs-'))); // as da Casa antiga (cs-), paradas desde 15/12, ficam fora
     const fora = computed(() => vivas.value.filter((t) => t.fora).sort((a, b) => (a.ordem ?? 99) - (b.ordem ?? 99)));
     const ligado = computed(() => CA.foraLigado(cfg.value));
     const passam = computed(() => vivas.value.filter((t) => !t.fora && t.quem === 'lavinia' && t.quemFora === 'eu'));
@@ -31,8 +33,7 @@ export default {
       await R.marcar(hoje, 'casa:' + x.t.id, x.t.hora || '', x.quem === 'lavinia' ? 'o' : 'f', x.quem === 'lavinia' ? 'Lavinia' : null);
       avisar('✓ ' + x.t.nome);
     }
-    async function setFora(v) { await CA.mudarFora({ on: v }); avisar(v ? 'Lavinia fora: as tarefas entraram na sua Rotina' : 'Desligado: tudo volta para ela'); }
-    const setModo = (m) => CA.mudarFora({ on: ligado.value, modo: m });
+    async function setFora(v) { await CA.mudarFora(v); avisar(v ? 'Lavinia fora: as tarefas entraram na sua Rotina' : 'Desligado: tudo volta para ela'); }
 
     // editar / adicionar / remover
     const ed = reactive({ aberto: false, v: null });
@@ -48,43 +49,39 @@ export default {
         quemFora: v.quem === 'lavinia' ? v.quemFora : '', noRadio: !v.fora && v.quem !== 'lavinia', pausadaEm: null, excluido: false, atualizadoEm: agora() });
       ed.aberto = false; avisar(v.id ? 'Alterado' : 'Adicionado');
     }
+    async function pausar() { await CA.pausar(ed.v.id); ed.aberto = false; avisar('Pausada: ' + ed.v.nome); }
+    async function ativar(t) { await CA.ativar(t); avisar('Ativada: ' + t.nome); }
     async function remover() {
       if (!(await confirmar({ titulo: 'Remover "' + ed.v.nome + '"?', texto: 'Sai da Casa, da Rotina e do Rádio. O histórico fica guardado.', ok: 'Remover', perigo: true }))) return;
       await db.casaTarefas.update(ed.v.id, { excluido: true, atualizadoEm: agora() }); ed.aberto = false;
     }
-    return { hoje, aba, irAba, manut, fora, ligado, passam, cfg, feito, setFora, setModo, ed, novo, editar, alternarDia, salvar, remover, fd, freqTxt, QUEM: CA.QUEM, FREQS: CA.FREQS, DS };
+    return { hoje, grupos, pausadas, fora, ligado, passam, cfg, feito, setFora, pausar, ativar, ed, novo, editar, alternarDia, salvar, remover, fd, freqTxt, QUEM: CA.QUEM, FREQS: CA.FREQS, DS };
   },
   template: `
   <section class="pilha cs2">
-    <div class="f5-seg" role="tablist"><button v-for="[k, n] in [['manut','Manutenção'],['fora','Lavinia fora']]" :key="k" role="tab" :aria-selected="aba===k" :class="{ on: aba===k }" @click="irAba(k)">{{ n }}</button></div>
-
-    <template v-if="aba==='manut'">
-      <section class="f3-card">
-        <p v-if="!manut.length" class="dica">Nenhuma manutenção. Adicione a primeira.</p>
-        <div v-for="x in manut" :key="x.t.id" class="cs2-l">
+      <p v-if="!grupos.length" class="dica">Nenhuma manutenção. Adicione a primeira.</p>
+      <section v-for="[g, itens] in grupos" :key="g" class="f3-card">
+        <span class="tj-et">{{ g }}</span>
+        <div v-for="x in itens" :key="x.t.id" class="cs2-l">
           <button class="cs2-t" :aria-label="'Editar ' + x.t.nome" @click="editar(x.t)"><i aria-hidden="true">{{ x.t.ic || '🔧' }}</i><span><b>{{ x.t.nome }}</b><small>{{ freqTxt(x.t) }} · <em class="cs2-q" :class="x.quem">{{ QUEM[x.quem] }}</em>{{ x.ult ? ' · última ' + x.ult.slice(8, 10) + '/' + x.ult.slice(5, 7) : '' }}</small></span></button>
           <span class="cs2-p" :class="{ atr: x.atrasada, hj: x.prox === hoje }">{{ fd(x.prox, hoje) }}</span>
           <button class="rd-ck" :aria-label="'Feita: ' + x.t.nome" @click="feito(x)"></button>
         </div>
       </section>
       <button class="btn largo" @click="novo(false)">+ Manutenção</button>
-      <p class="dica">No dia de fazer, a manutenção entra na Rotina e vira Chamado no Rádio (de "Você" e "Nós dois"). Toque no nome para alterar ou remover.</p>
-    </template>
-
-    <template v-else>
-      <section class="f3-card">
+      <p class="dica">No dia de fazer, a manutenção entra na Rotina e vira Chamado no Rádio (de "Você" e "Nós dois"). Toque no nome para alterar, pausar ou remover.</p>
+      <details v-if="pausadas.length" class="f3-card"><summary>Pausadas ({{ pausadas.length }})</summary>
+        <div v-for="t in pausadas" :key="t.id" class="cs2-l"><span class="cs2-t"><i aria-hidden="true">{{ t.ic || '🔧' }}</i><span><b>{{ t.nome }}</b><small>{{ freqTxt(t) }}</small></span></span><button class="btn" :aria-label="'Ativar ' + t.nome" @click="ativar(t)">Ativar</button></div>
+      </details>
+      <section class="f3-card cs2-fora">
         <div class="cs2-tog"><span><b>Lavinia fora (mestrado)</b><small>{{ ligado ? 'ligado desde ' + (cfg.fora.desde || '').split('-').reverse().slice(0, 2).join('/') + ': as tarefas abaixo estão na sua Rotina' : 'desligado: nada muda até você ligar' }}</small></span>
           <button class="cs2-sw" :class="{ on: ligado }" role="switch" :aria-checked="ligado" aria-label="Lavinia fora" @click="setFora(!ligado)"></button></div>
-        <div class="f5-seg"><button :class="{ on: (cfg.fora?.modo || 'uteis') === 'uteis' }" @click="setModo('uteis')">Só dias úteis</button><button :class="{ on: cfg.fora?.modo === 'todos' }" @click="setModo('todos')">A semana toda</button></div>
-      </section>
-      <section class="f3-card cs2-fora">
-        <span class="tj-et">{{ ligado ? 'NA SUA ROTINA AGORA' : 'PASSAM PARA VOCÊ QUANDO LIGAR' }}</span>
+        <details :open="ligado"><summary>{{ ligado ? 'Na sua Rotina agora' : 'O que passa para você quando ligar' }} ({{ fora.length + passam.length }})</summary>
         <button v-for="t in fora" :key="t.id" class="cs2-t cs2-lf" @click="editar(t)"><i aria-hidden="true">{{ t.ic }}</i><span><b>{{ t.nome }}</b><small>{{ freqTxt(t) }}{{ t.hora ? ' · ' + t.hora : '' }}</small></span><span class="cs2-ed">editar</span></button>
         <div v-for="t in passam" :key="t.id" class="cs2-t cs2-lf"><i aria-hidden="true">{{ t.ic }}</i><span><b>{{ t.nome }}</b><small>manutenção · {{ ligado ? 'agora é sua' : 'hoje é da Lavinia' }}</small></span></div>
         <button class="btn largo" @click="novo(true)">+ Tarefa para quando ela estiver fora</button>
+        <p class="dica">Vale todos os dias, inclusive no fim de semana. Desligou, tudo volta para ela, sem perder o histórico.</p></details>
       </section>
-      <p class="dica">Deixe a lista pronta agora; no dia da mudança, é só ligar. Desligou, tudo volta para ela, sem perder o histórico. Fim de semana com ela em casa: escolha "Só dias úteis".</p>
-    </template>
 
     <Modal v-if="ed.aberto" :titulo="ed.v.id ? 'Alterar' : (ed.v.fora ? 'Nova tarefa (Lavinia fora)' : 'Nova manutenção')" @fechar="ed.aberto=false">
       <div class="grade-2"><label class="campo" style="max-width:80px">Ícone<input v-model="ed.v.ic" maxlength="2"></label><label class="campo">Nome<input v-model="ed.v.nome" maxlength="60" placeholder="ex.: limpar o ar-condicionado"></label></div>
@@ -98,7 +95,7 @@ export default {
         <div class="fz-sub"><button v-for="(n, k) in QUEM" :key="k" class="chip" :class="{ ativo: ed.v.quem===k }" @click="ed.v.quem = k">{{ n }}</button></div>
         <template v-if="ed.v.quem==='lavinia'"><span class="rotulo">Quando ela estiver fora</span>
           <div class="fz-sub"><button class="chip" :class="{ ativo: ed.v.quemFora==='eu' }" @click="ed.v.quemFora = 'eu'">Passa para você</button><button class="chip" :class="{ ativo: !ed.v.quemFora }" @click="ed.v.quemFora = ''">Continua com ela</button></div></template></template>
-      <div class="acoes"><button v-if="ed.v.id" class="btn perigo" @click="remover">Remover</button><span class="espaco"></span><button class="btn" @click="ed.aberto=false">Cancelar</button><button class="btn primario" @click="salvar">Salvar</button></div>
+      <div class="acoes"><button v-if="ed.v.id" class="btn perigo" @click="remover">Remover</button><button v-if="ed.v.id && !ed.v.fora" class="btn" @click="pausar">Pausar</button><span class="espaco"></span><button class="btn" @click="ed.aberto=false">Cancelar</button><button class="btn primario" @click="salvar">Salvar</button></div>
     </Modal>
   </section>`
 };

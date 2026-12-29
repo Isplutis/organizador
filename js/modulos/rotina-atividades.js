@@ -43,7 +43,7 @@ export default {
     const pausadas = computed(() => filtra(vivas.value.filter(pausada)).sort(ord).map((a) => ({ ...info(a), desde: fmtD(a.desativadoEm) })));
     const grupos = computed(() => {
       const l = filtra(ativas.value);
-      return [['fixo', 'Dias fixos', l.filter((a) => !a.agua && a.tipo !== 'semanal')], ['semanal', 'Semanais', l.filter((a) => a.tipo === 'semanal')], ['auto', 'Automática', l.filter((a) => a.agua)]]
+      return [['semanal', 'Metas da semana (Rádio)', l.filter((a) => a.tipo === 'semanal' && !a.estudo)], ['fixo', 'Dias fixos', l.filter((a) => !a.agua && (a.tipo !== 'semanal' || a.estudo))], ['auto', 'Automática', l.filter((a) => a.agua)]]
         .filter(([, , x]) => x.length).map(([k, nome, x]) => ({ k, nome, itens: x.sort(ord).map(info) }));
     });
     const podeArrastar = computed(() => st.value === 'ativas' && !busca.value.trim());

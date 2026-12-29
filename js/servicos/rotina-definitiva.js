@@ -123,3 +123,33 @@ export async function rotinaDefinitiva() {
     const m = await db.pMetas.get(id); if (m && !m.excluido && !m.aj2912) await db.pMetas.update(id, { ...muda, aj2912: true, atualizadoEm: depois(m) });
   }
 }
+
+// v2.58.0 (29/12, doc 49 do projeto): Chamados de 20 para 5 (3 ligados), barba vira Meta da semana, cafeteira vira Casa e as repetidas da Casa se juntam.
+// Uma vez (meta rc2912, que sincroniza). Pelo nome: parte das tarefas foi criada por ele, com id aleatório.
+const SAI_RADIO = ['pos (noite)', 'puzzles de xadrez', 'revisar os gastos da semana', 'jogar pc com os amigos', 'arrumar o escritorio', 'limpar o aspirador', 'trocar lencois, fronhas e toalhas', 'investir',
+  'separar dinheiro da lua de mel', 'atualizar a lista de compras', 'anotar conquistas do trabalho', 'pesquisar natacao', 'colorir', 'fazer a barba', 'limpar a cafeteira'];
+export async function radioECasa() {
+  const usa = await db.atividades.get('r27-abrir');
+  if (!usa || usa.excluido || await db.meta.get('rc2912')) return;
+  const mexe = (tab, r, m) => r && db[tab].update(r.id, { ...m, atualizadoEm: depois(r) });
+  for (const c of await db.jChamados.toArray()) {
+    if (c.excluido) continue;
+    if (SAI_RADIO.includes(norm(c.nome))) await mexe('jChamados', c, { excluido: true });
+    else if (norm(c.nome) === 'ligar para a familia') await mexe('jChamados', c, { ativo: true, vezes: 1, periodo: 'semana' });
+  }
+  if (!(await db.atividades.get('r27-barba'))) await db.atividades.put({ id: 'r27-barba', nome: 'Fazer a barba', tipo: 'semanal', modoHora: 'ate', agua: false, outraPessoa: '', aguaMl: 0, versoes: [{ desde: D, vezes: 1, aleatoria: false }],
+    criadoEm: D, desativadoEm: null, atualizadoEm: NOVO, excluido: false, jogoNome: 'Navalha do batedor', jogoLore: 'Rosto limpo, máscara que veda. No posto, quem cuida de si aguenta mais um inverno.', jogoArea: 'vigor', noite: '' });
+
+  const T = (await db.casaTarefas.toArray()).filter((t) => !t.excluido && !t.pausadaEm), acha = (n) => T.find((t) => norm(t.nome) === n), sai = (t) => mexe('casaTarefas', t, { excluido: true });
+  const lencol = acha('trocar lencois e fronhas'); if (lencol) { await mexe('casaTarefas', lencol, { nome: 'Trocar lençóis, fronhas e toalhas' }); await sai(acha('trocar toalhas')); }
+  const sab = acha('limpar aspiradores'), quinze = acha('limpar os aspiradores'), todoSab = { nome: 'Limpar os aspiradores', freq: 'semanal', dias: [6] };
+  if (sab) { await mexe('casaTarefas', sab, todoSab); await sai(quinze); } else await mexe('casaTarefas', quinze, { ...todoSab, desde: D });
+  if (acha('limpar o filtro da maquina de lavar')) await sai(acha('filtro da maquina de lavar'));
+  for (const id of ['fora-louca', 'fora-cama']) await sai(T.find((t) => t.id === id));
+  if (!(await db.casaTarefas.get('mt-cafeteira'))) await db.casaTarefas.put({ id: 'mt-cafeteira', nome: 'Limpar a cafeteira', ic: '☕', freq: 'semanal', dias: [6], cada: 0, hora: '', quem: 'eu', quemFora: '', fora: false, noRadio: true, pessoas: [], rotina: true, ordem: 99, desde: D, pausadaEm: D, excluido: false, atualizadoEm: NOVO }); // parada até ele comprar cápsulas
+
+  // cópias de atividades que ele passou para o dia seguinte e depois pausou (apareciam como "Compromisso")
+  const paradas = new Set((await db.atividades.toArray()).filter((a) => !a.excluido && a.desativadoEm).map((a) => norm(a.nome)));
+  for (const c of await db.aCompromissos.where('data').aboveOrEqual(D).toArray()) if (!c.excluido && !c.repete && paradas.has(norm(c.titulo))) await mexe('aCompromissos', c, { excluido: true });
+  await db.meta.put({ chave: 'rc2912', valor: true, atualizadoEm: NOVO });
+}

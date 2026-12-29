@@ -11,14 +11,14 @@ export const ehFixa = (t) => t.freq === 'diaria' || t.freq === 'semanal';
 export const ICDIA = ['💗', '🚿', '🍳', '🛋️', '🧺', '🪴', '🧹'];
 
 export async function lerCfg() { const c = await db.meta.get('casaCfg'); return { pessoas: [], ...(c || {}) }; }
-// períodos em que ela esteve fora: [{ de, ate (o dia da volta, não conta) | null, modo }]. Antes da v2.47.0 só existia "desde".
-export const periodosFora = (cfg) => cfg?.fora?.periodos || (cfg?.fora?.on ? [{ de: cfg.fora.desde || '', ate: null, modo: cfg.fora.modo || 'uteis' }] : []);
+// períodos em que ela esteve fora: [{ de, ate (o dia da volta, não conta) | null }]. Antes da v2.47.0 só existia "desde".
+export const periodosFora = (cfg) => cfg?.fora?.periodos || (cfg?.fora?.on ? [{ de: cfg.fora.desde || '', ate: null }] : []);
 const foraEm = (periodos, s) => periodos.find((p) => p.de <= s && (!p.ate || s < p.ate)) || null;
-export async function mudarFora({ on, modo }, hoje = hojeStr()) {
-  const c = await lerCfg(), m = modo || c.fora?.modo || 'uteis';
+export async function mudarFora(on, hoje = hojeStr()) {
+  const c = await lerCfg();
   const periodos = periodosFora(c).map((p) => (p.ate ? p : { ...p, ate: hoje })).filter((p) => !p.ate || p.de < p.ate);
-  if (on) periodos.push({ de: hoje, ate: null, modo: m });
-  await salvarCfg({ ...c, fora: { on, modo: m, desde: on ? (c.fora?.on ? c.fora.desde : hoje) : c.fora?.desde, periodos } });
+  if (on) periodos.push({ de: hoje, ate: null });
+  await salvarCfg({ ...c, fora: { on, desde: on ? (c.fora?.on ? c.fora.desde : hoje) : c.fora?.desde, periodos } });
 }
 export async function salvarCfg(c) { await db.meta.put({ ...JSON.parse(JSON.stringify(c)), chave: 'casaCfg', atualizadoEm: agora() }); }
 
@@ -34,7 +34,9 @@ export function vencimento(t, feitas, s = hojeStr()) {
   const ant = (feitas || []).filter((x) => x.data < s);
   return ant.length ? somaDias(ant[ant.length - 1].data, intervalo(t)) : (t.inicio || t.desde);
 }
-const ativa = (t, s) => !t.excluido && (t.desde || '') <= s && (!t.pausadaEm || s < t.pausadaEm);
+const ativa = (t, s) => !t.excluido && (t.desde || '') <= s && (!t.pausadaEm || s < t.pausadaEm) && !t.pausas?.some((p) => p.de <= s && s < p.ate);
+export const pausar = (id, hoje = hojeStr()) => db.casaTarefas.update(id, { pausadaEm: hoje, atualizadoEm: agora() });
+export const ativar = (t, hoje = hojeStr()) => db.casaTarefas.update(t.id, { pausadaEm: null, pausas: [...(t.pausas || []), { de: t.pausadaEm, ate: hoje }], atualizadoEm: agora() }); // os dias parados não viram falha
 // atividade "virtual" usada no To-Do / cálculo da Rotina
 const cacheA = new Map();
 export function atividadeDe(t, pessoas) {
@@ -103,7 +105,7 @@ export const paraRotina = (tarefas, cfg) => { const periodos = periodosFora(cfg)
 // como a tarefa vale naquele dia: as "fora" só existem com a Lavinia fora; as dela passam para quem estiver em quemFora
 function naData(t, s) {
   const p = foraEm(t.periodos, s), quem = p && t.quemFora ? t.quemFora : t.quem || 'eu';
-  if (t.fora && (!p || (p.modo !== 'todos' && ehFixa(t) && [0, 6].includes(new Date(s + 'T12:00').getDay())))) return null;
+  if (t.fora && !p) return null;
   return quem === 'lavinia' ? { ...t, rotina: false, noRadio: false } : t;
 }
 // dados da Casa para o cálculo da Rotina (usar dentro de setup)

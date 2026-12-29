@@ -204,3 +204,5 @@ main:is(.c-curta, .c-mapa) { background: linear-gradient(var(--folha), var(--fol
 /* Rádio › Metas da semana */
 .ms-l { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid rgba(178, 125, 68, .2); } .ms-l > span { flex: 1; min-width: 0; } .ms-l small { display: flex; align-items: center; gap: 8px; } .ms-l .btn { min-height: 44px; } .ms-l + small { display: block; margin-top: 8px; }
 .ms-l .rs-pontos i.on { background: #F2A24A; } .ms-l .rs-pontos i.bonus { background: #8FC27A; } .ms-l.ok b { color: #8FC27A; }
+/* Casa: pausadas e Lavinia fora, fechadas no fim da lista */
+.cs2 summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--suave); } .cs2 summary::after { content: '▾'; margin-left: auto; } .cs2 details[open] summary::after { content: '▴'; } .cs2-lf { width: 100%; }

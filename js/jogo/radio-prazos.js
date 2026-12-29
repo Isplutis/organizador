@@ -27,7 +27,7 @@ export function usarPrazos(dias = 30) {
       add('lua', { k: 'l' + p.id, d: p.proxima, ic: L.CATS[p.cat]?.ic || '🐾', t: p.nome, s: 'Lua', ir: 'lua' });
     for (const t of tarefas.value) if (!t.excluido && t.prazo && t.prazo <= fim && !['feito', 'caixa'].includes(t.status))
       add('trabalho', { k: 'w' + t.id, d: t.prazo, ic: '💼', t: t.titulo, s: 'prazo', ir: 'trabalho' });
-    for (const c of comps.value) if (!c.excluido && c.data >= hoje && !c.feitos?.[c.data]) add('comp', { k: 'a' + c.id, d: c.data, ic: '📅', t: c.titulo, s: c.hora || 'compromisso', ir: 'rotina' });
+    for (const c of comps.value) if (!c.excluido && !c.de && c.data >= hoje && !c.feitos?.[c.data]) add('comp', { k: 'a' + c.id, d: c.data, ic: '📅', t: c.titulo, s: c.hora || 'compromisso', ir: 'rotina' });
     for (const c of consultas.value) if (!c.excluido && !c._bloq) add('saude', { k: 's' + c.id, d: c.data, ic: '🩺', t: 'Consulta' + (c.especialidade ? ' · ' + c.especialidade : ''), s: [c.hora, c.medico].filter(Boolean).join(' · ') || 'consulta', ir: 'saude' });
     for (const x of rec.dados?.vence || []) if (x.data >= hoje && x.data <= fim) // contas e faturas ainda não pagas
       add('financas', { k: 'f' + x.nome + x.data, d: x.data, ic: x.nome.startsWith('Fatura') ? '💳' : '💰', t: x.nome, s: fmtR(x.v / 100), ir: 'financas' });

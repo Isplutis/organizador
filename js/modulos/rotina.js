@@ -37,8 +37,8 @@ export default {
 
     const aba = ref(((a) => (a === 'agua' || a === 'atividades' || a === 'semana7' || a === 'semanas' || a === 'diario') ? 'semana' : (a === 'historico' || a === 'falhas') ? 'mes' : a)(sessionStorage.getItem('rotinaAba') || 'semana'));
     const ajustes = ref(sessionStorage.getItem('rotinaAjustes') === '1');
-    const deAj = ref(sessionStorage.getItem('ajDe') === 'rotina'); if (deAj.value) sessionStorage.removeItem('ajDe');
-    const abrirAjustes = (v) => { if (!v && deAj.value) { deAj.value = false; sessionStorage.setItem('rotinaAjustes', '0'); return emit('ir', 'mais'); } ajustes.value = v; sessionStorage.setItem('rotinaAjustes', v ? '1' : '0'); window.scrollTo(0, 0); };
+    const deAj = ref(sessionStorage.getItem('ajDe') === 'rotina' ? sessionStorage.getItem('ajVolta') || 'mais' : ''); if (deAj.value) { sessionStorage.removeItem('ajDe'); sessionStorage.removeItem('ajVolta'); } // para onde o voltar leva: Ajustes ou Rádio
+    const abrirAjustes = (v) => { if (!v && deAj.value) { const para = deAj.value; deAj.value = ''; sessionStorage.setItem('rotinaAjustes', '0'); return emit('ir', para); } ajustes.value = v; sessionStorage.setItem('rotinaAjustes', v ? '1' : '0'); window.scrollTo(0, 0); };
     const irAba = (k) => { aba.value = k; sessionStorage.setItem('rotinaAba', k); };
     const form = ref(null); // null = fechado; {} = nova; atividade = editar
     const viagem = ref(null); // null = fechado; { inicio } = nova; viagem = editar
@@ -54,7 +54,7 @@ export default {
     <Form :atividade="form" :voltar="ajustes ? 'Ajustes' : 'Rotina'" @fechar="form=null"></Form>
   </section>
   <section v-if="ajustes" v-show="!form" class="pilha rot-pag">
-    <AjCab :voltar="deAj ? 'Ajustes' : 'Rotina'" area="ESCALA DE TURNOS" titulo="Rotina" sub="Atividades, regras de contagem e o seu dia." @voltar="abrirAjustes(false)"></AjCab>
+    <AjCab :voltar="deAj === 'radio' ? 'Rádio' : deAj ? 'Ajustes' : 'Rotina'" area="ESCALA DE TURNOS" titulo="Rotina" sub="Atividades, regras de contagem e o seu dia." @voltar="abrirAjustes(false)"></AjCab>
     <Ajustes v-if="calc"></Ajustes>
   </section>
   <section v-show="!form && !ajustes" class="pilha">

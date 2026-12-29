@@ -202,6 +202,7 @@ export default {
     // v2.57.0: Metas da semana (lixo, massagem, amigos): qualquer dia, sem sorteio e sem perder nada; a massagem conta pelo cronômetro da Lavinia
     const metasSem = computed(() => calc.value?.metasSemana(hoje) || []);
     async function fizMeta(w) { if (!(await podeConcluir(w.a.id, '', hoje))) return; await semanalFeito(hoje, w.a.id); avisar('✓ ' + w.a.nome + ' · ' + (w.feitos + 1) + ' de ' + w.meta); }
+    const editarMetas = () => { for (const [k, v] of [['rotinaAjustes', '1'], ['rotAjSec', 'atv'], ['ajDe', 'rotina'], ['ajVolta', 'radio']]) sessionStorage.setItem(k, v); emit('ir', 'rotina'); };
     async function desfazerMeta(w) { await semanalDesfazer(hoje, w.a.id); avisar('↺ ' + w.a.nome); }
     const agora = computed(() => {
       const p = missoes.value.filter((m) => !m.feito && !m.falhou && !m.justo); const c = p.filter((m) => m.hora).sort((a, b) => a.hora.localeCompare(b.hora));
@@ -326,7 +327,7 @@ export default {
     const irTransmissao = () => { sessionStorage.setItem('radioAba', 'arquivo'); emit('ir', 'radio'); };
     // v2.37.3: a tela cheia de estruturas mostra a cena do Refúgio no horário atual
     const fundoTela = () => { const d = new Date(); return 'url(' + new URL(imagemDaCena('refugio', periodoDe(d.getHours() * 60 + d.getMinutes()), matchMedia('(min-width: 900px)').matches), document.baseURI).href + ')'; }; // URL absoluta: em var() a relativa seria lida a partir de css/
-    return { metasSem, fizMeta, desfazerMeta, ID_MASSAGEM, fundoTela, obras, hojeLista, estudoPend, xadNaRotina, irEstudo, corMoral, postoTxt, contadores, oc, ocosMotivo, proximas, oficina, alternarMissao, trocarMissoes, totalRec, proxPremio, hist, irTransmissao, hm2, ontem, agoraMin, irNotif, radioAba, irRadio, radioTotal, radioFeitos, datasEsp, nd, addData, removerData, especialHoje, relatorios, semana, ensaio: hoje < '2027-01-01', missoesSaude, estante, mapaViajante, agora, feitosHoje, nMissoes: computed(() => missoes.value.filter((m) => !m.justo).length), cumprir, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, dz, desafiosPosto, maq, MAQ_LORE, poderes, r27, lista, chamados, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
+    return { metasSem, editarMetas, fizMeta, desfazerMeta, ID_MASSAGEM, fundoTela, obras, hojeLista, estudoPend, xadNaRotina, irEstudo, corMoral, postoTxt, contadores, oc, ocosMotivo, proximas, oficina, alternarMissao, trocarMissoes, totalRec, proxPremio, hist, irTransmissao, hm2, ontem, agoraMin, irNotif, radioAba, irRadio, radioTotal, radioFeitos, datasEsp, nd, addData, removerData, especialHoje, relatorios, semana, ensaio: hoje < '2027-01-01', missoesSaude, estante, mapaViajante, agora, feitosHoje, nMissoes: computed(() => missoes.value.filter((m) => !m.justo).length), cumprir, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, dz, desafiosPosto, maq, MAQ_LORE, poderes, r27, lista, chamados, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
       E, jogo, diaN, faixaHoje, lavinia, recursos, posto, ultimo, descansoHoje, descansoValeu, comecar, descansar, gerenciando, rgDeAj, sairGerenciar, cfg, abrirCfg, fecharCfg, cfgDeAj, salvarCfg, voltarApresentacao, MORAL, fmtData };
   },
   template: `
@@ -490,7 +491,7 @@ export default {
               </div></template>
           </template>
           <div v-if="metasSem.length" class="rd2-card">
-            <div class="sv-cab" style="margin: 0; padding: 0; border: 0"><b>Metas da semana</b><span>{{ metasSem.filter((w) => w.feitos >= w.meta).length }}/{{ metasSem.length }}</span></div>
+            <div class="sv-cab" style="margin: 0; padding: 0; border: 0; align-items: center"><b>Metas da semana · {{ metasSem.filter((w) => w.feitos >= w.meta).length }}/{{ metasSem.length }}</b><button class="tj-link" style="align-self: center" @click="editarMetas">Editar</button></div>
             <div v-for="w in metasSem" :key="w.a.id" class="ms-l" :class="{ ok: w.feitos >= w.meta }">
               <span><b>{{ w.a.nome }}</b><small><span class="rs-pontos" aria-hidden="true"><i v-for="n in Math.max(w.meta, w.feitos)" :key="n" :class="{ on: n <= w.feitos, bonus: n > w.meta }"></i></span>{{ w.feitos }} de {{ w.meta }}</small></span>
               <button v-if="w.a.id === ID_MASSAGEM" class="btn" @click="$emit('ir', 'lavinia')">Cronometrar</button>

@@ -31,14 +31,6 @@ export async function ajustesUnicos() {
     if (!(await db.dHabitos.get('dh-youtube'))) {
       await db.dHabitos.put({ id: 'dh-youtube', nome: 'Dormir com vídeo no YouTube', inicio: ENSAIO, ativo: true, excluido: false, atualizadoEm: NOVO });
     }
-    // 4) Casa de volta na Rotina: tarefas que a triagem de 06/12 pausou para virar Chamado do rádio voltam para a Rotina
-    //    (continuam valendo como Chamado ao serem marcadas); a cópia no rádio sai do sorteio. Reserva (Lavinia/Depois) não muda.
-    for (const t of await db.casaTarefas.toArray()) {
-      if (t.excluido || !t.noRadio || !t.pausadaEm || t.reserva) continue;
-      await db.casaTarefas.update(t.id, { pausadaEm: null, atualizadoEm: depois(t) });
-      const ch = await db.jChamados.get('casa-' + t.id);
-      if (ch && !ch.excluido && ch.ativo !== false) await db.jChamados.update(ch.id, { ativo: false, atualizadoEm: depois(ch) });
-    }
     // 5) Detox: celular no horário de trabalho (só para marcar no app)
     if (!(await db.dHabitos.get('dh-celular-trabalho'))) {
       await db.dHabitos.put({ id: 'dh-celular-trabalho', nome: 'Celular no horário de trabalho (só vale para marcar no app)', inicio: '2026-12-07', ativo: true, excluido: false, atualizadoEm: NOVO });
@@ -259,6 +251,7 @@ export async function ajustesUnicos() {
       const m = await db.pMetas.get(id); if (m && !m.excluido && !m.concluidaEm && se(m)) await db.pMetas.update(id, { ...(muda || { nome: m.nome.replace('Lua de mel no Chile', 'Lua de mel') }), atualizadoEm: depois(m) });
     }
     // 29/12 (v2.56.0): a rotina definitiva de 2027
-    await (await import('./rotina-definitiva.js')).rotinaDefinitiva();
+    const rd = await import('./rotina-definitiva.js'); await rd.rotinaDefinitiva();
+    await rd.radioECasa(); // 29/12 (v2.58.0): Chamados e Casa reorganizados
   } catch (e) { console.error('ajustesUnicos', e); }
 }

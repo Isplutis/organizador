@@ -371,12 +371,13 @@ export async function reativar(id) {
   if (a.desativadoEm < hojeStr()) pausas.push({ de: a.desativadoEm, ate: hojeStr() });
   await db.atividades.update(id, { desativadoEm: null, pausas, atualizadoEm: agora() });
 }
+const tirarPassadas = (id) => db.aCompromissos.where('data').aboveOrEqual(hojeStr()).filter((c) => c.de === id).modify({ excluido: true, atualizadoEm: agora() }); // cópias "passou de ontem"
 export async function desativar(id) {
-  await db.atividades.update(id, { desativadoEm: hojeStr(), atualizadoEm: agora() });
+  await db.atividades.update(id, { desativadoEm: hojeStr(), atualizadoEm: agora() }); await tirarPassadas(id);
 }
 // Exclui de vez: some do histórico, dos % e das falhas
 export async function excluirDeVez(id) {
-  await db.atividades.update(id, { excluido: true, atualizadoEm: agora() });
+  await db.atividades.update(id, { excluido: true, atualizadoEm: agora() }); await tirarPassadas(id);
 }
 
 const TODOS = (hs) => Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, hs]));

@@ -48,7 +48,8 @@ export default {
     const nomeP = (o) => nomeDe(o.a, o.horaOrig ?? o.hora);
     async function marcarP(o, v) { if (v === 'f' && o.a.id === ATIV_PASSEIO) return passeioNoHorario(dia.value, o.horaOrig ?? o.hora); if (v === 'f' && !(await podeConcluir(o.a.id, o.horaOrig ?? o.hora, dia.value))) return; await R.marcar(dia.value, o.a.id, o.horaOrig ?? o.hora, v); }
     async function paraAmanha(o) {
-      await salvarCompromisso({ tipo: 'comp', titulo: nomeP(o), data: amanha.value, hora: o.hora || '' });
+      // a atividade que já existe amanhã não precisa de cópia
+      if (!calc.value.ocorrencias(amanha.value).some((x) => x.a.id === o.a.id)) await salvarCompromisso({ tipo: 'comp', titulo: nomeP(o), data: amanha.value, hora: o.hora || '', de: o.a.id });
       const p = planos.value[dia.value] || {};
       await DS.salvarPlano(dia.value, { ...p, dispensado: false, pular: [...new Set([...(p.pular || []), o.a.id + (o.hora ? '|' + (o.horaOrig ?? o.hora) : '')])] });
       avisar(nomeP(o) + ' → amanhã');
