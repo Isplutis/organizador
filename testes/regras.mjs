@@ -103,3 +103,13 @@ console.log('regras ok');
 { const s = fs.readFileSync(new URL('../js/servicos/rotina-definitiva.js', import.meta.url), 'utf8'), i = s.indexOf('const ACOES_TRAB'), f = new Function(s.slice(i, s.indexOf('export async function tirarTrabalho')).replace('export ', '') + ';return semTrabalho')();
   assert.deepEqual(f({ '06:05': { i: ['c'], a: { c: 'creatina' } }, '12:30': { i: ['louça', 'x'], l: ['louça'], a: { x: 'manha' } }, '09:25': { i: ['m'], a: { m: 'missoes' } }, '': { t: 'lembrar' } }),
     { '06:05': { i: ['c'], a: { c: 'creatina' } }, '12:30': { i: ['louça'], l: ['louça'] }, '': { t: 'lembrar' } }); console.log('sem trabalho ok'); }
+
+// v2.60.0: sextas com a Lavinia
+{ const ler = (f) => fs.readFileSync(new URL('../js/' + f, import.meta.url), 'utf8'), S = await import('data:text/javascript,' + encodeURIComponent(ler('dados/sextas.js'))), l = ler('servicos/lavinia-servico.js');
+  const corpo = l.slice(l.indexOf('const obj ='), l.indexOf('export async function salvarSexta')).replaceAll('export ', ''), somaDias = (s, n) => { const d = new Date(s + 'T12:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const L = new Function('SEXTAS', 'RESERVA', 'LONGE', 'INICIO_SEXTAS', 'somaDias', 'hojeStr', corpo + ';return {sextaDe,sextasDoAno,ideiaDe,outraIdeia}')(S.SEXTAS, S.RESERVA, S.LONGE, S.INICIO_SEXTAS, somaDias, () => '2026-12-29');
+  const a = L.sextasDoAno('2027'); assert.deepEqual([a.length, a[0], a.at(-1), S.SEXTAS.length], [52, '2027-01-08', '2027-12-31', 52]); assert.equal(L.sextaDe('2027-01-08'), '2027-01-08'); assert.equal(L.sextaDe('2027-01-09'), '2027-01-15');
+  for (const x of [...S.SEXTAS, ...S.RESERVA, ...S.LONGE]) assert.ok(x.length === 4 && S.TIPOS[x[1]] && S.GASTOS[x[2]] && x[0].length <= 120, x[0]); assert.equal(new Set([...S.SEXTAS, ...S.RESERVA].map((x) => x[0])).size, 64);
+  assert.ok(S.SEXTAS.slice(0, 12).every((x) => x[2] !== 'm')); assert.match(L.ideiaDe('2027-03-26', []).nome, /Santa/); assert.match(L.ideiaDe('2027-06-11', []).nome, /Namorados/); assert.match(L.ideiaDe('2027-12-24', []).nome, /Natal/);
+  assert.equal(L.ideiaDe('2027-01-08', [], true).nome, S.LONGE[0][0]);
+  const regs = [{ id: 'sexta|2027-01-15', tipo: 'sexta', nome: S.RESERVA[0][0] }]; assert.equal(L.outraIdeia('x', regs).nome, S.RESERVA[1][0]); assert.equal(L.outraIdeia(S.RESERVA[11][0], []).nome, S.RESERVA[0][0]); console.log('sextas ok'); }

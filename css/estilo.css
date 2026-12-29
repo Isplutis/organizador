@@ -1093,6 +1093,7 @@ main.tela-rotina > section { padding-bottom: 84px; }
 .chk-acoes .btn:disabled { opacity: .4; }
 .lv-hoje { border-color: #4A2E38; background: linear-gradient(180deg, #2A1A20, var(--superficie)); }
 .lv-grande { font: 600 24px var(--f-titulo); margin: 2px 0; }
+.lv-sx { font-size: 19px; line-height: 1.3; } .lv-prep { margin: 8px 0 0; }
 .lv-cron { font: 600 40px var(--f-num); font-variant-numeric: tabular-nums; }
 .lv-barra { height: 8px; border-radius: 4px; background: #322c27; overflow: hidden; margin: 8px 0 12px; }
 .lv-barra i { display: block; height: 100%; background: linear-gradient(90deg, #E8A0B4, var(--acento)); }

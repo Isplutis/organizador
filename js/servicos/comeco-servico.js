@@ -29,7 +29,7 @@ export const GRUPOS = [
   { k: 'hobbies', n: 'Hobbies', d: 'Livros, filmes, séries e desafios.', t: ['pLeituras'], depois: () => zerar('hobDesafios', { lista: [] }) },
   { k: 'viagens', n: 'Viagens', d: 'Países do globo e viagens planejadas.', t: ['vPaises', 'vViagens'] },
   { k: 'detox', n: 'Detox', d: 'Recaídas e tempo de tela. Os hábitos ficam e a contagem recomeça em 01/01.', t: ['dRecaidas', 'dTela'], depois: async () => { for (const h of await db.dHabitos.toArray()) if (!h.excluido && (h.inicio || '') < CORTE) await db.dHabitos.put({ ...h, inicio: CORTE, atualizadoEm: agora() }); } },
-  { k: 'lavinia', n: 'Lavinia', d: 'Tempo juntos, massagens, tarefas extras e conversas. As datas especiais ficam.', t: ['lvReg'] },
+  { k: 'lavinia', n: 'Lavinia', d: 'Tempo juntos, massagens, tarefas extras e conversas. As datas especiais e as sextas ficam.', t: ['lvReg'], f: { lvReg: (r) => r.tipo !== 'sexta' } },
   { k: 'jogo', n: 'Jogo', d: 'Chamados feitos, gastos e construções do ensaio. Nível, recursos, postos e troféus recomeçam.', t: ['jRegistros', 'jLivro'] }
 ];
 export const FICA = ['Metas, focos e sala de troféus das metas', 'Pós: disciplinas, aulas, atividades e tempo de estudo', 'Duolingo (score, rating e ofensiva) e Chess.com (rating e partidas)', 'Atividades da Rotina e tarefas da Casa', 'Tudo da Lua', 'Finanças: tudo o que está no Reconstrução', 'Datas especiais, prêmios da Taverna, Chamados e ajustes do app'];

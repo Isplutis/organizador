@@ -12,7 +12,8 @@ import * as R from '../servicos/rotina-servico.js';
 import { ehUtil } from '../servicos/folgas.js';
 import { podeConcluir, podeDose } from './checar-rotina.js';
 import * as P from '../servicos/passos-servico.js';
-import { avisoLua, alvoLua } from '../servicos/lavinia-servico.js';
+import { lerCfg as lerCfgCasa, foraLigado } from '../servicos/casa-servico.js';
+import { avisoLua, alvoLua, sextaDe, ideiaDe } from '../servicos/lavinia-servico.js';
 import { marcarChamado, lerRadios } from '../jogo/chamados-servico.js';
 import { areaDe } from '../jogo/fontes.js';
 import { AREAS } from '../jogo/config.js';
@@ -217,6 +218,7 @@ export default {
     const marcado = (it, t) => { const a = alvoDe(it), l = a && metaIt.value.find((m) => m.chave === 'itens-' + sel.value)?.m?.[P.chaveItens(a)]; return l?.includes('L:' + t) ? 'L' : !!l?.includes(t); };
     const marcaIt = (it, t, on) => R.marcarItemLista(sel.value, P.chaveItens(alvoDe(it)), t, on);
     const cont = (it) => { const i = avisoIt(it)?.i; return i ? `☐ ${i.filter((t) => marcado(it, t)).length}/${i.length}` : ''; };
+    const lvSx = vivo(() => db.lvReg.where('tipo').equals('sexta').toArray(), []), longe = vivo(async () => foraLigado(await lerCfgCasa()), false); // a ideia da sexta (aba Lavinia)
     const passos = computed(() => {
       const b = [], fut = sel.value > r.hoje.value;
       const pos = ocs.value.filter((o) => o.a.id === 'r27-pos' && o.hora);
@@ -226,7 +228,7 @@ export default {
         const n = pos.length > 1 && o.a.id === 'r27-pos' ? `${o.a.nome}, bloco ${pos.indexOf(o) + 1}` : P.nomeDe(o.a, o.horaOrig ?? o.hora) + (o.opc ? ' (se der tempo)' : '');
         const hOrig = o.horaOrig ?? o.hora, dur = o.fim > o.hora ? P.minutos(o.fim) - P.minutos(o.hora) : P.duracao(o.a, hOrig);
         b.push({ k: o.id, id: o.a.id, hora: o.hora, dur, nome: n, passeio: ehPasseio(o), opc: o.opc, it, cor: corArea(o), ok, falhou: !ok && !!o.marca && o.marca !== 'j', justo: o.marca === 'j', pronto: ok || !!o.marca || fut, conta: !o.opc || ok,
-          sub: o.st === 'o' ? o.a.outraPessoa + ' fez' : o.marca === 'j' ? 'força maior' : o.nota || (o.horaOrig ? 'horário mudado só hoje' : ''), aviso: avisoIt(it) });
+          sub: o.st === 'o' ? o.a.outraPessoa + ' fez' : o.marca === 'j' ? 'força maior' : o.nota || (o.a.id === 'r27-fogueira' && sextaDe(sel.value) === sel.value ? ideiaDe(sel.value, lvSx.value, longe.value).nome : o.horaOrig ? 'horário mudado só hoje' : ''), aviso: avisoIt(it) });
       }
       for (const x of compsDia.value) { if (!x.hora) continue; const it = { k: x.k, comp: x, h: x.hora };
         b.push({ k: x.k, id: x.lua ? 'lua-item' : 'comp', hora: x.hora, dur: x.lua ? 5 : 60, nome: rotulo(x.titulo), it, lua: !!x.lua, cor: x.lua ? LACO : '#9CD3E4', ok: !!x.feito, falhou: !x.feito && naoFiz(x), pronto: !!x.feito || naoFiz(x) || fut, conta: false, sub: x.sub || (x.lua ? '' : 'compromisso'), aviso: avisoIt(it) }); }

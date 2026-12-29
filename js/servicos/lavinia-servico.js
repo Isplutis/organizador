@@ -3,6 +3,7 @@
 // - "Fiz uma tarefa da casa" com os últimos passos; bônus "Casa em ordem" no fechamento do dia
 // - tempo juntos (1 toque) e conversas/combinados: fora do jogo
 import { db, uid, agora } from '../db.js';
+import { SEXTAS, RESERVA, LONGE, INICIO_SEXTAS } from '../dados/sextas.js';
 import { avisoDe } from './passos-servico.js';
 import { hojeStr, somaDias, inicioSemana, semanalFeito, semanalDesfazer } from './rotina-servico.js';
 
@@ -33,7 +34,7 @@ export function avisoLua(item) {
 }
 export const alvoLua = (item) => { const L = item?.lua; return L?.acao === 'dose' ? { tabela: 'luaPlanos', id: L.plano.id, hora: L.hora } : L?.acao === 'refeicao' ? { tabela: 'luaCfg', hora: L.hora } : null; };
 
-// ---------- Gravação (tabela lvReg: tipo 'tarefa' | 'juntos' | 'conversa') ----------
+// ---------- Gravação (tabela lvReg: tipo 'tarefa' | 'juntos' | 'conversa' | 'massagem' | 'sexta') ----------
 const hhmm = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 export async function registrarTarefa(nome) {
   await db.lvReg.add({ id: uid(), tipo: 'tarefa', data: hojeStr(), hora: hhmm(), nome, atualizadoEm: agora(), excluido: false });
@@ -51,6 +52,24 @@ export async function salvarConversa({ id, assunto, combinado, rever }) {
 }
 export async function conversaRevisada(id) { await db.lvReg.update(id, { revisado: hojeStr(), atualizadoEm: agora() }); }
 export async function excluirConversa(id) { await db.lvReg.update(id, { excluido: true, atualizadoEm: agora() }); }
+
+// ---------- Sextas (v2.60.0): a sugestão vem de dados/sextas.js; só o que foi mudado ou feito é gravado (tipo 'sexta', um por data) ----------
+const obj = ([nome, tipo, gasto, prep]) => ({ nome, tipo, gasto, prep });
+export function sextaDe(d) { const s = d < INICIO_SEXTAS ? INICIO_SEXTAS : d; return somaDias(s, (5 - new Date(s + 'T12:00').getDay() + 7) % 7); }
+export const sextasDoAno = (ano) => { const l = []; for (let d = sextaDe(ano + '-01-01'); d.startsWith(ano); d = somaDias(d, 7)) l.push(d); return l; };
+// longe: "Lavinia fora" ligado; só troca as de hoje em diante
+export function ideiaDe(data, regs, longe = false, hoje = hojeStr()) {
+  const i = Math.round((new Date(data + 'T12:00') - new Date(INICIO_SEXTAS + 'T12:00')) / 6048e5), l = longe && data >= hoje ? LONGE : SEXTAS, r = regs.find((x) => x.id === 'sexta|' + data && !x.excluido);
+  return { ...obj(l[i % l.length]), ...(r ? { nome: r.nome, tipo: r.ideiaTipo, gasto: r.gasto, prep: r.prep } : {}), data, feito: !!r?.feito, nota: r?.nota || '', mudada: !!r };
+}
+export function outraIdeia(atual, regs, longe = false) {
+  const l = longe ? LONGE : RESERVA, usadas = new Set(regs.filter((x) => x.tipo === 'sexta' && !x.excluido).map((x) => x.nome)), p = l.findIndex(([n]) => n === atual), fila = l.map((_, k) => l[(p + 1 + k) % l.length]);
+  return obj(fila.find(([n]) => !usadas.has(n)) || fila[0]);
+}
+export async function salvarSexta({ data, nome, tipo, gasto, prep, feito, nota }) {
+  await db.lvReg.put({ id: 'sexta|' + data, tipo: 'sexta', data, nome: nome.trim(), ideiaTipo: tipo, gasto, prep: (prep || '').trim(), feito: !!feito, nota: (nota || '').trim(), atualizadoEm: agora(), excluido: false });
+}
+export async function voltarSexta(data) { await db.lvReg.update('sexta|' + data, { excluido: true, atualizadoEm: agora() }); }
 
 // ---------- Massagem (v2.28.0): r27-massagem, 3x por semana (Metas da semana, no Rádio) em qualquer dia, sem mínimo, fora do jogo ----------
 // Cronômetro pela hora de início (localStorage): continua certo com a tela bloqueada ou o app fechado.

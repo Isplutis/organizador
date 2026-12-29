@@ -250,5 +250,6 @@ export async function ajustesUnicos() {
     const rd = await import('./rotina-definitiva.js'); await rd.rotinaDefinitiva();
     await rd.radioECasa(); // 29/12 (v2.58.0): Chamados e Casa reorganizados
     await rd.tirarTrabalho(); // 29/12 (v2.59.0)
+    await rd.mostrarTrabalho(); // 29/12 (v2.60.0)
   } catch (e) { console.error('ajustesUnicos', e); }
 }
