@@ -1,5 +1,5 @@
 // Lavinia (v2.24.0): sextas do ano (v2.60.0), presente do mês (v2.61.0), tarefas extras da casa com os últimos passos, números da semana, tempo juntos e conversas/combinados.
-import { ref, reactive, computed, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
+import { ref, reactive, computed, watch, onUnmounted } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
 import { avisar, checar, confirmar, Modal } from '../ui.js';
 import { hojeStr, somaDias, versaoEm } from '../servicos/rotina-servico.js';
@@ -35,7 +35,20 @@ export default {
     const pausarM = () => { cron.value = LV.pausarM(); };
     async function encerrarM() { const min = await LV.encerrarM(); cron.value = LV.lerCronM(); avisar('Massagem: ' + min + ' min · conta nas Metas da semana'); }
     async function descartarM() { if (await confirmar({ titulo: 'Descartar o cronômetro?', texto: 'O tempo não é gravado.', ok: 'Descartar', perigo: true })) cron.value = LV.descartarM(); }
-    async function desfazerM(r) { if (await confirmar({ titulo: 'Desfazer massagem?', texto: r.min + ' min às ' + r.hora, ok: 'Desfazer' })) await LV.desfazerMassagem(r); }
+    async function desfazerM(r) { if (await confirmar({ titulo: 'Desfazer massagem?', texto: r.min + ' min' + (r.hora ? ' às ' + r.hora : ''), ok: 'Desfazer' })) await LV.desfazerMassagem(r); }
+
+    // Registro manual: início e fim, ou só os minutos
+    const man = reactive({ aberto: false, data: hoje, inicio: '', fim: '', min: '' });
+    const abrirMan = () => Object.assign(man, { aberto: true, data: hoje, inicio: '', fim: '', min: '' });
+    watch(() => [man.inicio, man.fim], ([i, f]) => { if (i && f) man.min = String(LV.minutosEntre(i, f)); });
+    let salvandoMan = false;
+    async function salvarMan() {
+      const min = Number(man.min);
+      if (!Number.isInteger(min) || min < 1 || min > 600) return avisar('Informe início e fim, ou os minutos (1 a 600)');
+      if (salvandoMan) return; salvandoMan = true;
+      try { await LV.registrarMassagem({ data: man.data, hora: man.inicio, min }); man.aberto = false; avisar('Massagem: ' + min + ' min · conta nas Metas da semana'); }
+      finally { salvandoMan = false; }
+    }
 
     // Sextas
     const sxAno = ref(false), sx = reactive({ aberto: false, doAno: false });
@@ -65,7 +78,7 @@ export default {
     async function salvarConv() { if (!conv.assunto.trim()) return avisar('Escreva o assunto'); await LV.salvarConversa(conv); conv.aberto = false; avisar('Combinado salvo'); }
     async function excluirConv() { if (await confirmar({ titulo: 'Excluir esta conversa?', ok: 'Excluir', perigo: true })) { await LV.excluirConversa(conv.id); conv.aberto = false; } }
 
-    return { TIPOS, GASTOS, pres, nomeMes, jaPode, entregar, sexta, sextas, mesesSx, sx, sxAno, abrirSx, fecharSx, salvarSx, voltarSx, trocarSx, fizSx, metaM, cron, ms, relogio, massagensHoje, iniciarM, pausarM, encerrarM, descartarM, desfazerM, hm: (m) => (m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : '') : m + ' min'), hoje,
+    return { man, abrirMan, salvarMan, ontem: somaDias(hoje, -1), TIPOS, GASTOS, pres, nomeMes, jaPode, entregar, sexta, sextas, mesesSx, sx, sxAno, abrirSx, fecharSx, salvarSx, voltarSx, trocarSx, fizSx, metaM, cron, ms, relogio, massagensHoje, iniciarM, pausarM, encerrarM, descartarM, desfazerM, hm: (m) => (m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : '') : m + ' min'), hoje,
       TAREFAS: Object.keys(LV.TAREFAS), JUNTOS: LV.JUNTOS, tarefasHoje, bonus, sem, juntosHoje, conversas, aRever, escolher, fiz, desfazer, conv, abrirConv, salvarConv, excluirConv, fmtD,
       marcarJuntos: LV.marcarJuntos, revisada: (c) => LV.conversaRevisada(c.id).then(() => avisar('Conferido')) };
   },
@@ -109,6 +122,7 @@ export default {
         <button v-else class="btn" @click="pausarM">Pausar</button>
         <template v-if="ms"><button class="btn primario" @click="encerrarM">Encerrar e salvar</button><span class="espaco"></span><button class="btn-mini" @click="descartarM" aria-label="Descartar o cronômetro">✕</button></template>
       </div>
+      <button class="btn largo" style="margin-top:10px" @click="abrirMan">Registrar tempo</button>
       <div v-for="r in massagensHoje" :key="r.id" class="lv-reg"><b>{{ r.data === hoje ? 'Hoje' : 'Ontem' }} · {{ hm(r.min) }}</b><span><small>{{ r.hora }}</small> <button class="btn-mini" @click="desfazerM(r)" aria-label="Desfazer massagem">↺</button></span></div>
     </div>
     <template v-if="tarefasHoje.length">
@@ -139,6 +153,12 @@ export default {
     </div>
     <p class="dica">Fora do jogo. Use "Organizar" na Mochila se quiser esconder esta área.</p>
 
+    <Modal v-if="man.aberto" titulo="Registrar massagem" @fechar="man.aberto = false">
+      <label class="campo">Data<select v-model="man.data"><option :value="hoje">Hoje</option><option :value="ontem">Ontem</option></select></label>
+      <div class="grade-2"><label class="campo">Início<input type="time" v-model="man.inicio"></label><label class="campo">Fim<input type="time" v-model="man.fim"></label></div>
+      <label class="campo">Duração (min)<input v-model="man.min" inputmode="numeric"></label>
+      <div class="acoes"><span class="espaco"></span><button class="btn" @click="man.aberto = false">Cancelar</button><button class="btn primario" @click="salvarMan">Salvar</button></div>
+    </Modal>
     <Modal v-if="sxAno" titulo="Sextas do ano" @fechar="sxAno = false">
       <template v-for="m in mesesSx" :key="m.m"><span class="rotulo">{{ m.nome }}</span>
         <div v-for="x in m.l" :key="x.data" class="lv-reg"><button class="linha-info" @click="abrirSx(x)"><b>{{ x.feito ? '✓ ' : '' }}{{ x.nome }}</b><small>{{ fmtD(x.data) }} · {{ TIPOS[x.tipo] }} · {{ GASTOS[x.gasto] }}{{ x.nota ? ' · ' + x.nota : '' }}</small></button></div>

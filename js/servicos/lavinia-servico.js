@@ -94,10 +94,18 @@ export function pausarM() { const c = lerCronM(); if (c.inicio) gravarCronM({ in
 export function descartarM() { gravarCronM({ ...ZERO }); return lerCronM(); }
 // grava os minutos (mínimo 1) e conta nas Metas da semana; o cronômetro só zera depois de gravar
 export async function encerrarM() {
-  const min = Math.max(1, Math.round(decorridoM(lerCronM()) / 60000)), data = hojeStr();
-  await db.lvReg.add({ id: uid(), tipo: 'massagem', data, hora: hhmm(), min, atualizadoEm: agora(), excluido: false });
-  await semanalFeito(data, ID_MASSAGEM);
+  const min = Math.max(1, Math.round(decorridoM(lerCronM()) / 60000));
+  await registrarMassagem({ data: hojeStr(), hora: hhmm(), min });
   descartarM(); return min;
+}
+export async function registrarMassagem({ data, hora, min }) {
+  await db.lvReg.add({ id: uid(), tipo: 'massagem', data, hora, min, atualizadoEm: agora(), excluido: false });
+  await semanalFeito(data, ID_MASSAGEM);
+}
+// minutos entre 'HH:MM' e 'HH:MM'; fim menor que o início = passou da meia-noite
+export function minutosEntre(ini, fim) {
+  const m = (h) => +h.slice(0, 2) * 60 + +h.slice(3);
+  return (m(fim) - m(ini) + 1440) % 1440;
 }
 export async function desfazerMassagem(r) {
   await db.lvReg.update(r.id, { excluido: true, atualizadoEm: agora() });
