@@ -260,6 +260,7 @@ export async function marcar(s, atividadeId, hora, valor, quem = null, motivo = 
   // Fruta e Suco detox: marcar aqui acerta o contador da Saúde (e o contador marca aqui)
   const tipo = { 'r27-fruta': 'fruta', 'r27-detox': 'detox' }[atividadeId];
   if (tipo) { const meta = tipo === 'fruta' ? (await db.meta.get('frutaMeta'))?.valor || 3 : 1, n = (await db.sDia.get(s + '|' + tipo))?.n || 0; if (ok !== n >= meta) await gravarContador(s, tipo, ok ? meta : 0); }
+  if (atividadeId === 'r27-futebol') await (await import('./treino-servico.js')).futebolDaRotina(s, ok); // import aqui dentro: o Treino importa este arquivo
   // os dois desafios de xadrez (Duolingo e Chess.com) feitos = o desafio do dia, com a sequência e o XP
   if (XAD_IDS.includes(atividadeId)) {
     const vivos = (await db.atividades.bulkGet(XAD_IDS)).filter((x) => x && !x.excluido && !x.desativadoEm);

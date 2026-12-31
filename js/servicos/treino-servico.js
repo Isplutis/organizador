@@ -13,13 +13,23 @@ export const salvarCfg = (c) => db.meta.put({ chave: 'treinoCfg', valor: { nat: 
 
 // registra o treino; o futebol cumpre o Chamado do futebol e os demais o do treino, se estiverem no rádio de hoje
 export async function salvarTreino(t) {
-  const reg = { id: t.id || uid(), data: t.data || hojeStr(), tipo: t.tipo, fichaId: t.fichaId || '', nome: t.nome || '', minutos: Math.max(1, Math.round(+t.minutos || 0)), intensidade: t.intensidade || 'media',
+  // futebol já registrado pela Rotina e ainda sem números: registrar pelo Treino completa o mesmo, sem duplicar
+  const daRot = !t.id && t.tipo === 'futebol' && await db.tTreinos.get(idRotina(t.data || hojeStr()));
+  const reg = { id: t.id || (daRot && !daRot.excluido && semNumeros(daRot) ? daRot.id : uid()), data: t.data || hojeStr(), tipo: t.tipo, fichaId: t.fichaId || '', nome: t.nome || '', minutos: Math.max(1, Math.round(+t.minutos || 0)), intensidade: t.intensidade || 'media',
     exercicios: JSON.parse(JSON.stringify(t.exercicios || [])), rel: JSON.parse(JSON.stringify(t.rel || {})), obs: (t.obs || '').trim(), atualizadoEm: agora(), excluido: false };
   await db.tTreinos.put(reg);
   if (reg.data === hojeStr()) await cumprirChamados(reg).catch(() => {});
   return reg;
 }
 export async function excluirTreino(id) { await db.tTreinos.update(id, { excluido: true, atualizadoEm: agora() }); }
+// Futebol marcado na Rotina = treino de 90 min (a duração da Rotina), que depois aceita os números do relógio
+const idRotina = (d) => 'fut|' + d, semNumeros = (t) => !Object.keys(t.rel || {}).length && !t.obs;
+export async function futebolDaRotina(d, feito) {
+  const t = await db.tTreinos.get(idRotina(d));
+  if (!feito) { if (t && !t.excluido && semNumeros(t)) await excluirTreino(t.id); return; } // com números digitados, fica
+  if ((await db.tTreinos.where('data').equals(d).toArray()).some((x) => !x.excluido && x.tipo === 'futebol')) return;
+  await salvarTreino({ minutos: 90, intensidade: 'forte', ...t, id: idRotina(d), tipo: 'futebol', data: d });
+}
 async function cumprirChamados(t) {
   const radio = await db.meta.get('radio-' + t.data); if (!radio?.ids?.length) return;
   const chs = (await db.jChamados.toArray()).filter((c) => !c.excluido && radio.ids.includes(c.id));

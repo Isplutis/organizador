@@ -18,7 +18,20 @@ export function conversaDe(i) {
 
 export async function lerTaverna() { return (await db.meta.get('taverna')) || { chave: 'taverna', conversas: {} }; }
 async function salvar(mud) { const t = await lerTaverna(); await db.meta.put({ ...t, ...mud, chave: 'taverna', atualizadoEm: agora() }); }
-export async function responder(dia, op) { const t = await lerTaverna(); await salvar({ conversas: { ...(t.conversas || {}), [dia]: { op } } }); }
+// Perguntas que os registros conseguem conferir: [resposta afirmativa, prova]. A prova devolve true, false ou null (sem registro: vale a palavra dele).
+const vivos = (l) => l.filter((x) => !x.excluido), doDia = async (tab, d) => vivos(await db[tab].where('data').equals(d).toArray());
+const PROVAS = {
+  'O suficiente.': async (d) => { const m = (await db.sDia.get(d + '|relogio'))?.real; return m == null ? null : m >= 420; }, // 7 h
+  'Comeu e pediu mais.': async (d) => (await doDia('luaReg', d)).some((r) => r.tipo === 'refeicao') || null,
+  'Dentro do combinado.': async (d) => { const D = (await db.meta.get('finJogo'))?.dias || {}, v = Array.from({ length: new Date(d + 'T12:00').getDay() + 1 }, (_, i) => D[somaDias(d, -i)]).filter((x) => x != null); return v.length ? v.every(Boolean) : null; },
+  'Estudei.': async (d) => (await doDia('sessoes', d)).length > 0 || (await db.marcacoes.where('data').equals(d).toArray()).some((m) => ['r27-pos', 'r27-duo'].includes(m.atividadeId) && m.valor === 'f') || null,
+  'Água, juro.': async (d) => (await doDia('agua', d)).reduce((a, x) => a + (+x.ml || 0), 0) >= 1000 || null
+};
+export async function sinceridade(ops, op, dia) {
+  const sim = ops.findIndex((o) => PROVAS[o.t]); if (sim < 0) return null;
+  const v = await PROVAS[ops[sim].t](dia); return v == null ? null : +(v === (op === sim));
+}
+export async function responder(dia, op, ops = []) { const s = await sinceridade(ops, op, dia), t = await lerTaverna(); await salvar({ conversas: { ...(t.conversas || {}), [dia]: s == null ? { op } : { op, s } } }); }
 export async function verCapitulo(n) { const t = await lerTaverna(); await salvar({ vistos: [...new Set([...(t.vistos || []), n])] }); }
 export const marcarPremio = () => salvar({ premio5: true });
 
@@ -35,7 +48,7 @@ export function estadoTaverna(t, E, hoje, nome = 'Bernardo') {
       pts += 1;
       if (conv[d].op === 0) { const h = fechado(d), ok = !!h && h.moral != null && h.moral >= c.pedido.min;
         pedidos.push({ data: d, ok, aberto: !h, p: c.pedido }); if (ok) { pts += 4; if (lembrancas.length < LEMBRANCAS.length) lembrancas.push(LEMBRANCAS[lembrancas.length]); } }
-    } else if (op) { pts += op.s ? 2 : 1; rumo += op.r || 0; }
+    } else if (op) { pts += (conv[d].s ?? op.s) ? 2 : 1; rumo += op.r || 0; }
     ant = d;
   });
   if (ant && ant < hoje) sumir(ant, hoje);

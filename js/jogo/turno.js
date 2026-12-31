@@ -17,7 +17,7 @@ import { DUO_IDS } from '../servicos/estudos-servico.js';
 import { tocarPasseio } from '../modulos/lua-estado.js';
 import { nomeDe } from '../servicos/passos-servico.js';
 import { XAD_IDS } from '../servicos/rotina-servico.js';
-import Rotina2027 from './rotina-2027-ui.js';
+import DuoHoje from '../modulos/duo-hoje.js';
 import Refugio from './refugio.js';
 import FinRefugio from '../modulos/fin-refugio.js';
 import { AjCab, salvo } from '../modulos/aj-ui.js';
@@ -55,7 +55,7 @@ const fmtData = (s) => s.split('-').reverse().join('/');
 const difDias = (a, b) => Math.round((new Date(a + 'T12:00') - new Date(b + 'T12:00')) / 864e5);
 
 export default {
-  components: { Modal, AjCab, RefugioLazer, ChamadosLista, RadioGerenciar, RadioProximos, Rotina2027, DesafioAlemao, DesafioTome, DesafioMaquina, DesafioDecifrar, ArquivoRadio, MetasVigia, Refugio, FinRefugio },
+  components: { Modal, AjCab, RefugioLazer, ChamadosLista, RadioGerenciar, RadioProximos, DuoHoje, DesafioAlemao, DesafioTome, DesafioMaquina, DesafioDecifrar, ArquivoRadio, MetasVigia, Refugio, FinRefugio },
   props: { calc: { type: Object, default: null }, secao: { type: String, default: 'refugio' } },
   emits: ['ir'],
   setup(props, { emit }) {
@@ -127,7 +127,6 @@ export default {
       avisar('+' + L.xp + ' XP · ' + L.nome + (sub === 'livroFim' ? ' · baú garantido!' : ''));
     }
     const desfazerLazer = async () => { if (ultimoLazer.value) { await CH.desfazerRegistro(ultimoLazer.value.id); avisar('Último registro desfeito'); } };
-    const r27 = ref(false);
     // telas do jogo (tela cheia por cima do app)
     const tela = ref(null);
     const abrirTela = (t) => { tela.value = t; document.body.style.overflow = 'hidden'; };
@@ -312,7 +311,7 @@ export default {
     const irTransmissao = () => { sessionStorage.setItem('radioAba', 'arquivo'); emit('ir', 'radio'); };
     // v2.37.3: a tela cheia de estruturas mostra a cena do Refúgio no horário atual
     const fundoTela = () => { const d = new Date(); return 'url(' + new URL(imagemDaCena('refugio', periodoDe(d.getHours() * 60 + d.getMinutes()), matchMedia('(min-width: 900px)').matches), document.baseURI).href + ')'; }; // URL absoluta: em var() a relativa seria lida a partir de css/
-    return { metasSem, editarMetas, fizMeta, desfazerMeta, ID_MASSAGEM, fundoTela, obras, hojeLista, estudoPend, xadNaRotina, irEstudo, corMoral, postoTxt, contadores, oc, ocosMotivo, proximas, totalRec, proxPremio, hist, irTransmissao, hm2, ontem, agoraMin, irNotif, radioAba, irRadio, radioTotal, radioFeitos, datasEsp, nd, addData, removerData, especialHoje, relatorios, semana, ensaio: hoje < '2027-01-01', missoesSaude, estante, mapaViajante, agora, feitosHoje, nMissoes: computed(() => missoes.value.filter((m) => !m.justo).length), cumprir, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, dz, desafiosPosto, maq, MAQ_LORE, poderes, r27, lista, chamados, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
+    return { metasSem, editarMetas, fizMeta, desfazerMeta, ID_MASSAGEM, fundoTela, obras, hojeLista, estudoPend, xadNaRotina, irEstudo, corMoral, postoTxt, contadores, oc, ocosMotivo, proximas, totalRec, proxPremio, hist, irTransmissao, hm2, ontem, agoraMin, irNotif, radioAba, irRadio, radioTotal, radioFeitos, datasEsp, nd, addData, removerData, especialHoje, relatorios, semana, ensaio: hoje < '2027-01-01', missoesSaude, estante, mapaViajante, agora, feitosHoje, nMissoes: computed(() => missoes.value.filter((m) => !m.justo).length), cumprir, base, capitulo, livro, tela, abrirTela, fecharTela, aleatorias, migrarAleatorias, hob, opcoesHob, abrirHob, salvarHob, vigiar, dz, desafiosPosto, maq, MAQ_LORE, poderes, lista, chamados, LAZER, lazerHoje, comLavi, lazer, ultimoLazer, desfazerLazer,
       E, jogo, diaN, faixaHoje, lavinia, recursos, posto, ultimo, descansoHoje, descansoValeu, comecar, descansar, gerenciando, rgDeAj, sairGerenciar, cfg, abrirCfg, fecharCfg, cfgDeAj, salvarCfg, voltarApresentacao, MORAL, fmtData };
   },
   template: `
@@ -325,7 +324,6 @@ export default {
       <AjCab :voltar="cfgDeAj ? 'Ajustes' : 'Refúgio'" area="JOGO" titulo="Jornada" sub="Como o jogo conta os seus dias." @voltar="fecharCfg"></AjCab>
       <section class="ap-sec"><h3>Jornada</h3><div class="ap-card">
         <label class="ap-l"><span class="ap-t"><b>Início da jornada</b></span><input type="date" v-model="cfg.inicio" @change="salvarCfg"></label>
-        <button class="ap-l ap-acao" @click="cfg = null; r27 = true">Montar a rotina de 2027</button>
         <button class="ap-l ap-acao" @click="voltarApresentacao">Voltar à apresentação</button>
       </div><p class="ap-nota">Mudar a data recalcula o jogo a partir dela (pede confirmação). Use na virada para começar em 01/01/2027. Nenhum registro do app é apagado.</p></section>
       <section class="ap-sec"><h3>Momentos</h3><div class="ap-card">
@@ -391,6 +389,7 @@ export default {
           <button v-if="estudoPend.desafio && !xadNaRotina" class="rf-ln" @click="irEstudo"><span class="rf-ln-h">até 0h</span><span class="rf-ln-t">Desafio diário de xadrez</span><i class="rf-ir">›</i></button>
           <p v-if="!proximas.length" class="rf-nota">{{ nMissoes ? 'Tudo da Rotina cumprido hoje. A fogueira está acesa.' : 'Sem atividades na Rotina hoje.' }}</p>
         </section>
+        <DuoHoje></DuoHoje>
         <span class="rf-et3">MAIS DO DIA</span>
         <section class="rf-cont">
           <div v-for="c in contadores" :key="c.k"><button @click="c.somar()"><b :style="{ color: c.cor }">{{ c.v }}</b><small>{{ c.n }}</small><small class="rf-cont-t" :style="{ color: c.cor }">{{ c.toque }}</small></button><button v-if="c.tirar" class="rf-cont-d" :disabled="!c.tem" :aria-label="'Desfazer ' + c.n" @click="c.tirar()">Desfazer</button></div>
@@ -516,7 +515,6 @@ export default {
       <p class="dica">Entra em Hobbies como concluído e dá o bônus no jogo ({{ hob.tipo === 'livro' ? 'Páginas à luz de vela: baú garantido' : hob.tipo === 'serie' ? 'baú garantido' : 'Sessão do projetor' }}).</p>
       <div class="acoes"><span class="espaco"></span><button class="btn" @click="hob = null">Cancelar</button><button class="btn primario" @click="salvarHob">Salvar</button></div>
     </Modal>
-    <Rotina2027 v-if="r27" @fechar="r27 = false"/>
     <DesafioAlemao v-if="dz === 'alemao'" :regiao="posto.regiao" :posto="E.posto" @fechar="dz = null"/>
     <DesafioTome v-if="dz === 'tome'" :regiao="posto.regiao" :posto="E.posto" @fechar="dz = null"/>
     <DesafioDecifrar v-if="dz === 'decifrar'" :regiao="posto.regiao" :posto="E.posto" @fechar="dz = null"/>

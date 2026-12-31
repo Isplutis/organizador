@@ -1,5 +1,5 @@
-// "Duolingo de hoje" (v2.5.7): um cartão só, no Refúgio, Alemão, Xadrez e Evolução.
-// Diz se hoje é Alemão ou Xadrez, mostra a ofensiva (editável), marca a lição e, todo dia, o Desafio do Seu Tomás.
+// "Duolingo de hoje" (v2.5.7): um cartão só, no Refúgio e no Alemão.
+// Diz se hoje é Alemão ou Xadrez, mostra a ofensiva (editável) e marca a lição. O Desafio do Seu Tomás só na aba Alemão (no Refúgio ele já vem da Rotina).
 import { ref, computed } from '../../lib/vue.esm-browser.prod.js';
 import { db, vivo } from '../db.js';
 import { avisar, Modal } from '../ui.js';
@@ -43,7 +43,7 @@ export default {
       <span class="dh-ck">{{ feitoHoje ? '✓' : '' }}</span>
       <span class="dh-t"><b>{{ feitoHoje ? 'Lição de hoje feita' : 'Fazer 1 lição de ' + idioma }}</b><small>{{ feitoHoje ? 'ofensiva garantida · amanhã é ' + amanha : noite ? 'não perca os ' + ofen + ' dias: o dia acaba à meia-noite' : 'mantém a ofensiva · amanhã é ' + amanha }}</small></span>
     </button>
-    <button class="dh-l" :class="{ ok: desafioFeito }" :aria-pressed="desafioFeito" @click="alternarDesafio">
+    <button v-if="!links" class="dh-l" :class="{ ok: desafioFeito }" :aria-pressed="desafioFeito" @click="alternarDesafio">
       <span class="dh-ck">{{ desafioFeito ? '✓' : '' }}</span>
       <span class="dh-t"><b>Desafio do Seu Tomás</b><small>{{ desafioFeito ? 'feito hoje' : 'chess.com e Duolingo · 7 seguidos = baú' }}</small></span>
     </button>

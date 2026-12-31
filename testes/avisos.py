@@ -1,4 +1,4 @@
-# Lembretes e textos conferidos na revisão de 31/12 (v2.63.1), com a rotina definitiva de 2027.
+# Lembretes e textos conferidos na revisão de 31/12 (v2.63.1 e v2.64.0), com a rotina definitiva de 2027.
 # Uso (na pasta do app):  python -m http.server 8766  e, em outro terminal,  python testes/avisos.py [caminho do Chrome]
 import asyncio, sys
 from playwright.async_api import async_playwright
@@ -28,6 +28,29 @@ async def main(exe=None):
         ok(f'Rádio: topo e lista iguais ({topo.splitlines()[0]} · {"/".join(n)})', topo.startswith(str(int(n[1].split()[0]) - int(n[0])) + ' Chamado'))
         await em('2027-01-04T09:40', 'lua'); await pg.locator('main button', has_text='Perfil').first.click(); await pg.wait_for_timeout(500); t = await pg.locator('main').inner_text(); ok('Lua › Perfil mostra os passeios do dia', '3 passeio(s) hoje' in t and 'undefined' not in t)
         ok('regra dos Ocos lê "Deitar para dormir"', await js("async () => (await import(location.origin + '/js/jogo/fontes.js')).itemDe({ id: 'a', a: { id: 'r27-luzes', nome: 'Deitar para dormir' } }, 'n').ocos"))
+        # v2.64.0: respostas de 31/12
+        await em('2027-01-08T10:00', 'refugio'); L = await js(PLANO); ok('sexta avisa a hora de dormir e sábado não', any(i == 'dormir|2027-01-08' for _, i in L) and not any(i == 'dormir|2027-01-09' for _, i in L))
+        await em('2027-01-09T10:00', 'refugio')
+        fut = await js("""async () => { const i = (m) => import(location.origin + '/js/' + m), R = await i('servicos/rotina-servico.js'), T = await i('servicos/treino-servico.js'), db = (await i('db.js')).db, D = '2027-01-09', r = [];
+          const n = async () => { const l = (await db.tTreinos.toArray()).filter((t) => !t.excluido); r.push(l.map((t) => t.tipo + t.minutos + (t.rel?.km || '')).join() || '-'); };
+          const m = (v) => R.marcar(D, 'r27-futebol', '07:00', v);
+          await m('f'); await n(); await m(null); await n(); await m('f'); await m('f'); await n();
+          await T.salvarTreino({ data: D, tipo: 'futebol', minutos: 75, rel: { km: 6 } }); await n(); await m(null); await n(); await m('f'); await n();
+          await m('n'); await n(); return r; }""")
+        ok('futebol da Rotina vira treino sem duplicar e sem perder números: ' + ' | '.join(fut), fut == ['futebol90', '-', 'futebol90'] + ['futebol756'] * 4)
+        tav = await js("""async () => { const i = (m) => import(location.origin + '/js/' + m), T = await i('jogo/taverneiro.js'), db = (await i('db.js')).db, P = (await i('dados/taverneiro.js')).PERGUNTAS, D = '2027-01-20', r = [];
+          const ops = (t) => P.find((p) => p[1].some((o) => o[0] === t))[1].map(([t]) => ({ t })), s = (t, op) => T.sinceridade(ops(t), op, D);
+          r.push(await s('O suficiente.', 1), await s('Estudei.', 0)); await db.sDia.put({ id: D + '|relogio', data: D, tipo: 'relogio', real: 450 }); r.push(await s('O suficiente.', 1), await s('O suficiente.', 0));
+          await db.sDia.update(D + '|relogio', { real: 300 }); r.push(await s('O suficiente.', 1), await s('O suficiente.', 0)); await db.sessoes.put({ id: 'zz', cursoId: 'pos-puc', data: D, minutos: 30 }); r.push(await s('Estudei.', 0), await s('Estudei.', 1));
+          await db.meta.put({ chave: 'finJogo', dias: { '2027-01-18': true, '2027-01-19': false } }); r.push(await s('Dentro do combinado.', 1), await s('Dentro do combinado.', 0)); return r; }""")
+        ok(f'Taverna confere com os registros {tav}', tav == [None, None, 1, 0, 0, 1, 1, 0, 0, 1])
+        await em('2027-01-09T11:00', 'refugio'); dh = pg.locator('.dh'); t = await dh.inner_text(); esp = await js("async () => (await import(location.origin + '/js/servicos/estudos-servico.js')).duoIdioma('2027-01-09')")
+        ok(f'Refúgio mostra a lição do dia ({esp})', await dh.count() == 1 and 'Fazer 1 lição de ' + esp in t and 'Tomás' not in t)
+        await dh.locator('.dh-l').dispatch_event('click'); await pg.wait_for_timeout(600); ok('marcar no cartão marca o Duolingo da Rotina', await js("async () => (await (await import(location.origin + '/js/db.js')).db.marcacoes.where('data').equals('2027-01-09').toArray()).some((m) => m.atividadeId === 'r27-duo' && m.valor === 'f')") and 'feita' in await dh.inner_text())
+        # troféu: tarefa mensal da Casa conta como Chamado grande
+        await js("async () => { const db = (await import(location.origin + '/js/db.js')).db; await db.casaTarefas.put({ id: 'tm', nome: 'Mensal', ic: '', freq: 'mensal', cada: 0, dias: [], hora: '', quem: 'eu', noRadio: true, desde: '2027-01-01', inicio: '2027-01-08', excluido: false, atualizadoEm: '2027-01-01' }); await db.marcacoes.put({ id: '2027-01-08|casa:tm|', data: '2027-01-08', atividadeId: 'casa:tm', hora: '', valor: 'f', atualizadoEm: '2027-01-08' }); }")
+        await em('2027-01-09T11:30', 'evolucao'); tr = await js("""async () => { const V = await import(location.origin + '/lib/vue.esm-browser.prod.js'), J = await import(location.origin + '/js/jogo/jogo-servico.js'); let c; const d = document.createElement('div'), ap = V.createApp({ setup() { c = J.jogoVivo().conquistas; return () => null; } }); ap.mount(d); await new Promise((r) => setTimeout(r, 2500)); const x = c.value.find((k) => k.id === 'grandes-10'); ap.unmount(); return [x.v, x.crit]; }""")
+        ok(f'troféu conta a tarefa mensal da Casa {tr}', tr[0] == 1)
         ok('sem erro de JS: ' + '; '.join(erros)[:300], not erros)
         await b.close(); print('falhas:', ', '.join(falhas) or 'nenhuma'); sys.exit(1 if falhas else 0)
 

@@ -1,6 +1,6 @@
 // Service Worker. Código: rede primeiro (sempre a versão mais nova quando online), cache como reserva offline.
 // Imagens: cache primeiro (não mudam dentro de uma versão). Trocou uma imagem mantendo o nome? Mude o CACHE.
-const CACHE = 'depois-da-queda-2.63.1';
+const CACHE = 'depois-da-queda-2.64.0';
 // Sem estes o app não abre offline: se um falhar, a instalação falha.
 const ARQUIVOS = [
   './', './index.html', './manifest.json',
@@ -13,7 +13,7 @@ const ARQUIVOS = [
   './js/db.js', './js/dica-grafico.js', './js/dicas.js', './js/icones.js', './js/jogo/arquivo.js', './js/jogo/cena.js', './js/jogo/chamados-lista.js',
   './js/jogo/chamados-servico.js', './js/jogo/config.js', './js/jogo/conquistas.js', './js/jogo/desafios-servico.js', './js/jogo/desafios-ui.js', './js/jogo/ficha.js',
   './js/jogo/fontes.js', './js/jogo/jogo-servico.js', './js/jogo/logbook.js', './js/jogo/lore.js', './js/jogo/mapa.js', './js/jogo/momentos.js', './js/jogo/motor.js',
-  './js/jogo/radio-gerenciar.js', './js/jogo/radio-prazos.js', './js/jogo/radio-proximos.js', './js/jogo/radio.js', './js/jogo/refugio.js', './js/jogo/rotina-2027-ui.js',
+  './js/jogo/radio-gerenciar.js', './js/jogo/radio-prazos.js', './js/jogo/radio-proximos.js', './js/jogo/radio.js', './js/jogo/refugio.js',
   './js/jogo/semana-servico.js', './js/jogo/taverna.js', './js/jogo/taverneiro.js', './js/jogo/telas.js', './js/jogo/turno.js',
   './js/modulos/abertura.js', './js/modulos/agua.js', './js/modulos/aj-ui.js', './js/modulos/areas.js', './js/modulos/avisos-topo.js', './js/modulos/busca.js',
   './js/modulos/cadeado.js', './js/modulos/casa-duplicadas.js', './js/modulos/casa.js', './js/modulos/checar-rotina.js', './js/modulos/clima.js',

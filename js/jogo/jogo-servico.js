@@ -138,6 +138,7 @@ export function jogoVivo(calcExterno = null) {
       sessoesPos: sessoesPos.value, posSemanas: posSemanas.value, posConcluida: posConcluida.value, leituras: leituras.value, luaRegs: luaRegs.value, metas: metas.value, duoDias: duoDias.value, aguaDias: aguaDias.value, desafios: desafiosResolvidos(regsJornada.value),
       detoxRecorde: Math.max(0, ...habitos.value.map((h) => estadoHabito(h.inicio < ini ? { ...h, inicio: ini } : h, recaidas.value.filter((r) => r.data >= ini), hoje).recorde)),
       aulasDatas: aulasC.value.map((a) => a.data), hobDesafios: hobDes.value, treinos: tTre.value, missoesSaude: sMiss.value, semanasPeso: semanasPeso(sPeso.value, hoje), desafioRecorde: recordeSeq(diasDesafio(eDesafio.value)),
+      casaMensais: ultimoCtx.dias.flatMap((d) => d.itens).filter((i) => i.feito && i.chamado === 'grande' && String(i.id).includes('|casa:')).length,
       viagens: vVia.value, paises: vPai.value,
       ratingMax: jogouXadrez(ini) ? Math.max(0, ...xPart.value.filter((p) => !p.excluido && p.data >= ini && p.meuRating).map((p) => +p.meuRating), ...['rapida', 'blitz', 'bullet'].map((k) => +(ccCache.value?.[k] || 0))) : 0, luaGuardiao: LU.mesesGuardiao(luaRegs.value, luaPlanos.value, hoje).map(LU.dataGuardiao) });
     const sv = salvas.value === 'carregando' ? null : salvas.value;
@@ -185,7 +186,7 @@ export function calcProprio(hoje = hojeStr()) {
   return computed(() => cfg.value && criarCalc({ casa: casaDados.value, planos: planosDia.value, diaCfg: diaCfg.value, atividades: atividades.value, marcacoes: marcacoes.value, agua: agua.value, cfg: cfg.value, hoje, viagens: viagens.value, estudoDias: diasDeEstudo(sessoes.value, metasEstudo.value) }));
 }
 
-// Rotina combinada de 2027: cria as atividades escolhidas (valem a partir de 01/01/2027 ou da data de entrada gradual).
+// Rotina combinada de 2027 (hoje só os testes usam): cria as atividades escolhidas (valem a partir de 01/01/2027 ou da data de entrada gradual).
 // Ids fixos (r27-*): dois aparelhos não duplicam. loreEm: { chave: idDaAtividadeExistente } só dá nome/lore à que já existe.
 export async function criarRotina2027(chaves, loreEm = {}) {
   let criadas = 0, comLore = 0;

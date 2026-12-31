@@ -48,7 +48,7 @@ export default {
       await J.comprarReal(r, custo); avisar(`Aproveite: ${r.nome}!`);
     }
     // conversa e arco
-    const responder = (i) => T.responder(hoje, i);
+    const responder = (i) => T.responder(hoje, i, S.value.hojeC.ops);
     const guardarCap = (n) => T.verCapitulo(n);
     async function premio() { await J.receber(Object.fromEntries(RECURSOS.map((r) => [r, 25])), 'Rodada da casa (Tião)'); await T.marcarPremio(); avisar('Rodada da casa: +150 recursos'); }
 

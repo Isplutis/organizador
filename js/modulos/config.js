@@ -12,7 +12,7 @@ import { AjCab, salvo } from './aj-ui.js';
 import { inscrito as notifInscrito } from '../servicos/notif-servico.js';
 import { sync, conectar, resolverPrimeira, desconectar, sincronizar, carregarLogin, ID_FIXO } from '../sync.js';
 
-export const VERSAO = '2.63.1';
+export const VERSAO = '2.64.0';
 
 export default {
   components: { Modal, Notificacoes, AjCab },
@@ -80,7 +80,7 @@ export default {
     // Ajustes de todas as áreas num lugar só: cada item abre a tela de ajustes da própria área
     const AJ = { radio: ['radioAba', 'gerenciar', 'radio'], futebol: ['futAba', 'ajustes', 'futebol'], rotina: ['rotinaAjustes', '1', 'rotina'], financas: ['finAjAberto', '1', 'financas'], compras: ['compAjAberto', '1', 'compras'], lua: ['luaAj', '1', 'lua'], casa: ['casaAj', '1', 'casa'], jornada: ['jogoCfg', '1', 'refugio'], mochila: ['arOrg', '1', 'areas'], xadrez: ['duoChessCfg', '1', 'xadrez'] };
     const AJ_LISTA = [ // v2.19.0: as 10 áreas direto na tela de Ajustes
-      ['jornada', 'Jornada', 'início, rotina de 2027, datas especiais', 'fogo'],
+      ['jornada', 'Jornada', 'início, notificações, datas especiais', 'fogo'],
       ['mochila', 'Mochila', 'áreas visíveis', 'caixa'],
       ['rotina', 'Rotina', 'atividades, contagem e meu dia', 'calendario'],
       ['radio', 'Rádio', 'Chamados, Casa e Reserva', 'radio'],

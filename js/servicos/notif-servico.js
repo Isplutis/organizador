@@ -25,7 +25,7 @@ export const LEMBRETES = [
   // v2.5.2
   { k: 'agua', n: 'Água', s: 'antes de ficar abaixo do ritmo · repete a cada 1 h enquanto estiver abaixo', h: '', min: 15, minTxt: 'antes' },
   { k: 'rotina', n: 'Atividades da Rotina com horário', s: '"às": depois do horário · "até": antes do prazo · só se não marcou', h: '', min: 10, minTxt: 'depois/antes' },
-  { k: 'dormir', n: 'Hora de dormir', s: 'antes do horário de dormir (o mesmo da Água)', h: '', min: 30, minTxt: 'antes' },
+  { k: 'dormir', n: 'Hora de dormir', s: 'seg a sex · antes do horário de dormir (o mesmo da Água)', h: '', min: 30, minTxt: 'antes' },
   { k: 'tela', n: 'Tempo de tela', s: 'se ainda não registrou o do dia no Detox', h: '21:30' }, // v2.21.0: no lugar do Diário
   { k: 'chuva', n: 'Chuva no dia', s: 'de manhã, se a previsão der chuva (pela localização do celular)', h: '07:00' }, // v2.10.0
   { k: 'luaDia', n: 'Remédios e refeições da Lua', s: 'depois do horário · só se não marcou', h: '', min: 10, minTxt: 'depois' }, // v2.40.0
@@ -170,8 +170,8 @@ export async function planejar(cfg) {
       const av = avisoLua(x), m = I.luaDia.min ?? 10;
       addEm('luaDia', d, hm(x.hora) + m, x.titulo, (m ? `Era às ${x.hora} e ainda não foi marcado.` : `Hora marcada: ${x.hora}.`) + (av ? ' ☐ ' + av.i.join(', ') : ''), 'rotina', '|' + x.k);
     }
-    // Hora de dormir
-    if (I.dormir?.on) addEm('dormir', d, fimA - (I.dormir.min ?? 30), 'Hora de dormir', `Dormir às ${cfgA.dorme || '22:30'}. Hora de desacelerar e largar as telas.`, 'saude');
+    // Hora de dormir: seg a sex, como "Deitar para dormir" na Rotina
+    if (I.dormir?.on && new Date(d + 'T12:00').getDay() % 6) addEm('dormir', d, fimA - (I.dormir.min ?? 30), 'Hora de dormir', `Dormir às ${cfgA.dorme || '22:30'}. Hora de desacelerar e largar as telas.`, 'saude');
     // Tempo de tela (Detox): só se o do dia ainda não foi registrado
     if (!eHoje || !telaHoje || telaHoje.excluido) add('tela', d, 'Tempo de tela', 'Copie o tempo de tela de hoje do Bem-estar digital para o Detox.', 'detox');
     // Cuidados da Lua vencendo no dia (ou já vencidos, hoje)

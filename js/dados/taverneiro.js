@@ -1,5 +1,5 @@
 // Tião Retrovisor, o taverneiro (v2.23.0). Conteúdo da história: não mostrar fora do jogo.
-// Perguntas: [pergunta, [[resposta sua, sincera (s: 1|0), rumo do arco (-1 balcão · +1 estrada), fala dele]]]
+// Perguntas: [pergunta, [[resposta sua, sincera (s: 1|0; o que dá para conferir nos registros é conferido em taverneiro.js), rumo do arco (-1 balcão · +1 estrada), fala dele]]]
 export const PERGUNTAS = [
   ['Você é do tipo que olha pra frente ou pelo retrovisor?', [
     ['Pra frente. O que passou, passou.', 1, 1, 'Bom. Mas um olho no espelho nunca matou ninguém.'],
@@ -7,7 +7,7 @@ export const PERGUNTAS = [
     ['Depende do dia.', 0, 0, 'Resposta de quem não quer responder. Tudo bem.']]],
   ['Dormiu quantas horas essa noite? E não mente pra mim.', [
     ['Menos do que devia.', 1, 0, 'Dá pra ver na sua cara. Hoje deita cedo.'],
-    ['O suficiente.', 0, 0, 'Se você diz.']]],
+    ['O suficiente.', 1, 0, 'Se você diz.']]],
   ['O que te fez levantar hoje?', [
     ['A Lavinia.', 1, -1, 'Motivo melhor não existe. Cuida dela.'],
     ['O caminho até o Farol.', 1, 1, 'A estrada chama. Eu sei como é.'],
@@ -18,13 +18,13 @@ export const PERGUNTAS = [
     ['Ficava parado ouvindo o motor.', 0, 0, 'Também já fiz isso. Acalma.']]],
   ['Qual foi a última coisa que você adiou?', [
     ['Uma tarefa que eu sabia que era chata.', 1, 0, 'A chata cresce quando você não olha. Faz amanhã cedo.'],
-    ['Nada, hoje não.', 0, 0, 'Hm. Vou fingir que acredito.']]],
+    ['Nada, hoje não.', 1, 0, 'Hm. Vou fingir que acredito.']]],
   ['Você confia no rádio? Naquela voz do Farol?', [
     ['Confio. É o que me move.', 1, 1, 'Então não para de andar.'],
     ['Desconfio. Mas sigo.', 1, 0, 'Desconfiar e seguir. Isso é estrada.'],
     ['Prefiro confiar em quem eu vejo.', 1, -1, 'Justo. Eu tô aqui, ó.']]],
   ['A Lua comeu hoje?', [
-    ['Comeu e pediu mais.', 0, 0, 'Cachorro esperto. Vive melhor que a gente.'],
+    ['Comeu e pediu mais.', 1, 0, 'Cachorro esperto. Vive melhor que a gente.'],
     ['Ainda não, vou ver.', 1, 0, 'Vai lá. Eu espero.']]],
   ['Me diz uma coisa que deu certo hoje. Uma só.', [
     ['Consegui terminar o que eu comecei.', 1, 0, 'Viu? Uma coisa puxa a outra.'],
@@ -34,19 +34,19 @@ export const PERGUNTAS = [
     ['Não. Parar é deixar a Névoa chegar.', 1, 1, 'Fala como quem já viu ela chegar.']]],
   ['Quanto você gastou essa semana? De verdade.', [
     ['Mais do que devia.', 1, 0, 'Pelo menos sabe. A maioria nem olha.'],
-    ['Dentro do combinado.', 0, 0, 'Então a próxima rodada é por sua conta.']]],
+    ['Dentro do combinado.', 1, 0, 'Então a próxima rodada é por sua conta.']]],
   ['O que você faria se eu sumisse um dia?', [
     ['Ia atrás de você.', 1, 1, 'Não vai precisar. Mas obrigado.'],
     ['Cuidava do balcão até você voltar.', 1, -1, 'Já ia te ensinar a tirar chope.'],
     ['Pedia a conta.', 0, 0, 'Ha! Fiado não tem pra quem fala assim.']]],
   ['Você estudou hoje ou só pensou em estudar?', [
-    ['Estudei.', 0, 0, 'Bom. Cabeça parada enferruja.'],
+    ['Estudei.', 1, 0, 'Bom. Cabeça parada enferruja.'],
     ['Só pensei.', 1, 0, 'Pensar conta pouco. Meia hora resolve.']]],
   ['Tem gente que anda pra fugir. Tem gente que anda pra chegar. Você?', [
     ['Pra chegar.', 1, 1, 'Então anda olhando o mapa, não o chão.'],
     ['Pra fugir, às vezes.', 1, -1, 'Eu também. A gente não é tão diferente.']]],
   ['Bebeu água hoje ou só café?', [
-    ['Água, juro.', 0, 0, 'Vou cobrar.'],
+    ['Água, juro.', 1, 0, 'Vou cobrar.'],
     ['Mais café que água.', 1, 0, 'Toma um copo agora. Daqui eu fiscalizo.']]],
   ['Se o Farol não existir, valeu a pena?', [
     ['Valeu. A estrada já mudou a gente.', 1, 1, 'Pensa assim que nenhum caminho é perdido.'],

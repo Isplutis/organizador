@@ -618,8 +618,8 @@ html body main[class][class] .lo .lo-abas { grid-template-columns: repeat(4, min
 .nj-cab small { font-size: 12.5px; color: #B3AA9C; white-space: nowrap; }
 .nj.fechado { padding-bottom: 10px; }
 /* Duolingo de hoje (v2.5.7) */
-.dh { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 4px; background: linear-gradient(135deg, rgba(111,179,200,.16), rgba(25, 22, 19, 0.9) 60%); border: 1px solid rgba(111,179,200,.35); }
-.dh.xad { background: linear-gradient(135deg, rgba(127,203,155,.16), rgba(25, 22, 19, 0.9) 60%); border-color: rgba(127,203,155,.35); }
+.dh { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 4px; background: linear-gradient(135deg, rgba(111,179,200,.16), rgba(25, 22, 19, 0.9) 60%), #191613; border: 1px solid rgba(111,179,200,.35); }
+.dh.xad { background: linear-gradient(135deg, rgba(127,203,155,.16), rgba(25, 22, 19, 0.9) 60%), #191613; border-color: rgba(127,203,155,.35); }
 .dh-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 4px; }
 .dh-et { font: 700 11px 'Space Mono', monospace; letter-spacing: .12em; color: #6FB3C8; }
 .dh.xad .dh-et { color: #7FCB9B; }

@@ -65,9 +65,3 @@ export function loreSugerida(nome, areaPadrao = null) {
   const g = GENERICAS[area];
   return { jogoNome: nome, jogoLore: g[Math.floor(sorte('lore|' + n) * g.length)], jogoArea: area };
 }
-
-// Atividades já existentes que parecem ser a mesma coisa (para não duplicar)
-export function parecidaCom(item, atividades) {
-  const ps = item.parecidos || [norm(item.nome)];
-  return atividades.find((a) => !a.excluido && !a.desativadoEm && ps.some((p) => casa(norm(a.nome), p))) || null;
-}
