@@ -68,7 +68,7 @@ export const TRANS_DE = [
 ];
 
 export const ARQUIVO_FAROL = [
-  ['Registro do Arquivo', 'Se este sinal chegou até você, alguém aí ainda estuda. Guardamos no Farol os livros que sobraram da Queda: medicina, engenharia, línguas. Cada página que você escreve nos ajuda a decifrar as nossas.'],
+  ['Registro do Arquivo', 'Se este sinal chegou até você, alguém aí ainda estuda. Guardamos no Farol os livros que sobraram da Queda: medicina, engenharia, línguas. Cada aula que você termina nos ajuda a decifrar os nossos.'],
   ['A Queda', 'A Queda não foi um dia. Foram três semanas: primeiro as redes caindo, depois a Febre Cinza nos hospitais, por fim o silêncio. Quem sabia fazer coisas com as mãos durou mais.'],
   ['A Névoa', 'Ela desce ao entardecer e confunde quem anda. Os registros dizem que piora onde ninguém acende luz. Por isso o Farol nunca apaga.'],
   ['Os Ocos', 'Os Ocos não são monstros: são pessoas que pararam de lembrar. A Febre apaga a memória aos poucos. Quem treina a mente todo dia demora mais a esvaziar. O Arquivo existe por isso.'],
@@ -107,5 +107,5 @@ export const ARQUIVO_FAROL = [
   ['Como receber gente nova', 'Água primeiro, perguntas depois. Quem chega ao Farol cansado precisa de fogo, comida e de alguém que diga o nome dele em voz alta.'],
   ['O que guardamos', 'Livros, sementes, ferramentas, partituras e fotos. Guardamos também os nomes de quem não chegou. Esquecer é a segunda Queda.'],
   ['A luz do Farol', 'A lâmpada gira a cada dez segundos. Gastamos combustível com ela de propósito: ela não é para nós. É para quem ainda está lá fora.'],
-  ['Último registro catalogado', 'O Arquivo agora guarda uma cópia de tudo o que você escreveu. Se um dia o Farol cair, as suas páginas ensinam o próximo a recomeçar. Obrigado, batedor.']
+  ['Último registro catalogado', 'O Arquivo agora guarda uma cópia de tudo o que você estudou. Se um dia o Farol cair, as suas lições ensinam o próximo a recomeçar. Obrigado, batedor.']
 ];

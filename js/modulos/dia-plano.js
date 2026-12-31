@@ -5,6 +5,7 @@ import { vivo } from '../db.js';
 import { avisar } from '../ui.js';
 import * as DS from '../servicos/dia-servico.js';
 import { hojeStr, prioridadesDe } from '../servicos/rotina-servico.js';
+import { nomeDe } from '../servicos/passos-servico.js';
 import { salvarCompromisso } from '../servicos/extras-servico.js';
 import PlanoCampos from './plano-campos.js';
 import Passos, { ic, rascunho } from './passos.js';
@@ -31,7 +32,7 @@ export default {
     }
     let inicial = '';
     watch(f, () => { if (aberto.value && !selo.value && JSON.stringify(f) !== inicial) rascunho.gravar('plano', dia.value, f); });
-    const linhas = computed(() => { const nomes = (ids) => ocsHoje.value.filter((o) => ids(o)).map((o) => o.a?.nome || o.t?.nome || 'Atividade'), n = Object.keys(f.horas).length;
+    const linhas = computed(() => { const nomes = (ids) => ocsHoje.value.filter((o) => ids(o)).map((o) => (o.a && nomeDe(o.a, o.horaOrig ?? o.hora)) || o.t?.nome || 'Atividade'), n = Object.keys(f.horas).length;
       return [f.acordei, cfg.value?.tipos.find((t) => t.id === f.tipo)?.nome || '', f.extras.map((x) => x.nome).join(', ') || f.nome.trim() || 'nada anotado', [f.pular.length ? 'pular ' + f.pular.length : '', n ? n + (n > 1 ? ' horários' : ' horário') : ''].filter(Boolean).join(', ') || 'sem mudanças', nomes((o) => f.prio.includes(o.id)).join(', ') || 'nenhuma']; });
     async function salvar() {
       if (selo.value) return; selo.value = agora();

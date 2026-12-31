@@ -142,20 +142,22 @@ export async function planejar(cfg) {
   const calc = precisaCalc ? criarCalc({ atividades: await db.atividades.toArray(), marcacoes: await db.marcacoes.where('data').anyOf(dias).toArray(), agua: await db.agua.where('data').anyOf(dias).toArray(),
     cfg: cfgA, hoje, viagens, planos: await DS.lerPlanos(), diaCfg: await DS.lerCfg(), casa: { tarefas: paraRotina(await db.casaTarefas.toArray(), cfgCasa), periodos: periodosFora(cfgCasa), pessoas: cfgCasa.pessoas || [] } }) : null;
   const luaPlanos = I.lua?.on || I.luaDia?.on ? await db.luaPlanos.toArray() : [], luaRegs = I.luaDia?.on ? await db.luaReg.where('data').anyOf(dias).toArray() : [], cfgLua = await lerCfgLua();
+  const vistos = 'caches' in window ? await (await (await caches.open('notif')).match('./notif-vistos'))?.json().catch(() => []) || [] : []; // o que o service worker já mostrou neste aparelho
   for (const d of dias) {
     if (cfg.viagem && emViagem(d)) continue;
     const eHoje = d === hoje;
     // Água: avisa antes do momento em que ficaria 0,1 L abaixo do esperado; repete a cada 1 h até a hora de dormir
     const meta = versaoEm(cfgA.versoes, d)?.meta || 3, total = eHoje ? aguaHoje : 0;
     if (I.agua?.on && total < meta) {
-      let t = ini + (total + 0.1) / meta * dur - (I.agua.min ?? 15);
+      let t = Math.max(ini + (total + 0.1) / meta * dur - (I.agua.min ?? 15), calc ? hm(DS.acordarDe(calc.ocorrencias(d))) : 0); // domingo: só depois de acordar
       if (eHoje && t < agoraMin + 5) t = agoraMin + 5;
-      for (let n = 0; t < fimA && n < 16; n++, t += 60)
-        addEm('agua', d, t, 'Água', n === 0 ? `Hora de beber água: ${rec.nome.toLowerCase()} de ${rec.ml} ml, para não ficar abaixo do ritmo. Faltam ${fmtL(meta - total)} L hoje.` : `Você está abaixo do ritmo da água. Faltam ${fmtL(meta - total)} L hoje.`, 'saude', '|' + n);
+      // o id é a hora do dia: com o número da vez (0, 1, 2…), a lista refeita repetia ids já mostrados e o aviso não aparecia
+      for (let n = 0; t < fimA && n < 16; n++, t += 60) if (!vistos.includes('agua|' + d + '|h' + Math.floor(t / 60)))
+        addEm('agua', d, t, 'Água', n === 0 ? `Hora de beber água: ${rec.nome.toLowerCase()} de ${rec.ml} ml, para não ficar abaixo do ritmo. Faltam ${fmtL(meta - total)} L hoje.` : `Você está abaixo do ritmo da água. Faltam ${fmtL(meta - total)} L hoje.`, 'saude', '|h' + Math.floor(t / 60));
     }
     // Atividades da Rotina com horário ainda não marcadas
     if (calc) for (const o of calc.ocorrencias(d)) {
-      if (!o.hora || o.a.agua || DUO_IDS.includes(o.a.id) || PROPRIOS.includes(o.a.id)) continue;
+      if (!o.hora || o.opc || o.a.agua || DUO_IDS.includes(o.a.id) || PROPRIOS.includes(o.a.id)) continue;
       const st = calc.status(o, d); if (eHoje ? st !== 'p' : st !== 'x') continue;
       const ate = o.a.modoHora === 'ate', m = I.rotina.min ?? 10;
       const av = avisoDe(o.a.avisos, o.horaOrig ?? o.hora);

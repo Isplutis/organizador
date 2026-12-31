@@ -56,7 +56,7 @@ export const Painel = {
 
     // hábitos vs mês anterior
     const habitos = computed(() => { const A = Object.fromEntries(ant.value.lista.map((h) => [h.id, h.pct]));
-      return atual.value.lista.map((h) => ({ ...h, ant: A[h.id] ?? null, dif: A[h.id] == null ? null : h.pct - A[h.id] })).sort((a, b) => (a.a.ordem ?? 9999) - (b.a.ordem ?? 9999) || a.a.nome.localeCompare(b.a.nome, 'pt-BR')); });
+      return atual.value.lista.filter((h) => !(h.a.desativadoEm <= hoje.value)).map((h) => ({ ...h, ant: A[h.id] ?? null, dif: A[h.id] == null ? null : h.pct - A[h.id] })).sort((a, b) => (a.a.ordem ?? 9999) - (b.a.ordem ?? 9999) || a.a.nome.localeCompare(b.a.nome, 'pt-BR')); });
 
     // "O que fazer agora": hábito mais fraco, pior dia da semana, maior evolução (ou ponto forte)
     const coach = computed(() => {
@@ -107,7 +107,7 @@ export const Painel = {
     <section class="mp2-hero">
       <div class="mp2-nota" :style="{ '--p': atual.nota || 0, '--c': corPct(atual.nota) || '#453c35' }"><b>{{ atual.nota == null ? '–' : atual.nota + '%' }}</b></div>
       <div><h2>{{ rotulo }}</h2><span v-if="dif != null" class="mp2-dif" :class="dif >= 0 ? 'up' : 'down'">{{ dif >= 0 ? '▲ +' : '▼ ' }}{{ dif }} pts vs {{ nomeMes(antMes) }}</span>
-        <small>{{ atual.fechados }} dias fechados · {{ atual.firmes }} dias firmes (80%+){{ faltam ? ' · faltam ' + faltam + ' dias' : '' }}</small></div>
+        <small>{{ atual.fechados }} {{ atual.fechados === 1 ? 'dia fechado' : 'dias fechados' }} · {{ atual.firmes }} {{ atual.firmes === 1 ? 'dia firme' : 'dias firmes' }} (80%+){{ faltam ? (faltam > 1 ? ' · faltam ' + faltam + ' dias' : ' · falta 1 dia') : '' }}</small></div>
     </section>
 
     <template v-if="coach.length"><h3 class="mp2-et">O que fazer agora</h3>

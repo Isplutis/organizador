@@ -21,7 +21,7 @@ export default {
     const menu = ref(null);
 
     const vivas = computed(() => r.atividades.value.filter((a) => !a.excluido));
-    const pausada = (a) => a.desativadoEm && a.desativadoEm <= hoje.value;
+    const pausada = (a) => a.desativadoEm && (a.desativadoEm <= hoje.value || a.desativadoEm <= a.criadoEm);
     const ord = (a, b) => (a.ordem ?? 9999) - (b.ordem ?? 9999) || a.nome.localeCompare(b.nome, 'pt-BR');
     function info(a) {
       const v = R.versaoEm(a.versoes, hoje.value) || a.versoes[a.versoes.length - 1] || {};

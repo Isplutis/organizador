@@ -193,7 +193,7 @@ export default {
       <div class="fc2-cx fc2-reg">
         <div class="fc2-niv"><b>{{ E ? 'Nível ' + E.nivel.nivel + ' · ' + tituloNivel(E.nivel.nivel) : '–' }}</b><small v-if="E">{{ E.nivel.xpNoNivel }} / {{ E.nivel.xpProx }} XP</small></div>
         <span class="tj-bar"><i :style="{ width: E ? Math.min(100, E.nivel.xpNoNivel / E.nivel.xpProx * 100) + '%' : '0%' }"></i></span>
-        <small class="fc2-reg-l">{{ diasJornada }} dias de jornada · recorde de {{ recorde }} dias firmes seguidos · {{ nFeitas }} troféus</small>
+        <small class="fc2-reg-l">{{ diasJornada }} {{ diasJornada === 1 ? 'dia' : 'dias' }} de jornada · recorde de {{ recorde }} {{ recorde === 1 ? 'dia firme' : 'dias firmes seguidos' }} · {{ nFeitas }} {{ nFeitas === 1 ? 'troféu' : 'troféus' }}</small>
       </div>
     </section>
     <section class="fc2-cx fc2-score">

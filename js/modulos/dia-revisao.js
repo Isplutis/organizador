@@ -39,7 +39,7 @@ export default {
     const calc = computed(() => aguaCfg.value && R.criarCalc({ casa: casaDados.value, planos: planos.value, diaCfg: cfg.value, atividades: atividades.value, marcacoes: marcacoes.value, agua: agua.value, cfg: aguaCfg.value, hoje: dia.value, viagens: viagens.value, estudoDias: diasDeEstudo(sessoes.value, metasEstudo.value), inicio: inicioCont.value?.data || '' }));
     const resumo = computed(() => {
       const c = calc.value; if (!c) return null;
-      const d = c.dia(dia.value), litros = c.litros(dia.value), meta = c.cfgEm(dia.value).limiar;
+      const d = c.dia(dia.value), litros = c.litros(dia.value), meta = c.cfgEm(dia.value).meta;
       const vivos = luaHoje.value.filter((r) => !r.excluido), pas = vivos.filter((r) => r.tipo === 'passeio');
       const gastos = rec.dados?.lanc ? rec.dados.lanc.reduce((a, l) => a + (l[0] === R.hojeStr() ? l[3] : 0), 0) / 100 : null;
       return { p: d.t ? Math.round(d.f / d.t * 100) : null, f: d.f, t: d.t, litros, meta, passeios: pas.length, minLua: pas.reduce((a, p) => a + (p.min || 0), 0), refeicoes: vivos.filter((r) => r.tipo === 'refeicao').length, gastos };

@@ -249,8 +249,6 @@ export default {
     const xadNaRotina = computed(() => missoes.value.some((m) => XAD_IDS.includes(m.o.a.id)));
     const irEstudo = () => emit('ir', 'xadrez');
 
-    // ---------- Rádio: pendentes (selo na barra de baixo) ----------
-    watch(() => radioHoje.value.filter((x) => !x.feito && !x.adiado).length, (n) => window.dispatchEvent(new CustomEvent('radio-pendentes', { detail: n })), { immediate: true });
     // para as notificações (lembrete de Chamados e da Expedição): o que o Rádio sabe hoje
     watch(() => [radioHoje.value.filter((x) => !x.feito && !x.adiado).length + casaChamados.value.filter((m) => !m.feito).length, semana.value?.dom, semana.value ? semana.value.expedicao.filter((e) => e.feito < e.alvo).length : null, !!E.value?.ocosHoje?.cerco],
       ([p, dom, f, cerco]) => { try { localStorage.setItem('notifJogo', JSON.stringify({ data: hoje, radioPend: p, expDom: dom, expFalta: f, cerco })); } catch { /* */ } }, { immediate: true });
@@ -279,6 +277,8 @@ export default {
     });
     const radioTotal = computed(() => hojeLista.value.length);
     const radioFeitos = computed(() => hojeLista.value.filter((x) => x.feito).length);
+    // selo na barra de baixo e etiqueta do topo: o mesmo que a lista de hoje (antes só os sorteados: com a Casa atrasada, dizia "Nada pendente")
+    watch(() => radioTotal.value - radioFeitos.value, (n) => window.dispatchEvent(new CustomEvent('radio-pendentes', { detail: n })), { immediate: true });
     const irNotif = () => { sessionStorage.setItem('cfgSec', 'notif'); emit('ir', 'mais'); };
     // ---------- Refúgio (v2.23.0): Ocos, próximas da Rotina, recursos e história do posto ----------
     const oc = computed(() => E.value?.ocosHoje || { v: 0, i: 0, nome: 'Silêncio', cor: '#8FC27A', defesa: {} });

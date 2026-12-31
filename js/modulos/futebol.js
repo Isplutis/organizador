@@ -64,7 +64,7 @@ export default {
     </div><p class="ap-nota">Deixe pelo menos um ligado.</p></section>
   </section>
   <section v-else class="pilha fut">
-    <div class="fut-cab"><small class="suave">Nas noites de jogo, o rádio do posto pega a frequência dos estádios que restaram. O Vale inteiro para para ouvir.</small><button class="btn-engr fut-aj" aria-label="Ajustes do Futebol" @click="irAba('ajustes')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></div>
+    <div class="fut-cab"><small class="suave">Nas noites de jogo, o rádio do posto pega a frequência dos estádios que restaram. O Vale inteiro se cala para ouvir.</small><button class="btn-engr fut-aj" aria-label="Ajustes do Futebol" @click="irAba('ajustes')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></div>
     <div class="abas-seg"><button v-for="[k, n] in [['jogos','Jogos'],['tabelas','Tabelas']]" :key="k" :class="{ ativo: aba===k }" @click="irAba(k)">{{ n }}</button></div>
 
     <template v-if="aba==='jogos'">

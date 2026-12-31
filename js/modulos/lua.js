@@ -70,7 +70,7 @@ const Ajustes = {
       { k: 'perfil', n: 'Dados da Lua', ic: '🐶', info: [p.raca, p.nascimento ? L.idadeTxt(p.nascimento) : '', p.castrada ? 'castrada' : ''].filter(Boolean).join(' · ') || 'complete o perfil', al: !p.nascimento },
       { k: 'docs', n: 'Documentos e marcos', ic: '📄', info: (p.docs || []).length + ' documento(s) · ' + marcos.value.length + ' marco(s)' },
       { k: 'pdf', n: 'Exportar ficha em PDF', ic: '📄', info: 'tudo sobre ela, pronto para o veterinário' },
-      { k: 'rotina', n: 'Passeios e refeições', ic: '🐾', info: `${c.meta} passeio(s)/dia · ${c.minutos} min · refeições ${c.refeicoes || '—'}` }]);
+      { k: 'rotina', n: 'Passeios e refeições', ic: '🐾', info: `${L.metaPasseio(cfg.value, hojeStr()).meta} passeio(s) hoje · ${c.minutos} min · refeições ${c.refeicoes || '—'}` }]);
     return { DSEM, vetsLista, vetSos, tel, escolherFoto, tirarFoto, sec, irSec, voltar, p, c, salvarPerfil, salvarCfg, doc, abrirDoc, salvarDoc, excluirDoc, marcos, mc, abrirMarco, salvarMarco, excluirMarco, secoes, fd, idadeTxt: L.idadeTxt };
   },
   template: `
