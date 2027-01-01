@@ -231,6 +231,13 @@ export function diasDeEstudo(sessoes, metas, cursoId = 'pos-puc') {
 }
 
 // dados: { curso, disciplinas, unidades, secoes, aulas, sessoes, hoje, cronSeg, cronDisc }
+// datas-alvo (v2.64.3): reparte o que FALTA, de hoje até o prazo, pelo nº de aulas restantes (média para as não cadastradas); concluída = null
+export function datasAlvo(discs, totalDisc, mediaAulas, hoje, fim) {
+  const pesos = Array.from({ length: totalDisc }, (_, i) => { const d = discs[i]; return d?.completa ? null : Math.max(0, (d?.total || mediaAulas || 1) - (d?.feitas || 0)); });
+  const soma = pesos.reduce((s, x) => s + x, 0) || 1; let acc = 0;
+  return pesos.map((p) => (p === null ? null : new Date(hoje.getTime() + Math.max(0, fim - hoje) * ((acc += p) / soma))));
+}
+
 export function calcCurso({ curso, disciplinas, unidades, secoes, aulas, sessoes, ativs = [], hoje = hojeStr(), cronSeg = 0, cronDisc = null }) {
   const D = disciplinas.filter((d) => d.cursoId === curso.id && !d.excluido).sort((a, b) => a.ordem - b.ordem);
   const idsD = new Set(D.map((d) => d.id));
@@ -322,10 +329,7 @@ export function calcCurso({ curso, disciplinas, unidades, secoes, aulas, sessoes
     const metaSem = Math.max(curso.id === 'pos-puc' ? META_INICIAL_MIN : 0, Math.round(necessario));
     const esperado = Math.round(totalEst * pctTempo / 100);
     const atraso = esperado - tot.feitas;
-    // datas-alvo: proporcionais ao nº de aulas (média para as não cadastradas)
-    const pesos = []; for (let i = 0; i < totalDisc; i++) pesos.push(discs[i]?.total || mediaAulas || 1);
-    const somaP = pesos.reduce((s, x) => s + x, 0); let acc = 0;
-    const alvos = pesos.map((p) => { acc += p; return ds(new Date(ini.getTime() + (fim - ini) * (acc / somaP))); });
+    const alvos = datasAlvo(discs, totalDisc, mediaAulas, h, fim).map((t) => t && ds(t));
     plano = {
       pctTempo, pctConteudo: pct(tot.feitas, totalEst), totalEst, restantes, semanasRest, necessario, metaSem, horasRestMin, feitasMin: Math.max(realMin || 0, tot.dur || 0), aulasMin: tot.dur,
       metaDia: metaSem / DIAS_ESTUDO, ritmo: Math.ceil(restantes / semanasRest), atraso, alvos, estimado: faltamCadastrar > 0,

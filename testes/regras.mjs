@@ -60,6 +60,12 @@ console.log('regras ok');
   assert.deepEqual([vence(vazio, cheio), vence(cheio, vazio)], [false, true]);
   console.log('revisão 2.47 ok'); }
 
+// v2.64.3: alvo das disciplinas = o que falta, de hoje até o prazo
+{ const s = fs.readFileSync(new URL('../js/servicos/estudos-servico.js', import.meta.url), 'utf8'), i = s.indexOf('export function datasAlvo');
+  const f = new Function(s.slice(i, s.indexOf('\n}', i) + 2).replace('export ', '') + ';return datasAlvo')();
+  const r = f([{ total: 10, feitas: 10, completa: true }, { total: 20, feitas: 10 }], 3, 30, new Date(0), new Date(400));
+  assert.deepEqual(r.map((t) => t && t.getTime()), [null, 100, 400]); console.log('alvos ok'); }
+
 // v2.48.0: números do relógio e leitura do print do estresse
 { const url = (t) => 'data:text/javascript,' + encodeURIComponent(t), ler = (p) => fs.readFileSync(new URL('../js/servicos/' + p, import.meta.url), 'utf8');
   const banco = new Map(); globalThis.__sDia = { get: async (k) => banco.get(k), put: async (r) => banco.set(r.id, r) };
