@@ -66,6 +66,17 @@ console.log('regras ok');
   const r = f([{ total: 10, feitas: 10, completa: true }, { total: 20, feitas: 10 }], 3, 30, new Date(0), new Date(400));
   assert.deepEqual(r.map((t) => t && t.getTime()), [null, 100, 400]); console.log('alvos ok'); }
 
+// v2.64.4: aparelho que sumiu do servidor se inscreve de novo; presente, não mexe
+{ const s = fs.readFileSync(new URL('../js/servicos/notif-servico.js', import.meta.url), 'utf8'), i = s.indexOf('export async function revisarInscricao');
+  const corpo = s.slice(i, s.indexOf('\n}', i) + 2).replace('export ', '');
+  for (const [lista, esperado] of [[['computador'], 1], [['celular', 'computador'], 0]]) {
+    let n = 0;
+    const f = new Function('inscrito', 'permissao', 'lerCfg', 'estadoServidor', 'nomeAparelho', 'navigator', 'ativarAparelho', corpo + ';return revisarInscricao')(
+      () => true, () => 'granted', async () => ({ ativo: true }), async () => ({ aparelhos: lista }), () => 'celular', { serviceWorker: { ready: { pushManager: { getSubscription: async () => null } } } }, async () => n++);
+    await f(); assert.equal(n, esperado);
+  }
+  console.log('reinscrição ok'); }
+
 // v2.48.0: números do relógio e leitura do print do estresse
 { const url = (t) => 'data:text/javascript,' + encodeURIComponent(t), ler = (p) => fs.readFileSync(new URL('../js/servicos/' + p, import.meta.url), 'utf8');
   const banco = new Map(); globalThis.__sDia = { get: async (k) => banco.get(k), put: async (r) => banco.set(r.id, r) };

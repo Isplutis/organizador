@@ -96,6 +96,17 @@ export async function desativarAparelho() {
   try { await chamar('/push/sair', { id: idAparelho() }); } catch { /* servidor fora: a inscrição morre sozinha */ }
   try { localStorage.removeItem('notifAparelho'); } catch { /* */ }
 }
+// v2.64.4: o aparelho se acha ativo, mas saiu da lista do servidor: descarta a inscrição velha e inscreve de novo
+// shortcut: o servidor só informa o tipo ('celular' / 'computador'); com dois aparelhos do mesmo tipo, um esconde a falta do outro
+export async function revisarInscricao() {
+  try {
+    if (!inscrito() || permissao() !== 'granted' || !(await lerCfg()).ativo) return;
+    const { aparelhos } = await estadoServidor();
+    if (!Array.isArray(aparelhos) || aparelhos.includes(nomeAparelho())) return;
+    const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (sub) await sub.unsubscribe();
+    await ativarAparelho();
+  } catch (e) { console.warn('[avisos]', e); } // sem rede ou servidor fora: tenta na próxima abertura
+}
 export const testar = () => chamar('/push/teste', { id: idAparelho() });
 // Diagnóstico (v2.5.6): o que o servidor sabe (Cron rodando? lista de lembretes guardada? aparelhos?)
 export const estadoServidor = () => chamar('/push/estado');
@@ -202,7 +213,7 @@ async function enviarPlano(forcar) {
 }
 export const ultimoEnvio = () => LS('notifUltimo');
 export function iniciarNotificacoes() {
-  setTimeout(() => sincronizar(), 6000);
+  setTimeout(() => revisarInscricao().then(() => sincronizar()), 6000);
   setInterval(() => { if (document.visibilityState === 'visible') sincronizar(); }, 10 * 60e3);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sincronizar(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sincronizar(); else revisarInscricao(); });
 }
