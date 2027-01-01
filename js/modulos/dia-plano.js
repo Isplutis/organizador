@@ -47,8 +47,9 @@ export default {
     }
     async function agoraNao() {
       const p = planos.value?.[dia.value];
-      if (!p) await DS.salvarPlano(dia.value, { dispensado: true });
-      else if (p.previsto) await DS.salvarPlano(dia.value, { ...p, previsto: false }); // mantém o que foi planejado à noite
+      // fechar sem responder não é edição: mantém a data antiga para não vencer o plano feito em outro aparelho
+      if (!p) await DS.salvarPlano(dia.value, { dispensado: true }, '');
+      else if (p.previsto) await DS.salvarPlano(dia.value, { ...p, previsto: false }, p.atualizadoEm); // mantém o que foi planejado à noite
       aberto.value = false;
     }
     // abertura=true: na tela de abertura pergunta de novo enquanto o dia não for planejado de fato (pulado conta como pendente)

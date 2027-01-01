@@ -15,7 +15,7 @@ export const CFG_PADRAO = {
 export async function lerCfg() { const c = await db.meta.get('diaCfg'); return { ...CFG_PADRAO, ...(c || {}), tipos: c?.tipos?.length ? c.tipos : CFG_PADRAO.tipos }; }
 export async function salvarCfg(c) { await db.meta.put({ ...JSON.parse(JSON.stringify(c)), chave: 'diaCfg', atualizadoEm: agora() }); }
 export async function lerPlanos() { const l = await db.meta.filter((m) => m.chave.startsWith('diaPlano-')).toArray(); return Object.fromEntries(l.map((m) => [m.chave.slice(9), m])); }
-export async function salvarPlano(dia, p) { await db.meta.put({ ...JSON.parse(JSON.stringify(p)), chave: 'diaPlano-' + dia, atualizadoEm: agora() }); }
+export async function salvarPlano(dia, p, quando = agora()) { await db.meta.put({ ...JSON.parse(JSON.stringify(p)), chave: 'diaPlano-' + dia, atualizadoEm: quando }); }
 export const tipoPadrao = (cfg, dia) => { if (ehFolga(dia) && cfg.tipos.some((t) => t.id === 'folga')) return 'folga'; const dow = new Date(dia + 'T12:00').getDay(); return (cfg.tipos.find((t) => (t.dias || []).includes(dow)) || cfg.tipos[0])?.id || 'normal'; };
 export const min = (h) => { const [a, b] = String(h || '0:0').split(':').map(Number); return a * 60 + (b || 0); };
 export const hhmm = (m) => { m = Math.max(0, Math.min(23 * 60 + 59, m)); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };

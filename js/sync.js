@@ -47,7 +47,9 @@ export async function exportar() {
 }
 
 // vence o mais recente; com a mesma data e conteúdo diferente (dados que cada aparelho cria sozinho), vale o do Drive: todos ficam iguais
-const venceDrive = (r, l) => { const a = r.atualizadoEm || '', b = l?.atualizadoEm || ''; return !l || a > b || (a === b && JSON.stringify(r) !== JSON.stringify(l)); };
+// plano do dia: o preenchido (tem 'acordei') vence o vazio que outro aparelho criou sozinho, mesmo sendo mais antigo
+const venceDrive = (r, l) => { if (l && r.chave?.startsWith('diaPlano-') && !r.apagado && !l.apagado && !r.acordei !== !l.acordei) return !!r.acordei;
+  const a = r.atualizadoEm || '', b = l?.atualizadoEm || ''; return !l || a > b || (a === b && JSON.stringify(r) !== JSON.stringify(l)); };
 let aplicando = false; // evita que a própria sincronização dispare outra
 export async function mesclar(remoto) {
   const T = remoto?.tabelas || {};

@@ -55,6 +55,9 @@ console.log('regras ok');
   assert.equal(cs.naData(gel, '2027-01-04').rotina, false); assert.equal(cs.naData(gel, '2027-01-05').rotina, undefined);
   const vence = new Function(fn(ler('sync.js'), 'const venceDrive', 'let aplicando') + ';return venceDrive')();
   assert.deepEqual([vence({ atualizadoEm: '2' }, { atualizadoEm: '1' }), vence({ atualizadoEm: '1' }, { atualizadoEm: '2' }), vence({ atualizadoEm: '1', a: 1 }, { atualizadoEm: '1', a: 2 }), vence({ atualizadoEm: '1', a: 1 }, { atualizadoEm: '1', a: 1 }), vence({}, undefined)], [true, false, true, false, true]);
+  // plano do dia: o vazio criado por outro aparelho não apaga o que foi preenchido, em nenhum dos dois sentidos
+  const cheio = { chave: 'diaPlano-2027-01-01', acordei: '06:00', pular: ['x'], atualizadoEm: '1' }, vazio = { chave: 'diaPlano-2027-01-01', dispensado: true, atualizadoEm: '2' };
+  assert.deepEqual([vence(vazio, cheio), vence(cheio, vazio)], [false, true]);
   console.log('revisão 2.47 ok'); }
 
 // v2.48.0: números do relógio e leitura do print do estresse
