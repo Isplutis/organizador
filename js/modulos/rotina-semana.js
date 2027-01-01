@@ -323,6 +323,7 @@ export default {
           <button class="btn-mini" @click="mudarSemana(1)" :disabled="ehSemanaAtual" aria-label="Próxima semana">›</button>
         </div>
         <div class="pdia-cab"><div><h2>{{ tituloDia }}</h2><small v-if="temaDia">{{ temaDia }}</small></div><button class="rs-fx-mais" aria-label="Mais do dia: números, prioridades, Pós, planejar" @click="mais = true">⋯</button></div>
+        <button v-if="planoTxt && agoraMin < 720" class="btn" @click="abrirPlano">{{ planoTxt.vazio ? '☼ Planejar o dia' : '☼ Alterar o plano do dia' }}</button>
         <div class="pdia-res">
           <div class="pdia-anel" :style="{ '--p': pProg }"><div><b>{{ prog.f }}/{{ prog.t }}</b><small>feitos</small></div></div>
           <dl>
