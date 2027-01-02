@@ -65,10 +65,20 @@ export default {
     const trocarSx = () => LV.salvarSexta({ ...sexta.value, ...LV.outraIdeia(sexta.value.nome, regs.value) });
     const fizSx = () => LV.salvarSexta({ ...sexta.value, feito: !sexta.value.feito });
 
-    const escolher = ref(false);
-    async function fiz(nome) {
+    const escolher = ref(false), editando = ref(false);
+    watch(escolher, (v) => { if (!v) editando.value = false; });
+    const tarefas = vivo(LV.listaTarefas, []);
+    const tf = reactive({ aberto: false, antes: null, nome: '', passos: '' });
+    const abrirTf = (t) => { escolher.value = false; Object.assign(tf, { aberto: true, antes: t?.nome || null, nome: t?.nome || '', passos: t?.passos.join('\n') || '' }); };
+    async function salvarTf() {
+      const erro = await LV.salvarTipoTarefa(tf.antes, tf.nome, tf.passos.split('\n').map((x) => x.trim()).filter(Boolean));
+      if (erro) return avisar(erro);
+      tf.aberto = false; escolher.value = true; avisar('Salvo');
+    }
+    async function excluirTf() { if (await confirmar({ titulo: 'Excluir "' + tf.antes + '" da lista?', texto: 'O que já foi feito continua no histórico.', ok: 'Excluir', perigo: true })) { await LV.salvarTipoTarefa(tf.antes, '', null); tf.aberto = false; escolher.value = true; } }
+    async function fiz({ nome, passos }) {
       escolher.value = false;
-      if (!(await checar({ titulo: nome, perguntas: LV.TAREFAS[nome] }))) return;
+      if (!(await checar({ titulo: nome, perguntas: passos }))) return;
       await LV.registrarTarefa(nome); avisar('✓ ' + nome + ' · conta no bônus do dia');
     }
     async function desfazer(t) { if (await confirmar({ titulo: 'Desfazer tarefa?', texto: t.nome + ' às ' + t.hora, ok: 'Desfazer' })) await LV.desfazerTarefa(t.id); }
@@ -79,7 +89,7 @@ export default {
     async function excluirConv() { if (await confirmar({ titulo: 'Excluir esta conversa?', ok: 'Excluir', perigo: true })) { await LV.excluirConversa(conv.id); conv.aberto = false; } }
 
     return { man, abrirMan, salvarMan, ontem: somaDias(hoje, -1), TIPOS, GASTOS, pres, nomeMes, jaPode, entregar, sexta, sextas, mesesSx, sx, sxAno, abrirSx, fecharSx, salvarSx, voltarSx, trocarSx, fizSx, metaM, cron, ms, relogio, massagensHoje, iniciarM, pausarM, encerrarM, descartarM, desfazerM, hm: (m) => (m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : '') : m + ' min'), hoje,
-      TAREFAS: Object.keys(LV.TAREFAS), JUNTOS: LV.JUNTOS, tarefasHoje, bonus, sem, juntosHoje, conversas, aRever, escolher, fiz, desfazer, conv, abrirConv, salvarConv, excluirConv, fmtD,
+      tarefas, tf, abrirTf, salvarTf, excluirTf, editando, JUNTOS: LV.JUNTOS, tarefasHoje, bonus, sem, juntosHoje, conversas, aRever, escolher, fiz, desfazer, conv, abrirConv, salvarConv, excluirConv, fmtD,
       marcarJuntos: LV.marcarJuntos, revisada: (c) => LV.conversaRevisada(c.id).then(() => avisar('Conferido')) };
   },
   template: `
@@ -175,9 +185,14 @@ export default {
       <div class="acoes"><button v-if="sx.mudada" class="btn" @click="voltarSx">Voltar à sugestão</button><span class="espaco"></span><button class="btn" @click="fecharSx">Cancelar</button><button class="btn primario" @click="salvarSx">Salvar</button></div>
     </Modal>
     <Modal v-if="escolher" titulo="Qual tarefa?" @fechar="escolher = false">
-      <p class="suave">Depois vêm os últimos passos.</p>
-      <div class="lv-chips"><button v-for="n in TAREFAS" :key="n" @click="fiz(n)">{{ n }}</button></div>
-      <div class="acoes"><span class="espaco"></span><button class="btn" @click="escolher = false">Cancelar</button></div>
+      <p class="suave">{{ editando ? 'Toque na tarefa para alterar ou excluir.' : 'Depois vêm os últimos passos.' }}</p>
+      <div class="lv-chips"><button v-for="t in tarefas" :key="t.nome" @click="editando ? abrirTf(t) : fiz(t)">{{ editando ? '✎ ' : '' }}{{ t.nome }}</button></div>
+      <div class="acoes" style="margin-top:12px"><button class="btn" @click="abrirTf()">+ Nova</button><button class="btn" :aria-pressed="editando" @click="editando = !editando">{{ editando ? 'Concluir edição' : 'Editar lista' }}</button><span class="espaco"></span><button class="btn" @click="escolher = false">Cancelar</button></div>
+    </Modal>
+    <Modal v-if="tf.aberto" :titulo="tf.antes ? 'Alterar tarefa' : 'Nova tarefa'" @fechar="tf.aberto = false">
+      <label class="campo">Nome<input v-model="tf.nome" maxlength="40"></label>
+      <label class="campo">Últimos passos (um por linha)<textarea v-model="tf.passos" rows="3" maxlength="300"></textarea></label>
+      <div class="acoes"><button v-if="tf.antes" class="btn perigo" @click="excluirTf">Excluir</button><span class="espaco"></span><button class="btn" @click="tf.aberto = false">Cancelar</button><button class="btn primario" @click="salvarTf">Salvar</button></div>
     </Modal>
     <Modal v-if="conv.aberto" :titulo="conv.id ? 'Conversa' : 'Nova conversa'" @fechar="conv.aberto = false">
       <label class="campo">Assunto<input v-model="conv.assunto" maxlength="80" placeholder="Ex.: celular no trabalho"></label>

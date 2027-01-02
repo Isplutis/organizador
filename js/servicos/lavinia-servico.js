@@ -8,7 +8,7 @@ import { ligacaoEm } from './casa-servico.js';
 import { avisoDe } from './passos-servico.js';
 import { hojeStr, somaDias, inicioSemana, semanalFeito, semanalDesfazer } from './rotina-servico.js';
 
-// Tarefas extras da casa e o último passo de cada uma (lista aprovada em 15/12)
+// Tarefas extras da casa e o último passo de cada uma: lista inicial; a editada no app fica na meta 'lvTarefas' (v2.65.0)
 export const TAREFAS = {
   'Louça': ['Escorredor ou armário fechado', 'Pia sem resto', 'Pano estendido'],
   'Pia e cozinha': ['Fogão limpo', 'Bancada limpa'],
@@ -17,6 +17,20 @@ export const TAREFAS = {
   'Banho': ['Toalha estendida', 'Roupa no cesto'],
   'Coisas pela casa': ['Recolhidas', 'Cada uma no lugar']
 };
+export const listaTarefas = async () => (await db.meta.get('lvTarefas'))?.lista || Object.entries(TAREFAS).map(([nome, passos]) => ({ nome, passos }));
+// antes = nome atual (null = nova); passos = null exclui. O histórico guarda o nome, então não muda.
+export async function salvarTipoTarefa(antes, nome, passos) {
+  const lista = await listaTarefas(), i = antes ? lista.findIndex((t) => t.nome === antes) : lista.length;
+  nome = String(nome || '').trim();
+  if (passos) {
+    if (!nome) return 'Escreva o nome da tarefa';
+    if (!passos.length) return 'Escreva ao menos um passo';
+    if (lista.some((t, k) => k !== i && t.nome.toLowerCase() === nome.toLowerCase())) return 'Já existe uma tarefa com esse nome';
+    lista[i < 0 ? lista.length : i] = { nome, passos };
+  } else if (i >= 0) lista.splice(i, 1);
+  await db.meta.put({ chave: 'lvTarefas', lista, atualizadoEm: agora() });
+  return '';
+}
 export const JUNTOS = [['30 min', 30], ['1 h', 60], ['2 h', 120], ['Noite toda', 240]];
 
 // Pergunta fixa do lixo; o resto virou checklist da atividade na v2.56.0 (só para "feito por mim"; "Lavinia fez" não pergunta)
